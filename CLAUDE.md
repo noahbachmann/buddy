@@ -23,7 +23,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | `software/services/table/CLAUDE.md` | Buddy's physical cards (2.5): tracker procedures, sim faults, soak, gotchas |
 | `software/services/screener/CLAUDE.md` | The screener service (#66): screen model, navigator, fixtures, measured gotchas |
 | `software/android/screener-ime/CLAUDE.md` | The screener phone's keyboard (#66): adb commands, build and install, gotchas |
-| `parts/dispenser/wiring.html` | Phase 3 electronics: SKR Pico wiring sheet (motors, lift switch, 12 V, USB, jumpers) |
+| `docs/03-hand-dispenser/` | Phase 3 electronics: SKR Pico wiring sheet `wiring.html` (motors, lift switch, 12 V, USB, jumpers) |
 | `parts/CLAUDE.md` | CAD toolchain (pinned OpenSCAD nightly, BOSL2, NopSCADlib, Python checks), conventions for printable parts |
 
 - Read this file and `buddy-hardware.md` before answering about setup, parts or next steps.
@@ -220,6 +220,7 @@ buddy/
 ├── docs/
 │   ├── 01-voice.md          ← Phase 1 condensed: rebuild, config, troubleshooting
 │   ├── 02-riftbound/        ← Riftbound design + as built
+│   ├── 03-hand-dispenser/   ← SKR Pico wiring sheet (mechanics: parts/dispenser/README.md)
 │   ├── motion-controller/   ← side project: Pico 2 + servos, motion service
 │   ├── voice-training.md    ← speech-to-text training workflow
 │   └── 3d-printing.md       ← printing reference + print log (grows with every print)
