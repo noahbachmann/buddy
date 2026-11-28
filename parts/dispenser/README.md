@@ -42,10 +42,22 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   upper block (z 66.04), so the belt top is `66.04 − gap`. The left gate is printed and swappable. The right gate is
   part of the case: the divider's upper block extended 4.5 mm to the left (x 67.5…72), so its
   gap is fixed by the box and the frame (see "Tuning the gap").
+- **Slit profile (#99):** a single card has no pile on it to press it flat. With a square gate its bowed leading edge
+  stood higher than the gap and stopped at the gate's face (Dev, 2026-11-29). Now, seen from the front, H → B: the
+  gate's **lead-in** (20°, 1 mm high, x 67.5…70.25) leads the edge down to the **pinch** (0.55 over the belts on a
+  1 mm flat, x 70.25…71.25: a sharp PETG edge would wear and the gap grow with it), then the **relief**: the roof
+  rises 27° to 1.5 above the gap at x 74.2 and ends in a 45° chamfer at the divider's B face (z 68.34). The card is
+  held flat only at the pinch, not along the 7.5 mm of bar and slot. The **floor** (the lip) is flat at z 64.79 up to
+  x 70.67, then falls 30° to z 62.29 at the B face. Shallow lead-in because pushing the edge down also presses the
+  card onto the belts, so their grip grows with the push (at 45° the push would need ~2× what they give). The chamfer
+  pushes a card in pile B that rises past the opening (6 mm at the B face) back out instead of catching it. The left
+  gate has the same roof mirrored: lead-in at its inner face (x 0…−2.75), pinch to −3.75, relief to its outer face.
+  While feeding, the lift keeps pile B's top below the exit's floor (z 62.29). ⚠️ Lead-in angle and height are
+  estimates: test the left gate with a single bowed card first.
 - **Right gate's lip:** between the drive drum's top (x 62) and the divider (x 72) the card has 10 mm without support,
   and its leading edge would droop into the gap and hit the divider under the slot. The right gate has a lip under the
-  card path there: flat top a card + 0.2 below the belt top (z 64.79; the case cuts the divider's lower part down to
-  z 64.73 under the slot, Dev's is at 65), drum
+  card path there: flat top a card + 0.2 below the belt top (z 64.79), falling towards B behind the pinch (slit
+  profile above; the case cuts the divider's lower part the same way, Dev's is flat at 65), drum
   side clear of the drum gear's tips by 0.6 mm (r 9.6, the drums slide onto their pins under it). It runs between the
   frame plates and hangs from the gate's legs above them.
 - **Slit ends:** the divider's slot is filled at both ends (case). The fill and the right gate's blocks
@@ -154,10 +166,10 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   from the front it narrows upwards along straight sides from the plate's full width to the tab's 28 mm. The nut
   connection is Dev's as drawn, but the tab is 3 mm (his: 5): round end (r 10.5), Ø10.2 hole for the screw, the
   printed nut's flange against the tab's underside with its 4 pegs in the tab (16 mm square), body hanging below.
-  Lowest plate position z 29.29 (a 35 mm pile under the lip); the nut is then at z 58.3…73.3, far above the coupling.
+  Lowest plate position z 26.79 (a 35 mm pile under the slit's exit, z 62.29); the nut is then at z 55.8…70.8, far above the coupling.
 - **Front border (`border-b`, slides in):** in front of the lift plate, from the divider to the right wall, floor to
   the divider's top (z 96.04), filling the front strip to the box front. Its inner face is vertical 0.5 mm in front of
-  the plate (y −135.9) up to the plate's lowest top (z 29.29), then leans forward at the slope's angle to y −142.0 at
+  the plate (y −135.9) up to the plate's lowest top (z 26.79), then leans forward at the slope's angle to y −142.4 at
   z 65, then vertical to the top, which carries the pusher's guide ridge. It keeps pile B from sliding out of the open
   front, and like the lift's slope it leads dropping cards into place.
 
@@ -403,13 +415,14 @@ parts (for reprints, e.g. only the left gate). `parts/cad plate dispenser` rebui
 | `1d-plug-couplings.stl` | 2 plug couplings | PETG | 0.12 mm, 4 walls, **100 % infill**, no supports |
 | `1c-reprint.stl` | motor gear, pusher nut, lift nut with the thread test's values ("Thread test") | PETG | 0.12 mm, 4 walls, 15 %, no supports, **brim: outer only** (the lift nut) |
 | `1e-pusher-nut.stl` | pusher nut with 4 pegs (2026-11-27), replaces 1c's | PETG | 0.12 mm, 4 walls, 15 %, no supports |
+| `1f-gate-left.stl` | left gate with the slit profile (#99): lead-in, pinch, relief. Test a single bowed card (take) before reprinting the case | PETG | 0.12 mm, 4 walls, 15 %, no supports |
 | `2-petg.stl` | roller frame, back plate, border H, border B: **after the fit test** | PETG | 0.20 mm, 4 walls, 15 %, no supports, **brim** (the back plate stands on its 6 mm edge) |
 | `2b-roller-reprint.stl` | roller frame, back plate: the split roller (2026-11-24) with Ø5.05 pin holes, Ø2.7 M3 pilots | PETG | as plate 2 |
 | `2c-borders.stl` | border H, border B with the tie slots and B's right-wall holes, 3 more border pins (2026-11-26) | PETG | as plate 2 (no brim needed) |
 | `2d-borders.stl` | border H held at the divider by 2 border pins (no tie slots), border B without tie slots, 2 more border pins (2026-11-27) | PETG | as plate 2 (no brim needed) |
 | `3-pla.stl` | pusher, lift: **after the fit test** | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
 | `3b-pusher.stl` | pusher with 4 nut peg holes and the tighter guide groove (2026-11-27), replaces plate 3's | PLA | 0.20 mm, 4 walls, 15 %, no supports |
-| `stl/case.stl` | case (a plate of its own) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
+| `stl/case.stl` | case (a plate of its own). Since #99 with the slit profile in the right gate and divider: a case printed before needs a reprint for it | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
 Why these settings:
@@ -427,8 +440,8 @@ Why these settings:
 - **Supports on plate 3:** only the lift's nut tab needs them; Bambu Studio generates them ("on build plate only"
   keeps them off the lift's own faces). Clean the tab's underside after removing them (the nut flange's seat).
 - **Card thickness:** the case is built for `card_t` 0.5 (sleeved, pressed flat; loose, bow and air make it > 1 mm)
-  and `gap` 0.55. The belts sit at `66.04 − gap`, the right gate's lip a card + 0.2 below them, the slot's bottom just
-  under the lip. If the gap needs changing, the printed case stays and only the frame moves the belts ("Tuning the
+  and `gap` 0.55. The belts sit at `66.04 − gap`, the right gate's lip a card + 0.2 below them, falling to 62.29 at the
+  divider's B face. If the gap needs changing, the printed case stays and only the frame moves the belts ("Tuning the
   gap"); the legs leave 0.5 above the plates for that.
 - **Case:** on its back as the STL comes, the long side (217) along the plate's Y. ~0.5 kg PETG by my estimate (466 cm³
   solid). Textured PEI, no brim: the whole back wall is on the plate. Check the 4023 window's edges after the first
@@ -530,11 +543,12 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
 - **Box 10.6 mm shorter:** front edge at y −154.4 instead of −165 (floor, side walls, divider).
 - **Lift:** Dev's is dropped; the printed one from `lift.scad` replaces it.
 - **Right gate** (the divider's upper block extended to the left):
-  - bar x 67.5…72, y −141.4 to the back wall, underside at z 66.04 (= the block's underside), inner face vertical up
-    to z 69.6, then the wedge: a straight face from (x 67.5, z 69.6) to (x 71.8, z 95.54), meeting the divider's top;
+  - bar x 67.5…72, y −141.4 to the back wall, underside at z 66.04 (= the block's underside) with the slit profile cut
+    in between the legs (lead-in, pinch, relief: "Slit profile"), inner face vertical up to z 69.6, then the wedge: a straight face from (x 67.5, z 69.6) to (x 71.8, z 95.54), meeting the divider's top;
   - legs x 67.5…72 over the frame plates, y −141.4…−135.6 and −26.5…−20.5, from z 63.09 up into the bar (the front one 0.2 short of
     the plate's back face: the funnel's edge would otherwise run exactly through its corner);
-  - lip x 68.67…72 under the card path (0.5 into the divider), y −136.4…−25.5 (into both legs), top at z 64.79, underside a circle r 9.6 around
+  - lip x 68.67…72 under the card path (0.5 into the divider), y −136.4…−25.5 (into both legs), top at z 64.79 (falling
+    30° from x 70.67 inside the funnel), underside a circle r 9.6 around
     the drive drum's axis (x 62, z 57.09) down to its 45° point, then a 45° face down to the divider; the circle also
     cuts the front leg, so the drive drum slides through;
   - slit ends between lip and bar outside the funnel (45° lines below).
@@ -547,7 +561,8 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
   - H: x 0.2…71.8, z 65.09…96.04, inner face from y −131.9 at the bottom leaning forward to y −137.17 at the top;
     beside the right gate (y > −141.6) it stops 0.2 short of the gate's bar and wedge. 2 pin holes from the left
     face at (y, z) = (−146, 78), (−146, 89); 2 blind pin holes from its divider end at (−148, 73), (−148, 87), 7.7 deep.
-  - B: x 75.2…142.8, z 5…96.04, inner face at y −135.9 up to z 29.29, then leaning forward to y −142.0 at z 65,
+  - B: x 75.2…142.8, z 5…96.04, inner face at y −135.9 up to z 26.79, then leaning forward to y −142.4 at z 65 (one
+    printed before #99 leans from z 29.29 to −142.0: it still fits, ≥ 0.5 off the lift plate everywhere),
     vertical above; a lip
     2 mm thick down the floor's front edge (z 2.5…10). 2 pin holes from below at (x, y) = (93, −146), (125, −146),
     3 from the right face at (y, z) = (−148, 20), (−148, 50), (−148, 80). Nothing at its divider end.
@@ -562,7 +577,9 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
 - Keep free for the camera: the bed has a window at x 10…46, y −61.9…−43.9 (between the back edge of the card and the first belt).
 - **Divider 3 mm** (x 72…75): Dev's 5 cut back at the right face; the box right of it (floor, back wall, right
   wall) moved 2 mm left to meet it, the box 2 mm narrower.
-- **Divider slot 1.31 mm tall:** the divider's lower part cut down from z 65 to 64.73 inside the funnel below.
+- **Slit profile through the right gate and the divider** (#99, "Slit profile" above): inside the funnel below and
+  0.5 off the gate's legs, the roof cut to lead-in, pinch, relief and chamfer (up to z 68.34 at x 75), the floor (lip
+  and divider's lower part) falling 30° from x 70.67 to z 62.29 at x 75.
 - **Divider slot filled at both ends** (z 64.73…66.04, x 72…75), leaving the card's width open. Each fill ends in a 45°
   face toward the card. Front: from the front edge (y −154.4) to the line (72, −135.4)→(75, −132.4). Back: from
   the back wall (y −5) to the line (72, −36.4)→(75, −39.4). Seen from above, the opening is 99 mm wide at x 72 and 93 mm
@@ -596,7 +613,10 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
 A fed card is driven only while it sits on the belt. Its trailing edge stops over the drive drum (x 62), so the card
 ends at x 62…128.5, while the divider ends at x 75. The last 13 mm still sit in the slot and under the right gate, on
 the lip. The lip keeps them a card + 0.2 mm below the belt top, so the next card slides over them instead of into their edge,
-but then two cards sit in the slot. No roller left of the divider can push further. Options:
+but then two cards sit in the slot. No roller left of the divider can push further. Since #99 the stopped card
+lies in the slit's relief: the floor falls 30° behind the pinch, so with pile B's top below the exit it can tilt down
+onto B, and gravity may pull it the rest of the way (needs a tilt over the friction angle, ~17–22° on PETG; the next
+card of pile H lies on its tail and holds it back ⚠️). That helps option 1 below; it doesn't replace it. Options:
 
 1. **Software, test first:** feed fast so the card slides on over pile B until it hits the right wall (x 143). It then
    ends at x 76.5…143: clear of the divider by only 1.5 mm with the sleeved card (66.5 long), squared against the
@@ -609,7 +629,7 @@ but then two cards sit in the slot. No roller left of the divider can push furth
 ## ⚠️ Untested assumptions
 
 - `card_t` = 0.5 mm is Dev's upper bound for a sleeved card pressed flat (< 0.5); loose it's > 1 mm (bow, air in the
-  sleeve). The gates rely on the pile and the bar flattening it. Exact value: "Tuning the gap".
+  sleeve). The gates rely on the pile and the bar flattening it, a single card on the lead-in (#99). Exact value: "Tuning the gap".
 - `pile_max` = 35 mm for 30 cards assumes they settle to ~1.2 mm each in a pile. Sleeved cards loose are > 1 mm each:
   stack 30 sleeved cards loosely and measure the height. If it's over 35, the pusher plate, the lift's lowest
   position and the pusher's screw height change (all from `pile_max`).
