@@ -442,7 +442,7 @@ def service(cfg: Config) -> int:
         action = msg.get("action", "") if kind == "cmd" else hub.answer(msg)
         if action is None:
             continue
-        how = "on Telegram" if kind == "answer" else "by Claude" if msg.get("from") == "claude" else "on the panel"
+        how = "on Telegram" if kind == "answer" else "by Claude" if msg.get("from") == "claude" else "over MQTT"
         reason = handle(cfg, dev, action, hub, how) or ""
         wake.set()
         next_check = 0.0
@@ -495,7 +495,7 @@ def chat_counts(store: Store) -> dict[str, int]:
     return out
 
 
-def handle(cfg: Config, dev: Device, action: str, hub=None, how: str = "on the panel") -> str | None:
+def handle(cfg: Config, dev: Device, action: str, hub=None, how: str = "over MQTT") -> str | None:
     """stop: the stop file (survives restarts); pause: Dev uses the phone (stock keyboard); resume: all off, also a
     hold for Dev (#80: the loop goes on)."""
     cfg.config_dir.mkdir(parents=True, exist_ok=True, mode=0o700)

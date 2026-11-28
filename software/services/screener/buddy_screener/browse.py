@@ -32,7 +32,7 @@ SCREEN_OFF_S = 120.0  # an idle wait this long turns the screen off (#90; longer
 BROWSING, BREAK, WAITING, DONE_TODAY, LIMIT, NEEDS_YOU, OFFLINE = (
     "browsing", "break", "waiting", "done_today", "limit", "needs_you", "offline")
 
-# what a hold tells Dev (Telegram, panel): fixed texts by kind, never a reason string or a name
+# what a hold tells Dev (Telegram): fixed texts by kind, never a reason string or a name
 HOLD_WOULD_LIKE = "would_like"
 WINDOW = "window"           # action: an active window opened, detail "<start> <end>" (#91)
 HOLD_SCREEN = "screen"

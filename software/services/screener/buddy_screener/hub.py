@@ -2,7 +2,7 @@
 
 A hold writes `needs_you` (the loop and its input stop) and asks Dev through `messenger` with Resume/Stop buttons.
 Texts are fixed per kind: never a reason string, a name or anything from a profile (bot chats aren't end-to-end
-encrypted, D22). `resume` (Telegram, panel, MQTT) removes the file and withdraws an open question.
+encrypted, D22). `resume` (Telegram, MQTT) removes the file and withdraws an open question.
 """
 
 import json
@@ -106,7 +106,7 @@ class Hub:
             return None
         return {0: "resume", 1: "stop"}.get(payload.get("option"))
 
-    def resumed(self, how: str = "on the panel") -> None:
+    def resumed(self, how: str = "over MQTT") -> None:
         """The hold is over: Dev's question on Telegram says so instead of "withdrawn" (an answer there needs no
         note: messenger already shows it)."""
         h = self.held()

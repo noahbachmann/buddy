@@ -45,7 +45,7 @@ def test_hold_asks_dev_and_the_answer_resumes(cfg):
     assert hub.answer({"event": "answered", "id": ask["id"], "option": 0}) == "resume"
     hub.resumed()
     assert cfg.mode() == "active"
-    assert sent[-1][1] == {"action": "cancel", "id": ask["id"], "note": "▶ resumed on the panel"}
+    assert sent[-1][1] == {"action": "cancel", "id": ask["id"], "note": "▶ resumed over MQTT"}
 
 
 def test_a_hold_stops_the_loops_input_but_not_devs(cfg):
