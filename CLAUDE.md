@@ -57,7 +57,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | 3 – Hand dispenser | Hand pile + graveyard on one dispenser, a hold on top swaps the stacks (#93). `parts/dispenser`: roller, lift, pusher designed; plates being printed | 🟨 |
 | 4 – Deck dispenser | Draw pile, inserts on top and bottom for recycled cards (#94) | ⬜ |
 | 5 – Playfield & hand | A machine that moves over the mat and docks onto the dispensers; runes in it or in a small dispenser (#95) | ⬜ |
-| Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) | 🟨 |
+| Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101, planned) | 🟨 |
 
 Legend: ⬜ not started · 🟨 in progress · ✅ done
 
