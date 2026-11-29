@@ -86,13 +86,13 @@ at z 34, 6.4 under the cover's top. Screw length ≈ module base + 5 (1.9 mm of 
 
 The board lies flat on the lid, black part outwards (its outer face at x −1.8, over the tray wall), front hole on the
 mount at (20, 60). ⚠️ Its sizes are scaled from Dev's photos (`pb_*` in `params.scad`): hole 21.8 from the black face
-and 10.6 from its front end, PCB on the lid (≤ 1.6 thick). Measured on the first print (Dev 2026-11-29): the board is 6
+and 8.6 from its front end (third print: 2 less than the photo), PCB on the lid (≤ 1.6 thick). Measured on the first print (Dev 2026-11-29): the board is 6
 high (not 8), and the switch (Ø ~2) sits in a ~6.5 mm gap between the black part's halves, below their face: the rib
 is 2.5 wide and reaches `pb_btn_recess` into that gap. Second print: 1.0 stopped ~3 short of the switch, now 4.0 ⚠️;
 the rib runs the full height up through a slot in the top (a 45° top end would leave it short at mid-height), and a
 0.8 skirt on the paddle's outer face reaches 1.5 further down (air showed under the paddle; thin so a press still clears
-the tray wall's outside). Third print: 2 mm of air between the board's front end (at the screw hole) and its end wall:
-the wall is 2 further in (`pb_front_trim`). What to check after the print:
+the tray wall's outside). Third print: 2 mm of air at the board's front end, so the hole sits 2 nearer it
+(`pb_hole_v` 8.6); housing size unchanged. What to check after the print:
 
 - Button never held: the housing screwed down, the PC must not switch off by itself (a held power button forces it off
   after ~4 s). If it does: `pb_btn_gap` up.

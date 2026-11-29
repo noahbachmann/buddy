@@ -291,7 +291,7 @@ module cooler_ghost() translate([0, 0, cooler_z0]) {   // fan on the thin floor,
 pb_x0 = pb_hole[0] - pb_hole_u;                 // black face
 pb_y0 = pb_hole[1] - pb_hole_v;                 // black part's front end
 pb_cav_x = [-tray_wall_x + board[0] - tray_gap, pb_x0 + pb_size[0] + pb_gap];   // outer wall clears the tray wall
-pb_cav_y = [pb_y0 + pb_front_trim - pb_gap, pb_y0 + pb_size[1] + pb_gap];
+pb_cav_y = [pb_y0 - pb_gap, pb_y0 + pb_size[1] + pb_gap];
 pb_z1 = z_lid1 + pb_size[2] + 0.3;              // cavity's top
 pb_ztop = pb_z1 + pb_top_t;
 pb_hx = [pb_cav_x[0] - pb_wall, pb_cav_x[1] + pb_wall];

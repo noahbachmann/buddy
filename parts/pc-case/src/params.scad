@@ -155,14 +155,13 @@ vent_margin = 8;         // solid wall above / below the windows
 // Board frame: u from the black part's outer face inwards (+x), v from its front end (+y). ⚠️ all from the photos.
 pb_hole   = [20, 60];     // lid mount the board's front hole sits on
 pb_hole_u = 21.8;         // ⚠️ hole centre from the black face
-pb_hole_v = 10.6;         // ⚠️ hole centre from the black part's front end
+pb_hole_v = 8.6;          // hole centre from the black part's front end (photo said 10.6; third print 2026-11-29: hole 2
+                          // nearer the front end wall)
 pb_size   = [25.3, 37.3, 6];   // ⚠️ envelope u × v; height on the lid 6 (Dev 2026-11-29, first print: 8 was too high)
 pb_btn_v  = 18;           // switch: centre of the black part's 36 (Dev, photo)
 pb_conn   = [[12.8, 20.6], [15.5, 24.4]];   // ⚠️ ribbon connector u, v: the ribbon leaves towards +u
 pb_pcb_top = 1.6;         // ⚠️ PCB top above the lid (board flat on the lid): the screw boss stops above it
 pb_gap    = 0.5;          // board to the housing's inside
-pb_front_trim = 2;        // board's front end sits this much nearer the hole than pb_hole_v puts it (third print 2026-11-29:
-                          // 2 of air before the front end wall)
 pb_wall   = 2.0;
 pb_top_t  = 1.6;
 pb_apron  = 6;            // outer wall's end pieces reach this far below the tray wall's top: they bear on its outside
