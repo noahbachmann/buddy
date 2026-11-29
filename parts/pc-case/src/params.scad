@@ -156,8 +156,8 @@ vent_margin = 8;         // solid wall above / below the windows
 pb_hole   = [20, 60];     // lid mount the board's front hole sits on
 pb_hole_u = 21.8;         // ⚠️ hole centre from the black face
 pb_hole_v = 10.6;         // ⚠️ hole centre from the black part's front end
-pb_size   = [25.3, 37.3, 8];   // ⚠️ envelope u × v × height on the lid (black 36 long, PCB 1.3 past its back end)
-pb_btn_v  = 18;           // switch: centre of the black part's 36 (Dev)
+pb_size   = [25.3, 37.3, 6];   // ⚠️ envelope u × v; height on the lid 6 (Dev 2026-11-29, first print: 8 was too high)
+pb_btn_v  = 18;           // switch: centre of the black part's 36 (Dev, photo)
 pb_conn   = [[12.8, 20.6], [15.5, 24.4]];   // ⚠️ ribbon connector u, v: the ribbon leaves towards +u
 pb_pcb_top = 1.6;         // ⚠️ PCB top above the lid (board flat on the lid): the screw boss stops above it
 pb_gap    = 0.5;          // board to the housing's inside
@@ -167,8 +167,11 @@ pb_apron  = 6;            // outer wall's end pieces reach this far below the tr
 pb_paddle_t = 1.2;        // flexes ~1 mm at the switch: ~0.8 % strain in PETG
 pb_slot   = 0.8;          // round the paddle
 pb_hinge  = 5;            // paddle joins the outer wall this far before the back end wall
-pb_btn_gap = 0.4;         // ⚠️ paddle's rib to the black face at rest: the switch must not be held down
-pb_rib_w  = 4;            // rib behind the paddle onto the switch, the black part's height (the switch's z is unknown)
+pb_btn_gap = 0.4;         // ⚠️ paddle's rib to the switch's top at rest: the switch must not be held down
+pb_btn_recess = 1.0;      // ⚠️ switch sits in a ~6.5 mm gap between the black halves, this far below their face (Dev's photo:
+                          // the first rib stopped on the black face and didn't click)
+pb_rib_w  = 2.5;          // rib behind the paddle onto the switch (Ø ~2), fits the gap between the black halves; over the
+                          // part's full height (the switch's z isn't measured)
 pb_screw_l = 12;          // M3 × 12 from the housing's top, head recessed
 
 // --- disk -------------------------------------------------------------------------

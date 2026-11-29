@@ -315,15 +315,17 @@ module pb_housing() difference() {
   box([pb_hx[0] - 1, pb_cav_x[0] + pb_slot], [pb_py[0] - pb_slot, pb_py[1]], [pb_pz0 - big, pb_ztop + 1]);
   box([pb_hx[0] - 1, pb_px[0]], [pb_py[0], pb_py[1] + 1], [pb_pz0, pb_ztop + 1]);   // outer face set back
   // ribbon out through the inner wall: notch from the bottom, 45° shoulders to a 4 mm top (short bridge top down)
-  let(v = pb_y0 + (pb_conn[1][0] + pb_conn[1][1]) / 2, w = pb_conn[1][1] - pb_conn[1][0] + 2, h = 4, t = 2)
+  // (its top stays 0.8 under the ceiling)
+  let(v = pb_y0 + (pb_conn[1][0] + pb_conn[1][1]) / 2, w = pb_conn[1][1] - pb_conn[1][0] + 2, t = 2,
+      h = pb_z1 - 0.8 - (w / 2 - t) - z_lid1)
     translate([pb_cav_x[1] - 1, v, z_lid1 - 1]) rotate([90, 0, 90]) linear_extrude(pb_wall + 2)
       polygon([[-w / 2, 0], [w / 2, 0], [w / 2, h + 1], [t, h + 1 + w / 2 - t], [-t, h + 1 + w / 2 - t], [-w / 2, h + 1]]);
 }
 module pb_paddle() let(zc = (pb_pz0 + pb_ztop) / 2, yc = pb_y0 + pb_btn_v) {
   box(pb_px, [pb_py[0], pb_py[1] + eps], [pb_pz0, pb_ztop]);
   // rib onto the switch over the black part's height; its top end 45° (it grows off the paddle in print)
-  let(r = pb_x0 - pb_btn_gap - pb_px[1]) translate([0, yc + pb_rib_w / 2, 0]) rotate([90, 0, 0]) linear_extrude(pb_rib_w)
-    polygon([[pb_px[1] - eps, z_lid1 + 0.5], [pb_px[1] + r, z_lid1 + 0.5], [pb_px[1] + r, pb_z1 - r - 0.3],
+  let(r = pb_x0 + pb_btn_recess - pb_btn_gap - pb_px[1]) translate([0, yc + pb_rib_w / 2, 0]) rotate([90, 0, 0]) linear_extrude(pb_rib_w)
+    polygon([[pb_px[1] - eps, z_lid1 + 0.5], [pb_px[1] + r, z_lid1 + 0.5], [pb_px[1] + r, pb_z1 - r - 0.3 - 2 * eps],
              [pb_px[1] - eps, pb_z1 - 0.3]]);
   // power symbol, raised 0.4 to the wall's outer face
   translate([pb_px[0] + eps, yc, zc]) rotate([90, 0, -90]) linear_extrude(0.4 + eps)
