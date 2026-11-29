@@ -126,15 +126,13 @@ lip_clear = open_clear;      // around the drum gear's tips: the drums slide ont
 slit_play = 1;               // per side, beside the card at the slit's exit
 // Slit profile (x-z, H -> B; the left gate mirrored, roof only), #99. A single card has no pile on it to flatten it:
 // its bowed leading edge stood over the gap and stopped at the gate's square entry. Roof: lead-in, pinch, relief.
-// Floor: the lip flat where a stuck card's tail lies, then falling towards B.
+// Floor: the lip, flat as before (a falling floor was dropped: the card's tail under pile H caps its tilt at ~5°).
 slit_lead   = [1, 20];       // lead-in: height over the pinch, angle. Shallow: pushing the edge down presses the card
                              // onto the belts, so their grip grows with the push (~45° would need more than they give)
 slit_pinch  = 1;             // flat at the gap: a sharp PETG edge wears and the gap grows with it
 slit_relief = 1.5;           // roof over slot_top at the divider's B face (before the chamfer): no drag behind the pinch
 slit_cham   = 0.8;           // 45° at the roof's B edge: a card in pile B rising past the slit is pushed out, not caught
-slit_drop   = [2.5, 30];     // floor below lip_top at the B face, angle: a fed card can tilt down onto B
 lead_l      = slit_lead[0] / tan(slit_lead[1]);
-exit_bot    = lip_top - slit_drop[0];   // the slit's floor at the B face: pile B's top stays below it while feeding
 screw_pilot = 2.7;           // M3 machine screw threads itself into PETG. Pilot test (Dev, 2026-11-25): 2.5 too tight
                              // by hand, hole 2 (2.7) right
 pilot_cham  = 0.5;           // lead-in at the pilot's mouth: the screw starts straight
@@ -246,7 +244,7 @@ stop_lean  = 8;              // the slope's front face leans back this much over
 stop_w     = 28;             // at the top (Dev's tab width), centred on the screw
 lift_tab_r = 10.5;           // Dev's tab: round end around the nut
 lift_holes = [10.2, 8];      // Dev's tab: centre hole (screw passes), the nut's 4 peg holes at ±8 in X and Y
-lift_min   = exit_bot - pile_max - 0.5;   // lowest plate top: a full pile under the slit's exit
+lift_min   = (belt_top - lip_drop) - pile_max - 0.5;   // lowest plate top: a full pile under the slot
 lift_tab_y = lift_axis[1] + lift_tab_r;   // tab's back edge (Dev's), 1.4 to the back wall
 border_t   = 4;              // front border of pile B (box) at the top, floor .. div_low
 h_bord_drop = 0.4;           // pile H's borders: bottom this far under the belt top, so the bottom card hits them

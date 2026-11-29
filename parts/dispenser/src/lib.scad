@@ -136,18 +136,17 @@ lip_y   = [front_y[1] - 1, back_y[0] + 1];   // into both legs by 1
 assert(slot_bot <= div_low, str("slot bottom ", slot_bot, " above the divider's lower part (", div_low, "): card_t too small"));
 // x-y region outside the slit's funnel on side s (0 front, 1 back), wide enough for gate and divider
 slit_x1 = divider_x + divider_t;
-// Slit profile (x-z, #99): roof lead-in -> pinch -> relief -> 45° chamfer at the B face; floor flat at the lip, then
-// falling to exit_bot. The case cuts it inside the funnel, between the right gate's legs.
+// Slit profile (x-z, #99): roof lead-in -> pinch -> relief -> 45° chamfer at the B face; the floor stays (lip, and the
+// divider's lower part cut to slot_bot). The case cuts it inside the funnel, between the right gate's legs.
 pinch_x  = [gate_in + lead_l, gate_in + lead_l + slit_pinch];
 relief_a = atan(slit_relief / (slit_x1 - slit_cham - pinch_x[1]));
-floor_x0 = slit_x1 - slit_drop[0] / tan(slit_drop[1]);   // where the lip starts to fall
-assert(pinch_x[1] < divider_x && floor_x0 > pinch_x[0], "slit profile: pinch must sit in the gate bar, the floor fall behind its start");
+assert(pinch_x[1] < divider_x, "slit profile: the pinch must sit in the gate bar");
 assert(gate_w - lead_l - slit_pinch > 0, "left gate: too thin for lead-in + pinch");
-function slit_profile(e = 0.01) = let(bz = slot_top, x0 = gate_in - 1, xe = slit_x1 + 1, t = tan(slit_drop[1]),
+function slit_profile(e = 0.01) = let(bz = slot_top, x0 = gate_in - 1, xe = slit_x1 + 1,
                                      rt = slot_top + slit_relief + slit_cham)
   [[x0, bz + slit_lead[0]], [gate_in, bz + slit_lead[0]], [pinch_x[0], bz - e], [pinch_x[1], bz - e],
    [slit_x1 - slit_cham, slot_top + slit_relief], [slit_x1, rt], [xe, rt + 1],
-   [xe, lip_top - (xe - floor_x0) * t], [floor_x0, lip_top + e], [x0, lip_top + e]];
+   [xe, lip_top + e], [x0, lip_top + e]];
 module slit_cut() let(x0 = gate_in - 1, xe = slit_x1 + 1, m = 0.5) intersection() {
   translate([0, 0, lip_top - 10]) linear_extrude(20)
     polygon([[x0, slit_edge(0, x0)], [xe, slit_edge(0, xe)], [xe, slit_edge(1, xe)], [x0, slit_edge(1, x0)]]);
@@ -532,7 +531,10 @@ module box_cuts() {
   for (n = [notch_lo, notch_hi]) box([right_wall[0] - 1, right_wall[0] + push_t], n[0], n[1]);
   wall_holes();
   hole_x(pu_y, pu_screw_z, screw_hole, left_wall[0] - 1, left_wall[1] + 1, front = true);
-  // the slit's profile through gate bar, lip and divider, inside the funnel (its ends stay filled: slot_ends)
+  // divider's lower part down to slot_bot inside the slit's funnel (its ends stay filled: slot_ends)
+  translate([0, 0, slot_bot]) linear_extrude(div_low + 0.5 - slot_bot)
+    polygon([for (s = [0, 1], x = s == 0 ? [divider_x, slit_x1 + 1] : [slit_x1 + 1, divider_x]) [x, slit_edge(s, x)]]);
+  // the slit's roof through gate bar and divider, inside the funnel
   slit_cut();
   // lift motor under the floor: boss hole + the 2 front screw holes (the back 2 are under the wall)
   hole_z(lift_axis[0], lift_axis[1], m44_boss[0] + 0.6, -1, floor_top + 1);
