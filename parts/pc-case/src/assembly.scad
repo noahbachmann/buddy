@@ -6,3 +6,5 @@ color("orange", 0.35) cooler_ghost();
 color("steelblue") translate([0, 0, explode]) lid();
 color("dimgray") cover_bottom();
 color("seagreen") translate([0, 0, explode * 1.5]) cover();
+color("dimgray") translate([0, 0, explode]) power_button();
+color("black", 0.5) translate([0, 0, explode]) pb_board_ghost();
