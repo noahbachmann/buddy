@@ -301,6 +301,9 @@ pb_py = [pb_cav_y[0] + 2, pb_cav_y[1] - pb_hinge];          // free front end, h
 pb_pz0 = board_h + 0.6;                         // paddle's free bottom edge clears the tray wall's top
 pb_head = pb_ztop - head_room;
 pb_boss_z0 = z_lid1 + pb_pcb_top + 0.5;
+pb_hole2 = [pb_hole[0], pb_hole[1] + pb_hole2_dv];
+assert(pb_hole2[1] + pb_boss_d / 2 < pb_cav_y[1], "second boss past the back end");
+assert(pb_hole2[1] - pb_boss_d / 2 > pb_y0 + pb_conn[1][1], "second boss hits the connector");
 pb_rib_x1 = pb_x0 + pb_btn_recess - pb_btn_gap;   // rib's tip
 pb_rib_yc = pb_y0 + pb_btn_v;
 assert(-tray_wall_x + board[0] - (pb_px[0] + pb_skirt_t) >= 0.8, "paddle skirt: no room to press past the tray wall");
@@ -343,9 +346,14 @@ module pb_paddle() let(zc = (pb_pz0 + pb_ztop) / 2, yc = pb_rib_yc) {
 }
 // screw boss from the top down to just above the PCB: keeps the board from lifting
 module pb_boss() translate([pb_hole[0], pb_hole[1], pb_boss_z0]) cylinder(d = pb_boss_d, h = pb_z1 - pb_boss_z0 + eps);
+// second hole: same boss, a pin down through the board to the lid's top (flush with the walls' bottom edge)
+module pb_pin() translate([pb_hole2[0], pb_hole2[1], 0]) {
+  translate([0, 0, pb_boss_z0]) cylinder(d = pb_boss_d, h = pb_z1 - pb_boss_z0 + eps);
+  translate([0, 0, z_lid1]) cylinder(d = pb_pin_d, h = pb_boss_z0 - z_lid1 + 0.5);
+}
 // screw: head recessed from the top, 45° cone to the clearance hole (a roof in print, no bridge)
 module power_button() difference() {
-  union() { pb_housing(); pb_paddle(); pb_boss(); }
+  union() { pb_housing(); pb_paddle(); pb_boss(); pb_pin(); }
   translate([pb_hole[0], pb_hole[1], 0]) {
     translate([0, 0, pb_head]) cylinder(d = head_bore, h = head_room + 1);
     translate([0, 0, pb_head - (head_bore - m3_clear) / 2]) cylinder(d1 = m3_clear, d2 = head_bore + 2 * eps, h = (head_bore - m3_clear) / 2 + eps);

@@ -175,6 +175,8 @@ pb_rib_w  = 2.5;          // rib behind the paddle onto the switch (Ø ~2), fits
                           // part's full height (the switch's z isn't measured), up through a slot in the top
 pb_skirt  = 1.5;          // paddle reaches this far below the tray wall's top (Dev, second print: air under the paddle)
 pb_skirt_t = 0.8;         // skirt only on the paddle's outer face: clears the tray wall's outside while pressed
+pb_hole2_dv = 23;         // board's second hole: this far from the front hole towards the back end, same u (Dev)
+pb_pin_d  = 3.0;          // ⚠️ pin through it, down to the lid's top (Dev: plug the board on); hole assumed ~3.4 like the front one
 pb_screw_l = 12;          // M3 × 12 from the housing's top, head recessed
 pb_boss_d = head_bore + 2 * 1.6;   // round the head recess: 1.6 wall (Ø7 left 0.4: the slicer dropped it, the boss floated)
 

@@ -92,7 +92,8 @@ is 2.5 wide and reaches `pb_btn_recess` into that gap. Second print: 1.0 stopped
 the rib runs the full height up through a slot in the top (a 45° top end would leave it short at mid-height), and a
 0.8 skirt on the paddle's outer face reaches 1.5 further down (air showed under the paddle; thin so a press still clears
 the tray wall's outside). Third print: 2 mm of air at the board's front end, so the hole sits 2 nearer it
-(`pb_hole_v` 8.6); housing size unchanged. What to check after the print:
+(`pb_hole_v` 8.6); housing size unchanged. The board's second hole (23 from the front one, towards the back end) sits on a Ø3
+pin (`pb_pin_d` ⚠️) under a boss like the screw's: the board plugs on, the pin ends on the lid's top. What to check after the print:
 
 - Button never held: the housing screwed down, the PC must not switch off by itself (a held power button forces it off
   after ~4 s). If it does: `pb_btn_gap` up.
