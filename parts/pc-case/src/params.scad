@@ -161,7 +161,8 @@ pb_btn_v  = 18;           // switch: centre of the black part's 36 (Dev, photo)
 pb_conn   = [[12.8, 20.6], [15.5, 24.4]];   // ⚠️ ribbon connector u, v: the ribbon leaves towards +u
 pb_pcb_top = 1.6;         // ⚠️ PCB top above the lid (board flat on the lid): the screw boss stops above it
 pb_gap    = 0.5;          // board to the housing's inside
-pb_front_gap = 2.5;       // board's front end to the front end wall (third print 2026-11-29: 0.5 left the wall 2 too far in)
+pb_front_trim = 2;        // board's front end sits this much nearer the hole than pb_hole_v puts it (third print 2026-11-29:
+                          // 2 of air before the front end wall)
 pb_wall   = 2.0;
 pb_top_t  = 1.6;
 pb_apron  = 6;            // outer wall's end pieces reach this far below the tray wall's top: they bear on its outside

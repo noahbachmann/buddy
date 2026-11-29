@@ -91,8 +91,8 @@ high (not 8), and the switch (Ø ~2) sits in a ~6.5 mm gap between the black par
 is 2.5 wide and reaches `pb_btn_recess` into that gap. Second print: 1.0 stopped ~3 short of the switch, now 4.0 ⚠️;
 the rib runs the full height up through a slot in the top (a 45° top end would leave it short at mid-height), and a
 0.8 skirt on the paddle's outer face reaches 1.5 further down (air showed under the paddle; thin so a press still clears
-the tray wall's outside). Third print: the front end wall (at the screw hole) sat 2 mm too far in, now 2.5 from the
-board (`pb_front_gap`). What to check after the print:
+the tray wall's outside). Third print: 2 mm of air between the board's front end (at the screw hole) and its end wall:
+the wall is 2 further in (`pb_front_trim`). What to check after the print:
 
 - Button never held: the housing screwed down, the PC must not switch off by itself (a held power button forces it off
   after ~4 s). If it does: `pb_btn_gap` up.
