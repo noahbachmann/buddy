@@ -301,6 +301,9 @@ pb_py = [pb_cav_y[0] + 2, pb_cav_y[1] - pb_hinge];          // free front end, h
 pb_pz0 = board_h + 0.6;                         // paddle's free bottom edge clears the tray wall's top
 pb_head = pb_ztop - head_room;
 pb_boss_z0 = z_lid1 + pb_pcb_top + 0.5;
+pb_rib_x1 = pb_x0 + pb_btn_recess - pb_btn_gap;   // rib's tip
+pb_rib_yc = pb_y0 + pb_btn_v;
+assert(-tray_wall_x + board[0] - (pb_px[0] + pb_skirt_t) >= 0.8, "paddle skirt: no room to press past the tray wall");
 assert(pb_cav_x[0] < pb_x0 - pb_btn_gap, "black face outside the housing's wall");
 assert(pb_head - (head_bore - 5.5) / 2 - pb_screw_l < z_lid - boss_h + 0.1, "button screw doesn't pass the nut");
 assert(pb_hole[0] - pb_boss_d / 2 > pb_x0 + pb_conn[0][1] || pb_hole[1] + pb_boss_d / 2 < pb_y0 + pb_conn[1][0], "screw boss hits the connector");
@@ -314,6 +317,9 @@ module pb_housing() difference() {
   box([pb_cav_x[0], pb_cav_x[1]], pb_cav_y, [board_h - pb_apron - 1, pb_z1]);   // cavity
   // paddle: cut free at its front end, top and bottom; the rest of the outer wall stays round it
   box([pb_hx[0] - 1, pb_cav_x[0] + pb_slot], [pb_py[0] - pb_slot, pb_py[1]], [pb_pz0 - big, pb_ztop + 1]);
+  // rib's slot through the top (rib full height: a 45° top end left it short at the switch)
+  box([pb_cav_x[0] + pb_slot / 2, pb_rib_x1 + pb_slot], [pb_rib_yc - pb_rib_w / 2 - pb_slot, pb_rib_yc + pb_rib_w / 2 + pb_slot],
+      [pb_z1 - 1, pb_ztop + 1]);
   // ribbon out through the inner wall: notch from the bottom, 45° shoulders to a 4 mm top (short bridge top down)
   // (its top stays 0.8 under the ceiling)
   let(v = pb_y0 + (pb_conn[1][0] + pb_conn[1][1]) / 2, w = pb_conn[1][1] - pb_conn[1][0] + 2, t = 2,
@@ -321,12 +327,13 @@ module pb_housing() difference() {
     translate([pb_cav_x[1] - 1, v, z_lid1 - 1]) rotate([90, 0, 90]) linear_extrude(pb_wall + 2)
       polygon([[-w / 2, 0], [w / 2, 0], [w / 2, h + 1], [t, h + 1 + w / 2 - t], [-t, h + 1 + w / 2 - t], [-w / 2, h + 1]]);
 }
-module pb_paddle() let(zc = (pb_pz0 + pb_ztop) / 2, yc = pb_y0 + pb_btn_v) {
+module pb_paddle() let(zc = (pb_pz0 + pb_ztop) / 2, yc = pb_rib_yc) {
   box(pb_px, [pb_py[0], pb_py[1] + eps], [pb_pz0, pb_ztop]);
-  // rib onto the switch over the black part's height; its top end 45° (it grows off the paddle in print)
-  let(r = pb_x0 + pb_btn_recess - pb_btn_gap - pb_px[1]) translate([0, yc + pb_rib_w / 2, 0]) rotate([90, 0, 0]) linear_extrude(pb_rib_w)
-    polygon([[pb_px[1] - 0.6, z_lid1 + 0.5], [pb_px[1] + r, z_lid1 + 0.5], [pb_px[1] + r, pb_z1 - r - 0.3 - 2 * eps],
-             [pb_px[1] - 0.6, pb_z1 + 0.3]]);   // 0.6 into the paddle: a real overlap, not an eps seam (slicer: floating)
+  // skirt on the outer face, below the paddle; 0.01 off its outer face and front end, back end into the solid wall
+  // (shared faces pinch the STL)
+  box([pb_px[0] - 0.01, pb_px[0] + pb_skirt_t], [pb_py[0] + 0.01, pb_py[1] + 0.5], [pb_pz0 - pb_skirt, pb_pz0 + 0.5]);
+  // rib onto the switch, full height to the top (prints on the bed), 0.6 into the paddle: real overlap, no eps seam
+  box([pb_px[1] - 0.6, pb_rib_x1], [yc - pb_rib_w / 2, yc + pb_rib_w / 2], [z_lid1 + 0.5, pb_ztop - 0.01]);   // 0.01: coplanar with the paddle top pinches the STL
   // power symbol, raised 0.4 to the wall's outer face
   translate([pb_px[0] + 0.4, yc, zc]) rotate([90, 0, -90]) linear_extrude(0.8)   // 0.4 into the paddle
     let(r = 4, lw = 1.2) union() {

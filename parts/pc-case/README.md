@@ -17,7 +17,7 @@ stays: it continues behind the board, under the cover's left and back walls.
 | `cover-top` | Over the cooler (4 mm off the heatsink on the right: felt), standing on cover-bottom: lattice top (1.2), slotted intake over the fan hub, exhaust slits over the heatsink's outlet face (from 14.8 mm up), windows. Its walls facing the tray stand on the lid and carry 4 screw bosses (lid to top, head recessed); over the tray wall and the silver plate its walls stop above them; over the plate the left wall stands 10 mm in, top and all, and the back wall starts at the plate's edge | `1-cover-top`, top down | 67 g |
 | `cover-bottom` | Lattice floor (1.6) under the raised heatsink and in front of it; solid 0.8 floor under the fan outside the tray (it lies flat on the table: no bending to carry) that the fan stands on; 5 low nut tabs (≤ 11.6, under the heatsink) for cover-top; 2 ribs on the fan floor that hold the fan 6 mm up | `1-cover-bottom`, floor down | 31 g |
 | `lid` | Lattice plate between the tray walls (front 60 mm over the metal shield: open; ~14 mm windows behind it), 4 tabs into the slits beside the board that carry it, a 25 mm wall down its back edge with 3 hooks, 14 top-module and 4 cover nut bosses underneath, 3 cable notches, thinner over the CPU | `2-lid`, top down, 252 mm wide: alone on the plate | 93 g |
-| `button` | Housing over the AIO's power-button board on the lid's left front edge: held by the board's own front hole and one M3 into the lid mount (20, 60); a 34 × 15 paddle in its outer wall (hinged at the back, power symbol) flexes in and a rib behind it presses the switch on the black part's side. End pieces of the outer wall reach 6 below the tray wall's top, outside it: they take the push. Ribbon out through a notch in the inner wall | `3-button`, top down | 6 g |
+| `button` | Housing over the AIO's power-button board on the lid's left front edge: held by the board's own front hole and one M3 into the lid mount (20, 60); a 34 × 15 paddle in its outer wall (hinged at the back, power symbol, a thin skirt down its outside) flexes in and a full-height rib behind it (through a slot in the top) presses the switch in the gap of the black part's side. End pieces of the outer wall reach 6 below the tray wall's top, outside it: they take the push. Ribbon out through a notch in the inner wall | `3-button`, top down | 6 g |
 | `disk` | Cap over the 2.5" HDD (100 × 80 × 10 with its black side frame), lying PCB side up on the lid over the CPU block, connector end left: 3 columns screw it to lid mounts (60, 100), (100, 100), (20, 180) (none in the CPU zone); the disk hangs from its top by 2 screws into its bottom holes, diagonal (14 from the connector end, then 76.6). Light: the top is a frame with 3 bars along y (through the screws and the middle), the walls only L posts at the corners and a 2 mm skirt under the top; left end open for the connector and cable | `3-disk`, top down | 12 g |
 
 All: PETG, 0.20 mm, 3 walls, 15 %, no supports (no overhang > 45°, no bridge, no floating layer; the lid's two 3 mm
@@ -88,11 +88,14 @@ The board lies flat on the lid, black part outwards (its outer face at x −1.8,
 mount at (20, 60). ⚠️ Its sizes are scaled from Dev's photos (`pb_*` in `params.scad`): hole 21.8 from the black face
 and 10.6 from its front end, PCB on the lid (≤ 1.6 thick). Measured on the first print (Dev 2026-11-29): the board is 6
 high (not 8), and the switch (Ø ~2) sits in a ~6.5 mm gap between the black part's halves, below their face: the rib
-is 2.5 wide and reaches `pb_btn_recess` (1.0 ⚠️) into that gap. What to check after the print:
+is 2.5 wide and reaches `pb_btn_recess` into that gap. Second print: 1.0 stopped ~3 short of the switch, now 4.0 ⚠️;
+the rib runs the full height up through a slot in the top (a 45° top end would leave it short at mid-height), and a
+0.8 skirt on the paddle's outer face reaches 1.5 further down (air showed under the paddle; thin so a press still clears
+the tray wall's outside). What to check after the print:
 
 - Button never held: the housing screwed down, the PC must not switch off by itself (a held power button forces it off
   after ~4 s). If it does: `pb_btn_gap` up.
-- Click: a firm press in the paddle's middle clicks. If not: `pb_btn_recess` up (1.0 now); the paddle flexes ~1 mm
+- Click: a firm press in the paddle's middle clicks. If not: `pb_btn_recess` up (4.0 now); the paddle flexes ~1 mm
   there (~0.8 % strain, 1.2 PETG), its free front end ~2.
 - The housing covers the lid's left cable notch (y 54–66): a cable there has to leave through the housing's ribbon notch.
 

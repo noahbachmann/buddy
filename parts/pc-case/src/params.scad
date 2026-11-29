@@ -168,10 +168,12 @@ pb_paddle_t = 1.2;        // flexes ~1 mm at the switch: ~0.8 % strain in PETG
 pb_slot   = 0.8;          // round the paddle
 pb_hinge  = 5;            // paddle joins the outer wall this far before the back end wall
 pb_btn_gap = 0.4;         // ⚠️ paddle's rib to the switch's top at rest: the switch must not be held down
-pb_btn_recess = 1.0;      // ⚠️ switch sits in a ~6.5 mm gap between the black halves, this far below their face (Dev's photo:
-                          // the first rib stopped on the black face and didn't click)
+pb_btn_recess = 4.0;      // ⚠️ switch sits in a ~6.5 mm gap between the black halves, this far below their face (Dev's photo:
+                          // the first rib stopped on the black face; second print 2026-11-29: 1.0 still ~3 short)
 pb_rib_w  = 2.5;          // rib behind the paddle onto the switch (Ø ~2), fits the gap between the black halves; over the
-                          // part's full height (the switch's z isn't measured)
+                          // part's full height (the switch's z isn't measured), up through a slot in the top
+pb_skirt  = 1.5;          // paddle reaches this far below the tray wall's top (Dev, second print: air under the paddle)
+pb_skirt_t = 0.8;         // skirt only on the paddle's outer face: clears the tray wall's outside while pressed
 pb_screw_l = 12;          // M3 × 12 from the housing's top, head recessed
 pb_boss_d = head_bore + 2 * 1.6;   // round the head recess: 1.6 wall (Ø7 left 0.4: the slicer dropped it, the boss floated)
 
