@@ -8,3 +8,5 @@ color("dimgray") cover_bottom();
 color("seagreen") translate([0, 0, explode * 1.5]) cover();
 color("dimgray") translate([0, 0, explode]) power_button();
 color("black", 0.5) translate([0, 0, explode]) pb_board_ghost();
+color("dimgray") translate([0, 0, explode]) hdd_cap();
+color("black", 0.4) translate([0, 0, explode]) hdd_ghost();

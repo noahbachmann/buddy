@@ -18,6 +18,7 @@ stays: it continues behind the board, under the cover's left and back walls.
 | `cover-bottom` | Lattice floor (1.6) under the raised heatsink and in front of it; solid 0.8 floor under the fan outside the tray (it lies flat on the table: no bending to carry) that the fan stands on; 5 low nut tabs (≤ 11.6, under the heatsink) for cover-top; 2 ribs on the fan floor that hold the fan 6 mm up | `1-cover-bottom`, floor down | 31 g |
 | `lid` | Lattice plate between the tray walls (front 60 mm over the metal shield: open; ~14 mm windows behind it), 4 tabs into the slits beside the board that carry it, a 25 mm wall down its back edge with 3 hooks, 14 top-module and 4 cover nut bosses underneath, 3 cable notches, thinner over the CPU | `2-lid`, top down, 252 mm wide: alone on the plate | 93 g |
 | `button` | Housing over the AIO's power-button board on the lid's left front edge: held by the board's own front hole and one M3 into the lid mount (20, 60); a 34 × 15 paddle in its outer wall (hinged at the back, power symbol) flexes in and a rib behind it presses the switch on the black part's side. End pieces of the outer wall reach 6 below the tray wall's top, outside it: they take the push. Ribbon out through a notch in the inner wall | `3-button`, top down | 6 g |
+| `disk` | Cap over the 2.5" HDD (100 × 80 × 10 with its black side frame), lying PCB side up on the lid over the CPU block, connector end left: 3 columns screw it to lid mounts (60, 100), (100, 100), (20, 180) (none in the CPU zone); the disk hangs from its top by 2 screws into its bottom holes, diagonal (14 from the connector end, then 76.6); slits in the top for air; left end open for the connector and cable | `3-disk`, top down | 22 g |
 
 All: PETG, 0.20 mm, 3 walls, 15 %, no supports (no overhang > 45°, no bridge, no floating layer; the lid's two 3 mm
 hook overhangs print without). Plates 2.4 mm.
@@ -59,6 +60,8 @@ same geometry where it matters): assemble them on the hardware first (`skeleton/
 | cover-top → cover-bottom (through the front, right and back walls, from outside) | 5 × M3 × 8 | 5, dropped into the floor tabs from above |
 | top module → lid | per module | up to 14, pressed into the hex pockets under the lid's nodes |
 | button → lid (from the top, head recessed, through the board's front hole) | 1 × M3 × 12 | 1, pressed into the lid's mount at (20, 60) |
+| disk cap → lid (from the top, head recessed in the columns) | 3 × M3 × 10 | 3, pressed into the lid's mounts at (60, 100), (100, 100), (20, 180) |
+| disk → disk cap (from the top into the disk's bottom holes) | 2 × Dev's own (3.4 clearance holes; ≤ ~6 long: the holes are shallow) | — |
 
 ## Assembly
 
@@ -91,6 +94,13 @@ print:
 - Click: a firm press in the paddle's middle clicks. If not: `pb_btn_gap` down (0.4 now); the paddle flexes ~1 mm
   there (~0.8 % strain, 1.2 PETG), its free front end ~2.
 - The housing covers the lid's left cable notch (y 54–66): a cable there has to leave through the housing's ribbon notch.
+
+## Disk
+
+The cap's top is 1.6 thick and sits 0.3 above the frame. The disk's bottom face (with the holes) is about 1.5 below the
+frame's top, assuming the 7 mm disk sits in the middle of the 10 mm frame ⚠️, so a screw reaches the hole after ~3.4 mm.
+The bottom holes are blind and only ~3 deep: screw length ≈ 6, and stop when it's snug. ⚠️ The across positions
+(4.07 in from the disk's sides, frame 5 per side) are the 2.5" standard, not measured: if a hole misses, `hdd_holes`.
 
 ## Measurements and what isn't measured
 

@@ -344,3 +344,38 @@ module power_button() difference() {
   }
 }
 module pb_board_ghost() translate([pb_x0, pb_y0, z_lid1]) { cube([14, 36, pb_size[2]]); translate([12, 6.6, 0]) cube([pb_size[0] - 12, 30.7, pb_pcb_top]); }
+
+// --- disk cap ---------------------------------------------------------------------------
+hdd_cx = [hdd_pos[0] - hdd_gap, hdd_pos[0] + hdd_size[0] + hdd_gap];   // cavity
+hdd_cy = [hdd_pos[1] - hdd_gap, hdd_pos[1] + hdd_size[1] + hdd_gap];
+hdd_z1 = z_lid1 + hdd_size[2] + 0.3;
+hdd_ztop = hdd_z1 + hdd_top_t;
+function hdd_screws() = [for (h = hdd_holes) [hdd_pos[0] + h[0], hdd_pos[1] + h[1]]];
+for (m = hdd_mounts) assert(len([for (n = lid_nodes()) if (norm(n - m) < eps) 1]) == 1, str("no lid mount at ", m));
+for (m = hdd_mounts) assert(m[0] + hdd_col_d / 2 <= hdd_cx[0] || m[0] - hdd_col_d / 2 >= hdd_cx[1]
+                         || m[1] + hdd_col_d / 2 <= hdd_cy[0] || m[1] - hdd_col_d / 2 >= hdd_cy[1], str("column in the disk at ", m));
+assert(z_lid1 + hdd_seat - (head_bore - 5.5) / 2 - 10 < z_lid - boss_h + 0.1, "M3 × 10 doesn't pass the lid's nut");
+module hdd_cap() difference() {
+  union() {
+    box([hdd_cx[0] - hdd_wall, hdd_cx[1] + hdd_wall], [hdd_cy[0] - hdd_wall, hdd_cy[1] + hdd_wall], [z_lid1, hdd_ztop]);
+    for (m = hdd_mounts) translate([m[0], m[1], z_lid1]) cylinder(d = hdd_col_d, h = hdd_ztop - z_lid1);
+  }
+  box(hdd_cx, hdd_cy, [z_lid1 - 1, hdd_z1]);
+  box([hdd_cx[0] - hdd_wall - 1, hdd_cx[0] + eps], hdd_cable, [z_lid1 - 1, hdd_z1]);   // connector end, open from the lid up
+  // vent slits across the top, clear of its edge band and the disk screws
+  translate([0, 0, hdd_z1 - 1]) linear_extrude(hdd_top_t + 2) difference() {
+    intersection() {
+      offset(delta = -hdd_vent_margin + hdd_gap) rect(hdd_cx, hdd_cy);
+      for (y = [hdd_cy[0] + hdd_vent_margin : slot_pitch : hdd_cy[1] - hdd_vent_margin - slot_w]) rect([-big, big], [y, y + slot_w]);
+    }
+    for (q = hdd_screws()) let(r = hdd_vent_margin + m3_clear / 2) rect([q[0] - r, q[0] + r], [q[1] - r, q[1] + r]);   // straight slit ends: no slivers
+  }
+  for (q = hdd_screws()) translate([q[0], q[1], hdd_z1 - 1]) cylinder(d = m3_clear, h = hdd_top_t + 2);
+  // mount screws: head recessed from the top down to hdd_seat, 45° cone to the clearance hole
+  for (m = hdd_mounts) translate([m[0], m[1], 0]) {
+    translate([0, 0, z_lid1 + hdd_seat]) cylinder(d = head_bore, h = big);
+    translate([0, 0, z_lid1 + hdd_seat - (head_bore - m3_clear) / 2]) cylinder(d1 = m3_clear, d2 = head_bore + 2 * eps, h = (head_bore - m3_clear) / 2 + eps);
+    translate([0, 0, z_lid1 - 1]) cylinder(d = m3_clear, h = big);
+  }
+}
+module hdd_ghost() translate([hdd_pos[0], hdd_pos[1], z_lid1]) cube(hdd_size);

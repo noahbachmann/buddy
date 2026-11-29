@@ -170,3 +170,21 @@ pb_hinge  = 5;            // paddle joins the outer wall this far before the bac
 pb_btn_gap = 0.4;         // ⚠️ paddle's rib to the black face at rest: the switch must not be held down
 pb_rib_w  = 4;            // rib behind the paddle onto the switch, the black part's height (the switch's z is unknown)
 pb_screw_l = 12;          // M3 × 12 from the housing's top, head recessed
+
+// --- disk -------------------------------------------------------------------------
+// 2.5" HDD (WD Blue 2 TB) in its black side frame, 100 × 80 × 10 (Dev 2026-11-29), lying on the lid PCB side up over
+// the CPU block, connector end left (x−), cable out over the left tray wall (Dev's photo). A cap over it, screwed to
+// three lid mounts (front two on the y 100 row, one at the back left: none inside the CPU zone); the disk screwed to
+// the cap through two of its bottom holes (they face up, open in the frame's wells).
+hdd_size  = [100, 80, 10];
+hdd_pos   = [26, 106];    // its connector end and front side: the cap's column bosses clear it
+hdd_holes = [[14, 5 + 4.07], [14 + 76.6, 80 - 5 - 4.07]];   // from the connector end / front side: SFF-8201 bottom
+                          // holes (Dev: 14, then 76), frame 5 per side ⚠️; one per end, diagonal
+hdd_mounts = [[60, 100], [100, 100], [20, 180]];
+hdd_gap   = 0.5;
+hdd_wall  = 2.0;
+hdd_top_t = 1.6;
+hdd_col_d = 10;           // column round each mount screw, lid to top
+hdd_seat  = 4;            // mount screw head seat above the lid: M3 × 10 into the lid's nut
+hdd_cable = [110, 176];   // ⚠️ y: left end wall open here, lid to top: connector and cable (photo: ~130–171)
+hdd_vent_margin = 6;      // solid top round its edge and the screw holes; slits elsewhere (it sits over the CPU)

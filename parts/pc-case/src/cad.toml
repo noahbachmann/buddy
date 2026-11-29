@@ -7,6 +7,7 @@ assembly = "assembly.scad"
 [parts.cover-bottom]
 [parts.hook-test]
 [parts.button]
+[parts.disk]
 
 [plates.0-fit-check]
 note = "PETG · 0.28 mm · 2 walls · flat · no supports: lay it over the cooler corner before the big prints"
@@ -32,3 +33,7 @@ bed = [254, 254]
 [plates.3-button]
 note = "PETG · 0.20 mm · 3 walls · 15 % · top down · no supports: power button housing, M3 × 12 into the lid's mount at (20, 60)"
 parts = ["button"]
+
+[plates.3-disk]
+note = "PETG · 0.20 mm · 3 walls · 15 % · top down · no supports: disk cap, 3 × M3 × 10 into the lid's mounts"
+parts = ["disk"]
