@@ -52,9 +52,7 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   (gravity needs 17–22°). Shallow lead-in because pushing the edge down also presses the
   card onto the belts, so their grip grows with the push (at 45° the push would need ~2× what they give). The chamfer
   pushes a card in pile B that rises past the opening (3.6 mm at the B face) back out instead of catching it. The left
-  gate has the same roof mirrored: lead-in at its inner face (x 0…−2.75), pinch to −3.75, relief to its outer face.
-  ⚠️ Lead-in angle and height are
-  estimates: test the left gate with a single bowed card first.
+  gate stays square: taking a single card out never had the problem. ⚠️ Lead-in angle and height are estimates.
 - **Right gate's lip:** between the drive drum's top (x 62) and the divider (x 72) the card has 10 mm without support,
   and its leading edge would droop into the gap and hit the divider under the slot. The right gate has a lip under the
   card path there: flat top a card + 0.2 below the belt top (z 64.79; the case cuts the divider's lower part down to
@@ -416,7 +414,6 @@ parts (for reprints, e.g. only the left gate). `parts/cad plate dispenser` rebui
 | `1d-plug-couplings.stl` | 2 plug couplings | PETG | 0.12 mm, 4 walls, **100 % infill**, no supports |
 | `1c-reprint.stl` | motor gear, pusher nut, lift nut with the thread test's values ("Thread test") | PETG | 0.12 mm, 4 walls, 15 %, no supports, **brim: outer only** (the lift nut) |
 | `1e-pusher-nut.stl` | pusher nut with 4 pegs (2026-11-27), replaces 1c's | PETG | 0.12 mm, 4 walls, 15 %, no supports |
-| `1f-gate-left.stl` | left gate with the slit profile (#99): lead-in, pinch, relief. Test a single bowed card (take) before reprinting the case | PETG | 0.12 mm, 4 walls, 15 %, no supports |
 | `2-petg.stl` | roller frame, back plate, border H, border B: **after the fit test** | PETG | 0.20 mm, 4 walls, 15 %, no supports, **brim** (the back plate stands on its 6 mm edge) |
 | `2b-roller-reprint.stl` | roller frame, back plate: the split roller (2026-11-24) with Ø5.05 pin holes, Ø2.7 M3 pilots | PETG | as plate 2 |
 | `2c-borders.stl` | border H, border B with the tie slots and B's right-wall holes, 3 more border pins (2026-11-26) | PETG | as plate 2 (no brim needed) |

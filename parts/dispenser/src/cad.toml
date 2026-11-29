@@ -72,7 +72,3 @@ parts = ["pusher-nut"]
 [plates.3b-pusher]
 note = "PLA · 0.20 mm · 4 walls · 15 % · no supports · pusher: 4 nut pegs, tighter groove (2026-11-27)"
 parts = ["pusher"]
-
-[plates.1f-gate-left]
-note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · left gate with the slit profile (#99): test a single bowed card before the case"
-parts = ["gate-left"]

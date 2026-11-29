@@ -104,24 +104,10 @@ module motor_gear() {
 // to tune the gap takes seconds (the left one sits under the left wall, no tool reaches there).
 peg = [gate_w, 3, 4];             // full bar width: prints on the bed
 peg_fit = 0.15;
-// Bar's underside: the slit's roof mirrored (#99): lead-in at the inner face (x gate_w, the card's side), pinch, relief
-// rising out to the outer face at the right gate's relief angle.
 module gate() {
   bar_z = belt_top + gate_gap;
-  p0 = gate_w - lead_l - slit_pinch;   // pinch's outer end
-  t = tan(relief_a);
-  l = tan(slit_lead[1]);
-  e = 0.01;
-  difference() {
-    union() {
-      box([0, gate_w], [front_y[0], back_y[1]], [bar_z, gate_top]);
-      for (yr = [back_y, front_y]) box([0, gate_w], yr, [bed_top, gate_top]);
-    }
-    // under the profile, between the legs (0.01 off their faces, past the bar's x faces: no coplanar cut faces)
-    translate([0, back_y[0] - e, 0]) rotate([90, 0, 0]) linear_extrude(back_y[0] - e - (front_y[1] + e))
-      polygon([[-1, bar_z + (p0 + 1) * t], [p0, bar_z - e], [p0 + slit_pinch, bar_z - e],
-               [gate_w + 1, bar_z + slit_lead[0] + l], [gate_w + 1, bar_z - 1], [-1, bar_z - 1]]);
-  }
+  box([0, gate_w], [front_y[0], back_y[1]], [bar_z, gate_top]);
+  for (yr = [back_y, front_y]) box([0, gate_w], yr, [bed_top, gate_top]);
   for (y = plate_cy) translate([0, y - peg[1] / 2, bed_top - peg[2]]) cube(peg + [0, 0, eps]);
 }
 module gate_placed() translate([gate_xs[0], 0, 0]) gate();
@@ -141,7 +127,6 @@ slit_x1 = divider_x + divider_t;
 pinch_x  = [gate_in + lead_l, gate_in + lead_l + slit_pinch];
 relief_a = atan(slit_relief / (slit_x1 - slit_cham - pinch_x[1]));
 assert(pinch_x[1] < divider_x, "slit profile: the pinch must sit in the gate bar");
-assert(gate_w - lead_l - slit_pinch > 0, "left gate: too thin for lead-in + pinch");
 function slit_profile(e = 0.01) = let(bz = slot_top, x0 = gate_in - 1, xe = slit_x1 + 1,
                                      rt = slot_top + slit_relief + slit_cham)
   [[x0, bz + slit_lead[0]], [gate_in, bz + slit_lead[0]], [pinch_x[0], bz - e], [pinch_x[1], bz - e],

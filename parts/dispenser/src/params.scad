@@ -124,7 +124,7 @@ slot_bot  = lip_top - 0.06;  // the divider's lower part, cut down under the slo
 lip_edge  = 0.8;             // thinnest the lip gets at its drum-side edge
 lip_clear = open_clear;      // around the drum gear's tips: the drums slide onto their pins under the lip
 slit_play = 1;               // per side, beside the card at the slit's exit
-// Slit profile (x-z, H -> B; the left gate mirrored, roof only), #99. A single card has no pile on it to flatten it:
+// Slit profile (x-z, H -> B, right gate + divider; the left gate stays square: take never had the problem), #99. A single card has no pile on it to flatten it:
 // its bowed leading edge stood over the gap and stopped at the gate's square entry. Roof: lead-in, pinch, relief.
 // Floor: the lip, flat as before (a falling floor was dropped: the card's tail under pile H caps its tilt at ~5°).
 slit_lead   = [1, 20];       // lead-in: height over the pinch, angle. Shallow: pushing the edge down presses the card
