@@ -357,20 +357,29 @@ for (m = hdd_mounts) assert(len([for (n = lid_nodes()) if (norm(n - m) < eps) 1]
 for (m = hdd_mounts) assert(m[0] + hdd_col_d / 2 <= hdd_cx[0] || m[0] - hdd_col_d / 2 >= hdd_cx[1]
                          || m[1] + hdd_col_d / 2 <= hdd_cy[0] || m[1] - hdd_col_d / 2 >= hdd_cy[1], str("column in the disk at ", m));
 assert(z_lid1 + hdd_seat - (head_bore - 5.5) / 2 - 10 < z_lid - boss_h + 0.1, "M3 × 10 doesn't pass the lid's nut");
-module hdd_cap() difference() {
+// Top lattice: bars along y through both disk screws and halfway between them; the screw rings hang on them.
+function hdd_bars_x() = let(q = hdd_screws()) [q[0][0], (q[0][0] + q[1][0]) / 2, q[1][0]];
+module hdd_cap() let(ox = [hdd_cx[0] - hdd_wall, hdd_cx[1] + hdd_wall], oy = [hdd_cy[0] - hdd_wall, hdd_cy[1] + hdd_wall])
+difference() {
   union() {
-    box([hdd_cx[0] - hdd_wall, hdd_cx[1] + hdd_wall], [hdd_cy[0] - hdd_wall, hdd_cy[1] + hdd_wall], [z_lid1, hdd_ztop]);
+    box(ox, oy, [z_lid1, hdd_ztop]);
     for (m = hdd_mounts) translate([m[0], m[1], z_lid1]) cylinder(d = hdd_col_d, h = hdd_ztop - z_lid1);
   }
   box(hdd_cx, hdd_cy, [z_lid1 - 1, hdd_z1]);
-  box([hdd_cx[0] - hdd_wall - 1, hdd_cx[0] + eps], hdd_cable, [z_lid1 - 1, hdd_z1]);   // connector end, open from the lid up
-  // vent slits across the top, clear of its edge band and the disk screws
-  translate([0, 0, hdd_z1 - 1]) linear_extrude(hdd_top_t + 2) difference() {
-    intersection() {
-      offset(delta = -hdd_vent_margin + hdd_gap) rect(hdd_cx, hdd_cy);
-      for (y = [hdd_cy[0] + hdd_vent_margin : slot_pitch : hdd_cy[1] - hdd_vent_margin - slot_w]) rect([-big, big], [y, y + slot_w]);
-    }
-    for (q = hdd_screws()) let(r = hdd_vent_margin + m3_clear / 2) rect([q[0] - r, q[0] + r], [q[1] - r, q[1] + r]);   // straight slit ends: no slivers
+  // walls open between the corner posts and the columns, from the lid up to the skirt
+  translate([0, 0, z_lid1 - 1]) linear_extrude(hdd_z1 - hdd_skirt - z_lid1 + 1) difference() {
+    rect([ox[0] - 1, ox[1] + 1], [oy[0] - 1, oy[1] + 1]);
+    rect(hdd_cx, hdd_cy);
+    for (x = [ox[0] - 2, ox[1] - hdd_post], y = [oy[0] - 2, oy[1] - hdd_post]) rect([x, x + hdd_post + 2], [y, y + hdd_post + 2]);   // past the outer faces: no coplanar cut
+    for (m = hdd_mounts) translate(m) circle(d = hdd_col_d + 1);
+  }
+  box([ox[0] - 1, hdd_cx[0] + eps], hdd_cable, [z_lid1 - 1, hdd_z1]);   // connector end: open to the top's underside
+  // top: lattice windows, rounded like the lid's
+  translate([0, 0, hdd_z1 - 1]) linear_extrude(hdd_top_t + 2) offset(r = 3) offset(delta = -3) difference() {
+    rect([ox[0] + hdd_band, ox[1] - hdd_band], [oy[0] + hdd_band, oy[1] - hdd_band]);
+    for (x = hdd_bars_x()) rect([x - hdd_bar / 2, x + hdd_bar / 2], [-big, big]);
+    for (q = hdd_screws()) translate(q) circle(d = hdd_ring);
+    for (m = hdd_mounts) translate(m) circle(d = hdd_col_d + 2);
   }
   for (q = hdd_screws()) translate([q[0], q[1], hdd_z1 - 1]) cylinder(d = m3_clear, h = hdd_top_t + 2);
   // mount screws: head recessed from the top down to hdd_seat, 45° cone to the clearance hole

@@ -190,4 +190,11 @@ hdd_top_t = 1.6;
 hdd_col_d = 10;           // column round each mount screw, lid to top
 hdd_seat  = 4;            // mount screw head seat above the lid: M3 × 10 into the lid's nut
 hdd_cable = [110, 176];   // ⚠️ y: left end wall open here, lid to top: connector and cable (photo: ~130–171)
-hdd_vent_margin = 6;      // solid top round its edge and the screw holes; slits elsewhere (it sits over the CPU)
+// Light (Dev 2026-11-29: less material): the disk hangs on its 2 screws, the cap only holds them. Top = lattice
+// (edge band, 3 bars along y: through the screws and the middle, rings round the screw holes); walls = L posts at the corners +
+// a skirt under the top, open between them from the lid up (no bridge top down). Air for the CPU below comes free.
+hdd_band  = 5;            // top's edge band (over the walls)
+hdd_bar   = 6;            // lattice bars
+hdd_ring  = 10;           // solid round each disk screw
+hdd_post  = 10;           // corner posts, each leg
+hdd_skirt = 2;            // wall under the top between the posts
