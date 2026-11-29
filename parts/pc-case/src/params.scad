@@ -173,6 +173,7 @@ pb_btn_recess = 1.0;      // ⚠️ switch sits in a ~6.5 mm gap between the bla
 pb_rib_w  = 2.5;          // rib behind the paddle onto the switch (Ø ~2), fits the gap between the black halves; over the
                           // part's full height (the switch's z isn't measured)
 pb_screw_l = 12;          // M3 × 12 from the housing's top, head recessed
+pb_boss_d = head_bore + 2 * 1.6;   // round the head recess: 1.6 wall (Ø7 left 0.4: the slicer dropped it, the boss floated)
 
 // --- disk -------------------------------------------------------------------------
 // 2.5" HDD (WD Blue 2 TB) in its black side frame, 100 × 80 × 10 (Dev 2026-11-29), lying on the lid PCB side up over

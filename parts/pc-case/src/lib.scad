@@ -303,7 +303,8 @@ pb_head = pb_ztop - head_room;
 pb_boss_z0 = z_lid1 + pb_pcb_top + 0.5;
 assert(pb_cav_x[0] < pb_x0 - pb_btn_gap, "black face outside the housing's wall");
 assert(pb_head - (head_bore - 5.5) / 2 - pb_screw_l < z_lid - boss_h + 0.1, "button screw doesn't pass the nut");
-assert(pb_hole[0] - 4 > pb_x0 + pb_conn[0][1] || pb_hole[1] + 4 < pb_y0 + pb_conn[1][0], "screw boss hits the connector");
+assert(pb_hole[0] - pb_boss_d / 2 > pb_x0 + pb_conn[0][1] || pb_hole[1] + pb_boss_d / 2 < pb_y0 + pb_conn[1][0], "screw boss hits the connector");
+assert(pb_hole[0] - pb_boss_d / 2 > pb_x0 + 14 + pb_gap, "screw boss hits the black part");
 module pb_housing() difference() {
   union() {
     box(pb_hx, pb_hy, [z_lid1, pb_ztop]);
@@ -334,7 +335,7 @@ module pb_paddle() let(zc = (pb_pz0 + pb_ztop) / 2, yc = pb_y0 + pb_btn_v) {
     }
 }
 // screw boss from the top down to just above the PCB: keeps the board from lifting
-module pb_boss() translate([pb_hole[0], pb_hole[1], pb_boss_z0]) cylinder(d = 7, h = pb_z1 - pb_boss_z0 + eps);
+module pb_boss() translate([pb_hole[0], pb_hole[1], pb_boss_z0]) cylinder(d = pb_boss_d, h = pb_z1 - pb_boss_z0 + eps);
 // screw: head recessed from the top, 45° cone to the clearance hole (a roof in print, no bridge)
 module power_button() difference() {
   union() { pb_housing(); pb_paddle(); pb_boss(); }
