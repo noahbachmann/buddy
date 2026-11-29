@@ -552,7 +552,8 @@ module switch_cuts() {
   difference() {
     translate([0, 0, floor_top - 0.5]) linear_extrude(sw_z0 + sw_board[1] + p - (floor_top - 0.5))
       polygon([[x0 - 1, y[0]], [x0, y[0]], [x0 + d, y[0] + d], [x0 + d, y[1]], [x0 - 1, y[1]]]);
-    for (hy = sw_hole_y) translate([x0 - 1, hy, sw_hole_z]) rotate([0, 90, 0]) linear_extrude(d + 2) {
+    // one ledge along the lever edge from boss to boss (Dev): local u = -Z, v = Y
+    translate([x0 - 1, 0, sw_hole_z]) rotate([0, 90, 0]) linear_extrude(d + 2) hull() for (hy = sw_hole_y) translate([0, hy]) {
       teardrop2d(sw_boss, 1, flat = true);   // tip to +Y: down on the case's back
       translate([-(sw_holes[0] + p + 1), -sw_boss / 2]) square([sw_holes[0] + p + 1, sw_boss]);   // up into the wall above the pocket: no sliver
     }

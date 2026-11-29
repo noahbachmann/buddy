@@ -171,9 +171,9 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   z 5.79). The lift plate's underside presses the lever at the lift's lowest: lever tip 23 mm above the board's lower
   edge released, 20 pressed to its stop (Dev measured); at `lift_min` it stands at 20.5, so it clicks just above
   `lift_min` and never hits its stop. The tip is ~11 mm in front of the plate's back edge (y −40.4). The solder needles
-  (2.5) sit in a 3 mm pocket in the wall; the PCB rests on 2 bosses flush with the wall face around its holes (2.5 from
+  (2.5) sit in a 3 mm pocket in the wall; the PCB rests on one ledge along its lever edge, flush with the wall face, around both holes (2.5 from
   the lever edge, 3 and 22 from the switch end). The wall is 3 mm, so a 2 mm pad outside keeps the pocket closed.
-  2 border pins go in from outside through wall, bosses and PCB (`fit_press_h`), tips 1.9 mm out on the switch side.
+  2 border pins go in from outside through wall, ledge and PCB (`fit_press_h`), tips 1.9 mm out on the switch side.
   The cable leaves straight out of the connector end through a 7 × 14 slot in the back wall (passes a 4-pin XH plug).
   Firmware: home downwards until the switch opens its NC contact; a homing timeout means "lift stuck" (below).
 - **Front border (`border-b`, slides in):** in front of the lift plate, from the divider to the right wall, floor to

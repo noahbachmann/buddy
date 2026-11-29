@@ -249,7 +249,7 @@ lift_tab_y = lift_axis[1] + lift_tab_r;   // tab's back edge (Dev's), 1.4 to the
 
 // Lift home switch (#100): Dev's endstop board flat on the right wall's inner face, back corner of pile B, lever edge up,
 // switch end to the front. The plate's underside presses the lever at the lift's lowest. Needles in a pocket, the PCB
-// on 2 bosses flush with the wall face, 2 border pins from outside through wall, bosses and PCB. The wall is 3: a pad
+// on a ledge along its lever edge flush with the wall face, 2 border pins from outside through wall, ledge and PCB. The wall is 3: a pad
 // outside behind the pocket keeps 2 mm there.
 sw_board  = [40, 16, 1.6];   // length (Y), height (Z), PCB thickness
 sw_depth  = 8;               // PCB + switch, off the wall
@@ -259,7 +259,7 @@ sw_holes  = [2.5, 3, 19];    // Ø3 holes: centre from the lever edge, first fro
 sw_needle = 2.5;             // solder pins behind the PCB
 sw_pocket = [0.3, sw_needle + 0.5];   // play around the board, depth into the wall
 sw_back   = 2;               // wall left behind the pocket (outside pad)
-sw_boss   = 6;               // bosses around the holes, flush with the wall face: the PCB rests on them
+sw_boss   = 6;               // ledge along the lever edge around both holes, flush with the wall face: the PCB rests on it
 sw_y0     = -52;             // switch end; lever tip ~1.5 behind it, 11 in front of the plate's back edge (y -40.4)
 sw_z0     = lift_min - lift_t - sw_at_min;   // board's lower edge
 sw_cable  = [7, 14];         // slot through the back wall (x, z) in line with the connector: passes a 4-pin XH plug
