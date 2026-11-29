@@ -84,8 +84,8 @@ at z 34, 6.4 under the cover's top. Screw length ≈ module base + 5 (1.9 mm of 
 
 ## Power button
 
-The board lies flat on the lid, black part outwards (its outer face at x 0.2, just inside the tray wall), front hole on the
-mount at (20, 60). ⚠️ Its sizes are scaled from Dev's photos (`pb_*` in `params.scad`): hole 19.8 from the black face (third print: 2 less than the photo)
+The board lies flat on the lid, black part outwards (its outer face at x −1.8, over the tray wall), front hole on the
+mount at (20, 60). ⚠️ Its sizes are scaled from Dev's photos (`pb_*` in `params.scad`): hole 21.8 from the black face
 and 10.6 from its front end, PCB on the lid (≤ 1.6 thick). Measured on the first print (Dev 2026-11-29): the board is 6
 high (not 8), and the switch (Ø ~2) sits in a ~6.5 mm gap between the black part's halves, below their face: the rib
 is 2.5 wide and reaches `pb_btn_recess` into that gap. Second print: 1.0 stopped ~3 short of the switch, now 4.0 ⚠️;
