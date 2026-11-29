@@ -28,7 +28,7 @@ FIXED = ["case", "border-h", "border-b", "frame", "back-plate", "gate-left", "dr
          "pusher-motor", "pusher-coupling", "pusher-screw"]
 # what the lift passes: the pusher at home and the lift's own motor and coupling (its screw runs through the nut)
 HOME = ["case", "border-h", "border-b", "pusher-motor", "pusher-coupling", "pusher-screw", "pusher", "pusher-nut", "lift-motor",
-        "lift-coupling"]
+        "lift-coupling", "lift-switch"]
 LIFT_BETWEEN = [50, 75]   # + lift_min and push_lift
 
 

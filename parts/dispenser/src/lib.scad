@@ -533,9 +533,50 @@ module box_cuts() {
     hole_x(s[0], s[1], screw_clear, divider_x - 1, slit_x1 + 1, front = true);
     hole_x(s[0], s[1], hplug_cb[0], slit_x1 - hplug_cb[1], slit_x1 + 1, front = true);
   }
+  switch_cuts();
+}
+
+// --- Lift home switch (#100) -------------------------------------------------------------------------------------
+sw_hole_z = sw_z0 + sw_board[1] - sw_holes[0];
+sw_hole_y = [sw_y0 + sw_holes[1], sw_y0 + sw_holes[1] + sw_holes[2]];
+sw_conn   = [right_wall[0] - sw_board[2] - 3.5, sw_z0 + sw_board[1] / 2];   // (x, z) of the plug, ~3.5 off the PCB ⚠️
+assert(sw_z0 - sw_pocket[0] > floor_top, "switch board below the floor");
+assert(sw_y0 + sw_holes[1] < card_yc + card[1] / 2 - 5, "lever not under the lift plate");
+assert(back_wall - (sw_y0 + sw_board[0]) >= 5, "no room for the plug at the back wall");
+assert(sw_z0 + sw_board[1] < lift_min - lift_t - 4, "board reaches the plate");
+// Pocket for the needles (45° at its front end: a roof on the case's back), minus the bosses the PCB rests on; pin
+// holes through bosses and wall; slot through the back wall in line with the plug.
+module switch_cuts() {
+  x0 = right_wall[0]; d = sw_pocket[1]; p = sw_pocket[0];
+  y = [sw_y0 - p, sw_y0 + sw_board[0] + p];
+  difference() {
+    translate([0, 0, floor_top - 0.5]) linear_extrude(sw_z0 + sw_board[1] + p - (floor_top - 0.5))
+      polygon([[x0 - 1, y[0]], [x0, y[0]], [x0 + d, y[0] + d], [x0 + d, y[1]], [x0 - 1, y[1]]]);
+    for (hy = sw_hole_y) translate([x0 - 1, hy, sw_hole_z]) rotate([0, 90, 0]) linear_extrude(d + 2) {
+      teardrop2d(sw_boss, 1, flat = true);   // tip to +Y: down on the case's back
+      translate([-(sw_holes[0] + p + 1), -sw_boss / 2]) square([sw_holes[0] + p + 1, sw_boss]);   // up into the wall above the pocket: no sliver
+    }
+  }
+  for (hy = sw_hole_y) hole_x(hy, sw_hole_z, peg_d + 2 * fit_press_h, x0 - 1, right_wall[1] + 1, front = true);
+  box([-1, 1] * sw_cable[0] / 2 + [1, 1] * sw_conn[0], [back_wall - 1, back_out + 1], [-1, 1] * sw_cable[1] / 2 + [1, 1] * sw_conn[1]);
+}
+// Outside the 3 mm right wall behind the pocket, 45° at its back end (a roof on the case's back)
+module switch_pad() let(x0 = right_wall[0] + 1, x1 = right_wall[0] + sw_pocket[1] + sw_back, t = x1 - (right_wall[0] + wall_t),
+                        y = [sw_y0 - sw_pocket[0] - 3, sw_y0 + sw_board[0] + sw_pocket[0] + 3])
+  translate([0, 0, floor_bot + 0.5]) linear_extrude(sw_z0 + sw_board[1] + sw_pocket[0] + 3 - (floor_bot + 0.5))
+    polygon([[x0, y[0]], [x1, y[0]], [x1, y[1] - t], [x1 - t, y[1]], [x0, y[1]]]);
+// Board, switch body and lever (released) for the assembly and check_pusher
+module lift_switch(lever = true) {
+  x0 = right_wall[0];
+  color("firebrick") translate([x0 - sw_board[2], sw_y0, sw_z0]) cube([sw_board[2], sw_board[0], sw_board[1]]);
+  color("dimgray") translate([x0 - sw_depth, sw_y0 + 5.3, sw_z0 + sw_board[1] - 6.5]) cube([sw_depth - sw_board[2], 13.2, 6.5]);
+  if (lever) color("silver") hull() {
+    translate([x0 - 5, sw_y0 + 16, sw_z0 + sw_board[1] - 0.5]) cube([1, 0.5, 0.5]);
+    translate([x0 - 5, sw_y0 + 1.5, sw_z0 + sw_lever[0] - 0.5]) cube([1, 0.5, 0.5]);
+  }
 }
 // The printed case: Dev's box with every change, as it sits (case.scad turns it onto its back)
-module case() difference() { union() { box_trimmed(); case_add(); } box_cuts(); }
+module case() difference() { union() { box_trimmed(); case_add(); switch_pad(); } box_cuts(); }
 
 // Case spares: the same case minus what carries nothing (case-spares.scad). Still on its back, still no supports:
 // back-wall windows lie on the bed; every other cut's roof (its -Y side) is 45° or vertical in print.

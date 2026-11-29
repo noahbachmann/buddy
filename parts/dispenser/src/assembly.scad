@@ -30,6 +30,7 @@ module piece(name) {
   else if (name == "border-b")   b_insert();
   else if (name == "lift")       lift_part(lift_top);
   else if (name == "lift-nut")   lift_nut(lift_top);
+  else if (name == "lift-switch") lift_switch(lever = false);   // board + body: the lift must pass them
 }
 
 if (part != "all") piece(part);
@@ -38,6 +39,7 @@ else {
   color("lightsteelblue") { piece("border-h"); piece("border-b"); }
   color("plum") piece("lift");
   color("goldenrod") piece("lift-nut");
+  lift_switch();
   color("orange") { piece("frame"); piece("back-plate"); }
   color("teal") { piece("drive-drum"); piece("idler-drum"); piece("motor-gear"); }
   color("gold") piece("gate-left");

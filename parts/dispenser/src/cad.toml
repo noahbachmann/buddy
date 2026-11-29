@@ -69,6 +69,10 @@ parts = ["border-h", "border-b", "border-pin", "border-pin"]
 note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · pusher nut with 4 pegs (2026-11-27)"
 parts = ["pusher-nut"]
 
+[plates.2e-switch-pins]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · 2 border pins for the lift's home switch (#100)"
+parts = ["border-pin", "border-pin"]
+
 [plates.3b-pusher]
 note = "PLA · 0.20 mm · 4 walls · 15 % · no supports · pusher: 4 nut pegs, tighter groove (2026-11-27)"
 parts = ["pusher"]

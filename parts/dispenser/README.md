@@ -166,6 +166,16 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   connection is Dev's as drawn, but the tab is 3 mm (his: 5): round end (r 10.5), Ø10.2 hole for the screw, the
   printed nut's flange against the tab's underside with its 4 pegs in the tab (16 mm square), body hanging below.
   Lowest plate position z 29.29 (a 35 mm pile under the lip); the nut is then at z 58.3…73.3, far above the coupling.
+- **Home switch (#100):** Dev's endstop board (40 × 16 × 8, red PCB with the switch and an XH connector) lies flat on
+  the right wall's inner face in pile B's back corner: lever edge up, switch end to the front (y −52…−12, lower edge
+  z 5.79). The lift plate's underside presses the lever at the lift's lowest: lever tip 23 mm above the board's lower
+  edge released, 20 pressed to its stop (Dev measured); at `lift_min` it stands at 20.5, so it clicks just above
+  `lift_min` and never hits its stop. The tip is ~11 mm in front of the plate's back edge (y −40.4). The solder needles
+  (2.5) sit in a 3 mm pocket in the wall; the PCB rests on 2 bosses flush with the wall face around its holes (2.5 from
+  the lever edge, 3 and 22 from the switch end). The wall is 3 mm, so a 2 mm pad outside keeps the pocket closed.
+  2 border pins go in from outside through wall, bosses and PCB (`fit_press_h`), tips 1.9 mm out on the switch side.
+  The cable leaves straight out of the connector end through a 7 × 14 slot in the back wall (passes a 4-pin XH plug).
+  Firmware: home downwards until the switch opens its NC contact; a homing timeout means "lift stuck" (below).
 - **Front border (`border-b`, slides in):** in front of the lift plate, from the divider to the right wall, floor to
   the divider's top (z 96.04), filling the front strip to the box front. Its inner face is vertical 0.5 mm in front of
   the plate (y −135.9) up to the plate's lowest top (z 29.29), then leans forward at the slope's angle to y −142.0 at
@@ -264,7 +274,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `plug-coupling.scad` | Rigid coupling without bolts: D-bore pressed onto the 5 mm shaft, TR8x8 thread the screw turns into (used) | motor end down |
 | `coupling.scad` | Older clamp coupling (round bores, 2× M3×12 across a slot): kept as the fallback | motor end down |
 | `lift-nut.scad` | TR8x8 nut of the lift: body Ø11, 45° cone up to the flange, 4 pegs into the tab | body down |
-| `border-pin.scad` | Pin with a head, 9×: holds the borders through the case's screw holes | head down |
+| `border-pin.scad` | Pin with a head, 11×: holds the borders through the case's screw holes (9) and the lift's home switch (2) | head down |
 | `fit-test.scad` | Fit test for the printed joints: peg holes (vertical, horizontal), steel pin holes | as in the file |
 | `pilot-test.scad` | Pilot test: M3 pilot holes 2.6…3.0 in a 6 mm wall, as in the roller plates' feet | as in the file |
 | `make_copy.py` | `ref/` (box, lift, 4023 from `dispenser.stl`) + `dispenser-roller.stl` (case, roller, pusher, lift, lift motor under the floor) | – |
@@ -315,6 +325,7 @@ the frame being pulled flat onto the floor; the left wall and the gate's legs le
 | Frame → back plate | Ribs 0 and 1: 3 mm full-height tongues into pockets open at the back plate's top. They line the frame up; its 2 floor screws hold it | `tongue_fit` 0.1 per side ⚠️ untested |
 | Steel pins | Back ones in the back plate's blind holes, front ones pushed through the front plate into the bearings, flush with its outer face. All 4 holes Ø5.05 (Dev measured 2026-11-24: Ø5.2 printed ~5.2, Ø4.95 vertical printed 4.9) | `pin_hole` |
 | Borders H, B | 9 printed pins (`border-pin`): head outside (in the divider: sunk in a counterbore), through the case's Ø3.4 holes into the border | H (left wall, divider), B through the right wall: `fit_press` (vertical); B from below: `bpin_up_fit` (−0.025, tighter than `fit_press_h`: the pins hang and fall out at 0) |
+| Lift home switch | 2 border pins from outside through the right wall and its bosses into the PCB's Ø3 holes (#100). If the board is loose on them: a drop of hot glue on each tip | `fit_press_h` (horizontal) |
 
 **13 holes, 9 pins:** the case has 13 Ø3.4 holes along the front and under the roller. 9 take border pins (2 through
 the left wall and 2 through the divider into border H, 3 through the right wall and 2 up through the floor into border B). The other 4 (floor, under the roller) take the frame's
@@ -418,9 +429,10 @@ parts (for reprints, e.g. only the left gate). `parts/cad plate dispenser` rebui
 | `2b-roller-reprint.stl` | roller frame, back plate: the split roller (2026-11-24) with Ø5.05 pin holes, Ø2.7 M3 pilots | PETG | as plate 2 |
 | `2c-borders.stl` | border H, border B with the tie slots and B's right-wall holes, 3 more border pins (2026-11-26) | PETG | as plate 2 (no brim needed) |
 | `2d-borders.stl` | border H held at the divider by 2 border pins (no tie slots), border B without tie slots, 2 more border pins (2026-11-27) | PETG | as plate 2 (no brim needed) |
+| `2e-switch-pins.stl` | 2 border pins for the lift's home switch (#100) | PETG | as plate 2 |
 | `3-pla.stl` | pusher, lift: **after the fit test** | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
 | `3b-pusher.stl` | pusher with 4 nut peg holes and the tighter guide groove (2026-11-27), replaces plate 3's | PLA | 0.20 mm, 4 walls, 15 %, no supports |
-| `stl/case.stl` | case (a plate of its own). Since #99 with the slit profile in the right gate and divider: a case printed before needs a reprint for it | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
+| `stl/case.stl` | case (a plate of its own). Since #99 with the slit profile in the right gate and divider, since #100 with the home switch's pocket, pad and cable slot: a case printed before needs a reprint for them | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
 Why these settings:
@@ -636,6 +648,9 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
   stop it turning: if the lift ever sticks while going down, the nut leaves the tab, and once the pegs are out
   (2.7 mm) it turns with the screw and the lift stays up. The lift home switch would then never trigger: treat a
   homing timeout as "lift stuck". The front pins' press fit has to hold against the bearing's drag only.
+- Home switch (#100): the hole offset from the switch end (3) is read off a photo, Dev measured the rest; the plug's
+  position (~3.5 off the PCB, centred on its height) sets the cable slot. Check the click height once: it should come
+  0.5 mm or less above `lift_min`.
 - Pins instead of a through rod (#57): the printed drum carries the belt tension (~15 N) between its bearings itself.
   Estimate ~0.3 mm sideways bend toward the other drum, more as PETG creeps; belt height and gate gap don't change, the
   belts lose a little of their ~18 mm stretch. If they go slack: a through rod Ø5 × 119.9 needs only the drum's bore back.

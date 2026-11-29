@@ -246,6 +246,23 @@ lift_tab_r = 10.5;           // Dev's tab: round end around the nut
 lift_holes = [10.2, 8];      // Dev's tab: centre hole (screw passes), the nut's 4 peg holes at ±8 in X and Y
 lift_min   = (belt_top - lip_drop) - pile_max - 0.5;   // lowest plate top: a full pile under the slot
 lift_tab_y = lift_axis[1] + lift_tab_r;   // tab's back edge (Dev's), 1.4 to the back wall
+
+// Lift home switch (#100): Dev's endstop board flat on the right wall's inner face, back corner of pile B, lever edge up,
+// switch end to the front. The plate's underside presses the lever at the lift's lowest. Needles in a pocket, the PCB
+// on 2 bosses flush with the wall face, 2 border pins from outside through wall, bosses and PCB. The wall is 3: a pad
+// outside behind the pocket keeps 2 mm there.
+sw_board  = [40, 16, 1.6];   // length (Y), height (Z), PCB thickness
+sw_depth  = 8;               // PCB + switch, off the wall
+sw_lever  = [23, 20];        // lever tip above the board's lower edge: free, pressed to its stop (Dev measured)
+sw_at_min = 20.5;            // lever at lift_min: 0.5 before its stop, so it clicks just above lift_min
+sw_holes  = [2.5, 3, 19];    // Ø3 holes: centre from the lever edge, first from the switch end, spacing (Dev; the 3 from the photo ⚠️)
+sw_needle = 2.5;             // solder pins behind the PCB
+sw_pocket = [0.3, sw_needle + 0.5];   // play around the board, depth into the wall
+sw_back   = 2;               // wall left behind the pocket (outside pad)
+sw_boss   = 6;               // bosses around the holes, flush with the wall face: the PCB rests on them
+sw_y0     = -52;             // switch end; lever tip ~1.5 behind it, 11 in front of the plate's back edge (y -40.4)
+sw_z0     = lift_min - lift_t - sw_at_min;   // board's lower edge
+sw_cable  = [7, 14];         // slot through the back wall (x, z) in line with the connector: passes a 4-pin XH plug
 border_t   = 4;              // front border of pile B (box) at the top, floor .. div_low
 h_bord_drop = 0.4;           // pile H's borders: bottom this far under the belt top, so the bottom card hits them
 
