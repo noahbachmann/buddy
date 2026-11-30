@@ -82,7 +82,8 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 3. Farmer (#101): `--cmd day 2026-12-01` clean → close #103 (else fix what held); check the first live wall round (walls 4 → 7) and TH8's landing (~2026-12-01 06:00: new TH8
    buildings bought and placed, the TH8 layout applied); then #105's rest: the elixir coin template, the lab
    research flow, the Treasury, the timing rule (long upgrades at the day's last session); #106: a week of sessions
-   against its done-when (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000.
+   against its done-when (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000; after 09:00 on
+   2026-12-01: what the season end did with the unclaimed tiles (sets how hard the item stall must hit the deadline).
 
 Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice session, custom "Hey buddy", LLM brain).
 
