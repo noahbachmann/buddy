@@ -242,3 +242,11 @@ def test_a_blocked_ghost_is_dragged_to_grass_then_placed(tpl, tmp_path, gd, monk
     s.run(clock() + 180)
     t = taps(s)
     assert ("drag", "place", "ghost") in t and t.count(("tap", "place", "ok")) == 1
+
+
+def test_the_town_halls_warning_is_answered_continue(tpl):  # noqa: F811
+    w = classify(frame(["th_warning", "popup_close"]), tpl)
+    assert w.kind == Kind.TH_WARNING
+    with pytest.raises(Forbidden):
+        target(w, "continue")
+    target(w, "continue", spend=True)

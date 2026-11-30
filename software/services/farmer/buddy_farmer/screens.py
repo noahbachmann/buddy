@@ -15,7 +15,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (PLACE_DX, PLACE_DY, CHEST_BODY, COPY_CANCEL, COPY_SLOT3, DISCARD_OKAY, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOT3, DISCARD_OKAY, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH)
 from .phone import Box, Dialog
@@ -47,6 +47,7 @@ class Kind(StrEnum):
     SETTINGS = "settings"             # its Settings tab: More Settings
     MORE_SETTINGS = "more_settings"   # More Settings: Data Export's Copy (and Delete Account: never)
     UPGRADE = "upgrade"               # an upgrade window: Upgrade time, the resource Confirm
+    TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     BATTLE = "battle"                 # the battle running (no Next any more)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
@@ -64,6 +65,7 @@ class Kind(StrEnum):
 # before the village it covers.
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
+    (Kind.TH_WARNING, ("th_warning",)),
     (Kind.CONFIRM, ("confirm_okay", "confirm_cancel")),   # over My Army: first
     (Kind.CONFIRM, ("confirm_yes", "confirm_no")),
     (Kind.CHEST, ("chest_skip",)),
@@ -120,6 +122,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
     Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close"},
     Kind.LOCKED: {"close": LOCKED_OKAY},
+    Kind.TH_WARNING: {"continue": TH_CONTINUE, "close": "popup_close"},
     Kind.UPGRADE: {"confirm": "upgrade_confirm", "close": "popup_close",
                    "coin_gold": "coin_gold", "coin_elixir": "coin_elixir", "coin_dark": "coin_dark"},
     Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS},
@@ -153,7 +156,7 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.BATTLE, "dragons"), (Kind.BATTLE, "rage")}
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
-SPEND = {(Kind.UPGRADE, "confirm"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
+SPEND = {(Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 LOOKS = {"dragons10", "rage3", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS}

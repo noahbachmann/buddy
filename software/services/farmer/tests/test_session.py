@@ -399,7 +399,7 @@ def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),)):
         gold -= 350
         base = Scout(SCOUT_ARMY, loot_gold=g, loot_elixir=e, gold=gold)
         last = i == len(offers) - 1
-        out += ["clouds", Sticky(base, 11) if last else base]   # the last one: the slot, then 10 drops
+        out += ["clouds", Sticky(base, 12) if last else base]   # the last one: a pinch, the slot, then 10 drops
     return out + [Sticky(Scout(TROOPS_DOWN, loot_gold=200_000, loot_elixir=100_000), 6),   # 3 Rages: slot + drop
                   Scout(STAR_IN, loot_gold=1_000, loot_elixir=500),
                   Scout(["results_home"], won_gold=399_000, won_elixir=299_000, won_dark=0), VILLAGE]

@@ -331,7 +331,7 @@ class Session:
             self.sleep(self.human.delay("read"))
             self.tap(s, "close")
         elif k in (Kind.BUILDING, Kind.OBSTACLE, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE,
-                   Kind.SETTINGS, Kind.MORE_SETTINGS, Kind.UPGRADE, Kind.LOCKED):
+                   Kind.SETTINGS, Kind.MORE_SETTINGS, Kind.UPGRADE, Kind.LOCKED, Kind.TH_WARNING):
             self.sleep(self.human.delay("read"))
             self.tap(s, "grass" if k in (Kind.BUILDING, Kind.OBSTACLE) else "close")
         elif k in (Kind.LAYOUT_COPY, Kind.EDITOR, Kind.EDIT_NOTICE, Kind.EDIT_MODE, Kind.EDIT_DISCARD):
@@ -582,6 +582,12 @@ class Session:
         """Dragons along the busiest side, Rage on the core (two once they're in, one later), End Battle once a
         star is in and the loot counter stalls; the results into the raids table; Return Home."""
         lim, rng = self.lim, self.human.rng
+        # the scout view takes the village's zoom; the drop geometry (layout.DIAMOND) is full zoom-out: from the
+        # game's start view the busy side's drops landed in the forest (2026-11-30 15:34)
+        self.pinch(scout)
+        scout = self.look()
+        if scout.kind not in (Kind.SCOUT, Kind.BATTLE):
+            return
         frame = self._frame
         hud = self._hud()   # what we hold before: the gain is read off the HUD back home (results dim it)
         side = deploy.busy_side(frame)

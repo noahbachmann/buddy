@@ -275,6 +275,11 @@ class Upgrades:
         s.sleep(s.human.delay("read"))
         s.tap(w, "confirm", spend=True)
         after = s.look()
+        if after.kind == Kind.TH_WARNING and step.item.name == "Town Hall":
+            # "Before you upgrade...": the game recommends heroes first; Dev said yes to this TH (th_yes)
+            s.sleep(s.human.delay("read"))
+            s.tap(after, "continue", spend=True)
+            after = s.look()
         if after.kind not in (Kind.BUILDER_MENU, Kind.VILLAGE):
             # not enough loot asks for gems, or anything else: never answered here
             s._save_frame("confirm")

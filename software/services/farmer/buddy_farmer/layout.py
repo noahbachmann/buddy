@@ -162,6 +162,8 @@ for _n, _b in (("editor_title", Box(896, 50, 484, 66)), ("copy_hint", Box(800, 8
                ("edit_cancel", Box(1880, 724, 314, 72)), ("notice_title", Box(874, 300, 532, 64)),
                ("discard_title", Box(910, 296, 470, 60))):
     MARKS[_n] = Mark(_b)
+MARKS["th_warning"] = Mark(Box(840, 30, 600, 60))   # "Before you upgrade..." (the TH: heroes recommended first)
+TH_CONTINUE = Box(1180, 880, 270, 100)
 COPY_SLOT3 = Box(1560, 380, 500, 340)      # the copy dialog's third home slot (1 = active, 2 = an old layout)
 COPY_CANCEL = Box(1010, 935, 270, 100)
 EDITOR_CLOSE = Box(2096, 44, 76, 76)
