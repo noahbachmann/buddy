@@ -117,6 +117,13 @@ def on_playfield(x: int, y: int) -> bool:
             and not any(b.x <= x < b.x + b.w and b.y <= y < b.y + b.h for b in VILLAGE_HUD))
 
 
+PROFILE = Box(96, 50, 144, 144)            # the Town Hall icon top-left: the profile window
+SETTINGS_TAB = Box(1600, 56, 200, 68)       # the profile window's Settings tab
+
+# Plain places to tap that carry no meaning in the village (deselects a building, closes a menu's side).
+VILLAGE_GRASS = Box(1700, 760, 160, 120)
+BASE_CENTRE = (1110, 560)  # the village's middle at the start view
+
 # Obstacles at the game's start view (#108), one template per kind: found anywhere on the playfield (every match,
 # not just the best), tapped, removed only when their bar shows Remove. Cut from a start-view frame (2026-11-30).
 OBSTACLES = {
@@ -142,48 +149,6 @@ for _n, _b in OBSTACLES.items():
     MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.8)
 # an obstacle's bar: one button, Remove (its price above); it turns into Cancel while the obstacle goes
 MARKS["bar_remove"] = Mark(Box(1076, 874, 132, 36), search=Box(200, 400, 1900, 680))
-
-# Placing a new piece (#108): the game puts a ghost on a free spot with ✗ and ✓ above it; ✓ grey on a blocked spot.
-# Cut inside the buttons, matched anywhere (they move with the ghost). Tiny (13 px in the stream): the ground
-# behind swings their scores (✗ 0.79–1.0 on real ghosts, ≤ 0.63 on plain village frames), so PLACE also needs
-# the pair: ✓ PLACE_DX right of ✗, level with it (`screens.classify`).
-for _n, _b in (("place_ok", Box(1150, 412, 26, 26)), ("place_grey", Box(1150, 436, 26, 26)),
-               ("place_cancel", Box(1082, 412, 26, 26))):
-    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.72)
-PLACE_DX = (60, 76)   # ✓.x − ✗.x seen: 66–68 px
-PLACE_DY = 10
-GHOST_BELOW = (44, 70)   # a wall's ghost from its ✗'s top-left (full px): where a drag of it starts
-BASE_CENTRE = (1110, 560)  # the village's middle at the start view
-
-# The Layout Editor (#108): a copy link's dialog (3 home slots), the editor's slot list, Village Edit Mode with its
-# notice ("… moved to your inventory") and its discard question. Cut 2026-11-30.
-for _n, _b in (("editor_title", Box(896, 50, 484, 66)), ("copy_hint", Box(800, 846, 676, 30)),
-               ("editor_home", Box(710, 210, 270, 40)), ("edit_title", Box(80, 14, 470, 46)),
-               ("edit_cancel", Box(1880, 724, 314, 72)), ("notice_title", Box(874, 300, 532, 64)),
-
-               ("discard_title", Box(910, 296, 470, 60))):
-    MARKS[_n] = Mark(_b)
-# Daily Reward! (a login reward per day): the day's green Claim wherever that day sits; its own grey X
-MARKS["daily_title"] = Mark(Box(940, 140, 356, 52))
-MARKS["daily_claim"] = Mark(Box(760, 414, 236, 80), search=Box(440, 220, 1300, 600), threshold=0.85)
-MARKS["daily_close"] = Mark(Box(1760, 120, 76, 72))
-MARKS["th_warning"] = Mark(Box(840, 30, 600, 60))   # "Before you upgrade..." (the TH: heroes recommended first)
-TH_CONTINUE = Box(1180, 880, 270, 100)
-MARKS["edit_save"] = Mark(Box(1880, 626, 314, 74), threshold=0.9)   # "Save"; "Finish later" scores 0.71–0.78
-COPY_SLOTS = {2: Box(890, 380, 500, 340), 3: Box(1560, 380, 500, 340)}   # the copy dialog's home slots 2, 3
-EDIT_SAVE = Box(1880, 626, 314, 74)        # edit mode: "Save" (every building placed) or "Finish later"; grey = overlap
-SET_ACTIVE = Box(1284, 930, 288, 114)      # the editor: Set as active (green on a saved, inactive slot)
-TRAY_FIRST = (230, 960)
-
-
-def edit_ground(x: int, y: int) -> bool:
-    """Where a piece may go in edit mode: the playfield above the tray, left of the side buttons."""
-    return on_playfield(x, y) and x <= 1800 and y < 860
-                    # edit mode: the tray's first card (buildings come before decorations)
-COPY_CANCEL = Box(1010, 935, 270, 100)
-EDITOR_CLOSE = Box(2096, 44, 76, 76)
-NOTICE_OKAY = Box(990, 640, 310, 120)
-DISCARD_OKAY = Box(1190, 640, 330, 120)
 
 # Builder menu rows (Buildings & Heroes): an item's name, left-aligned at x 1712 in the list (a running upgrade's
 # row sits further left: never matched). Cut per name from a frame showing it: `--cmd template row_<slug> <png>
@@ -215,6 +180,78 @@ NEW_NAME_DY = 34   # the name sits this far above its "New"
 SCROLL_SETTINGS = ((900, 880), (900, 260))
 SCROLL_BUILDERS = ((1760, 860), (1760, 420))
 
+# Upgrade windows that answer instead: the Town Hall's warning, Upgrade Locked.
+MARKS["th_warning"] = Mark(Box(840, 30, 600, 60))   # "Before you upgrade..." (the TH: heroes recommended first)
+TH_CONTINUE = Box(1180, 880, 270, 100)
+LOCKED_OKAY = Box(1010, 880, 260, 100)      # Upgrade Locked: Okay
+
+# Walls (#105, walked 2026-11-30): the builder menu's "Wall x N" row selects one wall of the lowest level → its bar
+# (Upgrade More) → the multi bar (−1, +10, +1, Upgrade: one wall preselected) → "Upgrade Walls" → Okay. Instant.
+_BAR = Box(300, 700, 1500, 320)
+MARKS["row_wall"] = Mark(Box(1712, 290, 96, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
+MARKS["wall_more"] = Mark(Box(820, 772, 166, 156), search=_BAR)
+MARKS["wall_add10"] = Mark(Box(614, 772, 164, 100), search=_BAR)     # the button's top: "+10" (red label below
+MARKS["wall_add1"] = Mark(Box(822, 772, 164, 100), search=_BAR)      # when fewer are left)
+MARKS["wall_upgrade"] = Mark(Box(1030, 812, 164, 116), search=_BAR)  # the hammers and "Upgrade", not the price
+MARKS["walls_title"] = Mark(Box(900, 290, 480, 70))
+WALLS_OKAY, WALLS_CANCEL = MARKS["confirm_okay"].box, MARKS["confirm_cancel"].box   # CONFIRM's places
+
+# Placing a new piece (#108): the game puts a ghost on a free spot with ✗ and ✓ above it; ✓ grey on a blocked spot.
+# Cut inside the buttons, matched anywhere (they move with the ghost). Tiny (13 px in the stream): the ground
+# behind swings their scores (✗ 0.79–1.0 on real ghosts, ≤ 0.63 on plain village frames), so PLACE also needs
+# the pair: ✓ PLACE_DX right of ✗, level with it (`screens.classify`).
+for _n, _b in (("place_ok", Box(1150, 412, 26, 26)), ("place_grey", Box(1150, 436, 26, 26)),
+               ("place_cancel", Box(1082, 412, 26, 26))):
+    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.72)
+PLACE_DX = (60, 76)   # ✓.x − ✗.x seen: 66–68 px
+PLACE_DY = 10
+GHOST_BELOW = (44, 70)   # a wall's ghost from its ✗'s top-left (full px): where a drag of it starts
+
+# The Layout Editor (#108): a copy link's dialog (3 home slots), the editor's slot list, Village Edit Mode with its
+# notice ("… moved to your inventory") and its discard question. Cut 2026-11-30.
+for _n, _b in (("editor_title", Box(896, 50, 484, 66)), ("copy_hint", Box(800, 846, 676, 30)),
+               ("editor_home", Box(710, 210, 270, 40)), ("edit_title", Box(80, 14, 470, 46)),
+               ("edit_cancel", Box(1880, 724, 314, 72)), ("notice_title", Box(874, 300, 532, 64)),
+
+               ("discard_title", Box(910, 296, 470, 60))):
+    MARKS[_n] = Mark(_b)
+MARKS["edit_save"] = Mark(Box(1880, 626, 314, 74), threshold=0.9)   # "Save"; "Finish later" scores 0.71–0.78
+COPY_SLOTS = {2: Box(890, 380, 500, 340), 3: Box(1560, 380, 500, 340)}   # the copy dialog's home slots 2, 3
+EDIT_SAVE = MARKS["edit_save"].box         # "Save" (every building placed) or "Finish later"; grey = overlap
+SET_ACTIVE = Box(1284, 930, 288, 114)      # the editor: Set as active (green on a saved, inactive slot)
+TRAY_FIRST = (230, 960)
+
+
+def edit_ground(x: int, y: int) -> bool:
+    """Where a piece may go in edit mode: the playfield above the tray, left of the side buttons."""
+    return on_playfield(x, y) and x <= 1800 and y < 860
+                    # edit mode: the tray's first card (buildings come before decorations)
+COPY_CANCEL = Box(1010, 935, 270, 100)
+EDITOR_CLOSE = Box(2096, 44, 76, 76)
+NOTICE_OKAY = Box(990, 640, 310, 120)
+DISCARD_OKAY = Box(1190, 640, 330, 120)
+
+# Daily Reward! (a login reward per day): the day's green Claim wherever that day sits; its own grey X
+MARKS["daily_title"] = Mark(Box(940, 140, 356, 52))
+MARKS["daily_claim"] = Mark(Box(760, 414, 236, 80), search=Box(440, 220, 1300, 600), threshold=0.85)
+MARKS["daily_close"] = Mark(Box(1760, 120, 76, 72))
+
+# Plain places to tap in My Army's panels that close them (an empty header strip)
+TRAIN_CLOSE = Box(1300, 500, 160, 30)
+SPELL_CLOSE = Box(1200, 290, 200, 30)
+CHEST_BODY = Box(960, 420, 320, 260)       # a chest to tap open (the Star Bonus chest: 4 taps)
+TROOPS_EDIT = Box(1100, 290, 800, 120)      # My Army's troop row ("Tap to edit" when empty), right of the heroes
+SPELLS_EDIT = Box(1100, 570, 500, 120)
+
+# Results: a won star is silver (mean ~220–250 seen), a missing one dark (~60). The middle star's centre is under
+# the "Total damage" label: its top tip instead.
+STARS = (Box(944, 204, 32, 32), Box(1128, 70, 24, 24), Box(1304, 204, 32, 32))
+STAR_BRIGHT = 140
+
+# The map at full zoom-out in a scout or battle view (measured on two bases, 2026-11-30): its diamond's corners
+# left, top, right, bottom. Drops go just outside a side's middle stretch (where today's 10 Dragons all went in).
+DIAMOND = ((190, 490), (1180, -10), (2170, 490), (1180, 990))
+
 # Numbers the reader knows (white digits on the HUD's bars), by screen.
 NUMBERS: dict[str, Box] = {
     "gold": Box(1930, 34, 200, 42),
@@ -232,38 +269,3 @@ NUMBERS: dict[str, Box] = {
     "won_elixir": Box(990, 546, 200, 42),
     "won_dark": Box(990, 618, 200, 42),
 }
-
-# Results: a won star is silver (mean ~220–250 seen), a missing one dark (~60). The middle star's centre is under
-# the "Total damage" label: its top tip instead.
-STARS = (Box(944, 204, 32, 32), Box(1128, 70, 24, 24), Box(1304, 204, 32, 32))
-STAR_BRIGHT = 140
-
-# Plain places to tap in My Army's panels that close them (an empty header strip)
-TRAIN_CLOSE = Box(1300, 500, 160, 30)
-SPELL_CLOSE = Box(1200, 290, 200, 30)
-CHEST_BODY = Box(960, 420, 320, 260)       # a chest to tap open (the Star Bonus chest: 4 taps)
-TROOPS_EDIT = Box(1100, 290, 800, 120)      # My Army's troop row ("Tap to edit" when empty), right of the heroes
-SPELLS_EDIT = Box(1100, 570, 500, 120)
-
-# The map at full zoom-out in a scout or battle view (measured on two bases, 2026-11-30): its diamond's corners
-# left, top, right, bottom. Drops go just outside a side's middle stretch (where today's 10 Dragons all went in).
-DIAMOND = ((190, 490), (1180, -10), (2170, 490), (1180, 990))
-
-PROFILE = Box(96, 50, 144, 144)            # the Town Hall icon top-left: the profile window
-SETTINGS_TAB = Box(1600, 56, 200, 68)       # the profile window's Settings tab
-LOCKED_OKAY = Box(1010, 880, 260, 100)      # Upgrade Locked: Okay
-
-# Plain places to tap that carry no meaning in the village (deselects a building, closes a menu's side).
-VILLAGE_GRASS = Box(1700, 760, 160, 120)
-
-# Walls (#105, walked 2026-11-30): the builder menu's "Wall x N" row selects one wall of the lowest level → its bar
-# (Upgrade More) → the multi bar (−1, +10, +1, Upgrade: one wall preselected) → "Upgrade Walls" → Okay. Instant.
-_BAR = Box(300, 700, 1500, 320)
-MARKS["row_wall"] = Mark(Box(1712, 290, 96, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
-MARKS["wall_more"] = Mark(Box(820, 772, 166, 156), search=_BAR)
-MARKS["wall_add10"] = Mark(Box(614, 772, 164, 100), search=_BAR)     # the button's top: "+10" (red label below
-MARKS["wall_add1"] = Mark(Box(822, 772, 164, 100), search=_BAR)      # when fewer are left)
-MARKS["wall_upgrade"] = Mark(Box(1030, 812, 164, 116), search=_BAR)  # the hammers and "Upgrade", not the price
-MARKS["walls_title"] = Mark(Box(900, 290, 480, 70))
-WALLS_OKAY = Box(1170, 616, 360, 156)
-WALLS_CANCEL = Box(750, 616, 360, 156)
