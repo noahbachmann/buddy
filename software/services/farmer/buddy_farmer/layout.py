@@ -107,8 +107,10 @@ MARKS: dict[str, Mark] = {
 # The village's ground at the start view where obstacles are looked for (#108); a point is tappable only off the
 # HUD (profile and buttons left, resources and the shop's Free! right, the bottom bars).
 PLAYFIELD = Box(260, 0, 1760, 1040)
-VILLAGE_HUD = (Box(0, 0, 260, 640), Box(0, 790, 950, 290), Box(1640, 770, 640, 310), Box(1780, 0, 500, 400),
-               Box(2000, 440, 280, 200))
+# The bottom left: Battle (its stars from y 810) and, from y ~940, the season button and the bar (a log and a bush
+# at y 820 above them went unseen while one box covered it all, 2026-11-30).
+VILLAGE_HUD = (Box(0, 0, 260, 640), Box(0, 790, 300, 290), Box(300, 900, 650, 180), Box(1640, 770, 640, 310),
+               Box(1780, 0, 500, 400), Box(2000, 440, 280, 200))
 
 
 def on_playfield(x: int, y: int) -> bool:
@@ -143,6 +145,13 @@ OBSTACLES = {
     "obs_pine2": Box(340, 396, 60, 80),
     "obs_log3": Box(644, 804, 72, 44),
     "obs_grave": Box(838, 306, 24, 26),      # a defender's tombstone: one tap clears it (Dev), no bar
+    # cut from a pinched start view (2026-11-30 22:00, `shots/o1.png`), what Dev saw left: the Gem Box (crate under
+    # a green light beam: Remove 1000 elixir, gems inside), a lying Trunk, a lime Bush, two upright Trunks
+    "obs_gembox": Box(480, 664, 36, 36),
+    "obs_log4": Box(654, 802, 44, 36),
+    "obs_bush3": Box(780, 802, 44, 38),
+    "obs_trunk2": Box(882, 12, 34, 48),
+    "obs_trunk3": Box(970, 28, 36, 42),
 }
 GRAVES = {"obs_grave"}
 for _n, _b in OBSTACLES.items():
@@ -238,7 +247,7 @@ MARKS["daily_close"] = Mark(Box(1760, 120, 76, 72))
 
 # Free rewards (#106, cut 2026-11-30 21:00). The Loot Cart stands left of the village at the start view (holds what
 # defences lost, and a returning player's bonus): tapped, its bar's Collect takes what fits, the rest stays.
-MARKS["cart"] = Mark(Box(244, 300, 72, 44), margin=40)
+MARKS["cart"] = Mark(Box(244, 300, 72, 44), margin=80)   # the view after a pinch sits ~30 px off the start view
 MARKS["cart_title"] = Mark(Box(1010, 698, 264, 42), search=Box(300, 560, 1700, 300))   # "Loot Cart" over its bar
 MARKS["cart_collect"] = Mark(Box(1086, 876, 124, 34), search=Box(300, 700, 1700, 340))
 # The season's button (bottom left, the pass's shield; its badge counts the claimable rewards: left out) and its

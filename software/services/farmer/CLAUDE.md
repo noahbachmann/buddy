@@ -109,6 +109,8 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - A pinch from the game's start view changes nothing; from a builder row's zoomed-in view it ends further out than
   the start view. So the upgrade round reopens the game rather than pinching back.
 - Obstacle removal: Remove turns into Cancel in place; no builder shown as busy (seconds); a bush gave +3 gems.
+  The Gem Box (a crate under a green light beam, `obs_gembox`): Remove for 1000 elixir, +25 gems a reading later.
+  Obstacles are tiny (~20 px in the stream): one template per look, cut from the pinched start view.
 - A new wall: "Wall x 50 / New / FREE" row → ghost near the TH → ✓ (level 1, no builder, no chain to the next).
   The Hero Banner: Hero Hall → banner button → Place Hero Banner → ghost (red on the TH: drag it) → ✓.
 - A copy link as an intent opens the Layout Editor's copy dialog (3 home slots) → Village Edit Mode; buildings the

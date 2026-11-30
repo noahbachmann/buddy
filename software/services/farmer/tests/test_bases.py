@@ -70,7 +70,7 @@ def test_buildings_that_never_fit_discard_the_edit(tpl, tmp_path, green):  # noq
     s = session(tpl, tmp_path, p)
     b = Bases(s, tmp_path / "state.json")
     assert not b.apply(7)
-    assert p.trail.count(("later", "drag")) == 2                    # both grass spots tried
+    assert p.trail.count(("later", "drag")) == 3                    # every grass spot tried
     assert p.trail[-3:] == [("later", "cancel"), ("discard", "okay"), ("editor", "close")]
     assert not (tmp_path / "state.json").exists()
     assert not b.due(7)   # one link for TH7, tried this session
