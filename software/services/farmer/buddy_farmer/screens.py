@@ -16,7 +16,7 @@ from enum import StrEnum
 import numpy as np
 
 from .layout import (CHEST_BODY, LOCKED_OKAY, MARKS, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
-                     SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, row_mark)
+                     SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark)
 from .phone import Box, Dialog
 from .templates import Hit, Templates
 
@@ -24,6 +24,7 @@ from .templates import Hit, Templates
 class Kind(StrEnum):
     VILLAGE = "village"
     BUILDING = "building"             # a building tapped: its action bar
+    OBSTACLE = "obstacle"             # an obstacle tapped: its bar with Remove (#108)
     BATTLE_MENU = "battle_menu"
     ARMY = "army"
     BUILDER_MENU = "builder_menu"
@@ -76,6 +77,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
     (Kind.POPUP, ("popup_close",)),
+    (Kind.OBSTACLE, ("village_battle", "bar_remove")),
     (Kind.BUILDING, ("village_battle", "bar_info")),
     (Kind.VILLAGE, ("village_battle", "village_build")),
 ]
@@ -106,6 +108,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.UPGRADE: {"confirm": "upgrade_confirm", "close": "popup_close",
                    "coin_gold": "coin_gold", "coin_elixir": "coin_elixir", "coin_dark": "coin_dark"},
     Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS},
+    Kind.OBSTACLE: {"remove": "bar_remove", "grass": VILLAGE_GRASS},
     Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find"},
     Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
                 "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,
@@ -128,7 +131,7 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.BATTLE, "dragons"), (Kind.BATTLE, "rage")}
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
-SPEND = {(Kind.UPGRADE, "confirm")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
+SPEND = {(Kind.UPGRADE, "confirm"), (Kind.OBSTACLE, "remove")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 LOOKS = {"dragons10", "rage3", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS}
@@ -198,6 +201,10 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         if action in allowed and action in screen.dialog.buttons:
             return screen.dialog.buttons[action]
         raise Forbidden(f"{screen.kind}: no button {action!r} allowed")
+    if action == "spot":   # an obstacle's place (#108): on the village's playfield, off its HUD
+        if screen.kind != Kind.VILLAGE or at is None or not on_playfield(*at):
+            raise Forbidden(f"{screen.kind}: spot at {at} isn't allowed")
+        return Box(at[0] - 6, at[1] - 6, 13, 13)
     if action == "drop":
         from .deploy import _in_hud
         if not farm or screen.kind not in DROPS or at is None or _in_hud(*at):

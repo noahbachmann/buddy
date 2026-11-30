@@ -10,8 +10,8 @@ A round (at session start, then while a builder is free, at most every `every_s`
 3. **Builder steps**: the builder menu → the item's row (scrolled to, by its name's template) → the upgrade window
    → the resource Confirm, only when the window's coin is the step's resource. Started = the HUD's free builders
    dropped by one. A row that opens something else (Upgrade Locked) is closed and left out of this session's plans.
-4. **Back to the view**: Confirm zooms in and pans to the piece; pinch and drag until the village matches its
-   reference (`village_ref`) where it lies at a game start.
+4. **Back to the view**: opening a row zooms in and pans to the piece, and a pinch from there ends further out
+   than the game's start view: the game is closed and opened again (its start view is the session's view).
 
 Walls and the lab come later (walls are at the TH's cap until TH8, the lab is maxed at TH7). New pieces (walls,
 traps, the Hero Banner) are Dev's layout: never placed here. Prices: the planner reserves the game data's price; a
@@ -34,7 +34,6 @@ from .session import HOLD, End
 SCROLLS_SETTINGS = 8      # More Settings: Data Export sits ~4 strokes down
 SCROLLS_BUILDERS = 5
 CLIP_MAX_AGE_S = 300      # the export's own timestamp vs now
-CENTRE_TOL = 24           # px off the reference that still counts as centred (full size)
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
 STARTED, SKIPPED, STOP = "started", "skipped", "stop"
 
@@ -221,23 +220,8 @@ class Upgrades:
     # --- the view ---
 
     def recentre(self) -> None:
-        """Pinch out, then drag the village back to where it lies at a game start (Confirm panned to the piece).
-        A drag only on the plain village screen: with a building selected it would move the building."""
-        s = self.s
-        ref = MARKS["village_ref"]
-        for _ in range(5):
-            v = s.look()
-            if v.kind != Kind.VILLAGE:
-                return
-            hit = s.tpl.match("village_ref", s._frame) if s._frame is not None else None
-            if hit is None or hit.score < ref.threshold:
-                s.pinch(v)
-                continue
-            dx, dy = ref.box.x - hit.box.x, ref.box.y - hit.box.y
-            if abs(dx) <= CENTRE_TOL and abs(dy) <= CENTRE_TOL:
-                return
-            s.drag(v, dx, dy)
-        s.store.add_event(s.sid, "recentre", "village not back at its place", ts=s.clock())
+        """Opening a row zoomed in and panned to the piece: the game is reopened, its start view comes back."""
+        self.s.reopen()
 
 
 def _save_private(path: Path, text: str) -> None:

@@ -57,6 +57,7 @@ from .store import Store
 from .stream import Stream
 from .templates import Templates
 from .touch import Touch
+from .obstacles import Obstacles
 from .upgrades import UpgradeConfig, Upgrades, load_gamedata
 
 
@@ -81,6 +82,7 @@ def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, o
             log(f"upgrades on, but no game data in {cfg.gamedata_dir}: no upgrades")
         else:
             s.upgrades = Upgrades(s, UpgradeConfig(gd, cfg.village_file, cfg.th_yes))
+        s.obstacles = Obstacles(s)
     return s
 
 

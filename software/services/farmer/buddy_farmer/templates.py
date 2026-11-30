@@ -93,6 +93,45 @@ class Templates:
         return Hit(float(score), Box(round((ax + mx) * k), round((ay + my) * k),
                                      round(tpl.shape[1] * k), round(tpl.shape[0] * k)))
 
+    def find_all(self, name: str, frame: np.ndarray, limit: int = 40) -> list[Hit]:
+        """Every place in the search area where the mark matches above its threshold (obstacles: many of one
+        kind), best first; matches overlapping a better one by more than half its size are dropped."""
+        if name not in self._images:
+            return []
+        tpl, tpl_w = self._images[name]
+        fw = frame.shape[1]
+        if fw != tpl_w:
+            f = fw / tpl_w
+            tpl = cv2.resize(tpl, (max(1, round(tpl.shape[1] * f)), max(1, round(tpl.shape[0] * f))),
+                             interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_LINEAR)
+        mark = self.marks[name]
+        area = mark.area()
+        ax, ay, _, _ = area.scaled(fw)
+        region = area.crop(frame)
+        th, tw = tpl.shape[:2]
+        if region.shape[0] < th or region.shape[1] < tw:
+            return []
+        res = cv2.matchTemplate(region, tpl, cv2.TM_CCOEFF_NORMED)
+        ys, xs = np.nonzero(res >= mark.threshold)
+        order = np.argsort(-res[ys, xs])
+        k = SCREEN_W / fw
+        out: list[Hit] = []
+        taken: list[tuple[int, int]] = []
+        for i in order:
+            x, y = int(xs[i]), int(ys[i])
+            if any(abs(x - tx) < tw / 2 and abs(y - ty) < th / 2 for tx, ty in taken):
+                continue
+            patch = region[y:y + th, x:x + tw]
+            ratio = (float(patch.mean()) + 1) / (float(tpl.mean()) + 1)
+            if abs(ratio - 1) > DIM:
+                continue   # a dimmed copy (a popup over the village)
+            taken.append((x, y))
+            out.append(Hit(float(res[y, x]), Box(round((ax + x) * k), round((ay + y) * k), round(tw * k),
+                                                 round(th * k))))
+            if len(out) >= limit:
+                break
+        return out
+
     def found(self, name: str, frame: np.ndarray) -> Hit | None:
         """The match if it clears the mark's threshold."""
         hit = self.match(name, frame)

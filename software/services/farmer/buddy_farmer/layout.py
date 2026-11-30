@@ -99,10 +99,38 @@ MARKS: dict[str, Mark] = {
     "coin_gold": Mark(Box(1616, 932, 52, 52), threshold=0.85),
     "coin_elixir": Mark(Box(1616, 932, 52, 52), threshold=0.85),
     "coin_dark": Mark(Box(1616, 932, 52, 52), threshold=0.85),
-    # the village at full zoom-out where a session's first pinch leaves it (not the game's start view: that is
-    # zoomed in, 0.55 on this): matched anywhere, its offset is how far the view is panned
-    "village_ref": Mark(Box(700, 260, 900, 500), search=Box(0, 0, 2280, 1080), threshold=0.75),
 }
+
+# The village's ground at the start view where obstacles are looked for (#108); a point is tappable only off the
+# HUD (profile and buttons left, resources and the shop's Free! right, the bottom bars).
+PLAYFIELD = Box(260, 0, 1760, 1040)
+VILLAGE_HUD = (Box(0, 0, 260, 640), Box(0, 790, 950, 290), Box(1640, 770, 640, 310), Box(1780, 0, 500, 400),
+               Box(2000, 440, 280, 200))
+
+
+def on_playfield(x: int, y: int) -> bool:
+    p = PLAYFIELD
+    return (p.x <= x < p.x + p.w and p.y <= y < p.y + p.h
+            and not any(b.x <= x < b.x + b.w and b.y <= y < b.y + b.h for b in VILLAGE_HUD))
+
+
+# Obstacles at the game's start view (#108), one template per kind: found anywhere on the playfield (every match,
+# not just the best), tapped, removed only when their bar shows Remove. Cut from a start-view frame (2026-11-30).
+OBSTACLES = {
+    "obs_rock": Box(496, 524, 80, 72),
+    "obs_bush": Box(428, 300, 64, 60),
+    "obs_pine": Box(364, 424, 60, 80),
+    "obs_log": Box(624, 290, 72, 44),
+    "obs_trunk": Box(404, 578, 44, 72),
+    "obs_tree": Box(1280, 916, 84, 80),
+    "obs_palm": Box(1676, 300, 52, 72),
+    "obs_rock2": Box(1840, 466, 80, 72),     # the lighter grass on the right
+    "obs_log2": Box(1834, 590, 72, 44),
+}
+for _n, _b in OBSTACLES.items():
+    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.8)
+# an obstacle's bar: one button, Remove (its price above); it turns into Cancel while the obstacle goes
+MARKS["bar_remove"] = Mark(Box(1076, 874, 132, 36), search=Box(200, 400, 1900, 680))
 
 # Builder menu rows (Buildings & Heroes): an item's name, left-aligned at x 1712 in the list (a running upgrade's
 # row sits further left: never matched). Cut per name from a frame showing it: `--cmd template row_<slug> <png>

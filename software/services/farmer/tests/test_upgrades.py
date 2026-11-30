@@ -16,7 +16,7 @@ from buddy_farmer.session import Limits, Session
 from buddy_farmer.store import Store
 from buddy_farmer.upgrades import UpgradeConfig, Upgrades
 
-HOME = VILLAGE + ["village_ref"]
+HOME = VILLAGE
 PROFILE = ["profile_inbox", "profile_close"]
 SETTINGS = PROFILE + ["settings_more"]
 MORE = PROFILE + ["settings_back"]
