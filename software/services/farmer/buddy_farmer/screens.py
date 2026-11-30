@@ -15,7 +15,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (CHEST_BODY, LOCKED_OKAY, MARKS, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (CHEST_BODY, COPY_CANCEL, COPY_SLOT3, DISCARD_OKAY, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH)
 from .phone import Box, Dialog
@@ -27,6 +27,11 @@ class Kind(StrEnum):
     BUILDING = "building"             # a building tapped: its action bar
     OBSTACLE = "obstacle"             # an obstacle tapped: its bar with Remove (#108)
     PLACE = "place"                   # a new piece's ghost with ✗ and ✓ (#108)
+    LAYOUT_COPY = "layout_copy"       # a copy link's dialog: which slot gets the layout
+    EDITOR = "editor"                 # the Layout Editor's slots
+    EDIT_NOTICE = "edit_notice"       # "Buildings not found … or blocked by obstacles … moved to your inventory"
+    EDIT_DISCARD = "edit_discard"     # "Cancel editing?"
+    EDIT_MODE = "edit_mode"           # Village Edit Mode (Remove All / Move All: never)
     BATTLE_MENU = "battle_menu"
     ARMY = "army"
     BUILDER_MENU = "builder_menu"
@@ -58,6 +63,7 @@ class Kind(StrEnum):
 # The game's screens by their marks, most specific first: menus with their own red X before any popup, a popup
 # before the village it covers.
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
+    (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
     (Kind.CONFIRM, ("confirm_okay", "confirm_cancel")),   # over My Army: first
     (Kind.CONFIRM, ("confirm_yes", "confirm_no")),
     (Kind.CHEST, ("chest_skip",)),
@@ -79,6 +85,10 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
     (Kind.POPUP, ("popup_close",)),
+    (Kind.LAYOUT_COPY, ("editor_title", "copy_hint")),
+    (Kind.EDITOR, ("editor_title", "editor_home")),
+    (Kind.EDIT_NOTICE, ("notice_title",)),
+    (Kind.EDIT_MODE, ("edit_title", "edit_cancel")),
     (Kind.PLACE, ("place_cancel",)),
     (Kind.OBSTACLE, ("village_battle", "bar_remove")),
     (Kind.BUILDING, ("village_battle", "bar_info")),
@@ -113,6 +123,11 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS},
     Kind.OBSTACLE: {"remove": "bar_remove", "grass": VILLAGE_GRASS},
     Kind.PLACE: {"ok": "place_ok", "cancel": "place_cancel", "blocked": "place_grey"},
+    Kind.LAYOUT_COPY: {"slot3": COPY_SLOT3, "close": COPY_CANCEL},
+    Kind.EDITOR: {"close": EDITOR_CLOSE},
+    Kind.EDIT_NOTICE: {"okay": NOTICE_OKAY},
+    Kind.EDIT_MODE: {"cancel": "edit_cancel"},
+    Kind.EDIT_DISCARD: {"okay": DISCARD_OKAY},
     Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find"},
     Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
                 "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,

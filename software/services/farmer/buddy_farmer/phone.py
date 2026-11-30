@@ -156,6 +156,11 @@ class Phone:
 
     # --- the screen ---
 
+    def open_link(self, url: str) -> None:
+        """A link the game handles (a layout's copy link, #108), as a VIEW intent: an input, so guarded."""
+        self.adb.guard()
+        self.adb.shell("am", "start", "-a", "android.intent.action.VIEW", "-d", "'" + url.replace("'", "") + "'")
+
     def clipboard(self) -> str:
         """The clipboard's text (Android 9: ClipboardManager.getPrimaryClip over `service call`; code 2 would
         *clear* it). The reply is a Parcel dump: UTF-16 text in hex words; the text is the longest run that

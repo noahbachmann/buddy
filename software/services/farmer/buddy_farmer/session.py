@@ -325,6 +325,10 @@ class Session:
                    Kind.SETTINGS, Kind.MORE_SETTINGS, Kind.UPGRADE, Kind.LOCKED):
             self.sleep(self.human.delay("read"))
             self.tap(s, "grass" if k in (Kind.BUILDING, Kind.OBSTACLE) else "close")
+        elif k in (Kind.LAYOUT_COPY, Kind.EDITOR, Kind.EDIT_NOTICE, Kind.EDIT_MODE, Kind.EDIT_DISCARD):
+            # the Layout Editor outside its flow (a reload mid-flow): out without saving, never a slot made active
+            self.sleep(self.human.delay("read"))
+            self.tap(s, {Kind.EDIT_NOTICE: "okay", Kind.EDIT_MODE: "cancel", Kind.EDIT_DISCARD: "okay"}.get(k, "close"))
         elif k in (Kind.CHEST, Kind.REWARD, Kind.STAR_BONUS):
             # rewards: Claim, Skip (keeps the reward: the game says so) or tap the chest open, Continue
             self._rewards += 1

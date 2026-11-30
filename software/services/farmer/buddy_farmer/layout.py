@@ -137,6 +137,21 @@ for _n, _b in (("place_ok", Box(1122, 402, 38, 40)), ("place_grey", Box(1122, 42
                ("place_cancel", Box(1076, 402, 36, 40))):
     MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.85)
 
+# The Layout Editor (#108): a copy link's dialog (3 home slots), the editor's slot list, Village Edit Mode with its
+# notice ("… moved to your inventory") and its discard question. Cut 2026-11-30.
+for _n, _b in (("editor_title", Box(896, 50, 484, 66)), ("copy_hint", Box(800, 846, 676, 30)),
+               ("editor_home", Box(710, 210, 270, 40)), ("edit_title", Box(80, 14, 470, 46)),
+               ("edit_cancel", Box(1880, 724, 314, 72)), ("notice_title", Box(874, 300, 532, 64)),
+               ("discard_title", Box(910, 296, 470, 60))):
+    MARKS[_n] = Mark(_b)
+COPY_SLOT3 = Box(1560, 380, 500, 340)      # the copy dialog's third home slot (1 = active, 2 = an old layout)
+COPY_CANCEL = Box(1010, 935, 270, 100)
+EDITOR_CLOSE = Box(2096, 44, 76, 76)
+NOTICE_OKAY = Box(990, 640, 310, 120)
+DISCARD_OKAY = Box(1190, 640, 330, 120)
+TRAY = Box(60, 870, 2160, 190)             # edit mode's inventory tray: blue cards = pieces left unplaced
+TRAY_BLUE = 0.2                            # share of card-blue px that means cards (38 % with cards, 4 % without)
+
 # Builder menu rows (Buildings & Heroes): an item's name, left-aligned at x 1712 in the list (a running upgrade's
 # row sits further left: never matched). Cut per name from a frame showing it: `--cmd template row_<slug> <png>
 # <x> <y> <w> <h>`. One template matches every row of that name ("Bomb x 4", "Bomb x 2").
