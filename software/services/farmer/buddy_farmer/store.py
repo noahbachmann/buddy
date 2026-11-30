@@ -1,12 +1,12 @@
 """SQLite `data/farmer/farmer.db` (WAL): sessions, every input action, events, readings, searches (every base the
-game offered, #104), raids. Upgrades and the gem ledger come with their steps (#104–#106). Counts and kinds only: never a name, a tag or a screenshot."""
+game offered, #104), raids, the gem ledger (#106). Counts and kinds only: never a name, a tag or a screenshot."""
 
 import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-SCHEMA = 3   # 2: searches, 3: raids (new tables only: CREATE IF NOT EXISTS migrates)
+SCHEMA = 4   # 2: searches, 3: raids, 4: gems (new tables only: CREATE IF NOT EXISTS migrates)
 TABLES = """
 CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY, start REAL NOT NULL, planned_end REAL NOT NULL, end REAL, reason TEXT,
@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS raids (
     offer_gold INTEGER, offer_elixir INTEGER, offer_dark INTEGER,
     won_gold INTEGER, won_elixir INTEGER, won_dark INTEGER, stars INTEGER, secs REAL, ended TEXT);
 CREATE INDEX IF NOT EXISTS raids_ts ON raids(ts);
+CREATE TABLE IF NOT EXISTS gems (
+    id INTEGER PRIMARY KEY, ts REAL NOT NULL, session INTEGER, gems INTEGER NOT NULL, delta INTEGER,
+    source TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS actions_ts ON actions(ts);
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 """
@@ -150,6 +153,22 @@ class Store:
         if r is None:
             return None
         return dict(zip(("ts", "gold", "elixir", "dark", "gems", "builders_free", "builders_total"), r))
+
+    def add_gems(self, session: int | None, gems: int, delta: int | None, source: str,
+                 ts: float | None = None) -> None:
+        """A change of the HUD's gems (the first reading: delta None), with what the session did since the last
+        reading (`source`: obstacle, season, builder_hut, … joined by '+'; unknown when nothing)."""
+        self.db.execute("INSERT INTO gems(ts, session, gems, delta, source) VALUES (?,?,?,?,?)",
+                        (ts or time.time(), session, gems, delta, source))
+
+    def last_gems(self) -> int | None:
+        r = self.db.execute("SELECT gems FROM gems ORDER BY ts DESC, id DESC LIMIT 1").fetchone()
+        return r[0] if r else None
+
+    def gems(self, since: float = 0) -> list[tuple]:
+        """(ts, gems, delta, source) oldest first."""
+        return self.db.execute("SELECT ts, gems, delta, source FROM gems WHERE ts >= ? ORDER BY ts, id",
+                               (since,)).fetchall()
 
     def inputs_since(self, since: float) -> int:
         return self.db.execute("SELECT COUNT(*) FROM actions WHERE ts >= ?", (since,)).fetchone()[0]

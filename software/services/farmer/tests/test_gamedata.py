@@ -44,6 +44,8 @@ CSV = {
                "BB Battle Machine,1,1,Elixir2,9,1,1"],
     "townhall_levels": ["Name,Cannon,Laboratory,Bomb,Wall", "String,int,int,int,int",
                         "1,1,,,", "2,2,1,,2", "3,,,2,4"],
+    "globals": ["Name,NumberValue,BooleanValue", "String,int,boolean",
+                "WORKER_COST_3RD,500,", "WORKER_COST_5TH,2000,", "SOME_FLAG,,TRUE"],
 }
 
 
@@ -93,6 +95,11 @@ def test_max_levels_per_town_hall(gd):
     assert gd.max_level(gd.get("hero", "Barbarian King"), 3) == 3
 
 
+def test_builder_hut_prices_from_the_globals(gd):
+    assert (gd.hut_price(3), gd.hut_price(5), gd.hut_price(4), gd.hut_price(6)) == (500, 2000, None, None)
+    assert "SOME_FLAG" not in gd.globals
+
+
 def test_no_game_data_is_a_clear_error(tmp_path):
     with pytest.raises(FileNotFoundError):
         GameData.newest(tmp_path)
@@ -115,3 +122,4 @@ def test_real_data_gives_the_th7_table_of_101():
     assert g.max_level(g.get("unit", "Dragon"), 7) == 2 and g.max_level(g.get("trap", "Bomb"), 7) == 4
     assert g.get("building", "Wall").level(7).cost == 50_000
     assert g.get("building", "Wall").level(7).alt == "elixir" and g.get("building", "Wall").level(4).alt == ""
+    assert [g.hut_price(n) for n in (3, 4, 5)] == [500, 1000, 2000]

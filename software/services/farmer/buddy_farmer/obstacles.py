@@ -58,6 +58,7 @@ class Obstacles:
                 s.sleep(s.human.delay("read"))
                 s.tap(b, "remove", spend=True)
                 removed += 1
+                s.note_gems("obstacle")
                 s.store.add_event(s.sid, "obstacle", f"removed at {p[0]},{p[1]}", ts=s.clock())
                 after = s.look()
                 if after.kind not in (Kind.VILLAGE, Kind.OBSTACLE):

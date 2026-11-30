@@ -123,6 +123,13 @@ class GameData:
             if th:
                 last = {**last, **{k: _int(v) for k, v in d.items() if k != "Name" and v != ""}}
                 self.th_counts[th] = {k: v for k, v in last.items() if v}
+        self.globals: dict[str, int] = {}
+        g = directory / "globals.csv"
+        if g.exists():   # older test data has none
+            for rows in read_rows(g):
+                d = rows[0]
+                if d.get("NumberValue", "") != "":
+                    self.globals[d["Name"]] = _int(d["NumberValue"])
 
     @classmethod
     def newest(cls, root: Path) -> "GameData":
@@ -132,6 +139,12 @@ class GameData:
         if not versions:
             raise FileNotFoundError(f"no game data in {root} (<version>/logic/*.csv, #102)")
         return cls(versions[-1] / "logic")
+
+    def hut_price(self, builder: int) -> int | None:
+        """Gems for the `builder`-th builder (2nd–5th: globals' WORKER_COST_*; the 6th comes from the Builder
+        Base, #107); None for any other."""
+        key = {2: "2ND", 3: "3RD", 4: "4TH", 5: "5TH"}.get(builder)
+        return self.globals.get(f"WORKER_COST_{key}") if key else None
 
     def get(self, kind: str, name: str) -> Item:
         return self.by_name[(kind, name)]

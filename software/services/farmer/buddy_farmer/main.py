@@ -20,6 +20,7 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd base <th>               apply TH's first layout link (the game in front, the village shown): inactive slot,
                                   tray buildings placed, saved, set active
     --cmd upgrades [g e d free]   the upgrade plan for the last Data Export read (village.json) and that loot
+    --cmd gems [days]             the gem ledger: changes by source, gems a day, when the next builder's hut is paid
     --cmd loot [days] [g e d]     the scouted offers: percentiles, search cost and time, the threshold that pays
                                   most per hour (value weights per gold, elixir, dark; default 1 1 0)
 
@@ -248,6 +249,20 @@ def cmd_loot(cfg: Config, args: list[str]) -> None:
               f"{t.per_hour:,.0f} per hour (raid {RAID_S} s, win {WIN:.0%} ⚠️ assumed)")
 
 
+def cmd_gems(cfg: Config, args: list[str]) -> None:
+    from .gems import summarize
+    days = float(args[0]) if args else 30
+    store, now = Store(cfg.db_path), time.time()
+    since = now - days * 86400
+    rows = store.gems(since)
+    for ts, g, d, src in rows[-20:]:
+        print(f"  {time.strftime('%m-%d %H:%M', time.localtime(ts))}  {g:>6}  {'' if d is None else f'{d:+d}':>6}  {src}")
+    r = store.last_reading() or {}
+    gd = load_gamedata(cfg.gamedata_dir)
+    print("\n".join(summarize(rows, now, since, r.get("builders_total"),
+                              gd.hut_price if gd else lambda n: None).lines()))
+
+
 def cmd_upgrades(cfg: Config, args: list[str]) -> None:
     from .inventory import from_export
     from .planner import plan
@@ -309,6 +324,9 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
         return cmd_day(cfg, args.args)
     if args.cmd == "loot":
         cmd_loot(cfg, args.args)
+        return 0
+    if args.cmd == "gems":
+        cmd_gems(cfg, args.args)
         return 0
     if args.cmd == "upgrades":
         cmd_upgrades(cfg, args.args)
@@ -528,7 +546,7 @@ def main() -> int:
     p = argparse.ArgumentParser(prog="buddy-farmer")
     p.add_argument("--cmd", help="phone | shot [name] | look [png…] | template <mark> [png] | glyphs <number> <text> "
                                  "[png] | fixtures | fixture <name> <kind> [n=t…] [png] | plan [date] | day [date] | open | tap <x> <y> | pinch "
-                                 "| close | session <minutes> [idle|scout|farm] | loot [days] [g e d]")
+                                 "| close | session <minutes> [idle|scout|farm] | gems [days] | loot [days] [g e d]")
     p.add_argument("args", nargs="*")
     args = p.parse_args()
     try:

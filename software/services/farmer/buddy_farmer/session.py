@@ -120,6 +120,7 @@ class Session:
         self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
         self._builders: tuple[int, int] | None = None   # free/total, last reading
         self.village = None             # `village.Village` when BUDDY_FARMER_UPGRADES is on (#105, #108)
+        self._gem_sources: list[str] = []   # what could change the gems since the last reading (#106)
 
     # --- plumbing ---
 
@@ -436,10 +437,26 @@ class Session:
             self._gold = vals["gold"]
         if vals.get("builders") is not None:
             self._builders = vals["builders"]
+        if vals.get("gems") is not None:
+            self._ledger(vals["gems"])
         if vals:
             self.store.add_reading(self.sid, vals, ts=self.clock())
             self.status.reading = {k: (list(v) if isinstance(v, tuple) else v) for k, v in vals.items()}
             self.on_status()
+
+    def note_gems(self, source: str) -> None:
+        """Something that can change the gems happened (an obstacle removed, a reward claimed, a hut bought): the
+        next change read is put down to it."""
+        if source not in self._gem_sources:
+            self._gem_sources.append(source)
+
+    def _ledger(self, gems: int) -> None:
+        """The gem ledger (#106): a reading that differs from the last one stored, with its sources."""
+        last = self.store.last_gems()
+        if last != gems:
+            self.store.add_gems(self.sid, gems, None if last is None else gems - last,
+                                "+".join(self._gem_sources) or "unknown", ts=self.clock())
+        self._gem_sources = []
 
     # --- dry scouting (#104) ---
 
