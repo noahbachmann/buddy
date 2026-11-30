@@ -9,7 +9,9 @@ Plan and steps: #101 (#102 spike, #103 this service, #104 farming, #105 upgrades
 the day plan: open, collect, idle, log off) | `scout` (idle + dry scouting, #104: sittings of 6–16 searches every
 3–12 min, ≤ `SCOUT_DAY` a day, not below `SCOUT_GOLD_MIN` gold; every offer in `searches`) | `farm` (idle + raids:
 search until an offer clears the threshold, ≤ `RAID_DAY` a day; the farming army (10 Dragons + 3 Rage) checked once
-a session at its first battle and fixed in My Army; results in `raids`).
+a session at its first battle and fixed in My Army; results in `raids`). `BUDDY_FARMER_UPGRADES=on` (any active
+mode): each session spends the loot by Dev's rules (#105, `upgrades.py`); the Town Hall only up to
+`BUDDY_FARMER_TH_YES`.
 
 ## Modules (`buddy_farmer/`)
 
@@ -25,6 +27,8 @@ a session at its first battle and fixed in My Army; results in `raids`).
 | `screens.py` | `classify()` → `Kind` (dialog by title first, then `RULES` in order, else UNKNOWN); `TAPS` = the allowlist per screen; `target()` raises `Forbidden` for anything else |
 | `digits.py` | Numbers: white blobs → grey cells → nearest learned glyph (`templates/glyphs/<char>_<n>.png`); too far or ambiguous → None |
 | `session.py` | One session: open, wait for a known screen, pinch once per game start, collect bubbles, read the HUD twice, idle with an input every 70–220 s, popups/dialogs/another device/maintenance/update/unknown, battery and heat, log off. `scout` mode: `_sitting` (Battle → Find a Match → My Army's Attack! → per base: offer read twice, stored with the gold the search took (HUD before − after) and its seconds → Next … End). `farm`: the same sitting attacks the first offer ≥ the threshold (`_attack_threshold`, once a session, `MIN_OFFER` until enough is scouted), `_ensure_army` (bin → Okay → panel → card taps until it greys → close), `_attack` (Dragons, 3 Rage on the centre at +9–32 s, End Battle after a star once the loot stalls 30 s), `_results` (stars by brightness, loot won) → `raids`, Return Home |
+| `gamedata.py`, `inventory.py`, `planner.py` | The game's CSVs (`<data>/gamedata/<version>/logic`, host only) → counts, caps, prices per TH; the Data Export → pieces per level, running upgrades (`started()` marks one until the next export); Dev's rules → the next builder steps, reserves, walls from the excess, what's Dev's to place (`skip`: items the game refused) |
+| `upgrades.py` | A round (session start, then every 15 min while a builder is free): Data Export (profile → Settings → More Settings → scroll → Copy, `phone.clipboard()`, timestamp must be now → `village.json`), plan, the first step through the builder menu (row by its name → upgrade window → Confirm when the coin is the step's resource; started = HUD free builders dropped), plan again; then pinch + drag until `village_ref` matches |
 | `deploy.py` | Drops (pure): the map's diamond at full zoom-out, the side facing the most buildings (non-grass share per triangle), jittered points just outside its middle quarter, the base centre for Rage; never near the HUD (Boost Army!) |
 | `loot.py` | Target rule (pure): `Need` weights → an offer's value; `best_threshold` = the scouted value that maximises net loot per hour (search cost and time against raid time and win share) |
 | `dayplan.py` | The day's plan (pure): night shifted, play time Beta over `DAY_H` capped by what fits, sessions/breaks/meals/away, the 2 h rule |
@@ -38,20 +42,27 @@ a session at its first battle and fixed in My Army; results in `raids`).
 
 `phone`, `shot [name]`, `look [png…]`, `template <mark> [png]`, `glyphs <number> <text> [png]`, `fixtures`,
 `fixture <name> <kind> [number=text…] [png]`, `plan [date]`, `open`, `tap <x> <y>`, `pinch`, `close`,
-`session <minutes> [idle|scout|farm]`, `loot [days] [g e d]` (scouted offers: percentiles, gold and seconds per search,
+`swipe <x0> <y0> <x1> <y1>`, `session <minutes> [idle|scout|farm]`, `upgrades [g e d free]` (the plan for the stored
+`village.json`), `loot [days] [g e d]` (scouted offers: percentiles, gold and seconds per search,
 the best threshold; raid length and win share ⚠️ assumed until raids are measured). Dev's commands work during a hold, not while stopped or paused.
 
 A new screen: `shot` it (or take it from `data/farmer/unknown/`, where holds save it), measure the mark's box on
 the frame (full-size px = half-frame px × 2), add it to `layout.MARKS` and a rule to `screens.RULES` (+ `TAPS`),
-deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <number> <text> <png>`.
+deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <number> <text> <png>`. A builder menu row
+(`row_<name>`, `layout.ROW_NAMES`): `--cmd template row_<name> <png> 1712 <y> <w> 36`, the name only (no " x 4").
 
 ## Rules the code enforces
 
 - Act only on a screen read the same twice; unknown → hold for Dev (frame saved), never a blind tap.
 - Taps only via `screens.target()`; nothing in the shop, no gem button, never Boost Army or Surrender. Find a Match,
   Next (gold), the army edit and every drop are `FARM` actions: refused unless the session farms
-  (`target(…, farm=True)`). A drop's point is checked against the HUD's buttons. Okay answers only "Remove troops /
+  (`target(…, farm=True)`); a builder menu row and the upgrade window's Confirm are `SPEND` actions (`spend=True`,
+  only `upgrades.py`). A drop's point is checked against the HUD's buttons. Okay answers only "Remove troops /
   Spells", Yes only "Skip Chest opening"; any other question is cancelled, one during a raid holds.
+- Confirm only when the upgrade window's coin is the step's resource; after it anything but the builder menu (a gem
+  offer for missing loot) holds. Never a tap on a remembered spot: Finish Now (gems) takes Upgrade's place.
+- New pieces (walls, traps, the Hero Banner) are Dev's layout: listed by the planner, never placed. A drag only on
+  the plain village (a selected building would move).
 - Kill switch: `stop` file / `cmd stop`, `paused` file / `cmd pause`, `systemctl stop`, unplug. `guard()` before
   every input. A hold leaves the phone as it is.
 - Never while `buddy@screener` is active (same phone).
@@ -79,3 +90,13 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - `loot_dark`'s box is a guess from the rows' 60 px step ⚠️: check it on the first base with dark elixir.
 - The digits are ~9 × 11 px in the half-size stream: readable, but every new digit needs a glyph first (an unknown
   one reads as None, never a guess).
+- The game's start view is zoomed in; the session's first pinch reaches full zoom-out (`village_ref` is cut there:
+  the start view scores 0.55 on it). The view can still be panned at full zoom-out.
+- Opening a builder menu row zooms in and pans to the piece (before Confirm); the menu stays open after Confirm.
+- Tapping a builder menu row opens the upgrade window directly; Upgrade Locked instead when the next TH needs
+  buildings first (TH8: the 50 walls and the Hero Banner).
+- A sale halves prices and times (seen 2026-11-30: the price struck through): the planner reserves the data's price.
+- A hero upgrade takes a builder. The Hero Hall's first visit runs a tutorial (place the Hero Banner).
+- The building Info window shows "Upgrade time" and an Upgrade button too: UPGRADE needs the Confirm mark.
+- The profile window has its own X (popup_close 0.53 on it) and may open on the tab it was left on.
+- The clipboard (Android 9): `service call clipboard 3 s16 com.android.shell` (code 2 clears it!), a Parcel dump.
