@@ -64,7 +64,9 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
   The plan is an upper bound anyway: with full storages and every builder busy there's nothing to do (#104/#105).
 - Find a Match opens My Army first (Attack! instead of Battle at the bottom right); the search starts there.
 - The scout view starts the battle by itself after 30 s: a sitting reads the offer and taps within ~15 s.
-- After Next the old base may still show for a moment ⚠️: a new base = clouds seen in between or other numbers.
+- Clouds between two bases can pass between two reads (seen): a new base = our gold dropped by the search, or
+  clouds seen, or other loot.
+- Held on a scout view, the game starts the battle at 30 s (Battle ends in, Overall Damage): End Battle goes home.
 - `loot_dark`'s box is a guess from the rows' 60 px step ⚠️: check it on the first base with dark elixir.
 - The digits are ~9 × 11 px in the half-size stream: readable, but every new digit needs a glyph first (an unknown
   one reads as None, never a guess).

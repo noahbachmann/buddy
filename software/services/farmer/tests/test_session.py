@@ -325,3 +325,9 @@ def test_a_paid_next_is_a_new_base_even_unread_and_without_clouds(tpl, tmp_path)
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(2, 2))
     assert reason == sess.PLANNED and hub.holds == []
     assert [(r[1], r[4]) for r in s.store.searches()] == [(None, 350), (None, 350)]
+
+
+def test_a_battle_that_started_by_itself_is_ended(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, ["battle_damage", "scout_end"], VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    assert reason == sess.PLANNED and hub.holds == [] and ("battle", "end") in acts(s)

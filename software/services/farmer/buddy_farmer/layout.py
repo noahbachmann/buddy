@@ -48,7 +48,9 @@ MARKS: dict[str, Mark] = {
     "bubble_elixir": Mark(Box(986, 198, 28, 28), search=Box(200, 60, 1600, 880), threshold=0.85),
     # the battle scout view
     "scout_next": Mark(Box(1900, 700, 300, 130)),
-    "scout_end": Mark(Box(90, 770, 220, 66)),
+    "scout_end": Mark(Box(90, 770, 220, 66)),              # End Battle: scout view and battle
+    # the battle (the scout's 30 s ran out, or troops dropped): Overall Damage instead of Next
+    "battle_damage": Mark(Box(1926, 752, 240, 30)),
 }
 
 # Numbers the reader knows (white digits on the HUD's bars), by screen.

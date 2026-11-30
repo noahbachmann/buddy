@@ -254,8 +254,10 @@ class Session:
         elif k in (Kind.BUILDING, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU):
             self.sleep(self.human.delay("read"))
             self.tap(s, "grass" if k == Kind.BUILDING else "close")
-        elif k == Kind.SCOUT:
-            self.tap(s, "end")   # never searched by this step: someone else's scout, leave it
+        elif k in (Kind.SCOUT, Kind.BATTLE):
+            # a scout outside a sitting, or one whose 30 s ran out (the battle started, nothing dropped): leave it
+            self.sleep(self.human.delay("read"))
+            self.tap(s, "end")
         elif k in (Kind.INACTIVITY, Kind.CONNECTION_LOST):
             self._reconnect(s)
         elif k == Kind.ANOTHER_DEVICE:
