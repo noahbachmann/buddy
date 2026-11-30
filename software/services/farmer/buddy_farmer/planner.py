@@ -6,7 +6,8 @@
 2. Excess into walls: what's above the cost of the next item that waits for a resource goes into walls at once
    (gold or elixir, whichever has more excess), so the storages never sit full. The farm loop farms what that
    next item lacks.
-3. Town Hall next, once rule 1 is done for this TH, with Dev's yes per TH (walls and traps don't block it).
+3. Town Hall with Dev's yes per TH (walls and traps don't block it). Dev, 2026-11-30 (#108): the order is now
+   Laboratory → Town Hall → new pieces (bought by `upgrades`, not planned here) → heroes and the rest of rule 1.
 4. Then storages, defences, resource buildings.
 5. Traps; walls beyond the excess.
 
@@ -121,17 +122,22 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
                 p.lab = s
             break   # the lab does one research at a time: the first in order, or it waits for it
 
-    queue = [s for it in gd.items.values() if it.kind == "hero" and not it.deprecated
+    # Dev, 2026-11-30 (#108): the Laboratory first, then the Town Hall, then new pieces (bought by the flow, not
+    # planned here), then heroes and the rest of rule 1
+    lab = _steps(inv, gd, "building", "Laboratory", 1)
+    rest1 = [s for it in gd.items.values() if it.kind == "hero" and not it.deprecated
              and gd.max_level(it, inv.th) >= 1 for s in _steps(inv, gd, "hero", it.name, 1)]
-    queue += [s for n in RULE1 for s in _steps(inv, gd, "building", n, 1)]
+    rest1 += [s for n in RULE1 if n != "Laboratory" for s in _steps(inv, gd, "building", n, 1)]
+    queue = list(lab)
     nxt_th = inv.th + 1
     town_hall = gd.get("building", "Town Hall")
     if nxt_th <= town_hall.top and not any(p_.item is town_hall for p_ in inv.running()):
         th_step = _step("builder", town_hall, nxt_th, 3)
         if th_yes:
             queue.append(th_step)
-        elif not any(s.rule == 1 for s in queue):
+        elif not lab and not rest1:
             p.th_question = th_step
+    queue += rest1
     queue += [s for n in RULE4 for s in _steps(inv, gd, "building", n, 4)]
     queue += [s for n in TRAPS for s in _steps(inv, gd, "trap", n, 5)]
 

@@ -16,7 +16,8 @@ from enum import StrEnum
 import numpy as np
 
 from .layout import (CHEST_BODY, LOCKED_OKAY, MARKS, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
-                     SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark)
+                     SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
+                     NEW_NAME_DY, ROW_SEARCH)
 from .phone import Box, Dialog
 from .templates import Hit, Templates
 
@@ -25,6 +26,7 @@ class Kind(StrEnum):
     VILLAGE = "village"
     BUILDING = "building"             # a building tapped: its action bar
     OBSTACLE = "obstacle"             # an obstacle tapped: its bar with Remove (#108)
+    PLACE = "place"                   # a new piece's ghost with ✗ and ✓ (#108)
     BATTLE_MENU = "battle_menu"
     ARMY = "army"
     BUILDER_MENU = "builder_menu"
@@ -77,6 +79,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
     (Kind.POPUP, ("popup_close",)),
+    (Kind.PLACE, ("place_cancel",)),
     (Kind.OBSTACLE, ("village_battle", "bar_remove")),
     (Kind.BUILDING, ("village_battle", "bar_info")),
     (Kind.VILLAGE, ("village_battle", "village_build")),
@@ -109,6 +112,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                    "coin_gold": "coin_gold", "coin_elixir": "coin_elixir", "coin_dark": "coin_dark"},
     Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS},
     Kind.OBSTACLE: {"remove": "bar_remove", "grass": VILLAGE_GRASS},
+    Kind.PLACE: {"ok": "place_ok", "cancel": "place_cancel", "blocked": "place_grey"},
     Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find"},
     Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
                 "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,
@@ -120,7 +124,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.STAR_BONUS: {"claim": "bonus_claim"},
     Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
     Kind.SPELLS: {"rage": "spell_rage", "close": SPELL_CLOSE},
-    Kind.BUILDER_MENU: {"close": "builder_close", **{row_mark(n): row_mark(n) for n in ROW_NAMES}},
+    Kind.BUILDER_MENU: {"close": "builder_close", "hut": "new_builders_hut",
+                        **{row_mark(n): row_mark(n) for n in ROW_NAMES}},
     Kind.POPUP: {"close": "popup_close"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage"},
     Kind.RESULTS: {"home": "results_home"},
@@ -131,8 +136,8 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.BATTLE, "dragons"), (Kind.BATTLE, "rage")}
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
-SPEND = {(Kind.UPGRADE, "confirm"), (Kind.OBSTACLE, "remove")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
-LOOKS = {"dragons10", "rage3", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark"}   # never tapped
+SPEND = {(Kind.UPGRADE, "confirm"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
+LOOKS = {"dragons10", "rage3", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS}
 DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go
@@ -205,6 +210,14 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         if screen.kind != Kind.VILLAGE or at is None or not on_playfield(*at):
             raise Forbidden(f"{screen.kind}: spot at {at} isn't allowed")
         return Box(at[0] - 6, at[1] - 6, 13, 13)
+    if action == "new":   # a new piece's row at its "New" (`at`: that mark's centre), never the Builder's Hut's
+        if (screen.kind != Kind.BUILDER_MENU or at is None or not spend
+                or not (ROW_SEARCH.x <= at[0] < ROW_SEARCH.x + 200 and ROW_SEARCH.y <= at[1] < ROW_SEARCH.y + ROW_SEARCH.h)):
+            raise Forbidden(f"{screen.kind}: new at {at} isn't allowed")
+        hut = screen.hits.get("new_builders_hut")
+        if hut is not None and abs(hut.box.center[1] + NEW_NAME_DY - at[1]) < 20:
+            raise Forbidden("the Builder's Hut costs gems")
+        return Box(at[0] - 10, at[1] - 30, 120, 40)   # the row's name and "New"
     if action == "drop":
         from .deploy import _in_hud
         if not farm or screen.kind not in DROPS or at is None or _in_hud(*at):

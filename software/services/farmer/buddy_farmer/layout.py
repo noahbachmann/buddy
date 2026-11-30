@@ -132,6 +132,11 @@ for _n, _b in OBSTACLES.items():
 # an obstacle's bar: one button, Remove (its price above); it turns into Cancel while the obstacle goes
 MARKS["bar_remove"] = Mark(Box(1076, 874, 132, 36), search=Box(200, 400, 1900, 680))
 
+# Placing a new piece (#108): the game puts a ghost on a free spot with ✗ and ✓ above it; ✓ grey on a blocked spot.
+for _n, _b in (("place_ok", Box(1122, 402, 38, 40)), ("place_grey", Box(1122, 426, 38, 40)),
+               ("place_cancel", Box(1076, 402, 36, 40))):
+    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.85)
+
 # Builder menu rows (Buildings & Heroes): an item's name, left-aligned at x 1712 in the list (a running upgrade's
 # row sits further left: never matched). Cut per name from a frame showing it: `--cmd template row_<slug> <png>
 # <x> <y> <w> <h>`. One template matches every row of that name ("Bomb x 4", "Bomb x 2").
@@ -151,6 +156,12 @@ ROW_NAMES = ["Barbarian King", "Archer Queen", "Grand Warden", "Minion Prince", 
              "Blacksmith"]
 for _n in ROW_NAMES:
     MARKS[row_mark(_n)] = Mark(Box(1712, 400, 120, 36), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
+# A new piece's row (Wall x 50, later new defences): its green "New" under the name; the Builder's Hut's (gems) is
+# known by its name 34 px above and never tapped.
+MARKS["row_new"] = Mark(Box(1712, 286, 46, 22), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
+MARKS["new_builders_hut"] = Mark(Box(1712, 354, 184, 28), search=ROW_SEARCH, margin=14, threshold=0.85,
+                                 column=True)
+NEW_NAME_DY = 34   # the name sits this far above its "New"
 
 # A list scrolled down by one stroke (start, end), on row text, never a button.
 SCROLL_SETTINGS = ((900, 880), (900, 260))

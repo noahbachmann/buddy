@@ -25,7 +25,7 @@ from pathlib import Path
 
 from .gamedata import GameData
 from .inventory import Inventory, from_export
-from .layout import MARKS, NUMBERS, row_mark
+from .layout import MARKS, NEW_NAME_DY, NUMBERS, row_mark
 from .hub import UNKNOWN
 from .planner import Plan, Step, plan
 from .screens import Kind, Screen, actions
@@ -35,6 +35,8 @@ SCROLLS_SETTINGS = 8      # More Settings: Data Export sits ~4 strokes down
 SCROLLS_BUILDERS = 5
 CLIP_MAX_AGE_S = 300      # the export's own timestamp vs now
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
+MAX_NEW = 60              # new pieces placed in one round (50 walls at TH7 → 8)
+FIRST = ("Laboratory", "Town Hall")   # before new pieces (Dev, #108)
 STARTED, SKIPPED, STOP = "started", "skipped", "stop"
 
 
@@ -52,6 +54,8 @@ class Upgrades:
         self._next = 0.0
         self._skip: set[str] = set()   # items whose row opened something else (locked): not again this session
         self.plan: Plan | None = None
+        self.layout_due = False
+        self._no_new = False       # new pieces stand where the game put them: the TH's layout moves them
 
     def due(self, builders: tuple[int, int] | None) -> bool:
         """The first round of a session always (the inventory is read), later ones while a builder is free."""
@@ -67,7 +71,8 @@ class Upgrades:
         inv = self.inventory()
         if inv is None:
             return
-        moved = False
+        moved = bought = False
+        p = None
         for _ in range(MAX_STEPS):
             have = s._hud()
             free = self._free_builders()
@@ -77,9 +82,13 @@ class Upgrades:
             p = plan(inv, self.cfg.gamedata, have, free, lab_free=False, th_yes=inv.th + 1 <= self.cfg.th_yes,
                      skip=frozenset(self._skip))
             self.plan = p
-            if not p.builder:
+            step = p.builder[0] if p.builder else None
+            if not bought and p.place and not self._no_new and (step is None or step.item.name not in FIRST):
+                bought = True   # new pieces come right after the Laboratory and the Town Hall (Dev, #108)
+                moved = self.buy_new() > 0 or moved
+                continue
+            if step is None:
                 break
-            step = p.builder[0]
             s.log(f"upgrades: {free} free, next {step}; waiting { {r: str(x) for r, x in p.waiting.items()} }"
                   + (f", to place {p.place}" if p.place else ""))
             moved = True
@@ -90,6 +99,71 @@ class Upgrades:
                 break
         if moved:
             self.recentre()
+
+    # --- new pieces ---
+
+    def buy_new(self, limit: int = MAX_NEW) -> int:
+        """New pieces the Town Hall allows, from the builder menu's "New" rows (never the Builder's Hut: gems):
+        the game puts a ghost on a free spot, ✓ when it's green. Where they stand is the layout's job later."""
+        s = self.s
+        n = 0
+        while n < limit:
+            v = s.look()
+            if v.kind != Kind.VILLAGE:
+                break
+            s.tap(v, "builders")
+            m = s.look()
+            if m.kind != Kind.BUILDER_MENU:
+                self._back(m)
+                break
+            at = None
+            for _ in range(SCROLLS_BUILDERS):
+                at = self._new_row(m)
+                if at is not None:
+                    break
+                s.scroll(m)
+                m = s.look()
+            if at is None:
+                self._no_new = True   # none to buy (the planner counts event traps the shop doesn't sell)
+                self._back(m)
+                break
+            s.tap(m, "new", at=at, spend=True)
+            g = s.look()
+            if g.kind != Kind.PLACE:
+                s._save_frame("new")
+                s.store.add_event(s.sid, "new_skip", f"the row opened {g.kind.value}", ts=s.clock())
+                self._back(g)
+                break
+            if "place_ok" not in g.hits:   # no free spot (grey ✓): the obstacles and the layout make room
+                s.tap(g, "cancel")
+                s.store.add_event(s.sid, "new_skip", "no free spot", ts=s.clock())
+                self._back(s.look())
+                break
+            s.sleep(s.human.delay("tap"))
+            s.tap(g, "ok", spend=True)
+            after = s.look()
+            if after.kind not in (Kind.VILLAGE, Kind.BUILDING):
+                s._save_frame("new")
+                s._hold(UNKNOWN, f"after placing a new piece: {after.kind.value}")
+                raise End(HOLD, "new piece")
+            n += 1
+            self._back(after)
+        if n:
+            s.store.add_event(s.sid, "new", f"{n} new pieces placed", ts=s.clock())
+            s.log(f"new pieces: {n} placed")
+            self.layout_due = True
+        return n
+
+    def _new_row(self, m: Screen) -> tuple[int, int] | None:
+        """The first "New" row that isn't the Builder's Hut's, from the frame `m` was read from."""
+        s = self.s
+        hut = m.hits.get("new_builders_hut")
+        for h in sorted(s.tpl.find_all("row_new", s._frame), key=lambda h: h.box.y):
+            c = h.box.center
+            if hut is not None and abs(hut.box.center[1] + NEW_NAME_DY - c[1]) < 20:
+                continue
+            return c
+        return None
 
     # --- the inventory ---
 

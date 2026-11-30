@@ -106,6 +106,8 @@ class Templates:
                              interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_LINEAR)
         mark = self.marks[name]
         area = mark.area()
+        if mark.column:
+            area = Box(area.x, area.y, round(tpl.shape[1] * SCREEN_W / fw) + 2 * mark.margin, area.h)
         ax, ay, _, _ = area.scaled(fw)
         region = area.crop(frame)
         th, tw = tpl.shape[:2]

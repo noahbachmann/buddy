@@ -177,3 +177,42 @@ def test_the_clipboard_parcel_decodes_to_the_json_text():
     out = "Result: Parcel(\n" + "\n".join(lines) + ")\n"
     assert parse_clip_parcel(out) == text
     assert parse_clip_parcel("Result: Parcel(00000000 '....')") == ""
+
+
+NEW_AT = {"row_new": Box(1712, 500, 46, 22)}
+PLACE_OK = ["place_cancel", "place_ok"]
+
+
+def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd):  # noqa: F811
+    screens = ["loading", HOME] + EXPORT + [MENU + ["row_new"], PLACE_OK, HOME, MENU + ["row_new"], PLACE_OK,
+                                            HOME, MENU, MENU, MENU, MENU, MENU, HOME]
+    clock = Clock()
+    phone = Phone(screens, village({1000010: [(3, 3)]}), clock)   # one wall short
+    phone.frame = lambda fresh_after=None, p=phone: (
+        frame(p.current(), at=NEW_AT) if isinstance(p.current(), list) else FakePhone.frame(p))
+    s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    s.upgrades = Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json"))
+    s.run(clock() + 180)
+    t = taps(s)
+    assert t.count(("tap", "builder_menu", "new")) == 2 and t.count(("tap", "place", "ok")) == 2
+    assert s.upgrades.layout_due and s.upgrades._no_new
+
+
+def test_the_builders_hut_row_is_never_bought(tpl):  # noqa: F811
+    hut = {"new_builders_hut": Box(1712, 466, 184, 28), "row_new": Box(1712, 500, 46, 22)}
+    m = classify(frame(MENU + ["new_builders_hut", "row_new"], at=hut), tpl)
+    with pytest.raises(Forbidden):
+        target(m, "new", at=(1735, 511), spend=True)
+    target(m, "new", at=(1735, 711), spend=True)   # another row
+    with pytest.raises(Forbidden):
+        target(m, "new", at=(1735, 711))            # not without spend
+
+
+def test_a_grey_check_cancels_the_ghost(tpl):  # noqa: F811
+    g = classify(frame(["place_cancel", "place_grey"]), tpl)
+    assert g.kind == Kind.PLACE
+    with pytest.raises(Forbidden):
+        target(g, "ok", spend=True)
+    target(g, "cancel")
+
