@@ -56,8 +56,11 @@ class Config:
         return c
 
     def validate(self) -> None:
+        from .dayplan import parse_clock_range, parse_hours
         if self.mode not in ("off", "idle"):
             raise ValueError(f"BUDDY_FARMER_MODE={self.mode!r}: off|idle")
+        parse_hours(self.day_h)
+        parse_clock_range(self.sleep)
         if not 0 <= self.jitter_min <= 180:
             raise ValueError(f"BUDDY_FARMER_JITTER_MIN={self.jitter_min}: 0..180")
         if not 0 <= self.battery_min < self.battery_resume <= 100:
