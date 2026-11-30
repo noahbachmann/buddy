@@ -22,6 +22,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | `software/services/game/CLAUDE.md` | Riftbound engine as it is now: the loop, hidden information, hook points for cards, invariants, test helpers, gotchas |
 | `software/services/table/CLAUDE.md` | Buddy's physical cards (2.5): tracker procedures, sim faults, soak, gotchas |
 | `software/services/screener/CLAUDE.md` | The screener service (#66): screen model, navigator, fixtures, measured gotchas |
+| `software/services/farmer/CLAUDE.md` | The farmer service (#101, #103): device layer, screen model, sessions, day plan, gotchas |
 | `software/android/screener-ime/CLAUDE.md` | The screener phone's keyboard (#66): adb commands, build and install, gotchas |
 | `docs/03-hand-dispenser/` | Phase 3 electronics: SKR Pico wiring sheet `wiring.html` (motors, lift switch, 12 V, USB, jumpers) |
 | `parts/CLAUDE.md` | CAD toolchain (pinned OpenSCAD nightly, BOSL2, NopSCADlib, Python checks), conventions for printable parts |
@@ -57,7 +58,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | 3 – Hand dispenser | Hand pile + graveyard on one dispenser, a hold on top swaps the stacks (#93). `parts/dispenser`: roller, lift, pusher designed; plates being printed | 🟨 |
 | 4 – Deck dispenser | Draw pile, inserts on top and bottom for recycled cards (#94) | ⬜ |
 | 5 – Playfield & hand | A machine that moves over the mat and docks onto the dispensers; runes in it or in a small dispenser (#95) | ⬜ |
-| Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101; spike #102 done, service #103 next) | 🟨 |
+| Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101; spike #102 done, service #103 deployed in mode off, a day of sessions next) | 🟨 |
 
 Legend: ⬜ not started · 🟨 in progress · ✅ done
 
@@ -77,7 +78,8 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 
 1. Phase 3 (#93): dispenser changes from Dev's prints; then the electronics and the `table` hardware backend.
 2. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes").
-3. Farmer (#101): the service #103 (stream + touch helper chosen in #102).
+3. Farmer (#101): #103's day of sessions (after Dev's go for `BUDDY_FARMER_MODE=idle`), more screens and glyphs
+   from live sessions; then #104 (farming).
 
 Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice session, custom "Hey buddy", LLM brain).
 
@@ -240,6 +242,7 @@ buddy/
 │   │   ├── messenger/       ← Dev's Telegram chat: notices, questions and answers, service watcher (D22)
 │   │   ├── system/          ← host metrics for the panel: CPU, RAM, disk, temp, fan, net, throttling (D23)
 │   │   ├── screener/        ← Python: a social app on a dedicated phone over adb (#66, side service)
+│   │   ├── farmer/          ← Python + a C++ phone helper: Clash of Clans bot on the same phone (#101)
 │   │   ├── motion/          ← joints → Pico serial protocol, gestures (side project)
 │   │   ├── table/           ← Riftbound: Buddy's physical cards: piles, hand tracker, sim backend, soak (2.5)
 │   │   └── game/            ← Riftbound: riftbound/ lib (cards, decks, rules, AI), table moves, decks/ (Phase 2)
