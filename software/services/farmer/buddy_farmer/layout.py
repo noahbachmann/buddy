@@ -72,8 +72,11 @@ MARKS: dict[str, Mark] = {
     "confirm_yes": Mark(Box(1170, 616, 360, 156), threshold=0.92),
     "confirm_no": Mark(Box(750, 616, 360, 156), threshold=0.92),
     "confirm_cancel": Mark(Box(750, 616, 360, 156), threshold=0.92),
-    # a reward chest opening ("Tap!", seen after a reload 2026-11-30): its Skip
+    # a reward chest opening ("Tap!", seen after a reload 2026-11-30): its Skip; the Star Bonus chest has none
     "chest_skip": Mark(Box(1960, 980, 160, 64)),
+    "chest_tap": Mark(Box(1048, 172, 110, 44)),            # the "Tap!" over the chest
+    "reward_continue": Mark(Box(950, 904, 340, 106)),      # an item out of a chest: Continue
+    "bonus_claim": Mark(Box(996, 796, 290, 108)),          # Star Bonus received!: Claim (loot to the Treasury)
     # the training panels under My Army: their section labels, the farming army's cards
     "train_label": Mark(Box(564, 590, 224, 32)),           # Elixir Troops
     "train_dragon": Mark(Box(1304, 644, 176, 172), threshold=0.92),   # colour while space is left (grey: 0.79)
@@ -107,6 +110,7 @@ STAR_BRIGHT = 140
 # Plain places to tap in My Army's panels that close them (an empty header strip)
 TRAIN_CLOSE = Box(1300, 500, 160, 30)
 SPELL_CLOSE = Box(1200, 290, 200, 30)
+CHEST_BODY = Box(960, 420, 320, 260)       # a chest to tap open (the Star Bonus chest: 4 taps)
 TROOPS_EDIT = Box(900, 290, 900, 120)       # My Army's troop row ("Tap to edit" when empty)
 SPELLS_EDIT = Box(1000, 570, 600, 120)
 

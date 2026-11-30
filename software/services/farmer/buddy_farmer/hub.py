@@ -22,7 +22,8 @@ LOOP = "loop"           # the same recoverable screen keeps coming back (popups,
 FAILED = "failed"       # the session loop raised
 
 HOLD_TEXT = {
-    UNKNOWN: "Farmer stopped at {time}: a screen it doesn't know ({why}). It's saved on the Pi.\n"
+    UNKNOWN: "Farmer stopped at {time}: a screen it doesn't know ({why}). The screen is above, also saved on "
+             "the Pi.\n"
              "To do: tell Claude (a new screen gets a template). Resume goes on from whatever the phone shows; it "
              "holds again if the screen is still unknown.",
     DIALOG: "Farmer stopped at {time}: a phone dialog it doesn't know.\n"
@@ -30,7 +31,7 @@ HOLD_TEXT = {
     UPDATE: "Farmer stopped at {time}: the game wants an update.\n"
             "To do: update it in the Play Store (Claude checks the new version's screens), then Resume.",
     LOOP: "Farmer stopped at {time}: {why} kept coming back.\n"
-          "To do: look at the phone. Resume tries again.",
+          "To do: look at the screen above. Resume tries again.",
     FAILED: "Farmer's session failed at {time} ({why}).\n"
             "To do: tell Claude. Resume tries again.",
 }
@@ -41,14 +42,18 @@ class Hub:
     def __init__(self, cfg: Config, publish: Callable[[str, dict], None], clock: Callable[[], float] = time.time):
         self.cfg, self.publish, self.clock = cfg, publish, clock
 
-    def hold(self, kind: str, why: str = "") -> None:
+    def hold(self, kind: str, why: str = "", image: str | None = None) -> None:
+        """Dev hears of it on Telegram with Resume / Stop; `image`: the screen it held on (a PNG on this host, in
+        the data dir: the messenger sends it just before the question)."""
         ask = f"farmer-{int(self.clock() * 1000)}"
         self.cfg.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.cfg.hold_file.write_text(json.dumps({"kind": kind, "ask": ask, "since": self.clock()}))
         text = HOLD_TEXT[kind].format(why=" ".join(why.split())[:WHY_MAX] or "no reason given",
                                       time=time.strftime("%H:%M", time.localtime(self.clock())))
-        self.publish(topics.messenger_cmd, {"action": "ask", "id": ask, "from": "farmer", "ttl_s": 0,
-                                            "text": text, "options": OPTIONS})
+        msg = {"action": "ask", "id": ask, "from": "farmer", "ttl_s": 0, "text": text, "options": OPTIONS}
+        if image:
+            msg["image"] = image
+        self.publish(topics.messenger_cmd, msg)
 
     def notify(self, text: str) -> None:
         """Info, no sound: built from counts and times by the caller."""

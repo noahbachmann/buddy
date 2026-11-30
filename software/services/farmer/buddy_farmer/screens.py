@@ -14,7 +14,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import MARKS, NUMBERS, SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS
+from .layout import CHEST_BODY, MARKS, NUMBERS, SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS
 from .phone import Box, Dialog
 from .templates import Hit, Templates
 
@@ -30,7 +30,9 @@ class Kind(StrEnum):
     TRAIN = "train"                   # My Army's troop panel (Elixir Troops)
     SPELLS = "spells"                 # My Army's spell panel (Elixir Spells)
     CONFIRM = "confirm"               # the game's own Okay / Cancel or Yes / No question
-    CHEST = "chest"                   # a reward chest opening: Skip (the reward is kept)
+    CHEST = "chest"                   # a reward chest opening: Skip (the reward is kept), else tapped open
+    REWARD = "reward"                 # an item out of a chest: Continue
+    STAR_BONUS = "star_bonus"         # Star Bonus received!: Claim
     BATTLE = "battle"                 # the battle running (no Next any more)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
     INACTIVITY = "inactivity"         # dialogs (#102)
@@ -49,6 +51,9 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.CONFIRM, ("confirm_okay", "confirm_cancel")),   # over My Army: first
     (Kind.CONFIRM, ("confirm_yes", "confirm_no")),
     (Kind.CHEST, ("chest_skip",)),
+    (Kind.CHEST, ("chest_tap",)),
+    (Kind.REWARD, ("reward_continue",)),
+    (Kind.STAR_BONUS, ("bonus_claim",)),
     (Kind.TRAIN, ("train_label",)),
     (Kind.SPELLS, ("spell_label",)),
     (Kind.ARMY, ("army_tab",)),
@@ -88,7 +93,9 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                 "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3"},
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
                    "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest"},
-    Kind.CHEST: {"skip": "chest_skip"},
+    Kind.CHEST: {"skip": "chest_skip", "open": CHEST_BODY},
+    Kind.REWARD: {"continue": "reward_continue"},
+    Kind.STAR_BONUS: {"claim": "bonus_claim"},
     Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
     Kind.SPELLS: {"rage": "spell_rage", "close": SPELL_CLOSE},
     Kind.BUILDER_MENU: {"close": "builder_close"},

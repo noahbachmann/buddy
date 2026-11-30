@@ -39,6 +39,7 @@ class Limits:
     loading_s: float = 90         # a game start shows screens without marks (logo, loading bar) this long
     unknown_s: float = 20         # an unknown screen mid-session for this long → hold
     max_popups: int = 4           # popups closed in a row before a hold
+    max_rewards: int = 16         # reward steps in a row (claim, chest taps, items) before a hold
     max_dialogs: int = 3          # reconnect dialogs within `dialog_window_s` before a hold
     dialog_window_s: float = 900
     battery_check_s: float = 60
@@ -108,10 +109,12 @@ class Session:
         self._next_quiet = 0.0
         self._pinch_due = True
         self._popups = 0
+        self._rewards = 0
         self._dialogs: list[float] = []
         self._next_battery = 0.0
         self._next_reading = 0.0
         self._frame = None
+        self._saved: tuple[float, Path] | None = None   # (when, where) the last frame went to disk
         self._next_sitting = 0.0
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
         self._threshold: float | None = None
@@ -185,7 +188,7 @@ class Session:
             reason, detail = FAILED, f"phone: {str(e)[:100]}"
         except Forbidden as e:   # a bug: no tap went out, Dev hears of it
             reason, detail = HOLD, f"refused tap: {e}"
-            self.hub.hold(hubmod.FAILED, "a tap the allowlist refused")
+            self._hold(hubmod.FAILED, "a tap the allowlist refused")
         if reason not in (STOPPED, HOLD, FAILED):
             try:
                 self._log_off()
@@ -233,7 +236,7 @@ class Session:
         best = max(s.scores.items(), key=lambda kv: kv[1], default=("none", 0))
         self.store.add_event(self.sid, "unknown", f"{name} best {best[0]} {best[1]:.2f}", ts=self.clock())
         why = "the game isn't in front" if s.kind == Kind.OTHER_APP else "no known marks"
-        self.hub.hold(hubmod.UNKNOWN, why)
+        self._hold(hubmod.UNKNOWN, why)
         raise End(HOLD, "unknown screen")
 
     def _save_frame(self, tag: str = "") -> str:
@@ -241,11 +244,20 @@ class Session:
         name = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.clock())) + (f"-{tag}" if tag else "")
         if self._frame is not None:
             self.unknown_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-            cv2.imwrite(str(self.unknown_dir / f"{name}.png"), self._frame)
+            path = self.unknown_dir / f"{name}.png"
+            cv2.imwrite(str(path), self._frame)
+            self._saved = (self.clock(), path)
             files = sorted(self.unknown_dir.glob("*.png"))
             for old in files[:-50]:
                 old.unlink()
         return name
+
+    def _hold(self, kind: str, why: str = "") -> None:
+        """A hold for Dev with the screen it happened on: the frame saved just before, else the last one now."""
+        if self._saved is None or self.clock() - self._saved[0] > 5:
+            self._save_frame("hold")
+        image = str(self._saved[1]) if self._saved is not None and self._saved[1].exists() else None
+        self.hub.hold(kind, why, image=image)
 
     def _check_battery(self) -> None:
         if self.clock() < self._next_battery:
@@ -268,26 +280,33 @@ class Session:
         k = s.kind
         if k != Kind.POPUP:
             self._popups = 0
+        if k not in (Kind.CHEST, Kind.REWARD, Kind.STAR_BONUS):
+            self._rewards = 0
         if k == Kind.VILLAGE:
             self._village(s, until)
         elif k == Kind.POPUP:
             self._popups += 1
             if self._popups > self.lim.max_popups:
-                self.hub.hold(hubmod.LOOP, "popups")
+                self._hold(hubmod.LOOP, "popups")
                 raise End(HOLD, "popups")
             self.sleep(self.human.delay("read"))
             self.tap(s, "close")
         elif k in (Kind.BUILDING, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU):
             self.sleep(self.human.delay("read"))
             self.tap(s, "grass" if k == Kind.BUILDING else "close")
-        elif k == Kind.CHEST:   # a reward chest opening: Skip keeps the reward (the game says so)
-            self.sleep(self.human.delay("read"))
-            self.tap(s, "skip")
+        elif k in (Kind.CHEST, Kind.REWARD, Kind.STAR_BONUS):
+            # rewards: Claim, Skip (keeps the reward: the game says so) or tap the chest open, Continue
+            self._rewards += 1
+            if self._rewards > self.lim.max_rewards:
+                self._hold(hubmod.LOOP, "a reward")
+                raise End(HOLD, "reward")
+            self.sleep(self.human.delay("read" if k != Kind.CHEST else "tap"))
+            self.tap(s, next(a for a in ("claim", "skip", "open", "continue") if a in actions(s)))
         elif k == Kind.CONFIRM:   # Skip Chest opening → Yes; anything else asked outside our own flows → No / Cancel
             self.sleep(self.human.delay("read"))
             way = next((a for a in ("yes", "cancel", "no") if a in actions(s)), None)
             if way is None:
-                self.hub.hold(hubmod.UNKNOWN, "a question without a known answer")
+                self._hold(hubmod.UNKNOWN, "a question without a known answer")
                 raise End(HOLD, "confirm")
             self.tap(s, way)
         elif k == Kind.RESULTS:   # reading the raid's result comes with the attacks (#104)
@@ -306,10 +325,10 @@ class Session:
         elif k == Kind.MAINTENANCE:
             raise End(MAINTENANCE)
         elif k == Kind.UPDATE:
-            self.hub.hold(hubmod.UPDATE)
+            self._hold(hubmod.UPDATE)
             raise End(HOLD, "update")
         elif k == Kind.DIALOG:
-            self.hub.hold(hubmod.DIALOG)
+            self._hold(hubmod.DIALOG)
             raise End(HOLD, "dialog")
         else:   # unknown or the game left the front: a transition, else a hold
             self._wait_known(self.lim.unknown_s)
@@ -318,7 +337,7 @@ class Session:
         now = self.clock()
         self._dialogs = [t for t in self._dialogs if now - t < self.lim.dialog_window_s] + [now]
         if len(self._dialogs) > self.lim.max_dialogs:
-            self.hub.hold(hubmod.LOOP, s.kind.value.replace("_", " "))
+            self._hold(hubmod.LOOP, s.kind.value.replace("_", " "))
             raise End(HOLD, s.kind.value)
         self.store.add_event(self.sid, s.kind.value, ts=now)
         self.sleep(self.human.delay("read"))
@@ -503,7 +522,7 @@ class Session:
 
     def _hold_army(self, why: str) -> None:
         self._save_frame("army")
-        self.hub.hold(hubmod.UNKNOWN, f"the army edit: {why}")
+        self._hold(hubmod.UNKNOWN, f"the army edit: {why}")
         raise End(HOLD, "army")
 
     def _attack(self, scout: Screen, offer: dict, search: int) -> None:
@@ -528,12 +547,12 @@ class Session:
                 break
             if now - t_drop >= lim.battle_s:
                 self._save_frame("battle")
-                self.hub.hold(hubmod.LOOP, "a battle that never ended")
+                self._hold(hubmod.LOOP, "a battle that never ended")
                 raise End(HOLD, "battle")
             if s.kind in (Kind.SCOUT, Kind.BATTLE):
                 if "slot_dragon" in s.hits and now - t_drop < 4:   # all 10 still in the bar: no drop went in
                     self._save_frame("drops")
-                    self.hub.hold(hubmod.UNKNOWN, "the drops didn't go in")
+                    self._hold(hubmod.UNKNOWN, "the drops didn't go in")
                     raise End(HOLD, "drops")
                 if rages and now >= rages[0] and "rage" in actions(s, farm=True):
                     rages.pop(0)
@@ -550,7 +569,7 @@ class Session:
                     ended = "stall"
             elif s.kind == Kind.CONFIRM:   # not seen yet (End Battle's own question?): Dev looks first
                 self._save_frame("battle")
-                self.hub.hold(hubmod.UNKNOWN, "a question during a raid")
+                self._hold(hubmod.UNKNOWN, "a question during a raid")
                 raise End(HOLD, "battle question")
             elif s.kind not in (Kind.UNKNOWN, Kind.OTHER_APP):
                 return   # a dialog, a popup: `_step` deals with it
@@ -625,7 +644,7 @@ class Session:
                         self.store.add_event(self.sid, "unread_offer", ts=now)
                         return s, offer
                 elif now - t0 >= self.lim.search_s:   # still the old base: Next didn't take
-                    self.hub.hold(hubmod.LOOP, "the same scouted base")
+                    self._hold(hubmod.LOOP, "the same scouted base")
                     raise End(HOLD, "next")
             elif s.kind in (Kind.UNKNOWN, Kind.OTHER_APP):
                 gap = True

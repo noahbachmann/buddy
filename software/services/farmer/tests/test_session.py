@@ -142,9 +142,11 @@ class FakePhone:
 class FakeHub:
     def __init__(self):
         self.holds = []
+        self.images = []
 
-    def hold(self, kind, why=""):
+    def hold(self, kind, why="", image=None):
         self.holds.append(kind)
+        self.images.append(image)
 
 
 @pytest.fixture
@@ -211,6 +213,7 @@ def test_an_unknown_screen_holds_and_is_saved(tpl, tmp_path):
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10)
     assert reason == sess.HOLD and hub.holds == ["unknown"]
     assert len(list((tmp_path / "unknown").glob("*.png"))) == 1
+    assert hub.images[0] == str(next((tmp_path / "unknown").glob("*.png")))   # sent with the question
     assert not phone.closed   # a hold leaves the phone as it is for Dev
 
 
@@ -453,3 +456,18 @@ def test_no_raid_below_the_threshold_or_in_scout_mode(tpl, tmp_path):
     phone = FakePhone(raid_screens())
     s, _, _, _ = run(tpl, tmp_path, phone, minutes=6, mode="scout")
     assert ("scout", "drop") not in acts(s) and ("army", "bin_troops") not in acts(s)
+
+
+def test_the_star_bonus_is_claimed_and_its_chest_tapped_open(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, ["bonus_claim"], Sticky(["chest_tap"], 4), ["reward_continue"], ["popup_close"],
+                       VILLAGE])   # a popup right after: its own count
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    a = acts(s)
+    assert hub.holds == [] and ("star_bonus", "claim") in a and a.count(("chest", "open")) == 4
+    assert ("reward", "continue") in a
+
+
+def test_a_chest_that_never_opens_holds(tpl, tmp_path):
+    phone = FakePhone([VILLAGE] + [["chest_tap"]] * 30)
+    _, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10)
+    assert reason == sess.HOLD and hub.holds == ["loop"]
