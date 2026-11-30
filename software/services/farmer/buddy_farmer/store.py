@@ -1,12 +1,12 @@
 """SQLite `data/farmer/farmer.db` (WAL): sessions, every input action, events, readings, searches (every base the
-game offered, #104). Raids, upgrades and the gem ledger come with their steps (#104–#106). Counts and kinds only: never a name, a tag or a screenshot."""
+game offered, #104), raids. Upgrades and the gem ledger come with their steps (#104–#106). Counts and kinds only: never a name, a tag or a screenshot."""
 
 import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-SCHEMA = 2   # 2: searches (new table only: CREATE IF NOT EXISTS migrates)
+SCHEMA = 3   # 2: searches, 3: raids (new tables only: CREATE IF NOT EXISTS migrates)
 TABLES = """
 CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY, start REAL NOT NULL, planned_end REAL NOT NULL, end REAL, reason TEXT,
@@ -23,6 +23,11 @@ CREATE TABLE IF NOT EXISTS searches (
     id INTEGER PRIMARY KEY, ts REAL NOT NULL, session INTEGER, gold INTEGER, elixir INTEGER, dark INTEGER,
     cost INTEGER, secs REAL, attacked INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS searches_ts ON searches(ts);
+CREATE TABLE IF NOT EXISTS raids (
+    id INTEGER PRIMARY KEY, ts REAL NOT NULL, session INTEGER, search INTEGER, side TEXT,
+    offer_gold INTEGER, offer_elixir INTEGER, offer_dark INTEGER,
+    won_gold INTEGER, won_elixir INTEGER, won_dark INTEGER, stars INTEGER, secs REAL, ended TEXT);
+CREATE INDEX IF NOT EXISTS raids_ts ON raids(ts);
 CREATE INDEX IF NOT EXISTS actions_ts ON actions(ts);
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 """
@@ -103,6 +108,24 @@ class Store:
         """(ts, gold, elixir, dark, cost, secs, attacked) oldest first."""
         return self.db.execute("SELECT ts, gold, elixir, dark, cost, secs, attacked FROM searches WHERE ts >= ? "
                                "ORDER BY ts", (since,)).fetchall()
+
+    def add_raid(self, session: int | None, search: int | None, side: str, offer: dict, won: dict,
+                 stars: int | None, secs: float, ended: str, ts: float | None = None) -> int:
+        """One raid: the offer it was picked for, what the results screen says came home, how long from the first
+        drop to the results, how it ended (stall | timer | all)."""
+        if search is not None:
+            self.db.execute("UPDATE searches SET attacked = 1 WHERE id = ?", (search,))
+        return self.db.execute(
+            "INSERT INTO raids(ts, session, search, side, offer_gold, offer_elixir, offer_dark, won_gold, won_elixir, "
+            "won_dark, stars, secs, ended) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (ts or time.time(), session, search, side, offer.get("loot_gold"), offer.get("loot_elixir"),
+             offer.get("loot_dark"), won.get("won_gold"), won.get("won_elixir"), won.get("won_dark"), stars, secs,
+             ended)).lastrowid
+
+    def raids(self, since: float = 0) -> list[tuple]:
+        """(ts, offer_gold, offer_elixir, offer_dark, won_gold, won_elixir, won_dark, stars, secs, ended)."""
+        return self.db.execute("SELECT ts, offer_gold, offer_elixir, offer_dark, won_gold, won_elixir, won_dark, "
+                               "stars, secs, ended FROM raids WHERE ts >= ? ORDER BY ts", (since,)).fetchall()
 
     def searches_since(self, since: float) -> int:
         return self.db.execute("SELECT COUNT(*) FROM searches WHERE ts >= ?", (since,)).fetchone()[0]

@@ -1,5 +1,8 @@
 """One play session (#103): open the game, collect, idle like a person, log off. In `scout` mode also sittings of
-dry scouting (#104): Find a Match, read each offered base's loot, Next, …, End: never a troop dropped.
+dry scouting (#104): Find a Match, read each offered base's loot, Next, …, End: never a troop dropped. In `farm`
+mode raids instead (#104): search until an offer clears the threshold, check the farming army once per session
+(fixed in My Army if it isn't 10 Dragons + 3 Rage), drop the Dragons along the busiest side, Rage on the core, End
+Battle once the loot stalls after a star, read the results into the raids table, Return Home.
 
 Every decision rests on a screen read twice the same from two frames (`look`). Taps go only through
 `screens.target()` (the allowlist) and `human` (where, how long, when). The session ends at its planned end, on a
@@ -17,9 +20,11 @@ import cv2
 from buddy_shared.android import AdbError, Stopped
 
 from . import hub as hubmod
+from . import deploy
 from .digits import Reader
 from .human import Human
-from .layout import NUMBERS
+from .layout import NUMBERS, STAR_BRIGHT, STARS
+from .loot import Need, Offer, best_threshold
 from .screens import Forbidden, Kind, Screen, actions, classify, target
 from .store import Store
 from .templates import Templates
@@ -48,10 +53,21 @@ class Limits:
     sitting_gap_s: tuple[float, float] = (180, 720)
     scout_day: int = 150          # searches in any 24 h
     scout_gold_min: int = 200_000
+    raid_day: int = 60            # raids in any 24 h
+    raid_gap_s: tuple[float, float] = (45, 240)   # home after a raid → the next search
+    raid_searches: int = 30       # searches for one raid at most, then End and a break
+    search_day_max: int = 600     # searches in any 24 h, raids' included: a runaway guard
+    min_offer: int = 350_000      # the threshold until enough is scouted to compute one
+    stall_s: float = 15           # loot unchanged this long after a star → End Battle (Dragons are slow)
+    battle_s: float = 200         # first drop → results at most (the battle clock is 3 min)
 
 
 def _readable(offer: dict) -> bool:
     return "loot_gold" in offer and "loot_elixir" in offer
+
+
+def _value(offer: dict, need: Need = Need()) -> float:
+    return need.value(Offer(offer.get("loot_gold") or 0, offer.get("loot_elixir") or 0, offer.get("loot_dark")))
 
 
 def _loot(offer: dict) -> dict:
@@ -72,6 +88,7 @@ class Status:
     inputs: int = 0
     collected: int = 0
     searches: int = 0
+    raids: int = 0
     reading: dict = field(default_factory=dict)
     battery: dict = field(default_factory=dict)
 
@@ -96,6 +113,8 @@ class Session:
         self._next_reading = 0.0
         self._frame = None
         self._next_sitting = 0.0
+        self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
+        self._threshold: float | None = None
         self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
 
     # --- plumbing ---
@@ -131,12 +150,14 @@ class Session:
                 return classify(None, self.tpl, d, in_front)
         return s
 
-    def tap(self, screen: Screen, action: str, farm: bool = False) -> None:
-        box = target(screen, action, farm)   # raises Forbidden before anything moves
+    def tap(self, screen: Screen, action: str, farm: bool = False, at: tuple[int, int] | None = None,
+            wait: str = "result") -> None:
+        box = target(screen, action, farm, at)   # raises Forbidden before anything moves
         frames, (x, y) = self.human.tap(box)
         self.phone.touch.run(frames)
         self._input("tap", screen, action, x, y, sum(w for w, _ in frames))
-        self.sleep(self.human.delay("result"))
+        if wait:
+            self.sleep(self.human.delay(wait))
 
     def _input(self, kind: str, screen: Screen, action: str, x=None, y=None, ms=None) -> None:
         self.store.add_action(self.sid, kind, screen.kind.value, action, x, y, ms, ts=self.clock())
@@ -323,6 +344,9 @@ class Session:
         if self._scout_due():
             self._sitting(s, until)
             return
+        if self._raid_due():
+            self._sitting(s, until, raid=True)
+            return
         self._idle(s, until)
 
     def _read_numbers(self) -> None:
@@ -349,13 +373,28 @@ class Session:
             return False
         return self.store.searches_since(self.clock() - 86400) < lim.scout_day
 
-    def _sitting(self, village: Screen, until: float) -> None:
-        """Battle → Find a Match → My Army's Attack!, then base after base: read the offer, store it with the gold the search took,
-        Next; End after the sitting's last one. Any other screen on the way ends the sitting: `_step` deals with
-        it (a popup closed, a dialog, an unknown screen held)."""
+    def _raid_due(self) -> bool:
+        lim, now = self.lim, self.clock()
+        if self.mode != "farm" or now < self._next_sitting:
+            return False
+        if self._gold is None or self._gold < lim.scout_gold_min:
+            return False
+        return (len(self.store.raids(now - 86400)) < lim.raid_day
+                and self.store.searches_since(now - 86400) < lim.search_day_max)
+
+    def _sitting(self, village: Screen, until: float, raid: bool = False) -> None:
+        """Battle → Find a Match → My Army's Attack!, then base after base: read the offer, store it with the gold
+        the search took, Next; End after the sitting's last one. A raid sitting attacks the first offer that
+        clears the threshold instead (and checks the army first, once per session). Any other screen on the way
+        ends the sitting: `_step` deals with it (a popup closed, a dialog, an unknown screen held)."""
         lim, rng = self.lim, self.human.rng
-        self._next_sitting = self.clock() + rng.uniform(*lim.sitting_gap_s)
-        left = min(rng.randint(*lim.sitting), lim.scout_day - self.store.searches_since(self.clock() - 86400))
+        if raid:
+            self._next_sitting = self.clock() + rng.uniform(*lim.raid_gap_s)
+            left = lim.raid_searches
+            threshold = self._attack_threshold()
+        else:
+            self._next_sitting = self.clock() + rng.uniform(*lim.sitting_gap_s)
+            left = min(rng.randint(*lim.sitting), lim.scout_day - self.store.searches_since(self.clock() - 86400))
         self.sleep(self.human.delay("read"))
         self.tap(village, "battle")
         menu = self.look()
@@ -367,6 +406,9 @@ class Session:
         army = self.look()   # Find a Match opens My Army first: the search starts at its Attack! (seen 2026-11-30)
         if army.kind != Kind.ARMY or "army_attack" not in army.hits:
             return
+        if raid and not self._army_ok:
+            army = self._ensure_army(army)
+            self._army_ok = True
         self.sleep(self.human.delay("read"))
         t0 = self.clock()
         self.tap(army, "attack", farm=True)
@@ -382,13 +424,16 @@ class Session:
             cost = None
             if self._gold is not None and gold is not None:
                 cost, unpaid = round((self._gold - gold) / unpaid), 0
-            self.store.add_search(self.sid, offer.get("loot_gold"), offer.get("loot_elixir"), offer.get("loot_dark"),
-                                  cost, round(self.clock() - t0, 2), ts=self.clock())
+            search = self.store.add_search(self.sid, offer.get("loot_gold"), offer.get("loot_elixir"),
+                                           offer.get("loot_dark"), cost, round(self.clock() - t0, 2), ts=self.clock())
             self.status.searches += 1
             self.on_status()
             if gold is not None:
                 self._gold = gold
             prev, left = offer, left - 1
+            if raid and _readable(offer) and _value(offer) >= threshold:
+                self._attack(scout, offer, search)
+                return
             self.sleep(min(self.human.delay("offer"), lim.offer_max_s))
             last = (left <= 0 or self.clock() >= until or self._gold is None or self._gold < lim.scout_gold_min)
             if last:
@@ -396,6 +441,145 @@ class Session:
                 return
             t0 = self.clock()
             self.tap(scout, "next", farm=True)
+
+    # --- raids (#104) ---
+
+    def _attack_threshold(self) -> float:
+        """Once per session: the offer value with the most net loot per hour over the last 14 days' searches,
+        with the raids' own length and win share (assumed 180 s / 80 % until raids are stored); `min_offer`
+        until there's enough scouted. Searching stays ≤ 90 s per raid."""
+        if self._threshold is not None:
+            return self._threshold
+        since = self.clock() - 14 * 86400
+        rows = [r for r in self.store.searches(since) if r[1] is not None and r[2] is not None]
+        costs = [r[4] for r in self.store.searches(since) if r[4]]
+        secs = [r[5] for r in self.store.searches(since) if r[5]]
+        raids = [r for r in self.store.raids(since) if r[8] and r[1] is not None and r[4] is not None]
+        raid_s = sum(r[8] for r in raids) / len(raids) if raids else 180.0
+        offered = sum((r[1] or 0) + (r[2] or 0) for r in raids)
+        win = min(1.0, sum((r[4] or 0) + (r[5] or 0) for r in raids) / offered) if offered else 0.8
+        t = None
+        if rows and costs and secs:
+            t = best_threshold([_value({"loot_gold": r[1], "loot_elixir": r[2], "loot_dark": r[3]}) for r in rows],
+                               sorted(costs)[len(costs) // 2], sum(secs) / len(secs) + 2.2, raid_s, win,
+                               max_search_s=90)
+        self._threshold = t.value if t is not None else float(self.lim.min_offer)
+        self.store.add_event(self.sid, "threshold", f"{self._threshold:.0f} ({len(rows)} offers, "
+                             f"raid {raid_s:.0f} s, win {win:.2f})", ts=self.clock())
+        self.log(f"attack threshold {self._threshold:,.0f} from {len(rows)} offers")
+        return self._threshold
+
+    def _ensure_army(self, army: Screen) -> Screen:
+        """My Army must hold the farming army (10 Dragons, 3 Rage). What doesn't: binned (Okay), refilled from
+        its panel (the card taps until it greys at full space), the panel closed. A hold if it still isn't."""
+        steps = (("army_dragons10", "bin_troops", "edit_troops", Kind.TRAIN, "dragon", 10),
+                 ("army_rage3", "bin_spells", "edit_spells", Kind.SPELLS, "rage", 3))
+        for have, bin_, edit, panel_kind, card, n in steps:
+            if have in army.hits:
+                continue
+            if bin_ in actions(army, farm=True):
+                self.tap(army, bin_, farm=True)
+                q = self.look()
+                if q.kind == Kind.CONFIRM:
+                    self.tap(q, "okay", farm=True)   # Forbidden unless it's the Remove troops / Spells question
+                army = self.look()
+            self.tap(army, edit, farm=True)
+            panel = self.look()
+            if panel.kind != panel_kind:
+                self._hold_army(f"no {panel_kind.value} panel")
+            for _ in range(n + 2):
+                if card not in actions(panel, farm=True):
+                    break
+                self.tap(panel, card, farm=True, wait="tap")
+                panel = self.look()
+            self.tap(panel, "close")
+            army = self.look()
+            if army.kind != Kind.ARMY:
+                self._hold_army("My Army didn't come back")
+        if not {"army_dragons10", "army_rage3"} <= set(army.hits):
+            self._hold_army("still not 10 Dragons and 3 Rage")
+        self.store.add_event(self.sid, "army", "farming army checked", ts=self.clock())
+        return army
+
+    def _hold_army(self, why: str) -> None:
+        self._save_frame("army")
+        self.hub.hold(hubmod.UNKNOWN, f"the army edit: {why}")
+        raise End(HOLD, "army")
+
+    def _attack(self, scout: Screen, offer: dict, search: int) -> None:
+        """Dragons along the busiest side, Rage on the core (two once they're in, one later), End Battle once a
+        star is in and the loot counter stalls; the results into the raids table; Return Home."""
+        lim, rng = self.lim, self.human.rng
+        frame = self._frame
+        side = deploy.busy_side(frame)
+        centre = deploy.base_centre(frame)
+        self.tap(scout, "dragons", farm=True, wait="tap")
+        for p in deploy.drop_points(side, 10, rng):
+            self.tap(scout, "drop", farm=True, at=p, wait="")
+            self.sleep(rng.uniform(0.12, 0.45))
+        t_drop = self.clock()
+        rages = sorted([t_drop + rng.uniform(9, 13), t_drop + rng.uniform(13.5, 16), t_drop + rng.uniform(24, 32)])
+        last_loot, last_change, ended = None, t_drop, "all"
+        while True:
+            s = self.look()
+            now = self.clock()
+            if s.kind == Kind.RESULTS:
+                break
+            if now - t_drop >= lim.battle_s:
+                self._save_frame("battle")
+                self.hub.hold(hubmod.LOOP, "a battle that never ended")
+                raise End(HOLD, "battle")
+            if s.kind in (Kind.SCOUT, Kind.BATTLE):
+                if "slot_dragon" in s.hits and now - t_drop < 4:   # all 10 still in the bar: no drop went in
+                    self._save_frame("drops")
+                    self.hub.hold(hubmod.UNKNOWN, "the drops didn't go in")
+                    raise End(HOLD, "drops")
+                if rages and now >= rages[0] and "rage" in actions(s, farm=True):
+                    rages.pop(0)
+                    self.tap(s, "rage", farm=True, wait="tap")
+                    x, y = centre
+                    self.tap(s, "drop", farm=True, at=(x + round(rng.gauss(0, 40)), y + round(rng.gauss(0, 30))),
+                             wait="")
+                    continue
+                loot = tuple(self.reader.read_int(self._frame, NUMBERS[k]) for k in ("loot_gold", "loot_elixir"))
+                if None not in loot and loot != last_loot:
+                    last_loot, last_change = loot, now
+                if "scout_end" in s.hits and not rages and now - last_change >= lim.stall_s:
+                    self.tap(s, "end")   # End Battle (not Surrender): a star is in, the loot stalled
+                    ended = "stall"
+            elif s.kind == Kind.CONFIRM:   # not seen yet (End Battle's own question?): Dev looks first
+                self._save_frame("battle")
+                self.hub.hold(hubmod.UNKNOWN, "a question during a raid")
+                raise End(HOLD, "battle question")
+            elif s.kind not in (Kind.UNKNOWN, Kind.OTHER_APP):
+                return   # a dialog, a popup: `_step` deals with it
+            self.sleep(1.5)
+        if now - t_drop >= lim.battle_s - 30:
+            ended = "timer"
+        self._results(s, offer, search, side, now - t_drop, ended)
+
+    def _results(self, s: Screen, offer: dict, search: int, side: str, secs: float, ended: str) -> None:
+        """Stars and the loot won, read twice the same (the numbers count up for a moment), stored; Return Home."""
+        self.sleep(2.5)
+        prev = None
+        got: dict = {}
+        for _ in range(6):
+            f = self.phone.frame()
+            got = {k: self.reader.read_int(f, NUMBERS[k]) for k in ("won_gold", "won_elixir", "won_dark")}
+            got["stars"] = sum(1 for b in STARS if float(b.crop(f).mean()) > STAR_BRIGHT)
+            if got == prev:
+                break
+            prev = got
+            self.sleep(0.8)
+        self.store.add_raid(self.sid, search, side, offer, got, got.get("stars"), round(secs, 1), ended,
+                            ts=self.clock())
+        self.status.raids += 1
+        self.on_status()
+        self.log(f"raid: {got.get('stars')} stars, won {got.get('won_gold')} gold {got.get('won_elixir')} elixir "
+                 f"{got.get('won_dark')} dark of {offer.get('loot_gold')}/{offer.get('loot_elixir')}, {secs:.0f} s, "
+                 f"{side}, {ended}")
+        self.sleep(self.human.delay("read"))
+        self.tap(self.look() if s.kind != Kind.RESULTS else s, "home")
 
     def _next_base(self, prev: dict | None, t0: float, gold_before: int | None) -> tuple[Screen, dict] | None:
         """Waits for the next base after Attack! / Next: a scout view that is a new base (the first one; clouds

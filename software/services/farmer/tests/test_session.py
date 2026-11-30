@@ -49,10 +49,19 @@ class FakeStream:
 
 
 class Scout:
-    """A scouted base: the numbers the scout view shows (loot_*, our gold)."""
+    """A screen with numbers: a scouted base (loot_*, our gold) by default, or `marks` with any numbers (a battle,
+    the results)."""
 
-    def __init__(self, **nums):
+    def __init__(self, marks=None, **nums):
+        self.marks = marks
         self.nums = nums
+
+
+class Sticky:
+    """A screen that stays for `inputs` inputs (a scout view while the Dragons go down)."""
+
+    def __init__(self, screen, inputs):
+        self.screen, self.left = screen, inputs
 
 
 SCOUT_MARKS = ["scout_next", "scout_end"]
@@ -74,10 +83,14 @@ class FakePhone:
         self.cloud_reads = 0
 
     def current(self):
-        return self.screens[0]
+        c = self.screens[0]
+        return c.screen if isinstance(c, Sticky) else c
 
     def on_input(self, frames):
-        if len(self.screens) > 1:
+        c = self.screens[0]
+        if isinstance(c, Sticky) and c.left > 1:
+            c.left -= 1
+        elif len(self.screens) > 1:
             self.screens.pop(0)
         self.cloud_reads = 0
 
@@ -99,7 +112,7 @@ class FakePhone:
                 self.screens.pop(0)
             return frame([])
         if isinstance(c, Scout):
-            return frame(SCOUT_MARKS)
+            return frame(c.marks or SCOUT_MARKS)
         if c == "loading":
             if self.reads > 6:   # the game finishes loading
                 self.screens.pop(0)
@@ -142,11 +155,11 @@ def tpl(tmp_path):
     return t
 
 
-def run(tpl, tmp_path, phone, minutes=10, mode="idle", **lim):
+def run(tpl, tmp_path, phone, minutes=10, mode="idle", log=None, **lim):
     clock = Clock()
     hub = FakeHub()
     s = Session(phone, tpl, _Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), hub, Limits(**lim),
-                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None, mode=mode)
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=log or (lambda m: None), mode=mode)
     reason = s.run(clock() + minutes * 60)
     return s, reason, hub, clock
 
@@ -366,3 +379,76 @@ def test_a_question_nobody_asked_is_cancelled(tpl, tmp_path):
     phone = FakePhone([VILLAGE, ["confirm_okay", "confirm_cancel", "confirm_troops"], VILLAGE])
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
     assert ("confirm", "cancel") in acts(s) and ("confirm", "okay") not in acts(s)
+
+
+# --- raids ---
+
+SCOUT_ARMY = SCOUT_MARKS + ["slot_dragon", "slot_rage"]
+FARM_ARMY = PRE_ATTACK + ["army_dragons10", "army_rage3", "troop_bin", "spell_bin"]
+TROOPS_DOWN = ["battle_damage", "battle_surrender", "slot_rage"]
+STAR_IN = ["battle_damage", "scout_end", "slot_rage"]
+
+
+def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),)):
+    out = ["loading", VILLAGE, VILLAGE, ["battle_find"]] + (army if isinstance(army[0], (list, Sticky)) else [army])
+    gold = 300_000
+    for i, (g, e) in enumerate(offers):
+        gold -= 350
+        base = Scout(SCOUT_ARMY, loot_gold=g, loot_elixir=e, gold=gold)
+        last = i == len(offers) - 1
+        out += ["clouds", Sticky(base, 11) if last else base]   # the last one: the slot, then 10 drops
+    return out + [Sticky(Scout(TROOPS_DOWN, loot_gold=200_000, loot_elixir=100_000), 6),   # 3 Rages: slot + drop
+                  Scout(STAR_IN, loot_gold=1_000, loot_elixir=500),
+                  Scout(["results_home"], won_gold=399_000, won_elixir=299_000, won_dark=0), VILLAGE]
+
+
+def test_a_raid_picks_the_offer_drops_rages_ends_and_stores_the_result(tpl, tmp_path):
+    phone = FakePhone(raid_screens(offers=((50_000, 40_000), (400_000, 300_000))))
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    assert hub.holds == [] and reason == sess.PLANNED
+    a = acts(s)
+    assert ("scout", "next") in a and a.count(("scout", "drop")) == 10
+    assert a.count(("battle", "rage")) == 3 and a.count(("battle", "drop")) == 3
+    assert ("battle", "end") in a and ("results", "home") in a
+    (r,) = s.store.raids()
+    assert r[1:3] == (400_000, 300_000) and r[4:6] == (399_000, 299_000) and r[9] == "stall"
+    assert [x[6] for x in s.store.searches()] == [0, 1]   # the attacked one is marked
+    drops = s.store.db.execute("SELECT x, y FROM actions WHERE action = 'drop' AND screen = 'scout'").fetchall()
+    from buddy_farmer.deploy import _in_hud
+    assert not any(_in_hud(x, y) for x, y in drops)
+
+
+def test_the_army_is_fixed_once_when_it_isn_t_the_farming_army(tpl, tmp_path):
+    army = [PRE_ATTACK + ["troop_bin", "spell_bin"],                             # Barch
+            ["confirm_okay", "confirm_cancel", "confirm_troops"],
+            PRE_ATTACK + ["spell_bin"],                                          # troops gone
+            Sticky(["train_label", "train_dragon"], 10), ["train_label"],        # 10 Dragons, the card greys
+            PRE_ATTACK + ["army_dragons10", "troop_bin", "spell_bin"],
+            ["confirm_okay", "confirm_cancel", "confirm_spells"],
+            PRE_ATTACK + ["army_dragons10", "troop_bin"],
+            Sticky(["spell_label", "spell_rage"], 3), ["spell_label"],
+            FARM_ARMY]
+    phone = FakePhone(raid_screens(army=army))
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    a = acts(s)
+    assert hub.holds == [], a
+    assert a.count(("train", "dragon")) == 10 and a.count(("spells", "rage")) == 3
+    assert a.count(("confirm", "okay")) == 2 and ("army", "attack") in a and len(s.store.raids()) == 1
+
+
+def test_drops_that_did_not_go_in_hold(tpl, tmp_path):
+    screens = raid_screens()
+    i = next(i for i, x in enumerate(screens) if isinstance(x, Sticky))
+    screens[i + 1:] = [Scout(SCOUT_ARMY, loot_gold=1, loot_elixir=1)]   # all 10 Dragons still in the bar
+    phone = FakePhone(screens)
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    assert reason == sess.HOLD and hub.holds == ["unknown"] and s.store.raids() == []
+
+
+def test_no_raid_below_the_threshold_or_in_scout_mode(tpl, tmp_path):
+    phone = FakePhone(raid_screens(offers=((50_000, 40_000),) * 3))
+    s, _, _, _ = run(tpl, tmp_path, phone, minutes=6, mode="farm", raid_searches=3)
+    assert ("scout", "drop") not in acts(s) and s.store.raids() == []
+    phone = FakePhone(raid_screens())
+    s, _, _, _ = run(tpl, tmp_path, phone, minutes=6, mode="scout")
+    assert ("scout", "drop") not in acts(s) and ("army", "bin_troops") not in acts(s)

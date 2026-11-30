@@ -13,13 +13,13 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd tap <x> <y>             one human tap at screen px (landscape, full size)
     --cmd pinch                   one pinch-out (zooms the village fully out)
     --cmd close                   close the game, screen off
-    --cmd session <minutes> [idle|scout]   one session now, like the service would run it (default idle,
+    --cmd session <minutes> [idle|scout|farm]   one session now, like the service would run it (default idle,
                                   BUDDY_FARMER_MODE ignored)
     --cmd loot [days] [g e d]     the scouted offers: percentiles, search cost and time, the threshold that pays
                                   most per hour (value weights per gold, elixir, dark; default 1 1 0)
 
 Service (no flags): retained state, `stop|pause|resume` on buddy/farmer/cmd, Dev's Telegram answers; the day loop
-(day.py) on a worker thread when BUDDY_FARMER_MODE is idle or scout.
+(day.py) on a worker thread when BUDDY_FARMER_MODE is idle, scout or farm.
 """
 
 import argparse
@@ -69,7 +69,7 @@ def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, o
     return Session(phone, Templates(cfg.templates_dir), Reader(cfg.templates_dir / "glyphs"),
                    Human(random.Random()), store, hub,
                    Limits(battery_min=cfg.battery_min, temp_pause_c=cfg.temp_pause_c, scout_day=cfg.scout_day,
-                          scout_gold_min=cfg.scout_gold_min),
+                          scout_gold_min=cfg.scout_gold_min, raid_day=cfg.raid_day, min_offer=cfg.min_offer),
                    cfg.data_dir / "unknown", log=log, on_status=on_status, mode=mode or cfg.mode)
 
 
@@ -288,12 +288,12 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
             store = Store(cfg.db_path)
             hub = Hub(cfg, lambda topic, msg: print(f"(would send to Dev) {msg.get('text', msg)}"))
             mode = args.args[1] if len(args.args) > 1 else "idle"
-            if mode not in ("idle", "scout"):
-                raise SystemExit("--cmd session <minutes> [idle|scout]")
+            if mode not in ("idle", "scout", "farm"):
+                raise SystemExit("--cmd session <minutes> [idle|scout|farm]")
             s = make_session(cfg, make_phone(cfg, dev_ok=False), store, hub, mode=mode)
             reason = s.run(time.time() + float(args.args[0]) * 60)
             print(f"ended: {reason}; {s.status.inputs} inputs, {s.status.collected} collections, "
-                  f"{s.status.searches} searches, last reading {s.status.reading}")
+                  f"{s.status.searches} searches, {s.status.raids} raids, last reading {s.status.reading}")
         else:
             print(f"unknown --cmd {args.cmd}", file=sys.stderr)
             return 2
@@ -421,7 +421,7 @@ def state_payload(cfg: Config, w: dict, phone: str, hub: Hub) -> dict:
     if s is not None:
         st = s.status
         out["session"] = {"phase": st.phase, "screen": st.screen, "inputs": st.inputs, "collected": st.collected,
-                          "searches": st.searches}
+                          "searches": st.searches, "raids": st.raids}
         if st.battery:
             out["battery"] = st.battery
         if st.reading:
@@ -451,7 +451,7 @@ def main() -> int:
     p = argparse.ArgumentParser(prog="buddy-farmer")
     p.add_argument("--cmd", help="phone | shot [name] | look [png…] | template <mark> [png] | glyphs <number> <text> "
                                  "[png] | fixtures | fixture <name> <kind> [n=t…] [png] | plan [date] | open | tap <x> <y> | pinch "
-                                 "| close | session <minutes> [idle|scout] | loot [days] [g e d]")
+                                 "| close | session <minutes> [idle|scout|farm] | loot [days] [g e d]")
     p.add_argument("args", nargs="*")
     args = p.parse_args()
     try:

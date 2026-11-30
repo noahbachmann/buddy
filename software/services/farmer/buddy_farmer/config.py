@@ -8,7 +8,7 @@ from buddy_shared.android import Stopped
 from buddy_shared.config import env_float, env_int, env_string
 
 GAME = "com.supercell.clashofclans"
-MODES = ("off", "idle", "scout")
+MODES = ("off", "idle", "scout", "farm")
 
 
 @dataclass
@@ -19,6 +19,7 @@ class Config:
     share_dir: Path = Path.home() / "buddy/share/farmer"   # the touch helper (deploy) and the scrcpy server (setup)
     mode: str = "off"            # off (state only, never touches the phone) | idle (sessions: open, look, idle, log off)
                                  # | scout (idle + dry scouting: Find a Match and Next only, never an attack, #104)
+                                 # | farm (idle + raids: search to the threshold, mass Dragons, results stored)
     day_h: str = "6-12"          # play hours per day (#103: most days in the middle; Dev 2026-11-30: 12 max)
     sleep: str = "22:00-06:00"   # night, each end shifted by up to JITTER_MIN
     jitter_min: float = 90
@@ -33,6 +34,8 @@ class Config:
     seed: int = 0                # day plan seed; 0 = from the date and the machine's own secret
     scout_day: int = 150         # searches in any 24 h at most (350 gold each at TH7: 52,500)
     scout_gold_min: int = 200_000   # no search while the HUD shows less gold
+    raid_day: int = 60           # raids in any 24 h at most
+    min_offer: int = 350_000     # attack threshold (gold + elixir offered) until enough is scouted to compute it
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -57,6 +60,8 @@ class Config:
             seed=env_int("BUDDY_FARMER_SEED", d.seed),
             scout_day=env_int("BUDDY_FARMER_SCOUT_DAY", d.scout_day),
             scout_gold_min=env_int("BUDDY_FARMER_SCOUT_GOLD_MIN", d.scout_gold_min),
+            raid_day=env_int("BUDDY_FARMER_RAID_DAY", d.raid_day),
+            min_offer=env_int("BUDDY_FARMER_MIN_OFFER", d.min_offer),
         )
         c.validate()
         return c
@@ -67,6 +72,8 @@ class Config:
             raise ValueError(f"BUDDY_FARMER_MODE={self.mode!r}: {'|'.join(MODES)}")
         if not 0 <= self.scout_day <= 1000 or self.scout_gold_min < 0:
             raise ValueError("BUDDY_FARMER_SCOUT_DAY 0..1000, BUDDY_FARMER_SCOUT_GOLD_MIN ≥ 0")
+        if not 0 <= self.raid_day <= 300 or self.min_offer < 0:
+            raise ValueError("BUDDY_FARMER_RAID_DAY 0..300, BUDDY_FARMER_MIN_OFFER ≥ 0")
         parse_hours(self.day_h)
         parse_clock_range(self.sleep)
         if not 0 <= self.jitter_min <= 180:
