@@ -332,3 +332,11 @@ def test_a_battle_that_started_by_itself_is_ended(tpl, tmp_path):
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
     assert reason == sess.PLANNED and hub.holds == []
     assert ("battle", "end") in acts(s) and ("results", "home") in acts(s)
+
+
+def test_a_search_whose_gold_did_not_read_shares_the_next_cost(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK, "clouds",
+                       Scout(loot_gold=1, loot_elixir=2), "clouds", Scout(loot_gold=3, loot_elixir=4, gold=299_300),
+                       VILLAGE])
+    s, reason, _, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(2, 2))
+    assert reason == sess.PLANNED and [r[4] for r in s.store.searches()] == [None, 350]

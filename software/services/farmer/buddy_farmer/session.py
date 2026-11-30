@@ -354,13 +354,17 @@ class Session:
         t0 = self.clock()
         self.tap(army, "attack", farm=True)
         prev: dict | None = None
+        unpaid = 0   # searches since our gold last read: one cost spread over them (seen: 700 after an unread one)
         while True:
             got = self._next_base(prev, t0, self._gold)
             if got is None:
                 return
             scout, offer = got
             gold = offer.get("gold")
-            cost = self._gold - gold if self._gold is not None and gold is not None else None
+            unpaid += 1
+            cost = None
+            if self._gold is not None and gold is not None:
+                cost, unpaid = round((self._gold - gold) / unpaid), 0
             self.store.add_search(self.sid, offer.get("loot_gold"), offer.get("loot_elixir"), offer.get("loot_dark"),
                                   cost, round(self.clock() - t0, 2), ts=self.clock())
             self.status.searches += 1
