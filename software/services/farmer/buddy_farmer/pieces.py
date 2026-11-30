@@ -24,11 +24,12 @@ def new_row(s, m: Screen) -> tuple[int, int] | None:
 def buy(s, limit: int) -> tuple[int, bool]:
     """Up to `limit` new pieces placed; (how many, whether a "New" row was left to buy)."""
     from .session import HOLD, End
-    n = 0
+    n, left = 0, True
     while n < limit:
         got = builder.open_row(s, lambda m: new_row(s, m))
         if got is None:
-            return n, False   # none to buy (the planner also counts event traps the shop doesn't sell)
+            left = False   # none to buy (the planner also counts event traps the shop doesn't sell)
+            break
         m, at = got
         s.tap(m, "new", at=at, spend=True)
         g = s.look()
@@ -55,7 +56,7 @@ def buy(s, limit: int) -> tuple[int, bool]:
     if n:
         s.store.add_event(s.sid, "new", f"{n} new pieces placed", ts=s.clock())
         s.log(f"new pieces: {n} placed")
-    return n, True
+    return n, left
 
 
 def _ok(s, g: Screen) -> bool:

@@ -2,7 +2,8 @@ import json
 import random
 
 import pytest
-from test_session import VILLAGE, Clock, FakeHub, FakePhone, _Reader, tpl  # noqa: F401  (fixture)
+from flowphone import FlowPhone
+from test_session import VILLAGE, Clock, FakeHub, _Reader, tpl  # noqa: F401  (fixture)
 
 from buddy_farmer.bases import Bases, links
 from buddy_farmer.human import Human
@@ -16,15 +17,17 @@ EDIT_SAVE = ["edit_title", "edit_cancel", "edit_save"]
 EDITOR = ["editor_title", "editor_home"]
 
 
-class Phone(FakePhone):
-    def __init__(self, screens):
-        super().__init__(screens)
-        self.opened = []
+# A copy link's way through the editor: copy dialog → slot → notice → edit mode ("Finish later" while a building is
+# in the tray, "Save" once placed) → the editor → Set as active → closed.
+SCREENS = {"home": VILLAGE, "copy": COPY, "notice": ["notice_title"], "later": EDIT_LATER, "save": EDIT_SAVE,
+           "editor": EDITOR, "discard": ["discard_title"]}
+EDGES = {("home", "link"): "copy", ("copy", "slot3"): "notice", ("copy", "slot2"): "notice",
+         ("notice", "okay"): "later", ("later", "drag"): "save", ("save", "save"): "editor",
+         ("editor", "close"): "home", ("later", "cancel"): "discard", ("discard", "okay"): "editor"}
 
-    def open_link(self, url):
-        self.guard()
-        self.opened.append(url)
-        self.on_input([(0, {})])
+
+def phone(tpl):  # noqa: F811
+    return FlowPhone(tpl, SCREENS, dict(EDGES), "home", loading_reads=0)
 
 
 @pytest.fixture
@@ -41,17 +44,13 @@ def session(tpl, tmp_path, phone):  # noqa: F811
     return s
 
 
-def acts(s):
-    return [r[0] for r in s.store.db.execute("SELECT action FROM actions")]
-
-
 def test_a_layout_is_placed_saved_and_set_active(tpl, tmp_path, green):  # noqa: F811
-    phone = Phone([VILLAGE, COPY, ["notice_title"], EDIT_LATER, EDIT_SAVE, EDITOR, EDITOR, VILLAGE])
-    s = session(tpl, tmp_path, phone)
+    p = phone(tpl)
+    s = session(tpl, tmp_path, p)
     b = Bases(s, tmp_path / "state.json")
     assert b.due(7) and b.apply(7)
-    assert phone.opened == links(7)[:1]
-    assert acts(s) == ["slot3", "okay", "piece", "save", "activate", "close"]
+    assert p.trail == [("home", "link"), ("copy", "slot3"), ("notice", "okay"), ("later", "drag"), ("save", "save"),
+                       ("editor", "activate"), ("editor", "close")]
     st = json.loads((tmp_path / "state.json").read_text())
     assert st["th"] == 7 and st["slot"] == 3 and not b.due(7)
     assert b.due(8)
@@ -59,19 +58,20 @@ def test_a_layout_is_placed_saved_and_set_active(tpl, tmp_path, green):  # noqa:
 
 def test_the_next_layout_goes_into_the_other_slot(tpl, tmp_path, green):  # noqa: F811
     (tmp_path / "state.json").write_text(json.dumps({"th": 7, "slot": 3}))
-    phone = Phone([VILLAGE, COPY, EDIT_SAVE, EDITOR, EDITOR, VILLAGE])
-    s = session(tpl, tmp_path, phone)
+    p = phone(tpl)
+    s = session(tpl, tmp_path, p)
     assert Bases(s, tmp_path / "state.json").apply(8)
-    assert acts(s)[0] == "slot2"
+    assert p.trail[1] == ("copy", "slot2")
 
 
 def test_buildings_that_never_fit_discard_the_edit(tpl, tmp_path, green):  # noqa: F811
-    phone = Phone([VILLAGE, COPY, EDIT_LATER, EDIT_LATER, EDIT_LATER, ["discard_title"], EDITOR, VILLAGE])   # 2 spots tried
-    s = session(tpl, tmp_path, phone)
+    p = phone(tpl)
+    del p.edges[("later", "drag")]   # the held building never fits
+    s = session(tpl, tmp_path, p)
     b = Bases(s, tmp_path / "state.json")
     assert not b.apply(7)
-    a = acts(s)
-    assert "save" not in a and "activate" not in a and a[-3:] == ["cancel", "okay", "close"]
+    assert p.trail.count(("later", "drag")) == 2                    # both grass spots tried
+    assert p.trail[-3:] == [("later", "cancel"), ("discard", "okay"), ("editor", "close")]
     assert not (tmp_path / "state.json").exists()
     assert not b.due(7)   # one link for TH7, tried this session
 
@@ -79,7 +79,7 @@ def test_buildings_that_never_fit_discard_the_edit(tpl, tmp_path, green):  # noq
 def test_a_piece_moves_only_in_edit_mode_onto_the_playfield(tpl, tmp_path):  # noqa: F811
     from synth import frame
     from buddy_farmer.screens import classify
-    s = session(tpl, tmp_path, Phone([EDIT_LATER]))
+    s = session(tpl, tmp_path, phone(tpl))
     e = classify(frame(EDIT_LATER), tpl)
     assert e.kind == Kind.EDIT_MODE
     for frm, to in (((230, 960), (2000, 200)), ((230, 960), (100, 500)), ((1000, 1000), (600, 500))):
