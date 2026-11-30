@@ -95,8 +95,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.POPUP: {"close": "popup_close"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage"},
     Kind.RESULTS: {"home": "results_home"},
-    Kind.BATTLE: {"end": "scout_end", "surrender": "battle_surrender", "dragons": "slot_dragon",
-                  "rage": "slot_rage"},
+    Kind.BATTLE: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage"},   # never Surrender
 }
 FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.ARMY, "bin_troops"), (Kind.ARMY, "bin_spells"), (Kind.ARMY, "edit_troops"), (Kind.ARMY, "edit_spells"),
