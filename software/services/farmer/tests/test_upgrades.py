@@ -247,3 +247,27 @@ def test_a_wall_question_outside_the_flow_is_cancelled(tpl):  # noqa: F811
     assert c.kind == Kind.WALL_CONFIRM
     with pytest.raises(Forbidden):
         target(c, "okay")
+
+
+def test_the_export_is_read_again_only_when_something_finished(gd, monkeypatch):  # noqa: F811
+    from buddy_farmer.inventory import from_export
+    clock = Clock()
+    reads = []
+
+    def read(s, g, path):
+        reads.append(clock())
+        return from_export(village({1000008: [(3, 1), (4, 1)]}), g)
+    monkeypatch.setattr("buddy_farmer.export.read", read)
+    s = type("S", (), {"clock": clock})()
+    u = Upgrades(s, UpgradeConfig(gd, None))
+    inv = u._inventory()
+    cannon = gd.get("building", "Cannon")
+    inv.started(cannon, 3)                       # our own step: kept in memory
+    secs = next(p.timer for p in inv.running() if p.item is cannon)
+    clock.sleep(secs / 2)
+    assert u._inventory() is inv and len(reads) == 1
+    clock.sleep(secs)                            # it finished: the export again
+    assert u._inventory() is not inv and len(reads) == 2
+    clock.sleep(3601)                            # nothing running, but an hour old
+    u._inventory()
+    assert len(reads) == 3

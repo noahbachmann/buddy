@@ -2,7 +2,8 @@
 
 A round (at session start, then while a builder is free, at most every `every_s`):
 
-1. **Inventory** from the game (`export`).
+1. **Inventory** from the game (`export`): at the session's first round; later ones reuse it (kept current by our
+   own steps) until a running upgrade finishes or an hour has passed.
 2. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
    The first step is tried (`builder.start`), then the plan is made again (loot, builders, the started piece).
    New pieces (`pieces.buy`) come right after the Laboratory and the Town Hall (Dev, #108).
@@ -25,6 +26,7 @@ from .planner import Plan, plan
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
 MAX_WALL_LEVELS = 8       # wall levels raised per round
 MAX_NEW = 60              # new pieces placed in one round (50 walls at TH7 → 8)
+EXPORT_MAX_AGE_S = 3600   # the export read again at least this often
 FIRST = ("Laboratory", "Town Hall")   # before new pieces (Dev, #108)
 
 
@@ -43,6 +45,8 @@ class Upgrades:
         self._skip: set[str] = set()   # items whose row opened something else (locked): not again this session
         self._no_new = False           # no "New" row left to buy this session
         self.plan: Plan | None = None
+        self.inv: Inventory | None = None   # kept current by our own steps between exports
+        self._inv_at = 0.0
 
     def due(self, builders: tuple[int, int] | None) -> bool:
         """The first round of a session always (the inventory is read), later ones while a builder is free."""
@@ -53,7 +57,7 @@ class Upgrades:
     def run(self) -> None:
         s = self.s
         self._next = s.clock() + self.cfg.every_s
-        inv = export.read(s, self.cfg.gamedata, self.cfg.village_file)
+        inv = self._inventory()
         if inv is None:
             return
         moved = self._steps(inv)
@@ -65,6 +69,19 @@ class Upgrades:
             self.bases.apply(inv.th)
         if moved:
             s.reopen()
+
+    def _inventory(self) -> Inventory | None:
+        """The export at a session's first round; later only when a running upgrade has finished since (its level
+        changed) or the copy is old (Dev may have played): our own steps keep it current meanwhile."""
+        s, inv = self.s, self.inv
+        if inv is not None:
+            gone = s.clock() - self._inv_at
+            if gone < EXPORT_MAX_AGE_S and not any(p.timer is not None and p.timer <= gone for p in inv.running()):
+                return inv
+        inv = export.read(s, self.cfg.gamedata, self.cfg.village_file)
+        if inv is not None:
+            self.inv, self._inv_at = inv, s.clock()
+        return inv
 
     def _plan(self, inv: Inventory) -> Plan | None:
         s = self.s
