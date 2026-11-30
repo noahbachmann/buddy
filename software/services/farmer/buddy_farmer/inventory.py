@@ -1,0 +1,65 @@
+"""What the village has (#105): the game's Data Export (Settings → More Settings → Data Export → Copy) read against
+the game data.
+
+The export is JSON: `buildings`, `traps`, `units`, `spells`, `heroes` as `{data: GlobalID, lvl, cnt?, timer?}`
+(the `*2` keys are the Builder Base: ignored). `cnt` groups identical pieces (walls: one entry per level); `timer`
+is the seconds left on a running upgrade (⚠️ not seen yet: the 2026-11-29 export had none running). It holds the
+player tag: never in Git, never in a log.
+"""
+
+import json
+from collections import Counter
+from dataclasses import dataclass, field
+
+from .gamedata import GameData, Item
+
+KINDS = {"buildings": "building", "traps": "trap", "units": "unit", "spells": "spell", "heroes": "hero"}
+
+
+@dataclass(frozen=True)
+class Piece:
+    item: Item
+    level: int
+    count: int = 1
+    timer: int | None = None     # seconds left on its running upgrade
+
+
+@dataclass
+class Inventory:
+    pieces: list[Piece] = field(default_factory=list)
+    unknown: list[int] = field(default_factory=list)   # GlobalIDs the game data doesn't know (a newer game?)
+    ts: float | None = None
+
+    @property
+    def th(self) -> int:
+        return max((p.level for p in self.pieces if p.item.kind == "building" and p.item.name == "Town Hall"),
+                   default=0)
+
+    def levels(self, kind: str, name: str) -> Counter:
+        """level → how many pieces at it."""
+        c: Counter = Counter()
+        for p in self.pieces:
+            if p.item.kind == kind and p.item.name == name:
+                c[p.level] += p.count
+        return c
+
+    def count(self, kind: str, name: str) -> int:
+        return sum(self.levels(kind, name).values())
+
+    def running(self) -> list[Piece]:
+        return [p for p in self.pieces if p.timer]
+
+
+def from_export(data: dict | str, gd: GameData) -> Inventory:
+    d = json.loads(data) if isinstance(data, str) else data
+    inv = Inventory(ts=d.get("timestamp"))
+    for key, kind in KINDS.items():
+        for e in d.get(key) or []:
+            item = gd.items.get(int(e["data"]))
+            if item is None or item.kind != kind:
+                inv.unknown.append(int(e["data"]))
+                continue
+            timer = e.get("timer")
+            inv.pieces.append(Piece(item, int(e.get("lvl", 0)), int(e.get("cnt", 1)),
+                                    int(timer) if timer is not None else None))
+    return inv
