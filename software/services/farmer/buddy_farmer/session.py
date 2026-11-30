@@ -1,0 +1,326 @@
+"""One play session (#103): open the game, collect, idle like a person, log off. No attacks yet (#104).
+
+Every decision rests on a screen read twice the same from two frames (`look`). Taps go only through
+`screens.target()` (the allowlist) and `human` (where, how long, when). The session ends at its planned end, on a
+safety limit (battery, heat), when the game says another device took over or it's in maintenance, or on a hold
+for Dev (an unknown screen, an update). `Stopped` (the kill switch) ends it without another input.
+"""
+
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import cv2
+
+from buddy_shared.android import AdbError, Stopped
+
+from . import hub as hubmod
+from .digits import Reader
+from .human import Human
+from .layout import NUMBERS
+from .screens import Forbidden, Kind, Screen, actions, classify, target
+from .store import Store
+from .templates import Templates
+
+# why a session ended
+PLANNED, STOPPED, BATTERY, HOT, ANOTHER_DEVICE, MAINTENANCE, HOLD, FAILED = (
+    "planned", "stopped", "battery", "hot", "another_device", "maintenance", "hold", "failed")
+
+
+@dataclass
+class Limits:
+    loading_s: float = 90         # a game start shows screens without marks (logo, loading bar) this long
+    unknown_s: float = 20         # an unknown screen mid-session for this long → hold
+    max_popups: int = 4           # popups closed in a row before a hold
+    max_dialogs: int = 3          # reconnect dialogs within `dialog_window_s` before a hold
+    dialog_window_s: float = 900
+    battery_check_s: float = 60
+    quiet_s: tuple[float, float] = (70, 220)   # an input at least this often (the game drops idle players at ~8 min)
+    reading_s: float = 300        # resources read at most this often
+    battery_min: int = 30
+    temp_pause_c: float = 41
+
+
+class End(Exception):
+    def __init__(self, reason: str, detail: str = ""):
+        super().__init__(f"{reason}: {detail}" if detail else reason)
+        self.reason, self.detail = reason, detail
+
+
+@dataclass
+class Status:
+    """What the session is doing, for the service's state (counts and kinds only)."""
+    phase: str = "opening"        # opening | playing | closing
+    screen: str = ""
+    inputs: int = 0
+    collected: int = 0
+    reading: dict = field(default_factory=dict)
+    battery: dict = field(default_factory=dict)
+
+
+class Session:
+    def __init__(self, phone, tpl: Templates, reader: Reader, human: Human, store: Store, hub: hubmod.Hub,
+                 limits: Limits, unknown_dir: Path, clock: Callable[[], float] = time.time,
+                 sleep: Callable[[float], None] = time.sleep, log: Callable[[str], None] = print,
+                 on_status: Callable[[], None] = lambda: None):
+        self.phone, self.tpl, self.reader, self.human = phone, tpl, reader, human
+        self.store, self.hub, self.lim, self.unknown_dir = store, hub, limits, unknown_dir
+        self.clock, self._sleep, self.log, self.on_status = clock, sleep, log, on_status
+        self.status = Status()
+        self.sid: int | None = None
+        self._last_input = 0.0
+        self._next_quiet = 0.0
+        self._pinch_due = True
+        self._popups = 0
+        self._dialogs: list[float] = []
+        self._next_battery = 0.0
+        self._next_reading = 0.0
+        self._frame = None
+
+    # --- plumbing ---
+
+    def sleep(self, s: float) -> None:
+        if s > 0:
+            self._sleep(s)
+
+    def look(self, tries: int = 4) -> Screen:
+        """A screen read twice the same, from two frames ≥ 0.3 s apart; after `tries` disagreements the last read
+        (a screen still moving counts as whatever it shows now: the caller's unknown timer covers it)."""
+        prev = None
+        for _ in range(tries):
+            s = self._read()
+            if prev is not None and s.same(prev):
+                self.status.screen = s.kind.value
+                return s
+            prev = s
+            self.sleep(0.35)
+        assert prev is not None
+        self.status.screen = prev.kind.value
+        return prev
+
+    def _read(self) -> Screen:
+        in_front = self.phone.game_in_front()
+        dialog = self.phone.dialog() if in_front else None
+        frame = self.phone.frame() if in_front and dialog is None else None
+        self._frame = frame
+        return classify(frame, self.tpl, dialog, in_front)
+
+    def tap(self, screen: Screen, action: str) -> None:
+        box = target(screen, action)   # raises Forbidden before anything moves
+        frames, (x, y) = self.human.tap(box)
+        self.phone.touch.run(frames)
+        self._input("tap", screen, action, x, y, sum(w for w, _ in frames))
+        self.sleep(self.human.delay("result"))
+
+    def _input(self, kind: str, screen: Screen, action: str, x=None, y=None, ms=None) -> None:
+        self.store.add_action(self.sid, kind, screen.kind.value, action, x, y, ms, ts=self.clock())
+        self.status.inputs += 1
+        self._last_input = self.clock()
+        self._next_quiet = self._last_input + self.human.rng.uniform(*self.lim.quiet_s)
+        self.on_status()
+
+    # --- the session ---
+
+    def run(self, until: float) -> str:
+        now = self.clock()
+        self.sid = self.store.start_session(now, until)
+        reason, detail = PLANNED, ""
+        try:
+            self._open()
+            while self.clock() < until:
+                self._check_battery()
+                self._step(until)
+        except Stopped as e:
+            reason, detail = STOPPED, str(e)
+        except End as e:
+            reason, detail = e.reason, e.detail
+        except AdbError as e:
+            reason, detail = FAILED, f"phone: {str(e)[:100]}"
+        except Forbidden as e:   # a bug: no tap went out, Dev hears of it
+            reason, detail = HOLD, f"refused tap: {e}"
+            self.hub.hold(hubmod.FAILED, "a tap the allowlist refused")
+        if reason not in (STOPPED, HOLD, FAILED):
+            try:
+                self._log_off()
+            except Stopped:
+                reason = STOPPED
+            except (AdbError, End) as e:
+                self.log(f"log off: {e}")
+        self.phone.close()
+        self.store.end_session(self.sid, self.clock(), reason)
+        self.log(f"session {self.sid} ended: {reason}{' (' + detail + ')' if detail else ''}, "
+                 f"{self.status.inputs} inputs")
+        return reason
+
+    def _open(self) -> None:
+        self.status.phase = "opening"
+        self.on_status()
+        self.phone.stream.install()
+        self.phone.touch.install()
+        self.phone.open_game()
+        self._input_ts_reset()
+        self.phone.stream.start()
+        self._wait_known(self.lim.loading_s)
+        self.phone.start_input()
+        self.status.phase = "playing"
+        self.on_status()
+
+    def _input_ts_reset(self) -> None:
+        self._last_input = self.clock()
+        self._next_quiet = self._last_input + self.human.rng.uniform(*self.lim.quiet_s)
+
+    def _wait_known(self, seconds: float) -> Screen:
+        """Until the game shows a screen with marks or a dialog; unknown longer than `seconds` → hold."""
+        end = self.clock() + seconds
+        while True:
+            s = self.look()
+            if s.kind not in (Kind.UNKNOWN, Kind.OTHER_APP):
+                return s
+            if self.clock() >= end:
+                self._unknown(s)
+            self.sleep(1.5)
+
+    def _unknown(self, s: Screen) -> None:
+        """Saves the frame for a template (host only) and holds for Dev."""
+        name = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.clock()))
+        if self._frame is not None:
+            self.unknown_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+            cv2.imwrite(str(self.unknown_dir / f"{name}.png"), self._frame)
+            files = sorted(self.unknown_dir.glob("*.png"))
+            for old in files[:-50]:
+                old.unlink()
+        best = max(s.scores.items(), key=lambda kv: kv[1], default=("none", 0))
+        self.store.add_event(self.sid, "unknown", f"{name} best {best[0]} {best[1]:.2f}", ts=self.clock())
+        why = "the game isn't in front" if s.kind == Kind.OTHER_APP else "no known marks"
+        self.hub.hold(hubmod.UNKNOWN, why)
+        raise End(HOLD, "unknown screen")
+
+    def _check_battery(self) -> None:
+        if self.clock() < self._next_battery:
+            return
+        self._next_battery = self.clock() + self.lim.battery_check_s
+        b = self.phone.battery()
+        self.status.battery = {"level": b.level, "temp_c": b.temp_c, "charging": b.charging}
+        self.on_status()
+        if b.level <= self.lim.battery_min:
+            self.store.add_event(self.sid, "battery_low", f"{b.level} %", ts=self.clock())
+            raise End(BATTERY, f"{b.level} %")
+        if b.temp_c >= self.lim.temp_pause_c:
+            self.store.add_event(self.sid, "hot", f"{b.temp_c:.1f} °C", ts=self.clock())
+            raise End(HOT, f"{b.temp_c:.1f} °C")
+
+    def _step(self, until: float) -> None:
+        s = self.look()
+        if self.sid is not None:
+            self.store.count_screen(self.sid)
+        k = s.kind
+        if k != Kind.POPUP:
+            self._popups = 0
+        if k == Kind.VILLAGE:
+            self._village(s, until)
+        elif k == Kind.POPUP:
+            self._popups += 1
+            if self._popups > self.lim.max_popups:
+                self.hub.hold(hubmod.LOOP, "popups")
+                raise End(HOLD, "popups")
+            self.sleep(self.human.delay("read"))
+            self.tap(s, "close")
+        elif k in (Kind.BUILDING, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU):
+            self.sleep(self.human.delay("read"))
+            self.tap(s, "grass" if k == Kind.BUILDING else "close")
+        elif k == Kind.SCOUT:
+            self.tap(s, "end")   # never searched by this step: someone else's scout, leave it
+        elif k in (Kind.INACTIVITY, Kind.CONNECTION_LOST):
+            self._reconnect(s)
+        elif k == Kind.ANOTHER_DEVICE:
+            raise End(ANOTHER_DEVICE)
+        elif k == Kind.MAINTENANCE:
+            raise End(MAINTENANCE)
+        elif k == Kind.UPDATE:
+            self.hub.hold(hubmod.UPDATE)
+            raise End(HOLD, "update")
+        elif k == Kind.DIALOG:
+            self.hub.hold(hubmod.DIALOG)
+            raise End(HOLD, "dialog")
+        else:   # unknown or the game left the front: a transition, else a hold
+            self._wait_known(self.lim.unknown_s)
+
+    def _reconnect(self, s: Screen) -> None:
+        now = self.clock()
+        self._dialogs = [t for t in self._dialogs if now - t < self.lim.dialog_window_s] + [now]
+        if len(self._dialogs) > self.lim.max_dialogs:
+            self.hub.hold(hubmod.LOOP, s.kind.value.replace("_", " "))
+            raise End(HOLD, s.kind.value)
+        self.store.add_event(self.sid, s.kind.value, ts=now)
+        self.sleep(self.human.delay("read"))
+        self.tap(s, actions(s)[0])
+        self._pinch_due = True   # a reload is a new game start
+        self._wait_known(self.lim.loading_s)
+
+    def _village(self, s: Screen, until: float) -> None:
+        if self._pinch_due:
+            self.phone.touch.run(self.human.pinch_out((1140, 560), self.human.rng.uniform(560, 760)))
+            self._input("pinch", s, "zoom_out")
+            self._pinch_due = False
+            self.sleep(self.human.delay("result"))
+            return
+        for res in ("gold", "elixir"):
+            if f"bubble_{res}" in s.hits:
+                self.sleep(self.human.delay("tap"))
+                self.tap(s, f"collect_{res}")
+                self.status.collected += 1
+                return   # look again: the bubbles are gone, the numbers changed
+        if self.clock() >= self._next_reading:
+            self._read_numbers()
+        self._idle(s, until)
+
+    def _read_numbers(self) -> None:
+        """Every number twice from two frames; kept only where both reads agree."""
+        a = self._numbers(self.phone.frame())
+        self.sleep(0.4)
+        b = self._numbers(self.phone.frame())
+        vals = {k: v for k, v in a.items() if v is not None and b.get(k) == v}
+        self._next_reading = self.clock() + self.lim.reading_s
+        if vals:
+            self.store.add_reading(self.sid, vals, ts=self.clock())
+            self.status.reading = {k: (list(v) if isinstance(v, tuple) else v) for k, v in vals.items()}
+            self.on_status()
+
+    def _numbers(self, frame) -> dict:
+        out: dict = {k: self.reader.read_int(frame, NUMBERS[k]) for k in ("gold", "elixir", "dark", "gems")}
+        out["builders"] = self.reader.read_ratio(frame, NUMBERS["builders"])
+        return out
+
+    def _idle(self, s: Screen, until: float) -> None:
+        """Nothing to do: wait like a person; now and then look at something harmless so the game never sees an
+        idle player (it drops them after ~8 min)."""
+        now = self.clock()
+        if now >= self._next_quiet:
+            self._detour(s)
+            return
+        self.sleep(max(0.0, min(self.human.delay("idle"), self._next_quiet - now, until - now) + 0.05))
+
+    def _detour(self, s: Screen) -> None:
+        r = self.human.rng.random()
+        if r < 0.45:
+            self.tap(s, "grass")
+        elif r < 0.75:
+            self.tap(s, "builders")     # the builder menu: a look, closed on the next step
+        else:
+            self.tap(s, "battle")       # the battle menu: a look at it, closed on the next step
+
+    def _log_off(self) -> None:
+        """Back to the village (menus and popups closed), then the game closed and the screen off. Spending the
+        excess on walls and starting long upgrades come with the upgrade planner (#105)."""
+        self.status.phase = "closing"
+        self.on_status()
+        for _ in range(6):
+            s = self.look()
+            if s.kind in (Kind.VILLAGE, Kind.OTHER_APP, Kind.UNKNOWN) or s.dialog is not None:
+                break
+            self.sleep(self.human.delay("tap"))
+            self.tap(s, "grass" if s.kind == Kind.BUILDING else "close" if "close" in actions(s) else "end")
+        self.sleep(self.human.delay("read"))
+        self.phone.close_game()
+        self.phone.screen_off()

@@ -1,0 +1,165 @@
+"""The day (#103): today's plan, and between its sessions every reason not to play.
+
+`Day.step(now)` decides what happens now: run the planned session, or wait (and how long) because the farmer is
+off, stopped, paused, held for Dev, screener is running, it's night or a break, the battery is low or hot, another
+device took over (`BUDDY_FARMER_YIELD_MIN`), the game is in maintenance. One step runs at most one session.
+"""
+
+import json
+import os
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from . import session as sess
+from .config import Config
+from .dayplan import Plan, day_seed, make_plan, parse_clock_range, parse_hours, plan_day
+from .store import Store
+
+MAINTENANCE_WAIT_S = 15 * 60
+BATTERY_WAIT_S = 5 * 60
+MAX_FAILS = 3      # failed sessions in a row → hold for Dev
+MAX_WAIT_S = 300   # re-check at least this often (plan changes, files, Dev's commands wake it anyway)
+
+
+@dataclass
+class DayState:
+    # off|stopped|paused|hold|screener|night|break|charging|cooling|yield|maintenance|retry|playing
+    state: str = "idle"
+    until: float | None = None      # when the wait ends (if known)
+    plan: dict = field(default_factory=dict)
+    last_end: str = ""              # why the last session ended
+
+
+class Day:
+    def __init__(self, cfg: Config, store: Store, run_session: Callable[[float], str],
+                 battery: Callable[[], tuple[int, float]], screener_active: Callable[[], bool],
+                 on_hold: Callable[[str, str], None], clock: Callable[[], float] = time.time,
+                 log: Callable[[str], None] = print):
+        self.cfg, self.store, self.run_session, self.on_hold = cfg, store, run_session, on_hold
+        self.battery, self.screener_active, self.clock, self.log = battery, screener_active, clock, log
+        self.state = DayState()
+        self._plan: Plan | None = None
+        self._not_before = 0.0          # yield / maintenance / retry
+        self._not_before_state = ""
+        self._fails = 0
+        self._wait_battery = False      # after a low-battery end: until BATTERY_RESUME
+        self._wait_cool = False         # after a hot end: until TEMP_RESUME_C
+
+    # --- the plan ---
+
+    def plan(self, now: float) -> Plan:
+        day = plan_day(now)
+        if self._plan is not None and self._plan.day == day.isoformat():
+            return self._plan
+        stored = self._load_plans()
+        if day.isoformat() in stored:
+            self._plan = Plan.from_json(stored[day.isoformat()])
+        else:
+            yesterday = stored.get((day.fromordinal(day.toordinal() - 1)).isoformat())
+            self._plan = make_plan(day, day_seed(day, self._secret(), self.cfg.seed), parse_hours(self.cfg.day_h),
+                                   parse_clock_range(self.cfg.sleep), self.cfg.jitter_min,
+                                   Plan.from_json(yesterday) if yesterday else None)
+            stored[day.isoformat()] = self._plan.to_json()
+            for old in sorted(stored)[:-8]:
+                del stored[old]
+            self.cfg.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+            tmp = self.cfg.plan_file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(stored))
+            tmp.replace(self.cfg.plan_file)
+            p = self._plan
+            self.log(f"plan {p.day}: {p.planned_min / 60:.1f} h in {len(p.sessions)} sessions, "
+                     f"{time.strftime('%H:%M', time.localtime(p.wake))}–{time.strftime('%H:%M', time.localtime(p.bed))}")
+        return self._plan
+
+    def _load_plans(self) -> dict:
+        try:
+            d = json.loads(self.cfg.plan_file.read_text())
+        except (OSError, ValueError):
+            return {}
+        return d if isinstance(d, dict) else {}
+
+    def _secret(self) -> bytes:
+        """The host's own seed part: plans aren't guessable from the public repo."""
+        path = self.cfg.data_dir / "plan-secret"
+        try:
+            return path.read_bytes()
+        except OSError:
+            self.cfg.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+            data = os.urandom(16)
+            path.write_bytes(data)
+            path.chmod(0o600)
+            return data
+
+    def plan_summary(self, now: float) -> dict:
+        p = self.plan(now)
+        done = sum(r.minutes for r in self.store.sessions(p.wake - 3600) if r.end)
+        nxt = p.current(now) or next((s for s in p.sessions if s.start > now), None)
+        return {"day": p.day, "wake": round(p.wake), "bed": round(p.bed), "planned_min": round(p.planned_min),
+                "sessions": len(p.sessions), "played_min": round(done),
+                "next": {"start": round(nxt.start), "end": round(nxt.end)} if nxt else None}
+
+    # --- one step ---
+
+    def _wait(self, state: str, until: float | None, now: float) -> float:
+        self.state.state, self.state.until = state, until
+        return max(1.0, min(MAX_WAIT_S, (until - now) if until else MAX_WAIT_S))
+
+    def step(self) -> float:
+        """Runs a due session or says how long to wait (seconds)."""
+        now = self.clock()
+        p = self.plan(now)
+        self.state.plan = self.plan_summary(now)
+        mode = self.cfg.mode_now()
+        if self.cfg.mode == "off":
+            return self._wait("off", None, now)
+        if mode != "active":
+            return self._wait({"hold": "hold"}.get(mode, mode), None, now)
+        if self.screener_active():
+            return self._wait("screener", None, now)
+        if now < self._not_before:
+            return self._wait(self._not_before_state, self._not_before, now)
+        cur = p.current(now)
+        if cur is None:
+            nxt = p.next_start(now)
+            return self._wait("break" if nxt else "night", nxt, now)
+        if self._wait_battery or self._wait_cool:
+            level, temp = self.battery()
+            if self._wait_battery and level >= self.cfg.battery_resume:
+                self._wait_battery = False
+            if self._wait_cool and temp <= self.cfg.temp_resume_c:
+                self._wait_cool = False
+            if self._wait_battery or self._wait_cool:
+                return self._wait("charging" if self._wait_battery else "cooling", now + BATTERY_WAIT_S, now)
+        else:
+            level, temp = self.battery()
+            if level <= self.cfg.battery_min:
+                self._wait_battery = True
+                return self._wait("charging", now + BATTERY_WAIT_S, now)
+            if temp >= self.cfg.temp_pause_c:
+                self._wait_cool = True
+                return self._wait("cooling", now + BATTERY_WAIT_S, now)
+        self.state.state, self.state.until = "playing", cur.end
+        reason = self.run_session(cur.end)
+        self.state.last_end = reason
+        now = self.clock()
+        if reason == sess.BATTERY:
+            self._wait_battery = True
+        elif reason == sess.HOT:
+            self._wait_cool = True
+        elif reason == sess.ANOTHER_DEVICE:
+            self._not_before, self._not_before_state = now + self.cfg.yield_min * 60, "yield"
+        elif reason == sess.MAINTENANCE:
+            self._not_before, self._not_before_state = now + MAINTENANCE_WAIT_S, "maintenance"
+        elif reason == sess.FAILED:   # the phone hiccuped (adb): again in a minute
+            self._not_before, self._not_before_state = now + 60, "retry"
+        # until the next step looks again (a second): what the end means
+        self.state.state = {sess.BATTERY: "charging", sess.HOT: "cooling", sess.ANOTHER_DEVICE: "yield",
+                            sess.MAINTENANCE: "maintenance", sess.FAILED: "retry", sess.STOPPED: "stopped",
+                            sess.HOLD: "hold"}.get(reason, "break")
+        self.state.until = self._not_before if self._not_before > now else None
+        self._fails = self._fails + 1 if reason == sess.FAILED else 0
+        if self._fails >= MAX_FAILS:
+            self._fails = 0
+            self.on_hold("failed", f"{MAX_FAILS} sessions in a row")
+        return 1.0

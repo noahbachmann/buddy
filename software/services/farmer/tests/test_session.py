@@ -1,0 +1,220 @@
+import random
+
+import pytest
+from synth import frame
+
+from buddy_farmer import session as sess
+from buddy_farmer.human import Human
+from buddy_farmer.layout import MARKS
+from buddy_farmer.phone import Battery, Box, Dialog
+from buddy_farmer.session import Limits, Session
+from buddy_farmer.store import Store
+from buddy_farmer.templates import Templates
+from buddy_shared.android import Stopped
+
+VILLAGE = ["village_battle", "village_build"]
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1_800_000_000.0
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+class FakeTouch:
+    def __init__(self, phone):
+        self.phone = phone
+        self.gestures = []
+
+    def install(self):
+        pass
+
+    def run(self, frames):
+        self.phone.guard()
+        self.gestures.append(frames)
+        self.phone.on_input(frames)
+
+
+class FakeStream:
+    def install(self):
+        pass
+
+    def start(self):
+        pass
+
+
+class FakePhone:
+    """Screens as a script: `screens` is a list of (marks or Dialog or "loading"); an input moves to the next one
+    unless `stay` says how many inputs a screen takes."""
+
+    def __init__(self, screens, battery=(80, 30.0), guard=lambda: None):
+        self.screens = list(screens)
+        self.touch = FakeTouch(self)
+        self.stream = FakeStream()
+        self.level, self.temp = battery
+        self.guard = guard
+        self.closed = self.screen_is_off = False
+        self.reads = 0
+
+    def current(self):
+        return self.screens[0]
+
+    def on_input(self, frames):
+        if len(self.screens) > 1:
+            self.screens.pop(0)
+
+    def game_in_front(self):
+        return self.current() != "away"
+
+    def dialog(self):
+        c = self.current()
+        return c if isinstance(c, Dialog) else None
+
+    def frame(self, fresh_after=None):
+        self.reads += 1
+        c = self.current()
+        if c == "loading":
+            if self.reads > 6:   # the game finishes loading
+                self.screens.pop(0)
+            return frame([])
+        return frame(c) if isinstance(c, list) else frame([])
+
+    def battery(self):
+        return Battery(self.level, self.temp, False, 500)
+
+    def open_game(self):
+        self.guard()
+
+    def start_input(self):
+        pass
+
+    def close_game(self):
+        self.guard()
+        self.closed = True
+
+    def screen_off(self):
+        self.screen_is_off = True
+
+    def close(self):
+        pass
+
+
+class FakeHub:
+    def __init__(self):
+        self.holds = []
+
+    def hold(self, kind, why=""):
+        self.holds.append(kind)
+
+
+@pytest.fixture
+def tpl(tmp_path):
+    t = Templates(tmp_path / "tpl")
+    full = frame(list(MARKS))
+    for name in MARKS:
+        t.cut(name, full)
+    return t
+
+
+def run(tpl, tmp_path, phone, minutes=10, **lim):
+    clock = Clock()
+    hub = FakeHub()
+    s = Session(phone, tpl, _Reader(), Human(random.Random(1)), Store(tmp_path / "f.db"), hub, Limits(**lim),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    reason = s.run(clock() + minutes * 60)
+    return s, reason, hub, clock
+
+
+class _Reader:
+    glyphs = []
+
+    def read_int(self, frame, box):
+        return 1000
+
+    def read_ratio(self, frame, box):
+        return (2, 4)
+
+
+def test_a_session_zooms_collects_idles_and_logs_off(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE + ["bubble_gold"], VILLAGE + ["bubble_elixir"], VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone)
+    assert reason == sess.PLANNED and hub.holds == []
+    kinds = [a for a in s.store.db.execute("SELECT kind, action FROM actions").fetchall()]
+    assert kinds[0] == ("pinch", "zoom_out")
+    assert ("tap", "collect_gold") in kinds and ("tap", "collect_elixir") in kinds
+    assert s.status.collected == 2 and phone.closed and phone.screen_is_off
+    # never quiet for long: the game drops idle players after ~8 min
+    ts = [r[0] for r in s.store.db.execute("SELECT ts FROM actions ORDER BY ts")]
+    assert max(b - a for a, b in zip(ts, ts[1:])) < 240
+    assert s.store.last_reading()["gems"] == 1000
+    assert s.store.sessions(0)[0].reason == "planned"
+
+
+def test_popups_are_closed_with_their_x_and_too_many_hold(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, ["popup_close"], VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    assert reason == sess.PLANNED and ("tap", "close") in s.store.db.execute("SELECT kind, action FROM actions")
+    phone = FakePhone([VILLAGE] + [["popup_close"]] * 10)
+    _, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10)
+    assert reason == sess.HOLD and hub.holds == ["loop"]
+
+
+def test_an_unknown_screen_holds_and_is_saved(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, ["scout_next"]])   # half a scout view: no rule
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10)
+    assert reason == sess.HOLD and hub.holds == ["unknown"]
+    assert len(list((tmp_path / "unknown").glob("*.png"))) == 1
+    assert not phone.closed   # a hold leaves the phone as it is for Dev
+
+
+def test_reconnect_dialog_tapped_then_a_new_zoom(tpl, tmp_path):
+    d = Dialog("Anyone there?", "", {"RELOAD GAME": Box(489, 620, 356, 144)})
+    phone = FakePhone([VILLAGE, d, "loading", VILLAGE])
+    s, reason, _, _ = run(tpl, tmp_path, phone, minutes=5)
+    acts = s.store.db.execute("SELECT kind, action FROM actions").fetchall()
+    assert ("tap", "RELOAD GAME") in acts and acts.count(("pinch", "zoom_out")) == 2
+
+
+@pytest.mark.parametrize("title, reason", [("Another device is connected", sess.ANOTHER_DEVICE),
+                                           ("Maintenance break", sess.MAINTENANCE)])
+def test_another_device_and_maintenance_end_the_session(tpl, tmp_path, title, reason):
+    phone = FakePhone([VILLAGE, Dialog(title, "", {"OK": Box(0, 0, 9, 9)})])
+    s, got, hub, _ = run(tpl, tmp_path, phone)
+    assert got == reason and hub.holds == []
+    assert ("tap", "OK") not in s.store.db.execute("SELECT kind, action FROM actions").fetchall()
+
+
+def test_update_and_unknown_dialogs_hold(tpl, tmp_path):
+    for title, kind in (("Update required", "update"), ("Something new", "dialog")):
+        phone = FakePhone([VILLAGE, Dialog(title, "", {"OK": Box(0, 0, 9, 9)})])
+        _, reason, hub, _ = run(tpl, tmp_path, phone)
+        assert reason == sess.HOLD and hub.holds == [kind]
+
+
+@pytest.mark.parametrize("battery, reason", [((25, 30.0), sess.BATTERY), ((80, 41.5), sess.HOT)])
+def test_battery_and_heat_end_the_session_and_log_off(tpl, tmp_path, battery, reason):
+    phone = FakePhone([VILLAGE], battery=battery)
+    _, got, _, _ = run(tpl, tmp_path, phone)
+    assert got == reason and phone.closed
+
+
+def test_the_kill_switch_stops_without_another_input(tpl, tmp_path):
+    stop = [False]
+
+    def guard():
+        if stop[0]:
+            raise Stopped("stopped")
+    phone = FakePhone([VILLAGE, VILLAGE + ["bubble_gold"], VILLAGE], guard=guard)
+    orig = phone.on_input
+
+    def on_input(frames):
+        orig(frames)
+        stop[0] = True   # Dev touches the stop file right after the first input
+    phone.on_input = on_input
+    s, reason, _, _ = run(tpl, tmp_path, phone)
+    assert reason == sess.STOPPED and len(phone.touch.gestures) == 1 and not phone.closed

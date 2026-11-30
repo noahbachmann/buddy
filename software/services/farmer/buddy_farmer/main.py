@@ -6,29 +6,45 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd look [png…]             screen kind, marks and numbers: of the live screen, or of saved frames
     --cmd template <mark> [png]   cut a mark (layout.MARKS) from the live screen or a saved frame
     --cmd glyphs <number> <text> [png]   learn the digits of one number (layout.NUMBERS) showing <text>
+    --cmd plan [date]             today's (or that day's) plan
     --cmd open                    wake the phone, bring the game to the front
     --cmd tap <x> <y>             one human tap at screen px (landscape, full size)
     --cmd pinch                   one pinch-out (zooms the village fully out)
     --cmd close                   close the game, screen off
+    --cmd session <minutes>       one session now, like the service would run it (BUDDY_FARMER_MODE ignored)
+
+Service (no flags): retained state, `stop|pause|resume` on buddy/farmer/cmd, Dev's Telegram answers; the day loop
+(day.py) on a worker thread when BUDDY_FARMER_MODE=idle.
 """
 
 import argparse
+import datetime as dt
+import json
+import queue
 import random
+import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
 import cv2
 
-from buddy_shared import lifecycle
+from buddy_shared import lifecycle, systemd, topics
 from buddy_shared.android import Adb, AdbError, Stopped
+from buddy_shared.mqtt import Mqtt
 
 from .config import Config
+from .day import Day
+from .dayplan import day_seed, make_plan, parse_clock_range, parse_hours
 from .digits import Reader
 from .human import Human
+from .hub import Hub
 from .layout import MARKS, NUMBERS
 from .phone import Box, Phone
 from .screens import actions, classify
+from .session import Limits, Session
+from .store import Store
 from .stream import Stream
 from .templates import Templates
 from .touch import Touch
@@ -40,6 +56,23 @@ def make_phone(cfg: Config, dev_ok: bool = True, log=print) -> Phone:
     touch = Touch(adb, str(cfg.share_dir / "buddy-farmer-touch"), adb.guard)
     stream = Stream(adb, cfg.share_dir, cfg.stream_size, cfg.stream_fps, log=log)
     return Phone(adb, cfg.package, touch, stream, log=log)
+
+
+def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, on_status=lambda: None) -> Session:
+    return Session(phone, Templates(cfg.templates_dir), Reader(cfg.templates_dir / "glyphs"),
+                   Human(random.Random()), store, hub,
+                   Limits(battery_min=cfg.battery_min, temp_pause_c=cfg.temp_pause_c),
+                   cfg.data_dir / "unknown", log=log, on_status=on_status)
+
+
+def screener_active() -> bool:
+    """screener drives the same phone (#101): never both."""
+    try:
+        r = subprocess.run(["systemctl", "--user", "is-active", "buddy@screener"], capture_output=True, text=True,
+                           timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.stdout.strip() in ("active", "activating", "reloading")
 
 
 # --- offline commands ---
@@ -128,6 +161,21 @@ def cmd_glyphs(cfg: Config, phone: Phone, args: list[str]) -> None:
           f"{reader.read(frame, NUMBERS[number])!r}")
 
 
+def cmd_plan(cfg: Config, args: list[str]) -> None:
+    store = Store(cfg.db_path)
+    day = Day(cfg, store, lambda until: "", lambda: (100, 25.0), lambda: False, lambda k, w: None)
+    if args:
+        d = dt.date.fromisoformat(args[0])
+        p = make_plan(d, day_seed(d, day._secret(), cfg.seed), parse_hours(cfg.day_h), parse_clock_range(cfg.sleep),
+                      cfg.jitter_min)
+    else:
+        p = day.plan(time.time())
+    f = lambda t: time.strftime("%H:%M", time.localtime(t))   # noqa: E731
+    print(f"{p.day}: awake {f(p.wake)}–{f(p.bed)}, drawn {p.play_h:.1f} h, planned {p.planned_min / 60:.1f} h "
+          f"in {len(p.sessions)} sessions")
+    print("  " + "  ".join(f"{f(s.start)}–{f(s.end)}" for s in p.sessions))
+
+
 def cmd_input(phone: Phone, args: list[str], what: str) -> None:
     """Dev's one-off gestures (the game must be in front: the helper reads its rotation)."""
     if not phone.game_in_front():
@@ -146,6 +194,9 @@ def cmd_input(phone: Phone, args: list[str], what: str) -> None:
 
 
 def offline(cfg: Config, args: argparse.Namespace) -> int:
+    if args.cmd == "plan":
+        cmd_plan(cfg, args.args)
+        return 0
     phone = make_phone(cfg)
     try:
         if args.cmd == "phone":
@@ -172,6 +223,16 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
             phone.close_game()
             phone.screen_off()
             print("game closed, screen off")
+        elif args.cmd == "session":
+            if screener_active():
+                print("screener is running: it owns the phone", file=sys.stderr)
+                return 2
+            store = Store(cfg.db_path)
+            hub = Hub(cfg, lambda topic, msg: print(f"(would send to Dev) {msg.get('text', msg)}"))
+            s = make_session(cfg, make_phone(cfg, dev_ok=False), store, hub)
+            reason = s.run(time.time() + float(args.args[0]) * 60)
+            print(f"ended: {reason}; {s.status.inputs} inputs, {s.status.collected} collections, "
+                  f"last reading {s.status.reading}")
         else:
             print(f"unknown --cmd {args.cmd}", file=sys.stderr)
             return 2
@@ -186,11 +247,148 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+# --- the service ---
+
+def service(cfg: Config) -> int:
+    events: queue.Queue = queue.Queue()
+    mqtt = Mqtt("farmer")
+    mqtt.subscribe(topics.farmer_cmd, lambda _t, payload: events.put(("cmd", payload)))
+    mqtt.subscribe(topics.messenger_event, lambda _t, payload: events.put(("answer", payload)))
+    if not mqtt.start():
+        return 0
+    hub = Hub(cfg, lambda topic, msg: events.put(("publish", (topic, msg))))
+    store = Store(cfg.db_path)
+    closed = store.close_open(time.time())
+    if closed:
+        mqtt.log(f"{closed} session(s) left open by a restart, closed")
+    adb = Adb(cfg.serial)
+    wake = threading.Event()
+    worker_state: dict = {"day": None, "session": None, "died": False}
+
+    def worker() -> None:
+        wstore = Store(cfg.db_path)   # sqlite: one connection per thread
+
+        def run_session(until: float) -> str:
+            phone = make_phone(cfg, dev_ok=False, log=mqtt.log)
+            s = make_session(cfg, phone, wstore, hub, log=mqtt.log, on_status=lambda: events.put(("state", None)))
+            worker_state["session"] = s
+            try:
+                return s.run(until)
+            finally:
+                worker_state["session"] = None
+
+        def battery() -> tuple[int, float]:
+            b = make_phone(cfg).battery()
+            return b.level, b.temp_c
+        day = Day(cfg, wstore, run_session, battery, screener_active, hub.hold, log=mqtt.log)
+        worker_state["day"] = day
+        while lifecycle.running():
+            try:
+                wait = day.step()
+            except AdbError as e:
+                mqtt.log(f"phone: {e}")
+                wait = cfg.check_s
+            except Exception as e:   # noqa: BLE001: the service stays up (state, stop/resume); Dev looks
+                mqtt.log(f"day loop died: {type(e).__name__}: {e}")
+                worker_state["died"] = True
+                events.put(("state", None))
+                return
+            events.put(("state", None))
+            wake.wait(wait)
+            wake.clear()
+    threading.Thread(target=worker, name="day", daemon=True).start()
+
+    published = None
+    reason = ""
+    phone_state = "?"
+    next_check = 0.0
+    while lifecycle.running():
+        systemd.notify_watchdog()
+        if time.monotonic() >= next_check and worker_state["session"] is None:
+            st = adb.state()
+            phone_state = "ok" if st == "device" else st
+            next_check = time.monotonic() + cfg.check_s
+        state = state_payload(cfg, worker_state, phone_state, hub)
+        if reason:
+            state["reason"] = reason
+        if state != published:
+            mqtt.publish(topics.farmer_state, json.dumps(state), qos=1, retain=True)
+            if published is None or state["state"] != published.get("state"):
+                mqtt.log(f"state {state['state']}, phone {phone_state}")
+            published = state
+        try:
+            kind, payload = events.get(timeout=5)
+        except queue.Empty:
+            continue
+        if kind == "publish":
+            mqtt.publish(payload[0], json.dumps(payload[1]), qos=1)
+            continue
+        if kind == "state":
+            continue
+        try:
+            msg = json.loads(payload)
+        except ValueError:
+            msg = {}
+        if not isinstance(msg, dict):
+            msg = {}
+        action = msg.get("action", "") if kind == "cmd" else hub.answer(msg)
+        if action is None:
+            continue
+        reason = handle(cfg, action, hub, "on Telegram" if kind == "answer" else "over MQTT") or ""
+        wake.set()
+    mqtt.publish(topics.farmer_state, json.dumps({"state": "offline", "mode": cfg.mode, "phone": phone_state}),
+                 qos=1, retain=True)
+    mqtt.stop()
+    return 0
+
+
+def state_payload(cfg: Config, w: dict, phone: str, hub: Hub) -> dict:
+    """buddy/farmer/state: counts and kinds only, never a name or a screenshot (the panel has no login, D19)."""
+    day: Day | None = w["day"]
+    out: dict = {"state": "failed" if w["died"] else (day.state.state if day else "idle"), "mode": cfg.mode,
+                 "phone": phone}
+    if day is not None:
+        if day.state.until:
+            out["until"] = round(day.state.until)
+        if day.state.plan:
+            out["plan"] = day.state.plan
+        if day.state.last_end:
+            out["last_end"] = day.state.last_end
+    if (h := hub.held()) and out["state"] == "hold":
+        out["hold"] = h.get("kind", "")
+    s: Session | None = w["session"]
+    if s is not None:
+        st = s.status
+        out["session"] = {"phase": st.phase, "screen": st.screen, "inputs": st.inputs, "collected": st.collected}
+        if st.battery:
+            out["battery"] = st.battery
+        if st.reading:
+            out["reading"] = st.reading
+    return out
+
+
+def handle(cfg: Config, action: str, hub: Hub, how: str) -> str | None:
+    """stop: the stop file (survives restarts; the session ends before its next input); pause: Dev uses the phone;
+    resume: both off, and a hold for Dev."""
+    cfg.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if action == "stop":
+        cfg.stop_file.touch()
+    elif action == "pause":
+        cfg.pause_file.touch()
+    elif action == "resume":
+        cfg.stop_file.unlink(missing_ok=True)
+        cfg.pause_file.unlink(missing_ok=True)
+        hub.resumed(how)
+    else:
+        return f"unknown action {action[:20]!r}"
+    return None
+
+
 def main() -> int:
     lifecycle.install_signal_handlers()
     p = argparse.ArgumentParser(prog="buddy-farmer")
     p.add_argument("--cmd", help="phone | shot [name] | look [png…] | template <mark> [png] | glyphs <number> <text> "
-                                 "[png] | open | tap <x> <y> | pinch | close")
+                                 "[png] | plan [date] | open | tap <x> <y> | pinch | close | session <minutes>")
     p.add_argument("args", nargs="*")
     args = p.parse_args()
     try:
@@ -200,8 +398,7 @@ def main() -> int:
         return 1
     if args.cmd:
         return offline(cfg, args)
-    print("[farmer] service: not yet", file=sys.stderr)
-    return 1
+    return service(cfg)
 
 
 if __name__ == "__main__":

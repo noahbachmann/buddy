@@ -1,0 +1,75 @@
+"""Farmer ↔ Dev through `messenger` (D22): holds with Resume/Stop buttons, info notices, Dev's answers.
+
+A hold writes the hold file (the loop's input stops) and asks on Telegram. Texts are fixed per kind, filled only
+with times and counts: never a screenshot, the player name or anything read off the screen (bot chats aren't
+end-to-end encrypted). `resume` (Telegram or MQTT) removes the file and withdraws the question.
+"""
+
+import json
+import time
+from collections.abc import Callable
+from typing import Any
+
+from buddy_shared import topics
+
+from .config import Config
+
+OPTIONS = ["Resume", "Stop"]
+UNKNOWN = "unknown"
+DIALOG = "dialog"
+UPDATE = "update"
+LOOP = "loop"           # the same recoverable screen keeps coming back (popups, dialogs)
+FAILED = "failed"       # the session loop raised
+
+HOLD_TEXT = {
+    UNKNOWN: "Farmer stopped at {time}: a screen it doesn't know ({why}). It's saved on the Pi.\n"
+             "To do: tell Claude (a new screen gets a template). Resume goes on from whatever the phone shows; it "
+             "holds again if the screen is still unknown.",
+    DIALOG: "Farmer stopped at {time}: a phone dialog it doesn't know.\n"
+            "To do: look at the phone, close it, then Resume. Tell Claude what it said.",
+    UPDATE: "Farmer stopped at {time}: the game wants an update.\n"
+            "To do: update it in the Play Store (Claude checks the new version's screens), then Resume.",
+    LOOP: "Farmer stopped at {time}: {why} kept coming back.\n"
+          "To do: look at the phone. Resume tries again.",
+    FAILED: "Farmer's session failed at {time} ({why}).\n"
+            "To do: tell Claude. Resume tries again.",
+}
+WHY_MAX = 120
+
+
+class Hub:
+    def __init__(self, cfg: Config, publish: Callable[[str, dict], None], clock: Callable[[], float] = time.time):
+        self.cfg, self.publish, self.clock = cfg, publish, clock
+
+    def hold(self, kind: str, why: str = "") -> None:
+        ask = f"farmer-{int(self.clock() * 1000)}"
+        self.cfg.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.cfg.hold_file.write_text(json.dumps({"kind": kind, "ask": ask, "since": self.clock()}))
+        text = HOLD_TEXT[kind].format(why=" ".join(why.split())[:WHY_MAX] or "no reason given",
+                                      time=time.strftime("%H:%M", time.localtime(self.clock())))
+        self.publish(topics.messenger_cmd, {"action": "ask", "id": ask, "from": "farmer", "ttl_s": 0,
+                                            "text": text, "options": OPTIONS})
+
+    def notify(self, text: str) -> None:
+        """Info, no sound: built from counts and times by the caller."""
+        self.publish(topics.messenger_cmd, {"action": "notify", "level": "info", "text": f"Farmer: {text}"})
+
+    def held(self) -> dict[str, Any] | None:
+        try:
+            d = json.loads(self.cfg.hold_file.read_text())
+        except (OSError, ValueError):
+            return None
+        return d if isinstance(d, dict) else None
+
+    def answer(self, payload: dict[str, Any]) -> str | None:
+        """A messenger event → `resume` / `stop` when it answers the open hold, else None."""
+        h = self.held()
+        if not h or payload.get("event") != "answered" or payload.get("id") != h.get("ask"):
+            return None
+        return {0: "resume", 1: "stop"}.get(payload.get("option"))
+
+    def resumed(self, how: str) -> None:
+        h = self.held()
+        self.cfg.hold_file.unlink(missing_ok=True)
+        if h and h.get("ask"):
+            self.publish(topics.messenger_cmd, {"action": "cancel", "id": h["ask"], "note": f"▶ resumed {how}"})
