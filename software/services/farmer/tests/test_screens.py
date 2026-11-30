@@ -1,0 +1,100 @@
+import pytest
+from synth import W, frame
+
+from buddy_farmer.layout import MARKS, NUMBERS, VILLAGE_GRASS
+from buddy_farmer.phone import Box, Dialog
+from buddy_farmer.screens import Forbidden, Kind, Screen, actions, classify, classify_dialog, target
+from buddy_farmer.templates import Templates
+
+
+@pytest.fixture
+def tpl(tmp_path):
+    t = Templates(tmp_path)
+    full = frame(list(MARKS))
+    for name in MARKS:
+        t.cut(name, full)
+    return t
+
+
+def test_templates_survive_a_reload_and_match_any_frame_size(tmp_path, tpl):
+    t = Templates(tmp_path)
+    assert t.known() == set(MARKS) and t.missing() == []
+    import cv2
+    big = cv2.resize(frame(["village_battle"]), (2280, 1080), interpolation=cv2.INTER_NEAREST)
+    hit = t.found("village_battle", big)
+    assert hit is not None and hit.score > 0.9
+    b = MARKS["village_battle"].box
+    assert abs(hit.box.x - b.x) <= 2 and abs(hit.box.y - b.y) <= 2
+
+
+@pytest.mark.parametrize("marks, kind", [
+    (["village_battle", "village_build"], Kind.VILLAGE),
+    (["village_battle", "village_build", "bar_info"], Kind.BUILDING),
+    (["battle_find", "village_build"], Kind.BATTLE_MENU),
+    (["army_tab", "popup_close"], Kind.ARMY),
+    (["builder_title", "popup_close"], Kind.BUILDER_MENU),
+    (["scout_next", "scout_end"], Kind.SCOUT),
+    (["popup_close", "village_battle", "village_build"], Kind.POPUP),
+    (["village_build"], Kind.UNKNOWN),
+    ([], Kind.UNKNOWN),
+])
+def test_rules_pick_the_most_specific_screen(tpl, marks, kind):
+    assert classify(frame(marks), tpl).kind == kind
+
+
+def test_a_dimmed_village_behind_a_popup_is_not_the_village(tpl):
+    img = frame(["village_battle", "village_build"])
+    dim = (img * 0.45).astype(img.dtype)
+    s = classify(dim, tpl)
+    assert s.kind == Kind.UNKNOWN and s.scores["village_battle"] < MARKS["village_battle"].threshold
+
+
+def test_marks_are_found_where_they_moved_inside_their_search_area(tpl):
+    at = {"popup_close": Box(1500, 120, 84, 80), "bar_info": Box(900, 760, 150, 150)}
+    s = classify(frame(["popup_close"], at=at), tpl)
+    assert s.kind == Kind.POPUP and abs(target(s, "close").x - 1500) <= 2
+    s = classify(frame(["village_battle", "village_build", "bar_info"], at=at), tpl)
+    assert s.kind == Kind.BUILDING and abs(target(s, "info").x - 900) <= 2
+
+
+def test_bubbles_are_optional_marks_of_the_village(tpl):
+    s = classify(frame(["village_battle", "village_build", "bubble_gold"]), tpl)
+    assert s.kind == Kind.VILLAGE and "bubble_gold" in s.hits and "bubble_elixir" not in s.hits
+    assert "collect_gold" in actions(s) and "collect_elixir" not in actions(s)
+
+
+def test_the_allowlist_refuses_everything_else(tpl):
+    village = classify(frame(["village_battle", "village_build"]), tpl)
+    assert target(village, "grass") == VILLAGE_GRASS
+    assert target(village, "builders") == NUMBERS["builders"]
+    for bad in ("find", "close", "buy", "collect_gold"):
+        with pytest.raises(Forbidden):
+            target(village, bad)
+    menu = classify(frame(["battle_find"]), tpl)
+    assert actions(menu) == ["close"]   # never Find a Match in this step
+    with pytest.raises(Forbidden):
+        target(Screen(Kind.UNKNOWN), "grass")
+
+
+def test_dialogs_by_title_and_only_their_known_button():
+    d = Dialog("Anyone there?", "disconnected", {"RELOAD GAME": Box(489, 620, 356, 144)})
+    s = classify(None, None, d)
+    assert s.kind == Kind.INACTIVITY and target(s, "RELOAD GAME") == Box(489, 620, 356, 144)
+    with pytest.raises(Forbidden):
+        target(s, "OK")
+    assert classify_dialog(Dialog("Connection lost", "", {})) == Kind.CONNECTION_LOST
+    unknown = classify(None, None, Dialog("Something new", "", {"OK": Box(0, 0, 9, 9)}))
+    assert unknown.kind == Kind.DIALOG and actions(unknown) == []
+
+
+def test_other_app_and_no_frame():
+    assert classify(frame([]), None, in_front=False).kind == Kind.OTHER_APP
+    assert classify(None, None).kind == Kind.UNKNOWN
+
+
+def test_two_reads_agree_only_on_the_same_screen(tpl):
+    a = classify(frame(["village_battle", "village_build"]), tpl)
+    b = classify(frame(["village_battle", "village_build"], seed=1), tpl)
+    c = classify(frame(["village_battle", "village_build", "bubble_gold"]), tpl)
+    assert a.same(b) and not a.same(c)
+    assert W == 1140

@@ -1,0 +1,123 @@
+"""The game's numbers as text (#103): its own font's glyphs as templates, no OCR engine.
+
+The HUD's numbers are white with a dark outline. A region → a mask of near-white pixels → connected components →
+each component's grey levels (its box, darkest channel), scaled to a fixed cell, compared with every learned glyph
+(mean absolute difference). A component near no glyph, or as near to two characters, → `None`: the caller reads
+again or holds. Callers act only on two equal reads. Grey beat the bare mask on real frames (2026-11-30: the
+nearest other character 0.054 away at worst vs 0.034).
+
+Glyphs are learned from a region showing a known text (`learn`, `--cmd glyphs <number> <text>`) and kept on the
+host as small PNG masks, several per character.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .phone import Box
+
+CELL = (12, 16)          # glyph cell w × h
+WHITE = 170              # a text pixel: every channel above this
+GREY_FLOOR = 90          # grey levels below this are 0 in a cell (the outline, the bar)
+MAX_DIST = 0.16          # a glyph further than this from every known one is unreadable (seen: ≤ 0.13)
+MIN_MARGIN = 0.03        # … and the nearest other character must be this much further
+MIN_H_FRAC = 0.65        # a component lower than this × the tallest one is noise (a coin's rim, a spark)
+
+
+@dataclass
+class Glyph:
+    char: str
+    mask: np.ndarray     # CELL, float32 0..1
+
+
+def components(region: np.ndarray) -> list[tuple[int, int, int, int, np.ndarray]]:
+    """Text-like blobs left to right: (x, y, w, h, cell) in region px, the cell already scaled. Blobs touching the
+    left or right edge are cut-off neighbours (an icon, the bar's end): dropped."""
+    grey = region.min(axis=2)
+    mask = (grey > WHITE).astype(np.uint8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    blobs = []
+    for i in range(1, n):
+        x, y, w, h, area = (int(v) for v in stats[i])
+        if area < 6 or x == 0 or x + w >= mask.shape[1]:
+            continue
+        g = np.clip((grey[y:y + h, x:x + w].astype(np.float32) - GREY_FLOOR) / (255 - GREY_FLOOR), 0, 1)
+        blobs.append((x, y, w, h, cv2.resize(g, CELL, interpolation=cv2.INTER_AREA)))
+    if not blobs:
+        return []
+    tallest = max(b[3] for b in blobs)
+    return sorted((b for b in blobs if b[3] >= MIN_H_FRAC * tallest), key=lambda b: b[0])
+
+
+class Reader:
+    def __init__(self, directory: Path):
+        self.dir = directory
+        self.glyphs: list[Glyph] = []
+        self.load()
+
+    def load(self) -> None:
+        self.glyphs = []
+        for p in sorted(self.dir.glob("*.png")) if self.dir.is_dir() else []:
+            char = _decode_char(p.stem.rsplit("_", 1)[0])
+            img = cv2.imread(str(p), cv2.IMREAD_GRAYSCALE)
+            if img is not None and img.shape == (CELL[1], CELL[0]):
+                self.glyphs.append(Glyph(char, img.astype(np.float32) / 255))
+
+    def read(self, frame: np.ndarray, box: Box) -> str | None:
+        """The text in `box` (digits and '/'), or None when a blob is unreadable or there is none."""
+        if not self.glyphs:
+            return None
+        blobs = components(box.crop(frame))
+        if not blobs:
+            return None
+        out = []
+        for _, _, _, _, c in blobs:
+            dists = sorted((float(np.abs(c - g.mask).mean()), g.char) for g in self.glyphs)
+            dist, char = dists[0]
+            other = next((d for d, ch in dists if ch != char), 1.0)
+            if dist > MAX_DIST or other - dist < MIN_MARGIN:
+                return None
+            out.append(char)
+        return "".join(out)
+
+    def read_int(self, frame: np.ndarray, box: Box) -> int | None:
+        text = self.read(frame, box)
+        return int(text) if text and text.isdigit() else None
+
+    def read_ratio(self, frame: np.ndarray, box: Box) -> tuple[int, int] | None:
+        """"free/total" (builders) → (free, total)."""
+        text = self.read(frame, box)
+        if not text or text.count("/") != 1:
+            return None
+        a, b = text.split("/")
+        return (int(a), int(b)) if a.isdigit() and b.isdigit() else None
+
+    def learn(self, frame: np.ndarray, box: Box, text: str) -> int:
+        """Saves every blob in `box` as a glyph of `text`'s characters in order (spaces in `text` ignored), unless
+        a glyph of that character already looks the same. Returns how many were saved; raises if the blob count
+        doesn't match the text."""
+        chars = [c for c in text if not c.isspace()]
+        blobs = components(box.crop(frame))
+        if len(blobs) != len(chars):
+            raise ValueError(f"{len(blobs)} blobs in the box, {len(chars)} characters in {text!r}")
+        self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        saved = 0
+        for ch, (_, _, _, _, c) in zip(chars, blobs):
+            if any(g.char == ch and float(np.abs(c - g.mask).mean()) < 0.03 for g in self.glyphs):
+                continue   # already known as good as this
+            stem = _encode_char(ch)
+            n = len(list(self.dir.glob(f"{stem}_*.png")))
+            cv2.imwrite(str(self.dir / f"{stem}_{n}.png"), (c * 255).round().astype(np.uint8))
+            self.glyphs.append(Glyph(ch, c))
+            saved += 1
+        return saved
+
+
+def _encode_char(ch: str) -> str:
+    return "slash" if ch == "/" else ch
+
+
+def _decode_char(stem: str) -> str:
+    return "/" if stem == "slash" else stem

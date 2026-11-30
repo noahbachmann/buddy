@@ -1,0 +1,59 @@
+"""Where things are on the farmer phone's screen (Huawei P20 Lite, 2280 × 1080 landscape, village zoomed out).
+
+Measured on real frames (2026-11-30, game 19.32.4). Boxes in full-size screen px. The pixels of each mark live on
+the host (`templates/`: cut from frames that show the player name); their place lives here, in Git.
+"""
+
+from dataclasses import dataclass
+
+from .phone import Box
+
+
+@dataclass(frozen=True)
+class Mark:
+    """A template: cut at `box`, looked for in `search` (default: `box` grown by `margin` px)."""
+    box: Box
+    search: Box | None = None
+    margin: int = 16
+    threshold: float = 0.8
+
+    def area(self) -> Box:
+        if self.search is not None:
+            return self.search
+        m = self.margin
+        return Box(self.box.x - m, self.box.y - m, self.box.w + 2 * m, self.box.h + 2 * m)
+
+
+MARKS: dict[str, Mark] = {
+    # village HUD: the two big buttons' labels (a tutorial arrow can hang over the buttons' tops)
+    "village_battle": Mark(Box(110, 1000, 160, 50)),
+    "village_build": Mark(Box(2030, 1000, 130, 50)),
+    # a building tapped: its action bar's Info button (the bar's length, so its place, varies by building)
+    "bar_info": Mark(Box(540, 780, 150, 150), search=Box(300, 700, 1700, 300)),
+    # menus
+    "battle_find": Mark(Box(150, 740, 416, 120)),          # Multiplayer → Find a Match (350 gold)
+    "army_tab": Mark(Box(440, 76, 240, 44)),               # My Army
+    "builder_title": Mark(Box(1770, 20, 290, 44)),         # Buildings & Heroes
+    # any popup's red close button, wherever its window ends
+    "popup_close": Mark(Box(1836, 44, 84, 80), search=Box(300, 0, 1980, 300)),
+    # full collectors' bubbles over the village (one tap collects every bubble of that resource)
+    "bubble_gold": Mark(Box(926, 264, 28, 28), search=Box(200, 60, 1600, 880), threshold=0.85),
+    "bubble_elixir": Mark(Box(986, 198, 28, 28), search=Box(200, 60, 1600, 880), threshold=0.85),
+    # the battle scout view
+    "scout_next": Mark(Box(1900, 700, 300, 130)),
+    "scout_end": Mark(Box(90, 770, 220, 66)),
+}
+
+# Numbers the reader knows (white digits on the HUD's bars), by screen.
+NUMBERS: dict[str, Box] = {
+    "gold": Box(1930, 34, 200, 42),
+    "elixir": Box(1930, 110, 200, 42),
+    "dark": Box(1930, 186, 200, 42),
+    "gems": Box(1960, 262, 170, 42),
+    "builders": Box(2000, 808, 94, 44),       # free/total
+    "loot_gold": Box(156, 130, 194, 42),      # scout view: Available Loot
+    "loot_elixir": Box(156, 190, 194, 42),
+}
+
+# Plain places to tap that carry no meaning in the village (deselects a building, closes a menu's side).
+VILLAGE_GRASS = Box(1700, 760, 160, 120)

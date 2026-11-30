@@ -1,0 +1,95 @@
+"""The marks' pixels: cut once from a real frame at their `layout.MARKS` box, stored on the host, matched per frame.
+
+`templates/<name>.png` holds the crop at the width of the frame it came from (`frame_w` in `templates/index.json`):
+a frame of another width (the 2280 px screencap vs the 1140 px stream) is matched with the template rescaled.
+OpenCV's normalised correlation (TM_CCOEFF_NORMED) on colour: the game's buttons are told apart by colour too.
+The correlation ignores brightness, so a dimmed screen behind a popup matches as well as the live one (0.96 seen):
+a match whose mean brightness is off by more than `DIM` counts half.
+"""
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from .layout import MARKS, Mark
+from .phone import SCREEN_W, Box
+
+DIM = 0.2   # a match this much darker or brighter than its template is a dimmed (or flashed) copy
+
+
+@dataclass
+class Hit:
+    score: float
+    box: Box          # where it matched, full-size screen px
+
+
+class Templates:
+    def __init__(self, directory: Path, marks: dict[str, Mark] = MARKS):
+        self.dir = directory
+        self.marks = marks
+        self._images: dict[str, tuple[np.ndarray, int]] = {}   # name → (crop, frame_w)
+        self.load()
+
+    def load(self) -> None:
+        self._images.clear()
+        try:
+            index = json.loads((self.dir / "index.json").read_text())
+        except (OSError, ValueError):
+            index = {}
+        for name, meta in index.items():
+            img = cv2.imread(str(self.dir / f"{name}.png"), cv2.IMREAD_COLOR)
+            if img is not None and name in self.marks:
+                self._images[name] = (img, int(meta["frame_w"]))
+
+    def known(self) -> set[str]:
+        return set(self._images)
+
+    def missing(self) -> list[str]:
+        return sorted(set(self.marks) - set(self._images))
+
+    def cut(self, name: str, frame: np.ndarray) -> np.ndarray:
+        """Saves the mark's box from `frame` as its template (replacing an older one)."""
+        crop = self.marks[name].box.crop(frame)
+        self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        cv2.imwrite(str(self.dir / f"{name}.png"), crop)
+        try:
+            index = json.loads((self.dir / "index.json").read_text())
+        except (OSError, ValueError):
+            index = {}
+        index[name] = {"frame_w": int(frame.shape[1])}
+        (self.dir / "index.json").write_text(json.dumps(index, indent=1, sort_keys=True))
+        self._images[name] = (crop, int(frame.shape[1]))
+        return crop
+
+    def match(self, name: str, frame: np.ndarray) -> Hit | None:
+        """Best match inside the mark's search area; None without a template. Score in −1..1."""
+        if name not in self._images:
+            return None
+        tpl, tpl_w = self._images[name]
+        fw = frame.shape[1]
+        if fw != tpl_w:
+            f = fw / tpl_w
+            tpl = cv2.resize(tpl, (max(1, round(tpl.shape[1] * f)), max(1, round(tpl.shape[0] * f))),
+                             interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_LINEAR)
+        area = self.marks[name].area()
+        ax, ay, _, _ = area.scaled(fw)
+        region = area.crop(frame)
+        if region.shape[0] < tpl.shape[0] or region.shape[1] < tpl.shape[1]:
+            return None
+        res = cv2.matchTemplate(region, tpl, cv2.TM_CCOEFF_NORMED)
+        _, score, _, (mx, my) = cv2.minMaxLoc(res)
+        patch = region[my:my + tpl.shape[0], mx:mx + tpl.shape[1]]
+        ratio = (float(patch.mean()) + 1) / (float(tpl.mean()) + 1)
+        if abs(ratio - 1) > DIM:
+            score /= 2
+        k = SCREEN_W / fw   # back to full-size px
+        return Hit(float(score), Box(round((ax + mx) * k), round((ay + my) * k),
+                                     round(tpl.shape[1] * k), round(tpl.shape[0] * k)))
+
+    def found(self, name: str, frame: np.ndarray) -> Hit | None:
+        """The match if it clears the mark's threshold."""
+        hit = self.match(name, frame)
+        return hit if hit is not None and hit.score >= self.marks[name].threshold else None

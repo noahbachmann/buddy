@@ -1,0 +1,42 @@
+"""Synthetic frames for the screen model's tests: each mark is a seeded noise patch at its layout box (stand-ins
+for the real templates, which stay on the host), digits drawn in an OpenCV font with a dark outline."""
+
+import zlib
+
+import cv2
+import numpy as np
+
+from buddy_farmer.layout import MARKS, NUMBERS
+from buddy_farmer.phone import Box
+
+W, H = 1140, 540   # the stream's frame size
+
+
+def patch(name: str, w: int, h: int) -> np.ndarray:
+    rng = np.random.default_rng(zlib.crc32(name.encode()))
+    small = rng.integers(40, 220, size=(max(2, h // 4), max(2, w // 4), 3), dtype=np.uint8)
+    return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
+
+
+def frame(marks: list[str] = (), numbers: dict[str, str] | None = None, at: dict[str, Box] | None = None,
+          seed: int = 0) -> np.ndarray:
+    """A frame with the given marks drawn at their boxes (or at `at[name]`) and numbers in their boxes."""
+    rng = np.random.default_rng(seed)
+    img = np.full((H, W, 3), 90, np.uint8)
+    img += rng.integers(0, 12, size=img.shape, dtype=np.uint8)   # some texture, like grass
+    for name in marks:
+        box = (at or {}).get(name, MARKS[name].box)
+        x, y, w, h = box.scaled(W)
+        img[y:y + h, x:x + w] = patch(name, w, h)
+    for name, text in (numbers or {}).items():
+        draw_number(img, NUMBERS[name], text)
+    return img
+
+
+def draw_number(img: np.ndarray, box: Box, text: str) -> None:
+    x, y, w, h = box.scaled(img.shape[1])
+    img[y:y + h, x:x + w] = (40, 40, 40)
+    for i, ch in enumerate(text):   # one glyph at a time, a fixed advance: no two touch (as in the game's font)
+        org = (x + 3 + 13 * i, y + h - 4)
+        cv2.putText(img, ch, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 4, cv2.LINE_8)
+        cv2.putText(img, ch, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2, cv2.LINE_8)
