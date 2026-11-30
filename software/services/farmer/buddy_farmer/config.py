@@ -17,7 +17,7 @@ class Config:
     data_dir: Path = Path.home() / "buddy/data/farmer"
     share_dir: Path = Path.home() / "buddy/share/farmer"   # the touch helper (deploy) and the scrcpy server (setup)
     mode: str = "off"            # off (state only, never touches the phone) | idle (sessions: open, look, idle, log off)
-    day_h: str = "6-14"          # play hours per day (#103: most days in the middle)
+    day_h: str = "6-12"          # play hours per day (#103: most days in the middle; Dev 2026-11-30: 12 max)
     sleep: str = "22:00-06:00"   # night, each end shifted by up to JITTER_MIN
     jitter_min: float = 90
     yield_min: float = 30        # "another device" → back off this long (Dev plays himself)

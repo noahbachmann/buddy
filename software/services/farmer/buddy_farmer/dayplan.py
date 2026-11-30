@@ -1,6 +1,6 @@
 """The day plan (#103, Dev 2026-11-29): when the farmer plays today, drawn each morning, stored, on the panel.
 
-- Play time: `BUDDY_FARMER_DAY_H` (6–14 h), Beta(2.5, 2.5) over the range: most days in the middle, some light,
+- Play time: `BUDDY_FARMER_DAY_H` (6–12 h), Beta(2.5, 2.5) over the range: most days in the middle, some light,
   some heavy; at least `MIN_DAY_DIFF_H` away from yesterday's.
 - Night: `BUDDY_FARMER_SLEEP` (22:00–06:00), each end shifted by `JITTER_MIN / 3 … JITTER_MIN` minutes, either way.
 - The awake window holds many sessions: 5–60 min (log-normal, median 21: mostly 15–30) with breaks of 5 min – 2 h

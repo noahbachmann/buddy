@@ -56,6 +56,7 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - The Build button opens the same Buildings & Heroes list as the builders counter.
 - Correlation is brightness-blind: without the dim check, the village behind an info popup matched at 0.96.
 - `stat`/`sha256sum` on a missing phone file exit non-zero: the install checks run them with `; true`.
-- A 22:00–06:00 night with meals and the 2 h rule holds ~11 h of play: `DAY_H`'s top (14) is never reached.
+- A 22:00–06:00 night with meals and the 2 h rule holds ~11 h of play: `DAY_H`'s top (12, Dev) is rarely reached.
+  The plan is an upper bound anyway: with full storages and every builder busy there's nothing to do (#104/#105).
 - The digits are ~9 × 11 px in the half-size stream: readable, but every new digit needs a glyph first (an unknown
   one reads as None, never a guess).
