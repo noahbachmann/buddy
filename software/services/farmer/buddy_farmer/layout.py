@@ -59,9 +59,10 @@ MARKS: dict[str, Mark] = {
     # the battle bar: the farming army's slots before the first drop (the count on the card changes after it)
     "slot_dragon": Mark(Box(340, 890, 128, 172)),
     "slot_rage": Mark(Box(500, 890, 128, 172)),
-    # My Army holding the farming army (#104: 10 Dragons, 3 Rage): the cards with their counts
-    "army_dragons10": Mark(Box(740, 286, 148, 146)),
-    "army_rage3": Mark(Box(740, 560, 148, 146)),
+    # My Army holding the farming army (#104: 10 Dragons, 3 Rage): the cards with their counts (right of the hero
+    # column since the King's unlock, 2026-11-30: +276 px)
+    "army_dragons10": Mark(Box(1016, 286, 148, 146)),
+    "army_rage3": Mark(Box(1016, 562, 148, 146)),
     "troop_bin": Mark(Box(2044, 220, 40, 44)),
     "spell_bin": Mark(Box(1648, 496, 40, 40)),
     "battle_edit": Mark(Box(104, 976, 216, 84)),           # battle menu: Edit Army
@@ -137,8 +138,8 @@ NUMBERS: dict[str, Box] = {
     "loot_gold": Box(156, 130, 194, 42),      # scout view: Available Loot
     "loot_elixir": Box(156, 190, 194, 42),
     "loot_dark": Box(156, 250, 194, 42),      # read right on the first base with dark (813, 2026-11-30)
-    "army_space": Box(776, 222, 136, 36),     # My Army and its troop panel: "180/200"
-    "spell_space": Box(792, 498, 72, 34),     # My Army: "4/6"
+    "army_space": Box(1048, 220, 136, 40),    # My Army: "180/200" (right of the hero column)
+    "spell_space": Box(1066, 500, 72, 34),    # My Army: "4/6"
     "spell_space_panel": Box(792, 292, 72, 34),   # the spell panel scrolls My Army up: "0/6" here
     "won_gold": Box(990, 474, 200, 42),       # results: You got
     "won_elixir": Box(990, 546, 200, 42),
@@ -154,8 +155,8 @@ STAR_BRIGHT = 140
 TRAIN_CLOSE = Box(1300, 500, 160, 30)
 SPELL_CLOSE = Box(1200, 290, 200, 30)
 CHEST_BODY = Box(960, 420, 320, 260)       # a chest to tap open (the Star Bonus chest: 4 taps)
-TROOPS_EDIT = Box(900, 290, 900, 120)       # My Army's troop row ("Tap to edit" when empty)
-SPELLS_EDIT = Box(1000, 570, 600, 120)
+TROOPS_EDIT = Box(1100, 290, 800, 120)      # My Army's troop row ("Tap to edit" when empty), right of the heroes
+SPELLS_EDIT = Box(1100, 570, 500, 120)
 
 # The map at full zoom-out in a scout or battle view (measured on two bases, 2026-11-30): its diamond's corners
 # left, top, right, bottom. Drops go just outside a side's middle stretch (where today's 10 Dragons all went in).
