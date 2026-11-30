@@ -641,6 +641,55 @@ function systemCard(s, online) {
       s.disk.used_gb / s.disk.total_gb >= 0.9));
 }
 
+// --- farmer (#103) -----------------------------------------------------------------------------------------------
+
+// buddy/farmer/state: counts and kinds only. No buttons: buddy/farmer/cmd is off the panel (web: false, D19).
+const FARMER_STATE = {
+  off: "off", idle: "idle", stopped: "stopped", paused: "paused (Dev has the phone)", hold: "waits for you",
+  screener: "blocked: screener runs", night: "night", break: "break", charging: "charging", cooling: "cooling down",
+  yield: "you play: backing off", maintenance: "game maintenance", retry: "retrying", playing: "playing",
+  failed: "failed", offline: "offline",
+};
+const hm = (unix) => new Date(unix * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const num = (n) => (typeof n === "number" ? n.toLocaleString("de-CH") : "–");
+
+function renderFarmer() {
+  const s = state["buddy/farmer/state"];
+  const online = state["buddy/farmer/status"] === "online";
+  const box = $("farmer");
+  if (!s || !online) return keyed(box, [emptyNote("The farmer service isn't running.")]);
+  keyed(box, [["farmer", JSON.stringify(s), () => farmerCard(s)]]);
+}
+
+function farmerCard(s) {
+  const p = s.plan;
+  const head = [FARMER_STATE[s.state] ?? s.state, s.hold && `(${s.hold})`, s.until && `until ${hm(s.until)}`]
+    .filter(Boolean).join(" ");
+  const rows = [el("div", { class: "row" }, el("div", { class: "name" }, head,
+    el("small", {}, [s.mode === "off" ? "mode off" : "", s.phone !== "ok" ? `phone ${s.phone}` : "",
+      s.last_end && `last session: ${s.last_end}`].filter(Boolean).join(" · ") || " ")))];
+  if (p) {
+    rows.push(meter("Today", p.planned_min ? p.played_min / p.planned_min : 0,
+      `${Math.round(p.played_min)} / ${Math.round(p.planned_min)} min`, false));
+    rows.push(el("p", { class: "muted" }, [`awake ${hm(p.wake)}–${hm(p.bed)}`, `${p.sessions} sessions`,
+      p.next && `next ${hm(p.next.start)}–${hm(p.next.end)}`].filter(Boolean).join(" · ")));
+  }
+  if (s.session) {
+    rows.push(el("p", { class: "muted" }, `session: ${s.session.phase}, ${s.session.screen || "…"} · ` +
+      `${s.session.inputs} inputs · ${s.session.collected} collected`));
+  }
+  if (s.battery) {
+    rows.push(meter("Battery", s.battery.level / 100, `${s.battery.level} % · ${s.battery.temp_c.toFixed(1)} °C`,
+      s.battery.level <= 35 || s.battery.temp_c >= 40));
+  }
+  if (s.reading) {
+    const r = s.reading;
+    rows.push(el("p", { class: "muted" }, [`gold ${num(r.gold)}`, `elixir ${num(r.elixir)}`, `dark ${num(r.dark)}`,
+      `gems ${num(r.gems)}`, r.builders && `builders ${r.builders[0]}/${r.builders[1]}`].filter(Boolean).join(" · ")));
+  }
+  return el("div", { class: "card" }, rows);
+}
+
 // --- riftbound (2.6) --------------------------------------------------------------------------------------------
 
 // buddy/game/state is built from cards everyone knows (public_view): Buddy's hand is a count, Dev's real cards are
@@ -1141,6 +1190,10 @@ const SERVICE_CHIPS = [
   { name: "speakers", members: ["speakers"] },
   { name: "game", members: ["game", "table"], detail: gameDetail },
   { name: "messenger", members: ["messenger"], detail: messengerDetail },
+  { name: "farmer", members: ["farmer"], detail: () => {
+    const st = state["buddy/farmer/state"]?.state;
+    return ["playing", "hold", "failed", "screener"].includes(st) ? FARMER_STATE[st].split(":")[0] : "";
+  } },
 ];
 
 // A Riftbound game running: what it waits for (buddy/game/state's status; table has no /state of its own).
@@ -1186,6 +1239,7 @@ function render() {
     renderLights();
     renderMusic();
     renderSystem();
+    renderFarmer();
   }
 }
 

@@ -24,6 +24,7 @@ with their retained state. User-facing behaviour and troubleshooting: `docs/01-v
 | hue tab | `#hue`: scene editor and list (`scene_save` / `scene_delete`, `savingScene` toasts once the bridge reports it) |
 | music | Spotify card from `buddy/spotify/state`, progress bar runs locally from `progress.at`; `watchSpotify()` POSTs `{"action":"watch"}` every 20 s while the dashboard is visible (spotify only polls Spotify while watched) |
 | system | `renderSystem()`: one card per host from every `buddy/system(-<name>)?/state` (sorted by label; no fixed list: new hosts just appear), `meter()` bars for CPU/RAM/disk, throttle badges, card dims when that host's status isn't online. No chip in `SERVICE_CHIPS` (host names aren't fixed) |
+| farmer | `renderFarmer()`: one card from `buddy/farmer/state` (#103): state and wait, today's played/planned minutes, next session, the running session's screen and counts, battery, the last HUD reading. No buttons (`cmd` is `web: false`) |
 | services | `SERVICE_CHIPS`: fixed list of chips, each green when all its member services are `online`; beside the name the first member state that isn't `idle`, or the chip's own `detail()` (messenger: link trouble, else "2 open"; game (members game + table): the running game's status, "your move", "thinking", "paused") |
 | riftbound | `#riftbound` (#53), see below |
 | render | `render()` picks the page by `location.hash` (`PAGES`: dashboard / `#hue` / `#riftbound`; `page()`) |
