@@ -184,7 +184,7 @@ PLACE_OK = ["place_cancel", "place_ok"]
 
 
 def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("buddy_farmer.upgrades._green", lambda f, b: True)   # synthetic marks aren't green
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)   # synthetic marks aren't green
     screens = ["loading", HOME] + EXPORT + [MENU + ["row_new"], PLACE_OK, HOME, MENU + ["row_new"], PLACE_OK,
                                             HOME, MENU, MENU, MENU, MENU, MENU, HOME]
     clock = Clock()
@@ -197,7 +197,7 @@ def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monke
     s.run(clock() + 180)
     t = taps(s)
     assert t.count(("tap", "builder_menu", "new")) == 2 and t.count(("tap", "place", "ok")) == 2
-    assert s.upgrades.layout_due and s.upgrades._no_new
+    assert s.upgrades._no_new
 
 
 def test_the_builders_hut_row_is_never_bought(tpl):  # noqa: F811
@@ -225,8 +225,8 @@ def test_a_check_and_a_cross_apart_are_no_ghost(tpl):  # noqa: F811
 
 
 def test_a_blocked_ghost_is_dragged_to_grass_then_placed(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("buddy_farmer.upgrades._green", lambda f, b: True)
-    monkeypatch.setattr("buddy_farmer.upgrades.grass_spots", lambda f: [(700, 600), (1500, 650)])
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f: [(700, 600), (1500, 650)])
     grey = ["place_cancel", "place_grey"]
     screens = ["loading", HOME] + EXPORT + [MENU + ["row_new"], grey, PLACE_OK, HOME, MENU, MENU, MENU, MENU, MENU,
                                             HOME]

@@ -199,6 +199,26 @@ class Session:
         self._input("drag", screen, "piece", frm[0], frm[1])
         self.sleep(self.human.delay("result"))
 
+    def back(self, screen: Screen) -> None:
+        """Closes menus and windows back to the village, a few steps at most; a screen without a way out is left
+        to `_step`."""
+        for _ in range(4):
+            if screen.kind == Kind.VILLAGE:
+                return
+            act = "grass" if screen.kind in (Kind.BUILDING, Kind.OBSTACLE) else "close"
+            if act not in actions(screen):
+                return
+            self.sleep(self.human.delay("tap"))
+            self.tap(screen, act)
+            screen = self.look()
+
+    def free_builders(self) -> int | None:
+        """The HUD's free builders, read the same from two frames."""
+        a = self.reader.read_ratio(self.phone.frame(), NUMBERS["builders"])
+        self.sleep(0.3)
+        b = self.reader.read_ratio(self.phone.frame(), NUMBERS["builders"])
+        return a[0] if a is not None and a == b else None
+
     def reopen(self) -> None:
         """Closes and opens the game: the view is back at its start (opening a builder menu row zooms in and pans,
         and a pinch from there ends further out than the start view)."""

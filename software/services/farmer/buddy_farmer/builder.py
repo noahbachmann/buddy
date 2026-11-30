@@ -1,0 +1,90 @@
+"""The builder menu (Buildings & Heroes, #105/#108): open it, scroll to a row, and an upgrade step through it.
+
+Every flow that starts in the menu (an upgrade step, new pieces, walls) goes through `open_row`: the menu opened
+from the village, scrolled (one stroke at a time, row text to row text) until `find` sees its row in the frame.
+"""
+
+from collections.abc import Callable
+
+from . import hub
+from .layout import MARKS, row_mark
+from .planner import Step
+from .screens import Kind, Screen
+
+SCROLLS = 5
+STARTED, SKIPPED, STOP = "started", "skipped", "stop"
+
+
+def open_row(s, find: Callable[[Screen], object]) -> tuple[Screen, object] | None:
+    """The menu with the row `find` returns (anything not None) on screen; None (back in the village) if the menu
+    didn't open or the row never showed."""
+    v = s.look()
+    if v.kind != Kind.VILLAGE:
+        return None
+    s.tap(v, "builders")
+    m = s.look()
+    if m.kind != Kind.BUILDER_MENU:
+        s.back(m)
+        return None
+    for i in range(SCROLLS + 1):
+        got = find(m)
+        if got is not None:
+            return m, got
+        if i < SCROLLS:
+            s.scroll(m)
+            m = s.look()
+            if m.kind != Kind.BUILDER_MENU:
+                break
+    s.back(m)
+    return None
+
+
+def start(s, step: Step, skip: set[str]) -> str:
+    """One planner step: its row → the upgrade window → the resource Confirm (only when the window's coin is the
+    step's resource; the Town Hall's warning answered Continue: Dev's yes). STARTED (the HUD's free builders
+    dropped), SKIPPED (the item joins `skip`: left out of this session's plans) or STOP."""
+    from .session import HOLD, End
+    free = s.free_builders()
+    if free is None or free < 1:
+        return STOP
+    row = row_mark(step.item.name)
+    if row not in MARKS or row not in s.tpl.known():
+        return _skipped(s, step, skip, None, "no row template")
+    got = open_row(s, lambda m: m.hits.get(row))
+    if got is None:
+        return _skipped(s, step, skip, None, "row not found")
+    m, _ = got
+    s.tap(m, row, spend=True)
+    w = s.look()
+    if w.kind != Kind.UPGRADE:   # Upgrade Locked (a TH before its buildings), or a hero's own window
+        s._save_frame("upgrade")
+        return _skipped(s, step, skip, w, f"opened {w.kind.value}")
+    if f"coin_{step.resource}" not in w.hits:
+        return _skipped(s, step, skip, w, f"no {step.resource} price")
+    s.sleep(s.human.delay("read"))
+    s.tap(w, "confirm", spend=True)
+    after = s.look()
+    if after.kind == Kind.TH_WARNING and step.item.name == "Town Hall":
+        s.sleep(s.human.delay("read"))
+        s.tap(after, "continue", spend=True)
+        after = s.look()
+    if after.kind not in (Kind.BUILDER_MENU, Kind.VILLAGE):
+        # not enough loot asks for gems, or anything else: never answered here
+        s._save_frame("confirm")
+        s._hold(hub.UNKNOWN, f"after Confirm on {step.item.name}: {after.kind.value}")
+        raise End(HOLD, "upgrade")
+    s.back(after)
+    now = s.free_builders()
+    ok = now is not None and now < free
+    s.store.add_event(s.sid, "upgrade" if ok else "upgrade_unsure",
+                      f"{step.item.name} → {step.to}, {step.cost:,} {step.resource} (data price)", ts=s.clock())
+    s.log(f"upgrade {'started' if ok else 'unconfirmed'}: {step}")
+    return STARTED if ok else STOP
+
+
+def _skipped(s, step: Step, skip: set[str], screen: Screen | None, why: str) -> str:
+    skip.add(step.item.name)
+    s.store.add_event(s.sid, "upgrade_skip", f"{step.item.name}: {why}", ts=s.clock())
+    if screen is not None:
+        s.back(screen)
+    return SKIPPED

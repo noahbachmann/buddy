@@ -13,6 +13,7 @@ Applied once per TH (`<data>/bases-state.json`: TH, slot, link). Remove All / Mo
 import json
 from pathlib import Path
 
+from . import colours
 from .layout import EDIT_SAVE, TRAY_FIRST, edit_ground
 from .screens import Kind
 
@@ -86,7 +87,6 @@ class Bases:
 
     def _place_tray(self, e):
         """Tray buildings dragged onto open grass until the button reads Save (or nothing more fits)."""
-        from .upgrades import grass_spots
         s = self.s
         used: list[tuple[int, int]] = []
         for _ in range(MAX_PIECES):
@@ -94,7 +94,7 @@ class Bases:
                 return e
             at, frm = None, TRAY_FIRST
             for _ in range(MAX_MOVES):
-                spots = [p for p in grass_spots(s._frame) if edit_ground(*p)
+                spots = [p for p in colours.grass_spots(s._frame) if edit_ground(*p)
                          and all(abs(p[0] - a) + abs(p[1] - b) > 160 for a, b in used)]
                 if not spots:
                     return e
@@ -133,11 +133,10 @@ class Bases:
 
 def _green(frame, screen, action: str | None, box=None) -> bool:
     """The button (an action's place, or `box`) is green, not grey."""
-    from .screens import target
-    from .upgrades import _green as green
+    from .screens import Forbidden, target
     if box is None:
         try:
             box = target(screen, action, spend=True)
-        except Exception:
+        except Forbidden:
             return False
-    return green(frame, box)
+    return colours.is_green(frame, box)

@@ -84,8 +84,8 @@ def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, o
         if gd is None:
             log(f"upgrades on, but no game data in {cfg.gamedata_dir}: no upgrades")
         else:
-            s.upgrades = Upgrades(s, UpgradeConfig(gd, cfg.village_file, cfg.th_yes))
-            s.upgrades.bases = Bases(s, cfg.data_dir / "bases-state.json")
+            s.upgrades = Upgrades(s, UpgradeConfig(gd, cfg.village_file, cfg.th_yes),
+                                  Bases(s, cfg.data_dir / "bases-state.json"))
         s.obstacles = Obstacles(s)
     return s
 
