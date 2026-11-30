@@ -67,8 +67,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir"},
     Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS},
     Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find"},
-    Kind.ARMY: {"close": "popup_close", "attack": "army_attack"},   # Attack! only when Find a Match opened it
-    Kind.BUILDER_MENU: {"close": "popup_close"},
+    Kind.ARMY: {"close": "army_close", "attack": "army_attack"},   # Attack! only when Find a Match opened it
+    Kind.BUILDER_MENU: {"close": "builder_close"},
     Kind.POPUP: {"close": "popup_close"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next"},
 }

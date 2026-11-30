@@ -56,7 +56,7 @@ class Scout:
 
 
 SCOUT_MARKS = ["scout_next", "scout_end"]
-PRE_ATTACK = ["army_tab", "popup_close", "army_attack"]   # My Army as Find a Match opens it
+PRE_ATTACK = ["army_tab", "army_close", "army_attack"]   # My Army as Find a Match opens it
 
 
 class FakePhone:
@@ -311,7 +311,7 @@ def test_endless_clouds_hold_as_an_unknown_screen(tpl, tmp_path):
 
 def test_a_menu_known_by_its_title_is_closed_by_its_x(tpl, tmp_path):
     """Seen live 2026-11-30: My Army's X was never looked for, so close was refused and the session held."""
-    for menu in (["army_tab", "popup_close"], ["builder_title", "popup_close"], PRE_ATTACK):
+    for menu in (["army_tab", "army_close"], ["builder_title", "builder_close"], PRE_ATTACK):
         phone = FakePhone([VILLAGE, menu, VILLAGE])
         s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
         assert reason == sess.PLANNED and hub.holds == [], menu

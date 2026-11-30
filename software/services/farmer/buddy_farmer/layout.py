@@ -6,7 +6,7 @@ the host (`templates/`: cut from frames that show the player name); their place 
 
 from dataclasses import dataclass
 
-from .phone import Box
+from .phone import SCREEN_H, SCREEN_W, Box
 
 
 @dataclass(frozen=True)
@@ -21,7 +21,10 @@ class Mark:
         if self.search is not None:
             return self.search
         m = self.margin
-        return Box(self.box.x - m, self.box.y - m, self.box.w + 2 * m, self.box.h + 2 * m)
+        x0, y0 = max(0, self.box.x - m), max(0, self.box.y - m)   # a negative crop index would wrap around
+        x1 = min(SCREEN_W, self.box.x + self.box.w + m)
+        y1 = min(SCREEN_H, self.box.y + self.box.h + m)
+        return Box(x0, y0, x1 - x0, y1 - y0)
 
 
 MARKS: dict[str, Mark] = {
@@ -35,6 +38,9 @@ MARKS: dict[str, Mark] = {
     "army_tab": Mark(Box(440, 76, 240, 44)),               # My Army
     "army_attack": Mark(Box(1716, 938, 366, 72)),          # Find a Match opens My Army with Attack! (Battle otherwise)
     "builder_title": Mark(Box(1770, 20, 290, 44)),         # Buildings & Heroes
+    # the menus' own red X (each menu draws its own: popup_close scored 0.73 / 0.46 on them)
+    "army_close": Mark(Box(2022, 50, 80, 72)),
+    "builder_close": Mark(Box(2150, 12, 64, 58)),
     # any popup's red close button, wherever its window ends
     "popup_close": Mark(Box(1836, 44, 84, 80), search=Box(300, 0, 1980, 300)),
     # full collectors' bubbles over the village (one tap collects every bubble of that resource)
