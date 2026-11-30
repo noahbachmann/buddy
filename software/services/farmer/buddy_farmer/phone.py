@@ -137,11 +137,13 @@ class Phone:
     def game_in_front(self) -> bool:
         return self.focus()[0] == self.package
 
-    def dialog(self) -> Dialog | None:
+    def dialog(self, force: bool = False) -> Dialog | None:
         """The native dialog on screen, if any: checked only when the focused window is one (no activity in its
-        name), so the slow UI dump runs only when it can find something."""
+        name), so the slow UI dump runs only when it can find something. `force`: dump anyway (seen 2026-11-30:
+        "Anyone there?" inside the game's own window, focus …/GameApp: the caller asks when a frame matched
+        nothing)."""
         pkg, activity = self.focus()
-        if not pkg or activity:
+        if not pkg or (activity and not force):
             return None
         try:
             return parse_dialog(self.adb.uiautomator_dump())

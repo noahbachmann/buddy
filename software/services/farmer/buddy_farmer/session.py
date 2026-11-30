@@ -124,7 +124,12 @@ class Session:
         dialog = self.phone.dialog() if in_front else None
         frame = self.phone.frame() if in_front and dialog is None else None
         self._frame = frame
-        return classify(frame, self.tpl, dialog, in_front)
+        s = classify(frame, self.tpl, dialog, in_front)
+        if s.kind == Kind.UNKNOWN and in_front:   # a dialog inside the game's window hides from the focus check
+            d = self.phone.dialog(force=True)
+            if d is not None:
+                return classify(None, self.tpl, d, in_front)
+        return s
 
     def tap(self, screen: Screen, action: str, farm: bool = False) -> None:
         box = target(screen, action, farm)   # raises Forbidden before anything moves

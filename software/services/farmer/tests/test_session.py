@@ -84,8 +84,10 @@ class FakePhone:
     def game_in_front(self):
         return self.current() != "away"
 
-    def dialog(self):
+    def dialog(self, force=False):
         c = self.current()
+        if isinstance(c, tuple) and c[0] == "in-game":   # a dialog the focus check misses (seen 2026-11-30)
+            return c[1] if force else None
         return c if isinstance(c, Dialog) else None
 
     def frame(self, fresh_after=None):
@@ -345,3 +347,10 @@ def test_a_battle_with_troops_down_is_left_alone_until_its_results(tpl, tmp_path
     phone = FakePhone([VILLAGE, ["battle_damage", "battle_surrender"]], )
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=1)
     assert ("battle", "end") not in acts(s) and hub.holds == []
+
+
+def test_a_dialog_inside_the_game_window_is_still_found(tpl, tmp_path):
+    d = Dialog("Anyone there?", "", {"RELOAD GAME": Box(489, 620, 356, 144)})
+    phone = FakePhone([VILLAGE, ("in-game", d), "loading", VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=5)
+    assert hub.holds == [] and ("inactivity", "RELOAD GAME") in acts(s)
