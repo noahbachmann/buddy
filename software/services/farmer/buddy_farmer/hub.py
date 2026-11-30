@@ -1,6 +1,6 @@
 """Farmer ↔ Dev through `messenger` (D22): holds with Resume/Stop buttons, info notices, Dev's answers.
 
-A hold writes the hold file (the loop's input stops) and asks on Telegram. Texts are fixed per kind, filled only
+The Builder's Hut question (#106) is the other ask: Buy / Not now into `huts.json`. A hold writes the hold file (the loop's input stops) and asks on Telegram. Texts are fixed per kind, filled only
 with times and counts: never a screenshot, the player name or anything read off the screen (bot chats aren't
 end-to-end encrypted). `resume` (Telegram or MQTT) removes the file and withdraws the question.
 """
@@ -15,6 +15,7 @@ from buddy_shared import topics
 from .config import Config
 
 OPTIONS = ["Resume", "Stop"]
+HUT_OPTIONS = ["Buy", "Not now"]
 UNKNOWN = "unknown"
 DIALOG = "dialog"
 UPDATE = "update"
@@ -59,6 +60,15 @@ class Hub:
         """Info, no sound: built from counts and times by the caller."""
         self.publish(topics.messenger_cmd, {"action": "notify", "level": "info", "text": f"Farmer: {text}"})
 
+    def ask_hut(self, builder: int, gems: int, price: int) -> str:
+        """The one gem question (#106): buy the next Builder's Hut? Returns the question's id (`huts.json`)."""
+        ask = f"farmer-hut-{int(self.clock() * 1000)}"
+        text = (f"Farmer: {gems} gems, enough for builder {builder} (the Builder's Hut costs {price} gems). "
+                "Buy it? Not now asks again in a week.")
+        self.publish(topics.messenger_cmd, {"action": "ask", "id": ask, "from": "farmer", "ttl_s": 0, "text": text,
+                                            "options": HUT_OPTIONS})
+        return ask
+
     def held(self) -> dict[str, Any] | None:
         try:
             d = json.loads(self.cfg.hold_file.read_text())
@@ -67,7 +77,12 @@ class Hub:
         return d if isinstance(d, dict) else None
 
     def answer(self, payload: dict[str, Any]) -> str | None:
-        """A messenger event → `resume` / `stop` when it answers the open hold, else None."""
+        """A messenger event → `resume` / `stop` when it answers the open hold, `noted` for the hut question
+        (written to `huts.json`), else None."""
+        if payload.get("event") == "answered" and str(payload.get("id", "")).startswith("farmer-hut-"):
+            from . import huts
+            ok = huts.answer(self.cfg.data_dir / "huts.json", payload["id"], payload.get("option") == 0, self.clock())
+            return "noted" if ok else None
         h = self.held()
         if not h or payload.get("event") != "answered" or payload.get("id") != h.get("ask"):
             return None

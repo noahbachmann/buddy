@@ -3,7 +3,7 @@
 `classify()`: a native dialog first (from the UI tree, #102), then the game's own screens by their marks, in order:
 the first rule whose marks all match wins. Nothing matches → `UNKNOWN`: the session holds, never a blind tap.
 `target()` is the tap allowlist: a screen's named actions only, at the mark that was found or a fixed box. Nothing
-in the shop and no gem or money button exists here (#106 adds the builder-hut purchase, the one exception). A
+in the shop and no gem or money button exists here, but `buy_hut` (#106): the Builder's Hut row, `gems=True` only. A
 builder menu row and an upgrade window's resource Confirm spend loot (#105): `SPEND`, refused unless the caller
 upgrades. Find a Match and Next cost gold (350 each at TH7): `FARM` actions, refused unless the caller farms (#104), like editing
 the army and every drop. A drop's point is computed at runtime (`deploy`): `target(…, at=)` checks it's off the
@@ -278,7 +278,7 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
 
 
 def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] | None = None,
-           spend: bool = False) -> Box:
+           spend: bool = False, gems: bool = False) -> Box:
     """Where `action` may be tapped on this screen; `Forbidden` if nowhere, a `FARM` action without `farm` or a
     `SPEND` action without `spend`.
     `drop` taps `at` (full px), farming only, in a scout or battle view, off the HUD's buttons."""
@@ -299,6 +299,12 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         if hut is not None and abs(hut.box.center[1] + NEW_NAME_DY - at[1]) < 20:
             raise Forbidden("the Builder's Hut costs gems")
         return Box(at[0] - 10, at[1] - 30, 120, 40)   # the row's name and "New"
+    if action == "buy_hut":   # the one gem spend (#106): the Builder's Hut row, after Dev's yes (`huts.py`)
+        hut = screen.hits.get("new_builders_hut")
+        if (screen.kind != Kind.BUILDER_MENU or not gems or hut is None or at is None
+                or abs(at[0] - hut.box.center[0]) > 60 or abs(at[1] - hut.box.center[1]) > NEW_NAME_DY):
+            raise Forbidden(f"{screen.kind}: buy_hut at {at} isn't allowed")
+        return Box(at[0] - 50, at[1] - 12, 101, 25)
     if action == "claim_tile":   # a free reward on the season's track (#106): its Claim! (`at`), only in the free row
         b = CLAIM_BAND
         if (screen.kind != Kind.SEASON or at is None

@@ -120,6 +120,7 @@ class Session:
         self._threshold: float | None = None
         self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
         self._builders: tuple[int, int] | None = None   # free/total, last reading
+        self._gems: int | None = None   # last reading
         self.village = None             # `village.Village` when BUDDY_FARMER_UPGRADES is on (#105, #108)
         self._gem_sources: list[str] = []   # what could change the gems since the last reading (#106)
         self.rewards = Rewards(self)    # the Loot Cart, the season's free track (#106)
@@ -158,8 +159,8 @@ class Session:
         return s
 
     def tap(self, screen: Screen, action: str, farm: bool = False, at: tuple[int, int] | None = None,
-            wait: str = "result", spend: bool = False) -> None:
-        box = target(screen, action, farm, at, spend)   # raises Forbidden before anything moves
+            wait: str = "result", spend: bool = False, gems: bool = False) -> None:
+        box = target(screen, action, farm, at, spend, gems)   # raises Forbidden before anything moves
         frames, (x, y) = self.human.tap(box)
         self.phone.touch.run(frames)
         self._input("tap", screen, action, x, y, sum(w for w, _ in frames))
@@ -419,6 +420,10 @@ class Session:
             return
         if self.clock() >= self._next_reading:
             self._read_numbers()
+        if self.village is not None and self.village.huts_due(self._gems, self._builders):
+            self.village.huts.run(self._gems, self._builders)
+            self._next_reading = 0.0
+            return
         if self.village is not None and self.village.spend_due(self._builders):
             self.village.spend()
             self.rewards.cart_again()   # spending made room
@@ -444,6 +449,7 @@ class Session:
         if vals.get("builders") is not None:
             self._builders = vals["builders"]
         if vals.get("gems") is not None:
+            self._gems = vals["gems"]
             self._ledger(vals["gems"])
         if vals:
             self.store.add_reading(self.sid, vals, ts=self.clock())

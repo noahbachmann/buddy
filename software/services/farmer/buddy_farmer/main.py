@@ -532,6 +532,8 @@ def handle(cfg: Config, action: str, hub: Hub, how: str) -> str | None:
         cfg.stop_file.touch()
     elif action == "pause":
         cfg.pause_file.touch()
+    elif action == "noted":   # an answer stored by the hub (the hut question)
+        pass
     elif action == "resume":
         cfg.stop_file.unlink(missing_ok=True)
         cfg.pause_file.unlink(missing_ok=True)

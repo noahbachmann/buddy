@@ -1,18 +1,21 @@
 """The village's own work in a session (#105, #108), in Dev's order: a clean village first (graves, obstacles: right
 after the session's zoom, before the collection), then the upgrade round (export, Laboratory, Town Hall, new
-pieces, the planner's steps, walls, the TH's layout). Built from the config by `from_config`; the session asks
+pieces, the planner's steps, walls, the TH's layout); a Builder's Hut once the gems pay for it and Dev said yes
+(#106). Built from the config by `from_config`; the session asks
 `clean()` and `spend()` and reads the HUD again when one returns True.
 """
 
 from .bases import Bases
 from .config import Config
+from .huts import Huts
 from .obstacles import Obstacles
 from .upgrades import UpgradeConfig, Upgrades, load_gamedata
 
 
 class Village:
-    def __init__(self, obstacles: Obstacles | None = None, upgrades: Upgrades | None = None):
-        self.obstacles, self.upgrades = obstacles, upgrades
+    def __init__(self, obstacles: Obstacles | None = None, upgrades: Upgrades | None = None,
+                 huts: Huts | None = None):
+        self.obstacles, self.upgrades, self.huts = obstacles, upgrades, huts
 
     @classmethod
     def from_config(cls, session, cfg: Config, log=print) -> "Village | None":
@@ -23,11 +26,16 @@ class Village:
             log(f"upgrades on, but no game data in {cfg.gamedata_dir}: obstacles only")
         ups = None if gd is None else Upgrades(session, UpgradeConfig(gd, cfg.village_file, cfg.th_yes),
                                                Bases(session, cfg.data_dir / "bases-state.json"))
-        return cls(Obstacles(session), ups)
+        huts = None if gd is None else Huts(session, gd.hut_price, cfg.data_dir / "huts.json")
+        return cls(Obstacles(session), ups, huts)
 
     def clean(self) -> bool:
         """Graves and obstacles, when due; True if something went."""
         return self.obstacles is not None and self.obstacles.due() and self.obstacles.run() > 0
+
+    def huts_due(self, gems: int | None, builders: tuple[int, int] | None) -> bool:
+        """The next Builder's Hut: asked, or bought after Dev's yes (#106)."""
+        return self.huts is not None and self.huts.due(gems, builders)
 
     def spend_due(self, builders: tuple[int, int] | None) -> bool:
         return self.upgrades is not None and self.upgrades.due(builders)
