@@ -676,7 +676,8 @@ function farmerCard(s) {
   }
   if (s.session) {
     rows.push(el("p", { class: "muted" }, `session: ${s.session.phase}, ${s.session.screen || "…"} · ` +
-      `${s.session.inputs} inputs · ${s.session.collected} collected`));
+      `${s.session.inputs} inputs · ${s.session.collected} collected` +
+      (s.session.searches ? ` · ${s.session.searches} searched` : "")));
   }
   if (s.battery) {
     rows.push(meter("Battery", s.battery.level / 100, `${s.battery.level} % · ${s.battery.temp_c.toFixed(1)} °C`,
