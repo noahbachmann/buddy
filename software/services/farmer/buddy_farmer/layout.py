@@ -262,6 +262,9 @@ SCROLL_SEASON = ((900, 470), (1900, 470))   # the track back towards its start (
 MARKS["storage_title"] = Mark(Box(958, 154, 366, 48))
 MARKS["choose_title"] = Mark(Box(902, 104, 478, 38))   # "Choose your reward!" (gold or elixir): its X, tile left
 MARKS["choose_close"] = Mark(Box(1640, 122, 56, 58))
+# its two cards (gold left, elixir right, seen once ⚠️): the red "Storage full!" over a card that doesn't fit
+CHOICE_FULL = {"gold": Box(794, 342, 198, 28), "elixir": Box(1284, 342, 198, 28)}
+CHOICE_PICK = {"gold": Box(800, 830, 184, 70), "elixir": Box(1290, 830, 186, 70)}   # their Choose! buttons
 MARKS["storage_close"] = Mark(Box(1640, 136, 76, 74))   # its own X: popup_close scored 0.45 over the season
 # Chests from the season open in a room (torch, window): its Tap! and Continue sit elsewhere than the kitchen's
 MARKS["room_tap"] = Mark(Box(1072, 222, 106, 46))

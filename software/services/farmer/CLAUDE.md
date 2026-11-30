@@ -69,7 +69,7 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - Act only on a screen read the same twice; unknown → hold for Dev (frame saved), never a blind tap.
 - Taps only via `screens.target()`; nothing in the shop, no gem button (but `buy_hut`, `gems=True`, after Dev's
   Buy on Telegram: `huts.py`), never Boost Army or Surrender. A season claim only inside the free row's band (right
-  of the pass offer's CHF button, below the paid row); Storage Full's "Sell for gems" never. Find a Match,
+  of the pass offer's CHF button, below the paid row); Storage Full's "Sell for gems" never (Dev, 2026-11-30). Find a Match,
   Next (gold), the army edit and every drop are `FARM` actions: refused unless the session farms
   (`target(…, farm=True)`); a builder menu row and the upgrade window's Confirm are `SPEND` actions (`spend=True`,
   only `upgrades.py`). A drop's point is checked against the HUD's buttons. Okay answers only "Remove troops /
@@ -137,7 +137,9 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - The season window: the free row's claimable tiles are green (claimed grey with ✓, not reached light blue); "Claim!"
   as a template scored 0.4–0.7 over the tiles' art, the colour finds them all. An item claims in place; a chest
   opens in a room (torch, window: `room_tap`, `room_continue`), not the kitchen. A resource that doesn't fit: Storage
-  Full, "Sell the extra for 5 Gems?" (X). A stroke at the track's start changes ~3 % of the row (tile shine), a real
+  Full, "Sell the extra for 5 Gems?" (X: all or nothing, the tile stays). Never sold (Dev): an upgrade round
+  that spent loot sends the bot back to the track (at most hourly) for what was left. "Choose your reward!": gold
+  card left, elixir right, a red "Storage full!" over a card that doesn't fit. A stroke at the track's start changes ~3 % of the row (tile shine), a real
   one ~35 %. The window's first open in a season shows the Task Cards over it, with the girl's tutorial bubble ⚠️.
 - Snacks (bottom right) activate by themselves at expiry. Achievements aren't in the profile on 19.32.4.
 - The Tutorial Hub (the girl in the bottom bar, returning player) and its tutorial bubbles are no known screens:

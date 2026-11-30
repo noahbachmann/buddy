@@ -428,7 +428,7 @@ class Session:
             return
         if self.village is not None and self.village.spend_due(self._builders):
             self.village.spend()
-            self.rewards.cart_again()   # spending made room
+            self.rewards.after_spend()   # spending made room: the cart, the season's resource tiles
             self._next_reading = 0.0   # loot and builders changed
             return
         if self._scout_due():

@@ -7,8 +7,9 @@ at a session's start and again after every upgrade round (spending makes room).
 **Season track** (the pass's button bottom left): every claimable tile in the free row, left to right, first in the
 view it opens on (the current progress), then stroke by stroke back to the track's start. An item claims in place;
 a chest opens in its room (the session's chest steps: Tap!, Continue, Skip); (found by colour: green; claimed is grey, not reached light blue) a resource that doesn't fit shows
-"Storage Full … Sell the extra for gems?": closed with its X, the tile left for a later visit; so is a tile
-that offers a choice ("Choose your reward!": gold or elixir). Nothing else in the
+"Storage Full … Sell the extra for gems?" (all or nothing): closed with its X, the tile left. "Choose your
+reward!" (gold or elixir): the side with room, else closed. Never sold (Dev): after an upgrade round spent loot the
+track is visited again (at most hourly) for what was left. Nothing else in the
 window is ever tapped (the paid row, the pass offer with its CHF button, the Hoggy Bank, perks): `screens.target`
 allows a claim only inside the free row's band. At most every 6 h, counted across sessions (events); 24 h after a visit that claimed nothing.
 """
@@ -17,12 +18,13 @@ import cv2
 import numpy as np
 
 from . import colours
-from .layout import CLAIM_BAND
+from .layout import CHOICE_FULL, CLAIM_BAND
 from .screens import Kind
 
 SEASON_EVERY_S = 6 * 3600
 SEASON_EMPTY_S = 24 * 3600   # after a visit that claimed nothing (full storages leave only resource tiles)
 CART_EVERY_S = 600
+RETRY_S = 3600       # the track again after an upgrade round at most this often
 MAX_CLAIMS = 40
 MAX_STROKES = 16     # a season's track: ~10 views (seen 2026-11-30: 12 didn't reach the start)
 SAME_SHARE = 0.05    # share of the free row's pixels changed (blurred grey, by > 30) under which a stroke moved
@@ -36,10 +38,17 @@ class Rewards:
         self._cart_pending = True      # at the session's start, then after every spend round
         self._cart_after = 0.0         # ... but at most every CART_EVERY_S
         self._season_checked = False   # this session looked (or found no button): not again
+        self._season_retry = False     # an upgrade round made room for tiles left last time (Dev: never sold)
 
-    def cart_again(self) -> None:
-        """After spending: the cart may fit more now."""
+    def after_spend(self) -> None:
+        """An upgrade round spent loot: the cart may fit more now, and so may the season's resource tiles that
+        didn't (Dev, 2026-11-30: collect them after upgrades, never sell them for gems). The track again at most
+        every `RETRY_S`, only when the last visit left something."""
+        s = self.s
         self._cart_pending = True
+        last = s.store.events(s.clock() - SEASON_EMPTY_S, "season")
+        if last and _left(last[-1][2]) and s.clock() - last[-1][0] >= RETRY_S:
+            self._season_retry = True
 
     def _cart_due(self) -> bool:
         return self._cart_pending and self.s.clock() >= self._cart_after
@@ -85,6 +94,8 @@ class Rewards:
     # --- the season track ---
 
     def _season_due(self) -> bool:
+        if self._season_retry:
+            return True
         if self._season_checked:
             return False
         s = self.s
@@ -96,7 +107,7 @@ class Rewards:
 
     def season(self) -> bool:
         s = self.s
-        self._season_checked = True
+        self._season_checked, self._season_retry = True, False
         v = s.look()
         if v.kind != Kind.VILLAGE or "hud_season" not in v.hits:
             s.log("season: no button on the village")
@@ -116,7 +127,12 @@ class Rewards:
                 s._leave(w)   # a chest tapped open / skipped, an item's Continue, the Task Cards' X
                 w = s.look()
                 continue
-            if w.kind in (Kind.STORAGE_FULL, Kind.CHOOSE):   # doesn't fit / a choice of resources: left
+            if w.kind == Kind.CHOOSE and (side := self._choice()) is not None:
+                s.sleep(s.human.delay("read"))
+                s.tap(w, side)
+                w = s.look()
+                continue
+            if w.kind in (Kind.STORAGE_FULL, Kind.CHOOSE):   # doesn't fit (all or nothing) / no side fits: left
                 full += 1
                 if last is not None:
                     tried.append(last)
@@ -157,10 +173,28 @@ class Rewards:
             s.back(s.look())
         return True
 
+    def _choice(self) -> str | None:
+        """"Choose your reward!": the side whose card doesn't say "Storage full!"; both free → the resource the HUD
+        holds less of; both full → None."""
+        s = self.s
+        free = [side for side, box in CHOICE_FULL.items() if not colours.is_red_text(s._frame, box)]
+        if len(free) < 2:
+            return free[0] if free else None
+        r = s.status.reading
+        return min(free, key=lambda side: r.get(side) or 0)
+
     def _claims(self) -> list[tuple[int, int]]:
         """The free row's claimable tiles (green; full px), left to right. By colour: the Claim! text over each
         tile's own art matched 0.4–0.7 as a template (2026-11-30)."""
         return colours.green_tiles(self.s._frame, CLAIM_BAND)
+
+
+def _left(detail: str) -> bool:
+    """A season event's detail ("2 claimed, 25 didn't fit, …") says tiles were left."""
+    try:
+        return int(detail.split(", ")[1].split()[0]) > 0
+    except (IndexError, ValueError):
+        return False
 
 
 def _same(a, b) -> bool:

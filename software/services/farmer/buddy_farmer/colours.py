@@ -65,3 +65,12 @@ def green_tiles(frame, band, min_w: int = 120, min_area: int = 4800) -> list[tup
         if (x1 - x0) / k >= min_w and area / (k * k) >= min_area:
             out.append((round((bx + (x0 + x1) / 2) / k), round((by + (y0 + y1) / 2) / k)))
     return out
+
+
+def is_red_text(frame, box) -> bool:
+    """Red lettering in `box` (a reward card's "Storage full!")."""
+    if frame is None:
+        return False
+    hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)
+    red = ((hsv[..., 0] < 10) | (hsv[..., 0] > 170)) & (hsv[..., 1] > 100) & (hsv[..., 2] > 140)
+    return float(red.mean()) > 0.08

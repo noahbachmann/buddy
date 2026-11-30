@@ -64,8 +64,33 @@ def test_the_cart_is_tried_again_after_a_spend_round(tpl, tmp_path):  # noqa: F8
     s, phone, _ = run(tpl, tmp_path, {"home": VILLAGE + ["cart"], "bar": VILLAGE + ["cart_title", "cart_collect"]},
                       {("home", "cart"): "bar", ("bar", "grass"): "home"}, minutes=30)
     assert phone.trail.count(("home", "cart")) == 1   # not every look: once a session
-    s.rewards.cart_again()
+    s.rewards.after_spend()
     assert s.rewards._cart_due()
+
+
+@pytest.mark.parametrize("detail,age_h,retry", [("2 claimed, 25 didn't fit, scrolled 16×", 2, True),
+                                                ("2 claimed, 25 didn't fit, scrolled 16×", 0.5, False),
+                                                ("7 claimed, 0 didn't fit, scrolled 9×", 2, False)])
+def test_an_upgrade_round_sends_the_season_back_for_what_was_left(tpl, tmp_path, detail, age_h, retry):  # noqa: F811
+    store = Store(tmp_path / "f.db")
+    store.add_event(1, "season", detail, ts=Clock()() - age_h * 3600)
+    s, phone, _ = run(tpl, tmp_path, {"home": HOME}, {}, store=store, minutes=1)
+    assert ("home", "season") not in phone.trail   # 6 h not over: no visit on its own
+    s.rewards.after_spend()
+    assert s.rewards._season_due() == retry
+
+
+@pytest.mark.parametrize("full,reading,pick", [({"gold"}, {}, "elixir"), ({"elixir"}, {}, "gold"),
+                                               (set(), {"gold": 4_000_000, "elixir": 2_000_000}, "elixir"),
+                                               ({"gold", "elixir"}, {}, None)])
+def test_a_choice_takes_the_side_with_room_never_a_full_one(tpl, tmp_path, monkeypatch, full, reading, pick):  # noqa: F811
+    from buddy_farmer.layout import CHOICE_FULL
+    monkeypatch.setattr("buddy_farmer.colours.is_red_text",
+                        lambda f, box: any(box == CHOICE_FULL[k] for k in full))
+    s, _, _ = run(tpl, tmp_path, {"home": VILLAGE}, {}, minutes=1)
+    s.status.reading = reading
+    s._frame = frame([])
+    assert s.rewards._choice() == pick
 
 
 # The season: the track opens on a claim (an item: claimed in place), the next view's claim is a chest (its room:
@@ -137,7 +162,7 @@ def test_the_new_marks_sit_off_each_other(tpl):  # noqa: F811
     assert classify(frame(["room_tap"]), tpl).kind == Kind.CHEST
     assert classify(frame(["room_continue"]), tpl).kind == Kind.REWARD
     choose = classify(frame(["choose_title", "choose_close"]), tpl)
-    assert choose.kind == Kind.CHOOSE and actions(choose, farm=True, spend=True) == ["close"]
+    assert choose.kind == Kind.CHOOSE and actions(choose, farm=True, spend=True) == ["close", "gold", "elixir"]
     assert CLAIM_BAND.x >= 560 and CLAIM_BAND.y >= 560   # right of the CHF offer, below the paid row
 
 

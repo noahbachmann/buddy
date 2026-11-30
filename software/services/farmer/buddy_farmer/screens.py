@@ -16,7 +16,7 @@ from enum import StrEnum
 import numpy as np
 
 from .layout import (WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
-                     SPELL_CLOSE, SPELLS_EDIT, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
+                     SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH)
 from .phone import Box, Dialog
 from .templates import Hit, Templates
@@ -54,7 +54,7 @@ class Kind(StrEnum):
     CART = "cart"                     # the Loot Cart tapped: its bar with Collect (#106)
     SEASON = "season"                 # the season's track: free Claim! tiles (#106)
     STORAGE_FULL = "storage_full"     # a reward that doesn't fit: X (never "Sell for gems")
-    CHOOSE = "choose"                 # a season tile's "Choose your reward!" (gold or elixir): X, left for later
+    CHOOSE = "choose"                 # a season tile's "Choose your reward!": the side with room, else X
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     BATTLE = "battle"                 # the battle running (no Next any more)
@@ -139,7 +139,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
     Kind.STORAGE_FULL: {"close": "storage_close"},
-    Kind.CHOOSE: {"close": "choose_close"},
+    Kind.CHOOSE: {"close": "choose_close", "gold": CHOICE_PICK["gold"], "elixir": CHOICE_PICK["elixir"]},
     Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close"},
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
     Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close"},
