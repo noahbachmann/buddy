@@ -1,0 +1,47 @@
+import random
+
+import cv2
+import numpy as np
+import pytest
+
+from buddy_farmer.deploy import HUD, SIDES, base_centre, busy_side, drop_points
+from buddy_farmer.layout import DIAMOND
+
+W, H = 1140, 540
+
+
+def grass(buildings_at=None) -> np.ndarray:
+    """A green map with grey blocks (buildings) around a point (full px)."""
+    img = np.zeros((H, W, 3), np.uint8)
+    img[:] = (40, 170, 90)   # BGR grass: hue ~45 of 180
+    if buildings_at:
+        x, y = buildings_at[0] // 2, buildings_at[1] // 2
+        for dx in range(-60, 61, 30):
+            for dy in range(-30, 31, 20):
+                cv2.rectangle(img, (x + dx, y + dy), (x + dx + 12, y + dy + 10), (120, 120, 120), -1)
+    return img
+
+
+@pytest.mark.parametrize("side", list(SIDES))
+def test_the_side_with_the_buildings_is_chosen(side):
+    a, b = (np.array(DIAMOND[i]) for i in SIDES[side])
+    c = np.mean(np.array(DIAMOND, float), axis=0)
+    near = (a + b) / 2 * 0.6 + c * 0.4   # buildings between the side and the centre
+    assert busy_side(grass(tuple(int(v) for v in near))) == side
+
+
+def test_drop_points_stay_outside_the_side_and_off_every_button():
+    rng = random.Random(4)
+    for side in SIDES:
+        pts = drop_points(side, 10, rng)
+        assert len(pts) == 10 and len(set(pts)) > 5
+        for x, y in pts:
+            assert not any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in HUD)
+            inside = cv2.pointPolygonTest(np.array(DIAMOND, np.float32), (float(x), float(y)), True)
+            assert -60 < inside < 0, (side, x, y, inside)   # outside, but only just
+
+
+def test_rage_goes_on_the_base_centre():
+    x, y = base_centre(grass((1300, 400)))
+    assert abs(x - 1300) < 60 and abs(y - 400) < 60
+    assert base_centre(grass()) == (1180, 490)   # nothing there: the map's centre

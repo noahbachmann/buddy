@@ -54,6 +54,25 @@ MARKS: dict[str, Mark] = {
     "battle_surrender": Mark(Box(90, 770, 220, 66)),       # End Battle's place once troops are down, before a star
     # after a battle: the results (stars, loot gained) with Return Home
     "results_home": Mark(Box(1020, 888, 246, 92)),
+    # the battle bar: the farming army's slots before the first drop (the count on the card changes after it)
+    "slot_dragon": Mark(Box(340, 890, 128, 172)),
+    "slot_rage": Mark(Box(500, 890, 128, 172)),
+    # My Army holding the farming army (#104: 10 Dragons, 3 Rage): the cards with their counts
+    "army_dragons10": Mark(Box(740, 286, 148, 146)),
+    "army_rage3": Mark(Box(740, 560, 148, 146)),
+    "troop_bin": Mark(Box(2044, 220, 40, 44)),
+    "spell_bin": Mark(Box(1648, 496, 40, 40)),
+    "battle_edit": Mark(Box(104, 976, 216, 84)),           # battle menu: Edit Army
+    # the in-game "Remove troops? / Remove Spells?" question (not a native dialog)
+    "confirm_troops": Mark(Box(894, 300, 500, 64)),
+    "confirm_spells": Mark(Box(894, 300, 500, 64)),
+    "confirm_okay": Mark(Box(1170, 616, 360, 156)),
+    "confirm_cancel": Mark(Box(750, 616, 360, 156)),
+    # the training panels under My Army: their section labels, the farming army's cards
+    "train_label": Mark(Box(564, 590, 224, 32)),           # Elixir Troops
+    "train_dragon": Mark(Box(1304, 644, 176, 172), threshold=0.85),   # colour only while space is left
+    "spell_label": Mark(Box(228, 590, 204, 32)),           # Elixir Spells
+    "spell_rage": Mark(Box(372, 644, 176, 172), threshold=0.85),
 }
 
 # Numbers the reader knows (white digits on the HUD's bars), by screen.
@@ -65,8 +84,29 @@ NUMBERS: dict[str, Box] = {
     "builders": Box(2000, 808, 94, 44),       # free/total
     "loot_gold": Box(156, 130, 194, 42),      # scout view: Available Loot
     "loot_elixir": Box(156, 190, 194, 42),
-    "loot_dark": Box(156, 250, 194, 42),      # ⚠️ by the rows' 60 px step, not seen yet (a TH6 base has none)
+    "loot_dark": Box(156, 250, 194, 42),      # read right on the first base with dark (813, 2026-11-30)
+    "army_space": Box(776, 222, 136, 36),     # My Army and its troop panel: "180/200"
+    "spell_space": Box(792, 498, 72, 34),     # My Army: "4/6"
+    "spell_space_panel": Box(792, 292, 72, 34),   # the spell panel scrolls My Army up: "0/6" here
+    "won_gold": Box(990, 474, 200, 42),       # results: You got
+    "won_elixir": Box(990, 546, 200, 42),
+    "won_dark": Box(990, 618, 200, 42),
 }
+
+# Results: a won star is silver (mean ~220–250 seen), a missing one dark (~60). The middle star's centre is under
+# the "Total damage" label: its top tip instead.
+STARS = (Box(944, 204, 32, 32), Box(1128, 70, 24, 24), Box(1304, 204, 32, 32))
+STAR_BRIGHT = 140
+
+# Plain places to tap in My Army's panels that close them (an empty header strip)
+TRAIN_CLOSE = Box(1300, 500, 160, 30)
+SPELL_CLOSE = Box(1200, 290, 200, 30)
+TROOPS_EDIT = Box(900, 290, 900, 120)       # My Army's troop row ("Tap to edit" when empty)
+SPELLS_EDIT = Box(1000, 570, 600, 120)
+
+# The map at full zoom-out in a scout or battle view (measured on two bases, 2026-11-30): its diamond's corners
+# left, top, right, bottom. Drops go just outside a side's middle stretch (where today's 10 Dragons all went in).
+DIAMOND = ((190, 490), (1180, -10), (2170, 490), (1180, 990))
 
 # Plain places to tap that carry no meaning in the village (deselects a building, closes a menu's side).
 VILLAGE_GRASS = Box(1700, 760, 160, 120)
