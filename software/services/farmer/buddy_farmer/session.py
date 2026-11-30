@@ -25,7 +25,7 @@ from .digits import Reader
 from .human import Human
 from .layout import NUMBERS, STAR_BRIGHT, STARS
 from .loot import Need, Offer, best_threshold
-from .screens import Forbidden, Kind, Screen, actions, classify, stroke, target
+from .screens import LEAVE, Forbidden, Kind, Screen, actions, classify, stroke, target
 from .store import Store
 from .templates import Templates
 
@@ -108,8 +108,7 @@ class Session:
         self._last_input = 0.0
         self._next_quiet = 0.0
         self._pinch_due = True
-        self._popups = 0
-        self._rewards = 0
+        self._loops = {"popups": 0, "rewards": 0}   # a recoverable screen coming back in a row
         self._dialogs: list[float] = []
         self._next_battery = 0.0
         self._next_reading = 0.0
@@ -120,8 +119,7 @@ class Session:
         self._threshold: float | None = None
         self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
         self._builders: tuple[int, int] | None = None   # free/total, last reading
-        self.upgrades = None            # `upgrades.Upgrades` when BUDDY_FARMER_UPGRADES is on (#105)
-        self.obstacles = None           # `obstacles.Obstacles`, same switch (#108)
+        self.village = None             # `village.Village` when BUDDY_FARMER_UPGRADES is on (#105, #108)
 
     # --- plumbing ---
 
@@ -346,62 +344,15 @@ class Session:
         if self.sid is not None:
             self.store.count_screen(self.sid)
         k = s.kind
-        if k != Kind.POPUP:
-            self._popups = 0
-        if k not in (Kind.CHEST, Kind.REWARD, Kind.STAR_BONUS, Kind.DAILY):
-            self._rewards = 0
+        for name in ("popups", "rewards"):
+            if LEAVE.get(k, ((), "", None))[2] != name:
+                self._loops[name] = 0
         if k == Kind.VILLAGE:
             self._village(s, until)
-        elif k == Kind.POPUP:
-            self._popups += 1
-            if self._popups > self.lim.max_popups:
-                self._hold(hubmod.LOOP, "popups")
-                raise End(HOLD, "popups")
-            self.sleep(self.human.delay("read"))
-            self.tap(s, "close")
-        elif k in (Kind.BUILDING, Kind.OBSTACLE, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE,
-                   Kind.SETTINGS, Kind.MORE_SETTINGS, Kind.UPGRADE, Kind.LOCKED, Kind.TH_WARNING,
-                   Kind.WALL_BAR, Kind.WALL_MULTI):
-            self.sleep(self.human.delay("read"))
-            self.tap(s, "grass" if k in (Kind.BUILDING, Kind.OBSTACLE) else "close")
-        elif k in (Kind.LAYOUT_COPY, Kind.EDITOR, Kind.EDIT_NOTICE, Kind.EDIT_MODE, Kind.EDIT_DISCARD):
-            # the Layout Editor outside its flow (a reload mid-flow): out without saving, never a slot made active
-            self.sleep(self.human.delay("read"))
-            self.tap(s, {Kind.EDIT_NOTICE: "okay", Kind.EDIT_MODE: "cancel", Kind.EDIT_DISCARD: "okay"}.get(k, "close"))
-        elif k == Kind.DAILY:   # the day's login reward: free, claimed; then closed
-            self._rewards += 1
-            if self._rewards > self.lim.max_rewards:
-                self._hold(hubmod.LOOP, "the daily reward")
-                raise End(HOLD, "daily")
-            self.sleep(self.human.delay("read"))
-            self.tap(s, "claim" if "claim" in actions(s) else "close")
-        elif k in (Kind.CHEST, Kind.REWARD, Kind.STAR_BONUS):
-            # rewards: Claim, Skip (keeps the reward: the game says so) or tap the chest open, Continue
-            self._rewards += 1
-            if self._rewards > self.lim.max_rewards:
-                self._hold(hubmod.LOOP, "a reward")
-                raise End(HOLD, "reward")
-            self.sleep(self.human.delay("read" if k != Kind.CHEST else "tap"))
-            self.tap(s, next(a for a in ("claim", "skip", "open", "continue") if a in actions(s)))
-        elif k == Kind.WALL_CONFIRM:   # outside the wall flow: never paid
-            self.sleep(self.human.delay("read"))
-            self.tap(s, "cancel")
-        elif k == Kind.CONFIRM:   # Skip Chest opening → Yes; anything else asked outside our own flows → No / Cancel
-            self.sleep(self.human.delay("read"))
-            way = next((a for a in ("yes", "cancel", "no") if a in actions(s)), None)
-            if way is None:
-                self._hold(hubmod.UNKNOWN, "a question without a known answer")
-                raise End(HOLD, "confirm")
-            self.tap(s, way)
-        elif k == Kind.RESULTS:   # reading the raid's result comes with the attacks (#104)
-            self.sleep(self.human.delay("read"))
-            self.tap(s, "home")
         elif k == Kind.BATTLE and "battle_surrender" in s.hits:
             self.sleep(5)   # troops down (Dev's raid by hand): never touched, its results come
-        elif k in (Kind.SCOUT, Kind.BATTLE):
-            # a scout outside a sitting, or one whose 30 s ran out (the battle started, nothing dropped): leave it
-            self.sleep(self.human.delay("read"))
-            self.tap(s, "end")
+        elif k in LEAVE:
+            self._leave(s)
         elif k in (Kind.INACTIVITY, Kind.CONNECTION_LOST):
             self._reconnect(s)
         elif k == Kind.ANOTHER_DEVICE:
@@ -416,6 +367,21 @@ class Session:
             raise End(HOLD, "dialog")
         else:   # unknown or the game left the front: a transition, else a hold
             self._wait_known(self.lim.unknown_s)
+
+    def _leave(self, s: Screen) -> None:
+        ways, delay, loop = LEAVE[s.kind]
+        if loop is not None:
+            self._loops[loop] += 1
+            limit = self.lim.max_popups if loop == "popups" else self.lim.max_rewards
+            if self._loops[loop] > limit:
+                self._hold(hubmod.LOOP, s.kind.value.replace("_", " "))
+                raise End(HOLD, loop)
+        way = next((a for a in ways if a in actions(s)), None)
+        if way is None:
+            self._hold(hubmod.UNKNOWN, f"no way out of {s.kind.value}")
+            raise End(HOLD, s.kind.value)
+        self.sleep(self.human.delay(delay))
+        self.tap(s, way)
 
     def _reconnect(self, s: Screen) -> None:
         now = self.clock()
@@ -434,10 +400,8 @@ class Session:
             self.pinch(s)
             self._pinch_due = False
             return
-        # graves and obstacles first, every session (Dev, #108)
-        if self.obstacles is not None and self.obstacles.due():
-            if self.obstacles.run():
-                self._next_reading = 0.0
+        if self.village is not None and self.village.clean():   # graves and obstacles first (Dev, #108)
+            self._next_reading = 0.0
             return
         for res in ("gold", "elixir"):
             if f"bubble_{res}" in s.hits:
@@ -447,8 +411,8 @@ class Session:
                 return   # look again: the bubbles are gone, the numbers changed
         if self.clock() >= self._next_reading:
             self._read_numbers()
-        if self.upgrades is not None and self.upgrades.due(self._builders):
-            self.upgrades.run()
+        if self.village is not None and self.village.spend_due(self._builders):
+            self.village.spend()
             self._next_reading = 0.0   # loot and builders changed
             return
         if self._scout_due():

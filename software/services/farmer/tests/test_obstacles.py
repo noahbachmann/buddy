@@ -11,6 +11,7 @@ from buddy_farmer.obstacles import Obstacles, candidates
 from buddy_farmer.phone import Box
 from buddy_farmer.screens import Forbidden, Kind, classify, target
 from buddy_farmer.session import Limits, Session
+from buddy_farmer.village import Village
 from buddy_farmer.store import Store
 
 BAR = VILLAGE + ["bar_remove"]
@@ -21,7 +22,7 @@ def run(tpl, tmp_path, screens, minutes=2):  # noqa: F811
     phone = FakePhone(screens)
     s = Session(phone, tpl, _Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
-    s.obstacles = Obstacles(s)
+    s.village = Village(obstacles=Obstacles(s))
     return s, s.run(clock() + minutes * 60)
 
 
@@ -46,7 +47,7 @@ def test_a_spot_that_opens_a_building_is_left_alone_for_the_session(tpl, tmp_pat
                                VILLAGE + ["bar_info"], VILLAGE + ["obs_rock"]], minutes=30)
     a = acts(s)
     assert [r[2] for r in a].count("spot") == 1 and "remove" not in [r[2] for r in a]
-    assert len(s.obstacles._not) == 1
+    assert len(s.village.obstacles._not) == 1
 
 
 def test_obstacles_go_while_every_builder_is_busy(tpl, tmp_path):  # noqa: F811
@@ -56,7 +57,7 @@ def test_obstacles_go_while_every_builder_is_busy(tpl, tmp_path):  # noqa: F811
     reader.read_ratio = lambda f, b: (0, 4)
     s = Session(phone, tpl, reader, Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
-    s.obstacles = Obstacles(s)
+    s.village = Village(obstacles=Obstacles(s))
     s.run(clock() + 120)
     assert "remove" in [r[2] for r in acts(s)]
 
@@ -87,5 +88,5 @@ def test_graves_are_tapped_without_a_bar_and_first_in_the_session(tpl, tmp_path)
                                VILLAGE + ["bubble_gold"], VILLAGE])
     a = [r[2] for r in acts(s)]
     assert a[:3] == ["zoom_out", "spot", "collect_gold"]   # the grave before the collection
-    assert s.obstacles._not == []
+    assert s.village.obstacles._not == []
     assert [r[0] for r in s.store.db.execute("SELECT kind FROM events")] == ["graves"]

@@ -60,8 +60,8 @@ from .stream import Stream
 from .templates import Templates
 from .touch import Touch
 from .bases import Bases
-from .obstacles import Obstacles
-from .upgrades import UpgradeConfig, Upgrades, load_gamedata
+from .upgrades import load_gamedata
+from .village import Village
 
 
 def make_phone(cfg: Config, dev_ok: bool = True, log=print) -> Phone:
@@ -79,14 +79,7 @@ def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, o
                 Limits(battery_min=cfg.battery_min, temp_pause_c=cfg.temp_pause_c, scout_day=cfg.scout_day,
                        scout_gold_min=cfg.scout_gold_min, raid_day=cfg.raid_day, min_offer=cfg.min_offer),
                 cfg.data_dir / "unknown", log=log, on_status=on_status, mode=mode or cfg.mode)
-    if cfg.upgrades == "on":
-        gd = load_gamedata(cfg.gamedata_dir)
-        if gd is None:
-            log(f"upgrades on, but no game data in {cfg.gamedata_dir}: no upgrades")
-        else:
-            s.upgrades = Upgrades(s, UpgradeConfig(gd, cfg.village_file, cfg.th_yes),
-                                  Bases(s, cfg.data_dir / "bases-state.json"))
-        s.obstacles = Obstacles(s)
+    s.village = Village.from_config(s, cfg, log)
     return s
 
 

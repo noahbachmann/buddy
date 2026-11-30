@@ -177,6 +177,33 @@ UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a 
          "yes": ("confirm_chest",)}   # spend gold: only a farming session asks for these
 
 
+# Screens met outside a flow (a reload mid-flow, a popup, Dev's own taps): how a session leaves them. The first of
+# the actions `target()` allows is tapped after a `human` delay of that kind; a counter bounds a loop (popups that
+# keep coming, rewards that never end). None allowed → a hold. Battles, dialogs and the village are the session's.
+LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
+    Kind.POPUP: (("close",), "read", "popups"),
+    Kind.BUILDING: (("grass",), "read", None),
+    Kind.OBSTACLE: (("grass",), "read", None),
+    **{k: (("close",), "read", None) for k in (
+        Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE, Kind.SETTINGS, Kind.MORE_SETTINGS,
+        Kind.UPGRADE, Kind.LOCKED, Kind.TH_WARNING, Kind.WALL_BAR, Kind.WALL_MULTI, Kind.LAYOUT_COPY, Kind.EDITOR)},
+    # the Layout Editor: out without saving, never a slot made active
+    Kind.EDIT_NOTICE: (("okay",), "read", None),
+    Kind.EDIT_MODE: (("cancel",), "read", None),
+    Kind.EDIT_DISCARD: (("okay",), "read", None),
+    Kind.WALL_CONFIRM: (("cancel",), "read", None),            # never paid outside the wall flow
+    # rewards: claimed, Skip (keeps the reward: the game says so) or the chest tapped open, Continue
+    Kind.DAILY: (("claim", "close"), "read", "rewards"),
+    Kind.CHEST: (("skip", "open"), "tap", "rewards"),
+    Kind.REWARD: (("continue",), "read", "rewards"),
+    Kind.STAR_BONUS: (("claim",), "read", "rewards"),
+    Kind.CONFIRM: (("yes", "cancel", "no"), "read", None),     # Yes only under Skip Chest opening (UNDER)
+    Kind.RESULTS: (("home",), "read", None),                   # a raid's own results are read in its flow
+    Kind.SCOUT: (("end",), "read", None),                      # a scout outside a sitting, a battle that started
+    Kind.BATTLE: (("end",), "read", None),                     # by itself: left (troops down: see session)
+}
+
+
 class Forbidden(RuntimeError):
     """A tap the allowlist doesn't have: a bug, never tapped."""
 

@@ -13,6 +13,7 @@ from buddy_farmer.layout import MARKS, row_mark
 from buddy_farmer.phone import Box, parse_clip_parcel
 from buddy_farmer.screens import Forbidden, Kind, classify, stroke, target
 from buddy_farmer.session import Limits, Session
+from buddy_farmer.village import Village
 from buddy_farmer.store import Store
 from buddy_farmer.upgrades import UpgradeConfig, Upgrades
 
@@ -65,7 +66,7 @@ def run(tpl, tmp_path, gd, screens, extra, th_yes=0, minutes=3):  # noqa: F811
     phone = Phone(screens, village(extra), clock)
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
-    s.upgrades = Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json", th_yes))
+    s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json", th_yes)))
     reason = s.run(clock() + minutes * 60)
     return s, phone, reason
 
@@ -99,7 +100,7 @@ def test_a_locked_row_is_closed_and_skipped_for_the_session(tpl, tmp_path, gd): 
     s, phone, reason = run(tpl, tmp_path, gd, screens, {12000000: [(1, 1), (2, 1)]})
     assert reason == sess.PLANNED and s.hub.holds == [] and phone.confirms == 0
     assert ("tap", "locked", "close") in taps(s)
-    assert s.upgrades._skip == {"Bomb"}
+    assert s.village.upgrades._skip == {"Bomb"}
 
 
 def test_a_window_priced_in_another_resource_is_closed_unpaid(tpl, tmp_path, gd):  # noqa: F811
@@ -125,7 +126,7 @@ def test_a_stale_clipboard_is_no_inventory(tpl, tmp_path, gd):  # noqa: F811
     phone.clip = json.dumps({**phone.export, "timestamp": int(clock()) - 3600})
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
-    s.upgrades = Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json"))
+    s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json")))
     s.run(clock() + 120)
     assert not (tmp_path / "village.json").exists()
     assert ("tap", "village", "builders") not in taps(s)
@@ -193,11 +194,11 @@ def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monke
         frame(p.current(), at=NEW_AT) if isinstance(p.current(), list) else FakePhone.frame(p))
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
-    s.upgrades = Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json"))
+    s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json")))
     s.run(clock() + 180)
     t = taps(s)
     assert t.count(("tap", "builder_menu", "new")) == 2 and t.count(("tap", "place", "ok")) == 2
-    assert s.upgrades._no_new
+    assert s.village.upgrades._no_new
 
 
 def test_the_builders_hut_row_is_never_bought(tpl):  # noqa: F811
@@ -238,7 +239,7 @@ def test_a_blocked_ghost_is_dragged_to_grass_then_placed(tpl, tmp_path, gd, monk
         else FakePhone.frame(p))
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
-    s.upgrades = Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json"))
+    s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json")))
     s.run(clock() + 180)
     t = taps(s)
     assert ("drag", "place", "ghost") in t and t.count(("tap", "place", "ok")) == 1
@@ -262,7 +263,7 @@ def test_the_excess_goes_into_walls_a_level_at_a_time(tpl, tmp_path, gd, monkeyp
     phone = Phone(screens, village({1000010: [(1, 14)]}), clock)   # 14 walls at level 1 (synthetic: 4 at 3)
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
-    s.upgrades = Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json"))
+    s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json")))
     s.run(clock() + 180)
     t = taps(s)
     assert t.count(("tap", "wall_multi", "add10")) == 1 and t.count(("tap", "wall_multi", "add1")) == 3
