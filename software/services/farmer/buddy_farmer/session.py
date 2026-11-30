@@ -58,7 +58,7 @@ class Limits:
     raid_searches: int = 30       # searches for one raid at most, then End and a break
     search_day_max: int = 600     # searches in any 24 h, raids' included: a runaway guard
     min_offer: int = 350_000      # the threshold until enough is scouted to compute one
-    stall_s: float = 15           # loot unchanged this long after a star → End Battle (Dragons are slow)
+    stall_s: float = 30           # loot unchanged this long after a star → End Battle (Dev, 2026-11-30)
     battle_s: float = 200         # first drop → results at most (the battle clock is 3 min)
 
 
