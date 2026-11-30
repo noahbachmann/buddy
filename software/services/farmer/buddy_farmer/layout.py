@@ -33,6 +33,7 @@ MARKS: dict[str, Mark] = {
     # menus
     "battle_find": Mark(Box(150, 740, 416, 120)),          # Multiplayer → Find a Match (350 gold)
     "army_tab": Mark(Box(440, 76, 240, 44)),               # My Army
+    "army_attack": Mark(Box(1716, 938, 366, 72)),          # Find a Match opens My Army with Attack! (Battle otherwise)
     "builder_title": Mark(Box(1770, 20, 290, 44)),         # Buildings & Heroes
     # any popup's red close button, wherever its window ends
     "popup_close": Mark(Box(1836, 44, 84, 80), search=Box(300, 0, 1980, 300)),

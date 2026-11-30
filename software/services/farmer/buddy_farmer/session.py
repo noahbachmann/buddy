@@ -320,7 +320,7 @@ class Session:
         return self.store.searches_since(self.clock() - 86400) < lim.scout_day
 
     def _sitting(self, village: Screen, until: float) -> None:
-        """Battle → Find a Match, then base after base: read the offer, store it with the gold the search took,
+        """Battle → Find a Match → My Army's Attack!, then base after base: read the offer, store it with the gold the search took,
         Next; End after the sitting's last one. Any other screen on the way ends the sitting: `_step` deals with
         it (a popup closed, a dialog, an unknown screen held)."""
         lim, rng = self.lim, self.human.rng
@@ -332,8 +332,13 @@ class Session:
         if menu.kind != Kind.BATTLE_MENU:
             return
         self.sleep(self.human.delay("read"))
-        t0 = self.clock()
         self.tap(menu, "find", farm=True)
+        army = self.look()   # Find a Match opens My Army first: the search starts at its Attack! (seen 2026-11-30)
+        if army.kind != Kind.ARMY or "army_attack" not in army.hits:
+            return
+        self.sleep(self.human.delay("read"))
+        t0 = self.clock()
+        self.tap(army, "attack", farm=True)
         prev: dict | None = None
         while True:
             got = self._next_base(prev, t0)

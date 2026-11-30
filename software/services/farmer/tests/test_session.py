@@ -56,6 +56,7 @@ class Scout:
 
 
 SCOUT_MARKS = ["scout_next", "scout_end"]
+PRE_ATTACK = ["army_tab", "popup_close", "army_attack"]   # My Army as Find a Match opens it
 
 
 class FakePhone:
@@ -260,34 +261,34 @@ def acts(s):
 
 
 def test_a_scout_sitting_reads_each_base_then_ends_without_an_attack(tpl, tmp_path):
-    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"]] + scouting(3) + [VILLAGE])
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK] + scouting(3) + [VILLAGE])
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(3, 3))
     assert reason == sess.PLANNED and hub.holds == []
     a = acts(s)
-    assert a[:5] == [("village", "battle"), ("battle_menu", "find"), ("scout", "next"), ("scout", "next"),
-                     ("scout", "end")]
+    assert a[:6] == [("village", "battle"), ("battle_menu", "find"), ("army", "attack"), ("scout", "next"),
+                     ("scout", "next"), ("scout", "end")]
     rows = s.store.searches()
     assert [(r[1], r[2], r[4]) for r in rows] == [(10_000, 20_000, 350), (20_000, 20_001, 350), (30_000, 20_002, 350)]
     assert all(r[5] > 0 for r in rows) and s.status.searches == 3
 
 
 def test_idle_mode_never_searches(tpl, tmp_path):
-    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"]] + scouting(3) + [VILLAGE])
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK] + scouting(3) + [VILLAGE])
     s, _, _, _ = run(tpl, tmp_path, phone, minutes=5, mode="idle")
     assert ("battle_menu", "find") not in acts(s) and s.store.searches() == []
 
 
 def test_no_sitting_below_the_gold_reserve_or_over_the_daily_cap(tpl, tmp_path):
-    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"]] + scouting(3) + [VILLAGE])
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK] + scouting(3) + [VILLAGE])
     s, _, _, _ = run(tpl, tmp_path, phone, minutes=5, mode="scout", scout_gold_min=400_000)
     assert s.store.searches() == []
-    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"]] + scouting(5) + [VILLAGE])
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK] + scouting(5) + [VILLAGE])
     s, _, _, _ = run(tpl, tmp_path, phone, minutes=5, mode="scout", sitting=(5, 5), scout_day=2)
-    assert len(s.store.searches()) == 2 and acts(s)[3] == ("scout", "end")
+    assert len(s.store.searches()) == 2 and acts(s)[4] == ("scout", "end")
 
 
 def test_an_unreadable_base_is_stored_unread_and_saved_for_glyphs(tpl, tmp_path):
-    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], "clouds", Scout(gold=299_650)]
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK, "clouds", Scout(gold=299_650)]
                       + scouting(1, gold=299_650) + [VILLAGE])
     s, reason, _, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(2, 2))
     rows = s.store.searches()
@@ -297,12 +298,21 @@ def test_an_unreadable_base_is_stored_unread_and_saved_for_glyphs(tpl, tmp_path)
 
 def test_a_next_that_never_brings_a_new_base_holds(tpl, tmp_path):
     base = Scout(loot_gold=5, loot_elixir=6, gold=299_650)
-    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], "clouds", base, base, base])
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK, "clouds", base, base, base])
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(3, 3))
     assert reason == sess.HOLD and hub.holds == ["loop"] and len(s.store.searches()) == 1
 
 
 def test_endless_clouds_hold_as_an_unknown_screen(tpl, tmp_path):
-    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], []])
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK, []])
     _, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout")
     assert reason == sess.HOLD and hub.holds == ["unknown"]
+
+
+def test_a_menu_known_by_its_title_is_closed_by_its_x(tpl, tmp_path):
+    """Seen live 2026-11-30: My Army's X was never looked for, so close was refused and the session held."""
+    for menu in (["army_tab", "popup_close"], ["builder_title", "popup_close"], PRE_ATTACK):
+        phone = FakePhone([VILLAGE, menu, VILLAGE])
+        s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+        assert reason == sess.PLANNED and hub.holds == [], menu
+        assert ("tap", "close") in s.store.db.execute("SELECT kind, action FROM actions").fetchall()

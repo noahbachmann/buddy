@@ -22,7 +22,7 @@ the day plan: open, collect, idle, log off) | `scout` (idle + dry scouting, #104
 | `templates.py` | Marks' pixels on the host (`templates/<mark>.png` + `index.json` frame width); colour TM_CCOEFF_NORMED, a match off by > 20 % brightness counts half (dimmed screens behind popups) |
 | `screens.py` | `classify()` → `Kind` (dialog by title first, then `RULES` in order, else UNKNOWN); `TAPS` = the allowlist per screen; `target()` raises `Forbidden` for anything else |
 | `digits.py` | Numbers: white blobs → grey cells → nearest learned glyph (`templates/glyphs/<char>_<n>.png`); too far or ambiguous → None |
-| `session.py` | One session: open, wait for a known screen, pinch once per game start, collect bubbles, read the HUD twice, idle with an input every 70–220 s, popups/dialogs/another device/maintenance/update/unknown, battery and heat, log off. `scout` mode: `_sitting` (Battle → Find a Match → per base: offer read twice, stored with the gold the search took (HUD before − after) and its seconds → Next … End) |
+| `session.py` | One session: open, wait for a known screen, pinch once per game start, collect bubbles, read the HUD twice, idle with an input every 70–220 s, popups/dialogs/another device/maintenance/update/unknown, battery and heat, log off. `scout` mode: `_sitting` (Battle → Find a Match → My Army's Attack! → per base: offer read twice, stored with the gold the search took (HUD before − after) and its seconds → Next … End) |
 | `loot.py` | Target rule (pure): `Need` weights → an offer's value; `best_threshold` = the scouted value that maximises net loot per hour (search cost and time against raid time and win share) |
 | `dayplan.py` | The day's plan (pure): night shifted, play time Beta over `DAY_H` capped by what fits, sessions/breaks/meals/away, the 2 h rule |
 | `day.py` | Today's plan (stored, `plan-secret` seeds it) and every reason to wait between sessions; runs one session per step |
@@ -62,6 +62,7 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - `stat`/`sha256sum` on a missing phone file exit non-zero: the install checks run them with `; true`.
 - A 22:00–06:00 night with meals and the 2 h rule holds ~11 h of play: `DAY_H`'s top (12, Dev) is rarely reached.
   The plan is an upper bound anyway: with full storages and every builder busy there's nothing to do (#104/#105).
+- Find a Match opens My Army first (Attack! instead of Battle at the bottom right); the search starts there.
 - The scout view starts the battle by itself after 30 s: a sitting reads the offer and taps within ~15 s.
 - After Next the old base may still show for a moment ⚠️: a new base = clouds seen in between or other numbers.
 - `loot_dark`'s box is a guess from the rows' 60 px step ⚠️: check it on the first base with dark elixir.

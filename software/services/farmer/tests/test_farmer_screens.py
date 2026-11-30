@@ -75,6 +75,8 @@ def test_the_allowlist_refuses_everything_else(tpl):
     assert actions(menu, farm=True) == ["close", "find"]
     army = classify(frame(["army_tab", "popup_close"]), tpl)
     assert actions(army) == ["close"]
+    army = classify(frame(["army_tab", "popup_close", "army_attack"]), tpl)
+    assert actions(army) == ["close"] and actions(army, farm=True) == ["close", "attack"]
     scout = classify(frame(["scout_next", "scout_end"]), tpl)
     with pytest.raises(Forbidden):
         target(scout, "next")
