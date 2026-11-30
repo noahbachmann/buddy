@@ -58,7 +58,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | 3 – Hand dispenser | Hand pile + graveyard on one dispenser, a hold on top swaps the stacks (#93). `parts/dispenser`: roller, lift, pusher designed; plates being printed | 🟨 |
 | 4 – Deck dispenser | Draw pile, inserts on top and bottom for recycled cards (#94) | ⬜ |
 | 5 – Playfield & hand | A machine that moves over the mat and docks onto the dispensers; runes in it or in a small dispenser (#95) | ⬜ |
-| Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101; spike #102 done, #104 farming runs in mode farm since 2026-11-30: mass Dragons, first raids 3 stars; #105 upgrades in every session since 2026-11-30: Data Export from the game, builder menu; TH8 locked until Dev places 50 walls + the Hero Banner) | 🟨 |
+| Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101; spike #102 done, #104 farming runs in mode farm since 2026-11-30: mass Dragons, first raids 3 stars; #105 upgrades in every session since 2026-11-30; #108: obstacles and graves first in every session, new pieces placed by the bot, TH8 upgrading since 2026-11-30 18:00; layouts: save + set active next) | 🟨 |
 
 Legend: ⬜ not started · 🟨 in progress · ✅ done
 
@@ -70,8 +70,7 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 
 1. **Dispenser prints and assembly**: the checkboxes in #93.
 2. **Live check** for #12: "Hey Jarvis, play Spotify" ducks, plays, and Buddy answers without delay (idle loops changed).
-3. Farmer: the charging hub (BC1.2 CDP) and the game's graphics setting, both in #102; **place the 50 walls (free
-   in the builder menu) and the King's Hero Banner**: TH8 is locked until then, and with it every big spend (#105).
+3. Farmer: the charging hub (BC1.2 CDP) and the game's graphics setting, both in #102.
 4. Side projects when wanted: screener to-dos in #66; motion controller wiring (`docs/motion-controller/pico.md` steps
    1–3, 9, then `service.md` Verify).
 
@@ -79,8 +78,8 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 
 1. Phase 3 (#93): dispenser changes from Dev's prints; then the electronics and the `table` hardware backend.
 2. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes").
-3. Farmer (#101): #105's rest: the King's builder-menu row, then after TH8 walls (excess), the lab and the Treasury
-   (capped, the storages are full); #104's 3 unattended days run meanwhile.
+3. Farmer (#101): #108 layouts (save + Set as active, TH7 now, TH8 when it lands); then #105's walls (excess), lab
+   research and the Treasury (capped, the storages are full); #104's 3 unattended days run meanwhile.
 
 Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice session, custom "Hey buddy", LLM brain).
 
