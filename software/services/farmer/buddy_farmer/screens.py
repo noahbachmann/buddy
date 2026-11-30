@@ -73,7 +73,6 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next"},
 }
 FARM = {(Kind.BATTLE_MENU, "find"), (Kind.SCOUT, "next")}   # spend gold: only a farming session asks for these
-OPTIONAL = {"bubble_gold", "bubble_elixir"}   # looked for on the village, not needed to know it
 
 
 class Forbidden(RuntimeError):
@@ -121,10 +120,9 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
         return name in hits
     for kind, marks in RULES:
         if all(has(m) for m in marks):
-            for m in TAPS.get(kind, {}).values():
-                if isinstance(m, str) and m in OPTIONAL:
-                    has(m)
-            return Screen(kind, {k: v for k, v in hits.items() if k in marks or k in OPTIONAL}, scores=scores)
+            # every mark a tap here needs is looked for too: the menus are known by their title, closed by their X
+            taps = {m for m in TAPS.get(kind, {}).values() if isinstance(m, str) and has(m)}
+            return Screen(kind, {k: v for k, v in hits.items() if k in marks or k in taps}, scores=scores)
     return Screen(Kind.UNKNOWN, scores=scores)
 
 
