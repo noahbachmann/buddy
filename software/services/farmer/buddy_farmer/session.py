@@ -511,6 +511,7 @@ class Session:
         star is in and the loot counter stalls; the results into the raids table; Return Home."""
         lim, rng = self.lim, self.human.rng
         frame = self._frame
+        hud = self._hud()   # what we hold before: the gain is read off the HUD back home (results dim it)
         side = deploy.busy_side(frame)
         centre = deploy.base_centre(frame)
         self.tap(scout, "dragons", farm=True, wait="tap")
@@ -556,10 +557,21 @@ class Session:
             self.sleep(1.5)
         if now - t_drop >= lim.battle_s - 30:
             ended = "timer"
-        self._results(s, offer, search, side, now - t_drop, ended)
+        self._results(s, offer, search, side, now - t_drop, ended, hud)
 
-    def _results(self, s: Screen, offer: dict, search: int, side: str, secs: float, ended: str) -> None:
-        """Stars and the loot won, read twice the same (the numbers count up for a moment), stored; Return Home."""
+    def _hud(self) -> dict:
+        """Our gold, elixir and dark from two frames: where both agree."""
+        keys = ("gold", "elixir", "dark")
+        a = {k: self.reader.read_int(self.phone.frame(), NUMBERS[k]) for k in keys}
+        self.sleep(0.3)
+        f = self.phone.frame()
+        return {k: v for k, v in a.items() if v is not None and self.reader.read_int(f, NUMBERS[k]) == v}
+
+    def _results(self, s: Screen, offer: dict, search: int, side: str, secs: float, ended: str,
+                 hud: dict) -> None:
+        """Stars (by brightness) and the loot won, read twice the same (the numbers count up for a moment);
+        Return Home. What's stored as won is our HUD's gain, read back in the village (star bonus included; the
+        results panel's rows move with how many resources there are, its numbers are the fallback)."""
         self.sleep(2.5)
         prev = None
         got: dict = {}
@@ -571,6 +583,13 @@ class Session:
                 break
             prev = got
             self.sleep(0.8)
+        self.sleep(self.human.delay("read"))
+        self.tap(s, "home")
+        home = self._wait_known(self.lim.loading_s)
+        after = self._hud() if home.kind == Kind.VILLAGE else {}
+        for k in ("gold", "elixir", "dark"):
+            if k in hud and k in after:
+                got[f"won_{k}"] = after[k] - hud[k]
         self.store.add_raid(self.sid, search, side, offer, got, got.get("stars"), round(secs, 1), ended,
                             ts=self.clock())
         self.status.raids += 1
@@ -578,8 +597,6 @@ class Session:
         self.log(f"raid: {got.get('stars')} stars, won {got.get('won_gold')} gold {got.get('won_elixir')} elixir "
                  f"{got.get('won_dark')} dark of {offer.get('loot_gold')}/{offer.get('loot_elixir')}, {secs:.0f} s, "
                  f"{side}, {ended}")
-        self.sleep(self.human.delay("read"))
-        self.tap(self.look() if s.kind != Kind.RESULTS else s, "home")
 
     def _next_base(self, prev: dict | None, t0: float, gold_before: int | None) -> tuple[Screen, dict] | None:
         """Waits for the next base after Attack! / Next: a scout view that is a new base (the first one; clouds

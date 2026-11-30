@@ -411,7 +411,8 @@ def test_a_raid_picks_the_offer_drops_rages_ends_and_stores_the_result(tpl, tmp_
     assert a.count(("battle", "rage")) == 3 and a.count(("battle", "drop")) == 3
     assert ("battle", "end") in a and ("results", "home") in a
     (r,) = s.store.raids()
-    assert r[1:3] == (400_000, 300_000) and r[4:6] == (399_000, 299_000) and r[9] == "stall"
+    # won = the HUD's gain: village after (300,000 gold, 1,000 elixir) − scout before (299,300 gold, unread elixir)
+    assert r[1:3] == (400_000, 300_000) and r[4] == 700 and r[5] == 299_000 and r[9] == "stall"
     assert [x[6] for x in s.store.searches()] == [0, 1]   # the attacked one is marked
     drops = s.store.db.execute("SELECT x, y FROM actions WHERE action = 'drop' AND screen = 'scout'").fetchall()
     from buddy_farmer.deploy import _in_hud
