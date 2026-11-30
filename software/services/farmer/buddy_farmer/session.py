@@ -264,6 +264,8 @@ class Session:
                 self.log(f"log off: {e}")
         self.phone.close()
         self.store.end_session(self.sid, self.clock(), reason)
+        if detail:   # code-written texts only: the day review's why (`--cmd day`)
+            self.store.add_event(self.sid, "end", f"{reason}: {detail}", ts=self.clock())
         self.log(f"session {self.sid} ended: {reason}{' (' + detail + ')' if detail else ''}, "
                  f"{self.status.inputs} inputs")
         return reason

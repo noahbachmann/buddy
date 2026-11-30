@@ -139,6 +139,11 @@ class Store:
         q = "SELECT ts, kind, detail FROM events WHERE ts >= ?" + (" AND kind = ?" if kind else "") + " ORDER BY ts"
         return self.db.execute(q, (since, kind) if kind else (since,)).fetchall()
 
+    def session_events(self, since: float, until: float) -> list[tuple[float, int | None, str, str]]:
+        """(ts, session, kind, detail) oldest first."""
+        return self.db.execute("SELECT ts, session, kind, detail FROM events WHERE ts >= ? AND ts < ? ORDER BY ts",
+                               (since, until)).fetchall()
+
     def last_reading(self) -> dict[str, int | None] | None:
         r = self.db.execute("SELECT ts, gold, elixir, dark, gems, builders_free, builders_total FROM readings "
                             "ORDER BY ts DESC LIMIT 1").fetchone()

@@ -72,6 +72,11 @@ class Day:
                      f"{time.strftime('%H:%M', time.localtime(p.wake))}–{time.strftime('%H:%M', time.localtime(p.bed))}")
         return self._plan
 
+    def stored_plan(self, day: str) -> Plan | None:
+        """A past day's plan as it was drawn (the last 8 days are kept)."""
+        d = self._load_plans().get(day)
+        return Plan.from_json(d) if d else None
+
     def _load_plans(self) -> dict:
         try:
             d = json.loads(self.cfg.plan_file.read_text())
@@ -163,3 +168,52 @@ class Day:
             self._fails = 0
             self.on_hold("failed", f"{MAX_FAILS} sessions in a row")
         return 1.0
+
+
+# --- the review (#103's "done when": a day inside the hours, no holds but new screens) ---
+
+SLACK_S = 120   # a session may end this late: the log-off runs after the planned end
+
+
+@dataclass
+class Review:
+    day: str
+    planned_min: float
+    played_min: float
+    sessions: int
+    ends: dict[str, int]                         # reason → count
+    outside: list[str]                           # sessions outside the awake window
+    holds: list[str]                             # one line per hold: time, why, unknown frame
+    open: int                                    # sessions without an end (a running one counts)
+
+    def lines(self) -> list[str]:
+        out = [f"{self.day}: {self.sessions} sessions, played {self.played_min / 60:.1f} h of "
+               f"{self.planned_min / 60:.1f} h planned; ends: "
+               + ", ".join(f"{k} {v}" for k, v in sorted(self.ends.items()))]
+        out += [f"  outside the hours: {o}" for o in self.outside]
+        out += [f"  hold: {h}" for h in self.holds]
+        if self.open:
+            out.append(f"  {self.open} session(s) not ended")
+        out.append("clean" if not (self.outside or self.holds) else
+                   f"{len(self.holds)} hold(s), {len(self.outside)} outside the hours: new screens or bugs?")
+        return out
+
+
+def review(plan: Plan, sessions: list, events: list[tuple[float, int | None, str, str]]) -> Review:
+    """One plan day's sessions against the plan. `events` = (ts, session, kind, detail) of that day."""
+    hhmm = lambda t: time.strftime("%H:%M", time.localtime(t))   # noqa: E731
+    mine = [s for s in sessions if plan.wake - SLACK_S <= s.start < plan.bed + 6 * 3600]
+    ends: dict[str, int] = {}
+    outside, holds = [], []
+    for s in mine:
+        ends[s.reason or "open"] = ends.get(s.reason or "open", 0) + 1
+        if s.start < plan.wake or (s.end or s.start) > plan.bed + SLACK_S:
+            outside.append(f"session {s.id} {hhmm(s.start)}–{hhmm(s.end) if s.end else '…'}")
+        if s.reason == "hold":
+            why = next((d for _, sid, k, d in events if sid == s.id and k == "end"), "")
+            frame = next((d.split()[0] for _, sid, k, d in events if sid == s.id and k == "unknown"), "")
+            holds.append(f"session {s.id} {hhmm(s.end or s.start)} {why or 'hold'}"
+                         + (f", frame unknown/{frame}.png" if frame else ""))
+    played = sum(((s.end or s.start) - s.start) / 60 for s in mine)
+    return Review(plan.day, plan.planned_min, played, len(mine), ends, outside, holds,
+                  sum(1 for s in mine if s.end is None))

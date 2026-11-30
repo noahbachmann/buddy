@@ -198,6 +198,20 @@ def cmd_plan(cfg: Config, args: list[str]) -> None:
     print("  " + "  ".join(f"{f(s.start)}–{f(s.end)}" for s in p.sessions))
 
 
+def cmd_day(cfg: Config, args: list[str]) -> int:
+    """A day's sessions against its plan: #103's "done when" (inside the hours, holds only for new screens)."""
+    from .day import review
+    store = Store(cfg.db_path)
+    day = Day(cfg, store, lambda until: "", lambda: (100, 25.0), lambda: False, lambda k, w: None)
+    p = day.stored_plan(args[0]) if args else day.plan(time.time())
+    if p is None:
+        raise SystemExit(f"no stored plan for {args[0]} (the last 8 days are kept)")
+    since, until = p.wake - 3600, p.bed + 6 * 3600
+    r = review(p, store.sessions(since), store.session_events(since, until))
+    print("\n".join(r.lines()))
+    return 0 if not (r.holds or r.outside) else 1
+
+
 RAID_S = 180      # ⚠️ mass Dragons, first drop to home: until the raids table measures it
 WIN = 0.8         # ⚠️ share of the offer a raid takes home: likewise
 
@@ -291,6 +305,8 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
     if args.cmd == "plan":
         cmd_plan(cfg, args.args)
         return 0
+    if args.cmd == "day":
+        return cmd_day(cfg, args.args)
     if args.cmd == "loot":
         cmd_loot(cfg, args.args)
         return 0
@@ -511,7 +527,7 @@ def main() -> int:
     lifecycle.install_signal_handlers()
     p = argparse.ArgumentParser(prog="buddy-farmer")
     p.add_argument("--cmd", help="phone | shot [name] | look [png…] | template <mark> [png] | glyphs <number> <text> "
-                                 "[png] | fixtures | fixture <name> <kind> [n=t…] [png] | plan [date] | open | tap <x> <y> | pinch "
+                                 "[png] | fixtures | fixture <name> <kind> [n=t…] [png] | plan [date] | day [date] | open | tap <x> <y> | pinch "
                                  "| close | session <minutes> [idle|scout|farm] | loot [days] [g e d]")
     p.add_argument("args", nargs="*")
     args = p.parse_args()

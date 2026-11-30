@@ -49,7 +49,8 @@ mode): each session spends the loot by Dev's rules (#105, `upgrades.py`); the To
 ## Commands (`deploy/run.sh farmer --cmd …`)
 
 `phone`, `shot [name]`, `look [png…]`, `template <mark> [png]`, `glyphs <number> <text> [png]`, `fixtures`,
-`fixture <name> <kind> [number=text…] [png]`, `plan [date]`, `open`, `tap <x> <y>`, `pinch`, `close`,
+`fixture <name> <kind> [number=text…] [png]`, `plan [date]`, `day [date]` (that day's sessions against its plan:
+ends, sessions outside the hours, every hold with its why and frame; exit 1 unless clean), `open`, `tap <x> <y>`, `pinch`, `close`,
 `swipe <x0> <y0> <x1> <y1>`, `session <minutes> [idle|scout|farm]`, `upgrades [g e d free]` (the plan for the stored
 `village.json`), `loot [days] [g e d]` (scouted offers: percentiles, gold and seconds per search,
 the best threshold; raid length and win share ⚠️ assumed until raids are measured). Dev's commands work during a hold, not while stopped or paused.

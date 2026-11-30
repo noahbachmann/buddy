@@ -170,3 +170,39 @@ def test_state_shows_counts_never_texts(cfg):
     assert out["state"] in ("break", "night") and out["plan"]["sessions"] > 0 and out["last_end"] == "planned"
     assert set(out) <= {"state", "mode", "phone", "until", "plan", "last_end"}
     assert state_payload(cfg, {"day": None, "session": None, "died": True}, "missing", hub)["state"] == "failed"
+
+
+def test_review_flags_holds_and_sessions_outside_the_hours(tmp_path):
+    from buddy_farmer.day import review
+    from buddy_farmer.dayplan import Plan, Session
+    store = Store(tmp_path / "f.db")
+    wake = dt.datetime(2026, 12, 1, 6, 30).timestamp()
+    p = Plan("2026-12-01", wake, wake + 15 * 3600, 6.0, [Session(wake + 3600, wake + 7200)])
+    a = store.start_session(wake + 3600, wake + 7200)
+    store.end_session(a, wake + 7200 + 60, "planned")          # log-off inside the slack
+    b = store.start_session(wake + 4 * 3600, wake + 5 * 3600)
+    store.add_event(b, "unknown", "20261201-103000 best popup_close 0.28", ts=wake + 4 * 3600 + 50)
+    store.add_event(b, "end", "hold: unknown screen", ts=wake + 4 * 3600 + 60)
+    store.end_session(b, wake + 4 * 3600 + 60, "hold")
+    c = store.start_session(wake - 600, wake)                    # before waking
+    store.end_session(c, wake, "planned")
+    since = wake - 3600
+    r = review(p, store.sessions(since), store.session_events(since, p.bed + 6 * 3600))
+    assert r.sessions == 2 and r.ends == {"planned": 1, "hold": 1}   # c started before the day's window
+    assert len(r.holds) == 1 and "unknown screen" in r.holds[0] and "20261201-103000.png" in r.holds[0]
+    assert r.outside == [] and r.lines()[-1].startswith("1 hold(s)")
+
+
+def test_review_of_a_clean_day(tmp_path):
+    from buddy_farmer.day import review
+    from buddy_farmer.dayplan import Plan, Session
+    store = Store(tmp_path / "f.db")
+    wake = dt.datetime(2026, 12, 1, 6, 30).timestamp()
+    p = Plan("2026-12-01", wake, wake + 15 * 3600, 6.0, [Session(wake + 3600, wake + 7200)])
+    a = store.start_session(wake + 3600, wake + 7200)
+    store.end_session(a, wake + 15 * 3600 + 600, "planned")      # ran past bedtime
+    r = review(p, store.sessions(wake - 3600), [])
+    assert r.outside and r.lines()[-1].endswith("new screens or bugs?")
+    store.db.execute("UPDATE sessions SET end = ? WHERE id = ?", (wake + 7200, a))
+    r = review(p, store.sessions(wake - 3600), [])
+    assert r.lines()[-1] == "clean" and round(r.played_min) == 60
