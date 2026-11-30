@@ -132,3 +132,10 @@ def test_okay_answers_only_the_known_questions(tpl):
     with pytest.raises(Forbidden):
         target(other, "okay", farm=True)
     assert actions(other, farm=True) == ["cancel"]
+
+
+def test_yes_only_skips_a_chest_opening(tpl):
+    chest = classify(frame(["confirm_yes", "confirm_no", "confirm_chest"]), tpl)
+    assert chest.kind == Kind.CONFIRM and "yes" in actions(chest)
+    other = classify(frame(["confirm_yes", "confirm_no"]), tpl)
+    assert actions(other) == ["no"]

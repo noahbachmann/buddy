@@ -259,6 +259,16 @@ class Session:
         elif k in (Kind.BUILDING, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU):
             self.sleep(self.human.delay("read"))
             self.tap(s, "grass" if k == Kind.BUILDING else "close")
+        elif k == Kind.CHEST:   # a reward chest opening: Skip keeps the reward (the game says so)
+            self.sleep(self.human.delay("read"))
+            self.tap(s, "skip")
+        elif k == Kind.CONFIRM:   # Skip Chest opening → Yes; anything else asked outside our own flows → No / Cancel
+            self.sleep(self.human.delay("read"))
+            way = next((a for a in ("yes", "cancel", "no") if a in actions(s)), None)
+            if way is None:
+                self.hub.hold(hubmod.UNKNOWN, "a question without a known answer")
+                raise End(HOLD, "confirm")
+            self.tap(s, way)
         elif k == Kind.RESULTS:   # reading the raid's result comes with the attacks (#104)
             self.sleep(self.human.delay("read"))
             self.tap(s, "home")

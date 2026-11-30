@@ -354,3 +354,15 @@ def test_a_dialog_inside_the_game_window_is_still_found(tpl, tmp_path):
     phone = FakePhone([VILLAGE, ("in-game", d), "loading", VILLAGE])
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=5)
     assert hub.holds == [] and ("inactivity", "RELOAD GAME") in acts(s)
+
+
+def test_a_reward_chest_is_skipped_and_the_skip_confirmed(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, ["chest_skip"], ["confirm_yes", "confirm_no", "confirm_chest"], VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    assert hub.holds == [] and ("chest", "skip") in acts(s) and ("confirm", "yes") in acts(s)
+
+
+def test_a_question_nobody_asked_is_cancelled(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, ["confirm_okay", "confirm_cancel", "confirm_troops"], VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    assert ("confirm", "cancel") in acts(s) and ("confirm", "okay") not in acts(s)

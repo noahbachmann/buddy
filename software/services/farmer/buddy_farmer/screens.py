@@ -29,7 +29,8 @@ class Kind(StrEnum):
     SCOUT = "scout"
     TRAIN = "train"                   # My Army's troop panel (Elixir Troops)
     SPELLS = "spells"                 # My Army's spell panel (Elixir Spells)
-    CONFIRM = "confirm"               # the game's own Okay / Cancel question
+    CONFIRM = "confirm"               # the game's own Okay / Cancel or Yes / No question
+    CHEST = "chest"                   # a reward chest opening: Skip (the reward is kept)
     BATTLE = "battle"                 # the battle running (no Next any more)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
     INACTIVITY = "inactivity"         # dialogs (#102)
@@ -46,6 +47,8 @@ class Kind(StrEnum):
 # before the village it covers.
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.CONFIRM, ("confirm_okay", "confirm_cancel")),   # over My Army: first
+    (Kind.CONFIRM, ("confirm_yes", "confirm_no")),
+    (Kind.CHEST, ("chest_skip",)),
     (Kind.TRAIN, ("train_label",)),
     (Kind.SPELLS, ("spell_label",)),
     (Kind.ARMY, ("army_tab",)),
@@ -83,8 +86,9 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
                 "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,
                 "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3"},
-    Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "troops": "confirm_troops",
-                   "spells": "confirm_spells"},
+    Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
+                   "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest"},
+    Kind.CHEST: {"skip": "chest_skip"},
     Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
     Kind.SPELLS: {"rage": "spell_rage", "close": SPELL_CLOSE},
     Kind.BUILDER_MENU: {"close": "builder_close"},
@@ -98,9 +102,10 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.ARMY, "bin_troops"), (Kind.ARMY, "bin_spells"), (Kind.ARMY, "edit_troops"), (Kind.ARMY, "edit_spells"),
         (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.BATTLE, "dragons"), (Kind.BATTLE, "rage")}
-LOOKS = {"dragons10", "rage3", "troops", "spells"}   # marks looked for, never tapped
+LOOKS = {"dragons10", "rage3", "troops", "spells", "chest"}   # marks looked for, never tapped
 DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go
-OKAY_UNDER = ("confirm_troops", "confirm_spells")      # the only questions Okay answers   # spend gold: only a farming session asks for these
+UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a yes answers
+         "yes": ("confirm_chest",)}   # spend gold: only a farming session asks for these
 
 
 class Forbidden(RuntimeError):
@@ -170,8 +175,8 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
     spec = TAPS.get(screen.kind, {}).get(action)
     if spec is None or action in LOOKS or ((screen.kind, action) in FARM and not farm):
         raise Forbidden(f"{screen.kind}: {action!r} isn't allowed")
-    if (screen.kind, action) == (Kind.CONFIRM, "okay") and not any(m in screen.hits for m in OKAY_UNDER):
-        raise Forbidden("confirm: Okay under an unknown question")
+    if screen.kind == Kind.CONFIRM and action in UNDER and not any(m in screen.hits for m in UNDER[action]):
+        raise Forbidden(f"confirm: {action!r} under an unknown question")
     if isinstance(spec, Box):
         return spec
     if spec not in screen.hits:

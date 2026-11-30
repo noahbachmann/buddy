@@ -66,8 +66,13 @@ MARKS: dict[str, Mark] = {
     # the in-game "Remove troops? / Remove Spells?" question (not a native dialog)
     "confirm_troops": Mark(Box(894, 300, 500, 64)),
     "confirm_spells": Mark(Box(894, 300, 500, 64)),
+    "confirm_chest": Mark(Box(894, 300, 500, 64)),         # "Skip Chest opening" (Yes keeps the reward)
     "confirm_okay": Mark(Box(1170, 616, 360, 156)),
+    "confirm_yes": Mark(Box(1170, 616, 360, 156)),
+    "confirm_no": Mark(Box(750, 616, 360, 156)),
     "confirm_cancel": Mark(Box(750, 616, 360, 156)),
+    # a reward chest opening ("Tap!", seen after a reload 2026-11-30): its Skip
+    "chest_skip": Mark(Box(1960, 980, 160, 64)),
     # the training panels under My Army: their section labels, the farming army's cards
     "train_label": Mark(Box(564, 590, 224, 32)),           # Elixir Troops
     "train_dragon": Mark(Box(1304, 644, 176, 172), threshold=0.85),   # colour only while space is left
