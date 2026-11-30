@@ -10,8 +10,9 @@ from buddy_farmer.gamedata import GameData
 
 CSV = {
     "buildings": [
-        "Name,GlobalID,BuildingLevel,BuildTimeD,BuildTimeH,BuildTimeM,BuildTimeS,BuildResource,BuildCost,TownHallLevel",
-        "String,int,int,int,int,int,int,String,int,int",
+        "Name,GlobalID,BuildingLevel,BuildTimeD,BuildTimeH,BuildTimeM,BuildTimeS,BuildResource,BuildCost,TownHallLevel,"
+        "AltBuildResource",
+        "String,int,int,int,int,int,int,String,int,int,String",
         "Town Hall,1000001,1,,,,,Gold,0,0",
         ",,2,,,,10,,1000,1",
         ",,3,,1,,,,4000,2",
@@ -22,6 +23,9 @@ CSV = {
         ",,2,,,,30,,1000,1",
         ",,3,,,5,,,4000,2",
         ",,4,,1,,,,16000,3",
+        "Wall,1000010,1,,,,,Gold,100,1",
+        ",,2,,,,,,1000,2,Elixir",
+        ",,3,,,,,,5000,3,Elixir",
     ],
     "traps": ["Name,GlobalID,Level,BuildResource,BuildTimeD,BuildTimeH,BuildTimeM,BuildCost,TownHallLevel",
               "String,int,int,String,int,int,int,int,int",
@@ -33,12 +37,13 @@ CSV = {
     "spells": ["Name,GlobalID,Level,LaboratoryLevel,UpgradeTimeH,UpgradeResource,UpgradeCost",
                "String,int,int,int,int,String,int",
                "Rage,26000002,1,2,6,Elixir,400000", ",,2,2,,,"],
-    "heroes": ["Name,VisualLevel,UpgradeTimeH,UpgradeResource,UpgradeCost,RequiredTownHallLevel",
-               "String,int,int,String,int,int",
-               "Barbarian King,1,2,DarkElixir,5000,2", ",2,4,,5500,3", ",3,,,,3",
-               "Archer Queen,1,2,DarkElixir,10000,3", ",2,,,,3"],
-    "townhall_levels": ["Name,Cannon,Laboratory,Bomb", "String,int,int,int",
-                        "1,1,,", "2,2,1,", "3,,,2"],
+    "heroes": ["Name,VisualLevel,UpgradeTimeH,UpgradeResource,UpgradeCost,RequiredTownHallLevel,VillageType",
+               "String,int,int,String,int,int,int",
+               "Barbarian King,1,2,DarkElixir,5000,2,", ",2,4,,5500,3,", ",3,,,,3,",
+               "Archer Queen,1,2,DarkElixir,10000,3,", ",2,,,,3,",
+               "BB Battle Machine,1,1,Elixir2,9,1,1"],
+    "townhall_levels": ["Name,Cannon,Laboratory,Bomb,Wall", "String,int,int,int,int",
+                        "1,1,,,", "2,2,1,,2", "3,,,2,4"],
 }
 
 
@@ -69,6 +74,7 @@ def test_troops_and_heroes_cost_moves_one_row_up(gd):
     assert k.gid == 28_000_000 and gd.get("hero", "Archer Queen").gid == 28_000_001   # no GlobalID column
     assert [(lv.cost, lv.resource, lv.th) for lv in k.levels] == [(0, "", 2), (5000, "dark", 3), (5500, "dark", 3)]
     assert gd.get("unit", "Old").deprecated
+    assert ("hero", "BB Battle Machine") not in gd.by_name and 28_000_002 not in gd.items   # Builder Base
 
 
 def test_counts_repeat_down_the_town_halls(gd):
@@ -108,3 +114,4 @@ def test_real_data_gives_the_th7_table_of_101():
         assert (g.count(name, 7), g.max_level(g.get("building", name), 7)) == (n, top), name
     assert g.max_level(g.get("unit", "Dragon"), 7) == 2 and g.max_level(g.get("trap", "Bomb"), 7) == 4
     assert g.get("building", "Wall").level(7).cost == 50_000
+    assert g.get("building", "Wall").level(7).alt == "elixir" and g.get("building", "Wall").level(4).alt == ""

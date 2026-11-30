@@ -29,6 +29,7 @@ class Level:
     seconds: int = 0
     th: int = 0               # Town Hall level it needs (buildings, traps, heroes)
     lab: int = 0              # Laboratory level it needs (troops, spells)
+    alt: str = ""             # the other resource it also takes (walls from level 5: gold or elixir)
 
 
 @dataclass
@@ -75,7 +76,7 @@ def _seconds(d: dict[str, str]) -> int:
             + _int(d.get("BuildTimeS", "")))
 
 
-CARRIED = ("BuildResource", "UpgradeResource")
+CARRIED = ("BuildResource", "UpgradeResource")   # AltBuildResource is per row: walls 1–4 take gold only
 
 
 def _levels(kind: str, rows: list[dict[str, str]]) -> list[Level]:
@@ -88,7 +89,8 @@ def _levels(kind: str, rows: list[dict[str, str]]) -> list[Level]:
     for i, d in enumerate(rows):
         if kind in ("building", "trap"):
             res = RESOURCES.get(d.get("BuildResource", ""), "")
-            out.append(Level(i + 1, _int(d.get("BuildCost", "")), res, _seconds(d), th=_int(d.get("TownHallLevel", ""))))
+            out.append(Level(i + 1, _int(d.get("BuildCost", "")), res, _seconds(d), th=_int(d.get("TownHallLevel", "")),
+                             alt=RESOURCES.get(d.get("AltBuildResource", ""), "")))
             continue
         prev = rows[i - 1] if i > 0 else None   # the step to this level is priced on the row below it
         res = RESOURCES.get(prev.get("UpgradeResource", ""), "") if prev else ""
@@ -107,6 +109,8 @@ class GameData:
         for kind, (name, prefix) in FILES.items():
             for i, rows in enumerate(read_rows(directory / f"{name}.csv")):
                 first = rows[0]
+                if first.get("VillageType") == "1":
+                    continue   # Builder Base: not this bot's village
                 gid = _int(first.get("GlobalID", "")) or prefix * 1_000_000 + i
                 item = Item(kind, first["Name"], gid, _levels(kind, rows), first.get("Deprecated") == "TRUE")
                 self.items[gid] = item
