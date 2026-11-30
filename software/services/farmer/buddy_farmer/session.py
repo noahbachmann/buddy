@@ -181,6 +181,15 @@ class Session:
         self._input("pinch", screen, "zoom_out")
         self.sleep(self.human.delay("result"))
 
+    def move_ghost(self, screen: Screen, frm: tuple[int, int], to: tuple[int, int]) -> None:
+        """Drags a new piece's ghost (PLACE only, both ends on the village's playfield)."""
+        from .layout import on_playfield
+        if screen.kind != Kind.PLACE or not (on_playfield(*frm) and on_playfield(*to)):
+            raise Forbidden(f"{screen.kind}: no ghost move {frm} → {to}")
+        self.phone.touch.run(self.human.path(frm, to, 520, hold_end_ms=round(self.human.rng.uniform(200, 350))))
+        self._input("drag", screen, "ghost", frm[0], frm[1])
+        self.sleep(self.human.delay("result"))
+
     def reopen(self) -> None:
         """Closes and opens the game: the view is back at its start (opening a builder menu row zooms in and pans,
         and a pinch from there ends further out than the start view)."""
@@ -385,6 +394,11 @@ class Session:
             self.pinch(s)
             self._pinch_due = False
             return
+        # graves and obstacles first, every session (Dev, #108)
+        if self.obstacles is not None and self.obstacles.due():
+            if self.obstacles.run():
+                self._next_reading = 0.0
+            return
         for res in ("gold", "elixir"):
             if f"bubble_{res}" in s.hits:
                 self.sleep(self.human.delay("tap"))
@@ -396,10 +410,6 @@ class Session:
         if self.upgrades is not None and self.upgrades.due(self._builders):
             self.upgrades.run()
             self._next_reading = 0.0   # loot and builders changed
-            return
-        if self.obstacles is not None and self.obstacles.due():
-            if self.obstacles.run():
-                self._next_reading = 0.0
             return
         if self._scout_due():
             self._sitting(s, until)

@@ -129,7 +129,15 @@ OBSTACLES = {
     "obs_palm": Box(1676, 300, 52, 72),
     "obs_rock2": Box(1840, 466, 80, 72),     # the lighter grass on the right
     "obs_log2": Box(1834, 590, 72, 44),
+    # cut from a later start-view frame (2026-11-30 14:36, `shots/obstacles2.png`): what the first set missed
+    "obs_bush2": Box(512, 700, 64, 60),      # bigger, lighter bush
+    "obs_rock3": Box(530, 406, 40, 36),      # small rock
+    "obs_flowers": Box(1034, 958, 52, 44),   # flowering bush
+    "obs_pine2": Box(340, 396, 60, 80),
+    "obs_log3": Box(644, 804, 72, 44),
+    "obs_grave": Box(838, 306, 24, 26),      # a defender's tombstone: one tap clears it (Dev), no bar
 }
+GRAVES = {"obs_grave"}
 for _n, _b in OBSTACLES.items():
     MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.8)
 # an obstacle's bar: one button, Remove (its price above); it turns into Cancel while the obstacle goes
@@ -144,6 +152,8 @@ for _n, _b in (("place_ok", Box(1150, 412, 26, 26)), ("place_grey", Box(1150, 43
     MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.72)
 PLACE_DX = (60, 76)   # ✓.x − ✗.x seen: 66–68 px
 PLACE_DY = 10
+GHOST_BELOW = (44, 70)   # a wall's ghost from its ✗'s top-left (full px): where a drag of it starts
+BASE_CENTRE = (1110, 560)  # the village's middle at the start view
 
 # The Layout Editor (#108): a copy link's dialog (3 home slots), the editor's slot list, Village Edit Mode with its
 # notice ("… moved to your inventory") and its discard question. Cut 2026-11-30.

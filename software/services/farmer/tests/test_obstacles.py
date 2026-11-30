@@ -80,3 +80,12 @@ def test_spot_and_remove_taps_are_guarded(tpl):  # noqa: F811
     with pytest.raises(Forbidden):
         target(b, "remove")
     target(b, "remove", spend=True)
+
+
+def test_graves_are_tapped_without_a_bar_and_first_in_the_session(tpl, tmp_path):  # noqa: F811
+    s, _ = run(tpl, tmp_path, ["loading", VILLAGE + ["obs_grave", "bubble_gold"], VILLAGE + ["obs_grave", "bubble_gold"],
+                               VILLAGE + ["bubble_gold"], VILLAGE])
+    a = [r[2] for r in acts(s)]
+    assert a[:3] == ["zoom_out", "spot", "collect_gold"]   # the grave before the collection
+    assert s.obstacles._not == []
+    assert [r[0] for r in s.store.db.execute("SELECT kind FROM events")] == ["graves"]

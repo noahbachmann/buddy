@@ -9,16 +9,19 @@ bush went with all 4 shown free throughout); anything else after Remove ends the
 it and never pays.
 """
 
-from .layout import OBSTACLES, on_playfield
+from .layout import GRAVES, OBSTACLES, on_playfield
 from .screens import Kind
 
 MERGE_PX = 40          # matches of two kinds this close are one obstacle
-PER_ROUND = 6
+PER_ROUND = 40         # all of them: a clean village comes first (Dev, 2026-11-30)
+GRAVES_PER_ROUND = 30
 
 
-def candidates(frame, tpl) -> list[tuple[int, int]]:
-    """Obstacle centres on the playfield (full px), best matches first, one per obstacle."""
-    hits = sorted(((h.score, h.box.center) for n in OBSTACLES for h in tpl.find_all(n, frame)), reverse=True)
+def candidates(frame, tpl, graves: bool = False) -> list[tuple[int, int]]:
+    """Obstacle centres on the playfield (full px), best matches first, one per obstacle; `graves`: the
+    tombstones instead (tapped, no bar)."""
+    names = [n for n in OBSTACLES if (n in GRAVES) == graves]
+    hits = sorted(((h.score, h.box.center) for n in names for h in tpl.find_all(n, frame)), reverse=True)
     out: list[tuple[int, int]] = []
     for _, (x, y) in hits:
         if on_playfield(x, y) and all(abs(x - a) > MERGE_PX or abs(y - b) > MERGE_PX for a, b in out):
@@ -67,9 +70,33 @@ class Obstacles:
                 self._not.append(p)   # nothing opened: grass or a decoration without a bar
             else:
                 break
+        removed += self._graves()
         if pts:
             s.log(f"obstacles: {len(pts)} seen, {removed} removed")
         return removed
+
+    def _graves(self) -> int:
+        """Tombstones go with a tap (Dev): tapped where seen; one that opens a bar was no grave (left, remembered)."""
+        s = self.s
+        v = s.look()
+        if v.kind != Kind.VILLAGE or s._frame is None:
+            return 0
+        n = 0
+        for p in [p for p in candidates(s._frame, s.tpl, graves=True) if not self._known_not(p)][:GRAVES_PER_ROUND]:
+            if v.kind != Kind.VILLAGE:
+                break
+            s.sleep(s.human.delay("tap"))
+            s.tap(v, "spot", at=p)
+            v = s.look()
+            if v.kind in (Kind.BUILDING, Kind.OBSTACLE):
+                self._not.append(p)
+                s.tap(v, "grass")
+                v = s.look()
+            else:
+                n += 1
+        if n:
+            s.store.add_event(s.sid, "graves", f"{n} tapped", ts=s.clock())
+        return n
 
     def _known_not(self, p: tuple[int, int]) -> bool:
         return any(abs(p[0] - a) <= MERGE_PX and abs(p[1] - b) <= MERGE_PX for a, b in self._not)

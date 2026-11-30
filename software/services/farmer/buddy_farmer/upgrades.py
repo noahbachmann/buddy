@@ -19,6 +19,7 @@ sale (seen: 50 % off) only leaves more.
 """
 
 import json
+import math
 import os
 
 import cv2
@@ -27,7 +28,7 @@ from pathlib import Path
 
 from .gamedata import GameData
 from .inventory import Inventory, from_export
-from .layout import MARKS, NEW_NAME_DY, NUMBERS, row_mark
+from .layout import BASE_CENTRE, GHOST_BELOW, MARKS, NEW_NAME_DY, NUMBERS, on_playfield, row_mark
 from .hub import UNKNOWN
 from .planner import Plan, Step, plan
 from .screens import Kind, Screen, actions
@@ -136,8 +137,9 @@ class Upgrades:
                 s.store.add_event(s.sid, "new_skip", f"the row opened {g.kind.value}", ts=s.clock())
                 self._back(g)
                 break
+            g = self._free_spot(g)
             if "place_ok" not in g.hits or not _green(s._frame, g.hits["place_ok"].box):
-                # no free spot (grey ✓, 0.76 on the green template): the obstacles and the layout make room
+                # no free spot even after dragging (grey ✓, 0.76 on the green template)
                 s.tap(g, "cancel")
                 s.store.add_event(s.sid, "new_skip", "no free spot", ts=s.clock())
                 self._back(s.look())
@@ -156,6 +158,25 @@ class Upgrades:
             s.log(f"new pieces: {n} placed")
             self.layout_due = True
         return n
+
+    def _free_spot(self, g: Screen, tries: int = 4) -> Screen:
+        """A ghost on a blocked spot (grey ✓) dragged to open grass near the base until its ✓ turns green."""
+        s = self.s
+        tried: list[tuple[int, int]] = []
+        for _ in range(tries):
+            if g.kind != Kind.PLACE or "place_cancel" not in g.hits:
+                return g
+            if "place_ok" in g.hits and _green(s._frame, g.hits["place_ok"].box):
+                return g
+            spots = [p for p in grass_spots(s._frame) if all(abs(p[0] - a) + abs(p[1] - b) > 120 for a, b in tried)]
+            if not spots:
+                return g
+            to = spots[0]
+            tried.append(to)
+            c = g.hits["place_cancel"].box
+            s.move_ghost(g, (c.x + GHOST_BELOW[0], c.y + GHOST_BELOW[1]), to)
+            g = s.look()
+        return g
 
     def _new_row(self, m: Screen) -> tuple[int, int] | None:
         """The first "New" row that isn't the Builder's Hut's, from the frame `m` was read from."""
@@ -299,6 +320,24 @@ class Upgrades:
     def recentre(self) -> None:
         """Opening a row zoomed in and panned to the piece: the game is reopened, its start view comes back."""
         self.s.reopen()
+
+
+def grass_spots(frame, step: int = 40, win: int = 44, ring: tuple[int, int] = (420, 900)) -> list[tuple[int, int]]:
+    """Plain grass on the playfield (full px), a ring around the base, nearest first: where a ghost may go."""
+    k = frame.shape[1] / 2280
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    g = (hsv[..., 0] > 30) & (hsv[..., 0] < 50) & (hsv[..., 1] > 90) & (hsv[..., 2] > 140)
+    out = []
+    for y in range(40, 1040, step):
+        for x in range(280, 2020, step):
+            d = math.hypot(x - BASE_CENTRE[0], (y - BASE_CENTRE[1]) * 1.6)   # the map's diamond is flat
+            if not (ring[0] <= d <= ring[1]) or not on_playfield(x, y):
+                continue
+            x0, y0, w = int((x - win / 2) * k), int((y - win / 2) * k), max(1, int(win * k))
+            cell = g[max(0, y0):y0 + w, max(0, x0):x0 + w]
+            if cell.size and cell.mean() > 0.97:
+                out.append((d, x, y))
+    return [(x, y) for _, x, y in sorted(out)]
 
 
 def _green(frame, box) -> bool:

@@ -222,3 +222,23 @@ def test_a_check_and_a_cross_apart_are_no_ghost(tpl):  # noqa: F811
     apart = frame(VILLAGE + ["place_cancel", "place_ok"], at={"place_ok": Box(1500, 300, 26, 26)})
     assert classify(apart, tpl).kind == Kind.VILLAGE
 
+
+
+def test_a_blocked_ghost_is_dragged_to_grass_then_placed(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.upgrades._green", lambda f, b: True)
+    monkeypatch.setattr("buddy_farmer.upgrades.grass_spots", lambda f: [(700, 600), (1500, 650)])
+    grey = ["place_cancel", "place_grey"]
+    screens = ["loading", HOME] + EXPORT + [MENU + ["row_new"], grey, PLACE_OK, HOME, MENU, MENU, MENU, MENU, MENU,
+                                            HOME]
+    clock = Clock()
+    phone = Phone(screens, village({1000010: [(3, 3)]}), clock)
+    at = {**NEW_AT, "place_cancel": Box(1082, 436, 26, 26)}
+    phone.frame = lambda fresh_after=None, p=phone: (
+        frame(p.current(), at=at if p.current() == grey else NEW_AT) if isinstance(p.current(), list)
+        else FakePhone.frame(p))
+    s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    s.upgrades = Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json"))
+    s.run(clock() + 180)
+    t = taps(s)
+    assert ("drag", "place", "ghost") in t and t.count(("tap", "place", "ok")) == 1
