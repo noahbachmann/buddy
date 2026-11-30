@@ -316,3 +316,12 @@ def test_a_menu_known_by_its_title_is_closed_by_its_x(tpl, tmp_path):
         s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
         assert reason == sess.PLANNED and hub.holds == [], menu
         assert ("tap", "close") in s.store.db.execute("SELECT kind, action FROM actions").fetchall()
+
+
+def test_a_paid_next_is_a_new_base_even_unread_and_without_clouds(tpl, tmp_path):
+    """Seen live 2026-11-30: Next took (gold −350), no clouds caught, neither base's loot read → wrongly held."""
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK, "clouds", Scout(gold=299_650),
+                       Scout(gold=299_300), VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(2, 2))
+    assert reason == sess.PLANNED and hub.holds == []
+    assert [(r[1], r[4]) for r in s.store.searches()] == [(None, 350), (None, 350)]

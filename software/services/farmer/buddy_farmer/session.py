@@ -50,6 +50,14 @@ class Limits:
     scout_gold_min: int = 200_000
 
 
+def _readable(offer: dict) -> bool:
+    return "loot_gold" in offer and "loot_elixir" in offer
+
+
+def _loot(offer: dict) -> dict:
+    return {k: v for k, v in offer.items() if k.startswith("loot_")}
+
+
 class End(Exception):
     def __init__(self, reason: str, detail: str = ""):
         super().__init__(f"{reason}: {detail}" if detail else reason)
@@ -331,6 +339,7 @@ class Session:
         menu = self.look()
         if menu.kind != Kind.BATTLE_MENU:
             return
+        self._gold = self._read_gold() or self._gold   # the menu shows the HUD: gold now, not at the last reading
         self.sleep(self.human.delay("read"))
         self.tap(menu, "find", farm=True)
         army = self.look()   # Find a Match opens My Army first: the search starts at its Attack! (seen 2026-11-30)
@@ -341,7 +350,7 @@ class Session:
         self.tap(army, "attack", farm=True)
         prev: dict | None = None
         while True:
-            got = self._next_base(prev, t0)
+            got = self._next_base(prev, t0, self._gold)
             if got is None:
                 return
             scout, offer = got
@@ -362,11 +371,15 @@ class Session:
             t0 = self.clock()
             self.tap(scout, "next", farm=True)
 
-    def _next_base(self, prev: dict | None, t0: float) -> tuple[Screen, dict] | None:
-        """Waits for the next base after Find a Match / Next: a scout view whose offer reads twice the same and is
-        a new one (clouds seen in between, or other numbers). None when another screen shows up; a hold when only
-        clouds (unknown) show for `search_s`. A base whose loot won't read for `offer_s` is stored unread, its frame
-        saved for glyphs."""
+    def _next_base(self, prev: dict | None, t0: float, gold_before: int | None) -> tuple[Screen, dict] | None:
+        """Waits for the next base after Attack! / Next: a scout view that is a new base (the first one; clouds
+        seen in between; our gold below `gold_before`, i.e. the search was paid; or other loot than `prev`) and
+        whose loot reads. None when another screen shows up; a hold when only clouds (unknown) show for
+        `search_s`, or the old base stays that long. A new base whose loot won't read for `offer_s` is stored
+        unread (our gold still counts for the cost), its frame saved for glyphs.
+
+        Clouds alone don't prove a new base: they pass between two of our reads (seen 2026-11-30: a Next took, no
+        clouds seen, both bases unread → a wrong hold). The paid gold does."""
         gap = prev is None
         first_seen: float | None = None
         while True:
@@ -374,17 +387,19 @@ class Session:
             now = self.clock()
             if s.kind == Kind.SCOUT:
                 offer = self._offer()
-                if offer is not None and (gap or offer != prev):
-                    return s, offer
-                if not gap and now - t0 >= self.lim.search_s:   # still the old base: Next didn't take
-                    self.hub.hold(hubmod.LOOP, "the same scouted base")
-                    raise End(HOLD, "next")
-                if gap:
+                paid = gold_before is not None and offer.get("gold") is not None and offer["gold"] < gold_before
+                other = _readable(offer) and prev is not None and _readable(prev) and _loot(offer) != _loot(prev)
+                if gap or paid or other:
+                    if _readable(offer):
+                        return s, offer
                     first_seen = first_seen if first_seen is not None else now
                     if now - first_seen >= self.lim.offer_s:
                         self._save_frame("unread")
                         self.store.add_event(self.sid, "unread_offer", ts=now)
-                        return s, {}
+                        return s, offer
+                elif now - t0 >= self.lim.search_s:   # still the old base: Next didn't take
+                    self.hub.hold(hubmod.LOOP, "the same scouted base")
+                    raise End(HOLD, "next")
             elif s.kind in (Kind.UNKNOWN, Kind.OTHER_APP):
                 gap = True
                 if now - t0 >= self.lim.search_s:
@@ -393,16 +408,21 @@ class Session:
                 return None
             self.sleep(0.4)
 
-    def _offer(self) -> dict | None:
-        """The base's loot (and our gold) from two frames: kept where both agree; None unless gold and elixir
-        both read (dark is optional: TH ≤ 6 bases have none)."""
+    def _offer(self) -> dict:
+        """The base's loot and our gold from two frames: what both agree on (dark is often missing: TH ≤ 6 bases
+        have none)."""
         keys = ("loot_gold", "loot_elixir", "loot_dark", "gold")
         a = {k: self.reader.read_int(self.phone.frame(), NUMBERS[k]) for k in keys}
         self.sleep(0.3)
         f = self.phone.frame()
         b = {k: self.reader.read_int(f, NUMBERS[k]) for k in keys}
-        out = {k: v for k, v in a.items() if v is not None and b[k] == v}
-        return out if "loot_gold" in out and "loot_elixir" in out else None
+        return {k: v for k, v in a.items() if v is not None and b[k] == v}
+
+    def _read_gold(self) -> int | None:
+        a = self.reader.read_int(self.phone.frame(), NUMBERS["gold"])
+        self.sleep(0.3)
+        b = self.reader.read_int(self.phone.frame(), NUMBERS["gold"])
+        return a if a is not None and a == b else None
 
     def _numbers(self, frame) -> dict:
         out: dict = {k: self.reader.read_int(frame, NUMBERS[k]) for k in ("gold", "elixir", "dark", "gems")}
