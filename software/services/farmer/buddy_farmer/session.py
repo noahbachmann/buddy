@@ -319,7 +319,7 @@ class Session:
         k = s.kind
         if k != Kind.POPUP:
             self._popups = 0
-        if k not in (Kind.CHEST, Kind.REWARD, Kind.STAR_BONUS):
+        if k not in (Kind.CHEST, Kind.REWARD, Kind.STAR_BONUS, Kind.DAILY):
             self._rewards = 0
         if k == Kind.VILLAGE:
             self._village(s, until)
@@ -338,6 +338,13 @@ class Session:
             # the Layout Editor outside its flow (a reload mid-flow): out without saving, never a slot made active
             self.sleep(self.human.delay("read"))
             self.tap(s, {Kind.EDIT_NOTICE: "okay", Kind.EDIT_MODE: "cancel", Kind.EDIT_DISCARD: "okay"}.get(k, "close"))
+        elif k == Kind.DAILY:   # the day's login reward: free, claimed; then closed
+            self._rewards += 1
+            if self._rewards > self.lim.max_rewards:
+                self._hold(hubmod.LOOP, "the daily reward")
+                raise End(HOLD, "daily")
+            self.sleep(self.human.delay("read"))
+            self.tap(s, "claim" if "claim" in actions(s) else "close")
         elif k in (Kind.CHEST, Kind.REWARD, Kind.STAR_BONUS):
             # rewards: Claim, Skip (keeps the reward: the game says so) or tap the chest open, Continue
             self._rewards += 1

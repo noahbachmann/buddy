@@ -162,6 +162,10 @@ for _n, _b in (("editor_title", Box(896, 50, 484, 66)), ("copy_hint", Box(800, 8
                ("edit_cancel", Box(1880, 724, 314, 72)), ("notice_title", Box(874, 300, 532, 64)),
                ("discard_title", Box(910, 296, 470, 60))):
     MARKS[_n] = Mark(_b)
+# Daily Reward! (a login reward per day): the day's green Claim wherever that day sits; its own grey X
+MARKS["daily_title"] = Mark(Box(940, 140, 356, 52))
+MARKS["daily_claim"] = Mark(Box(760, 414, 236, 80), search=Box(440, 220, 1300, 600), threshold=0.85)
+MARKS["daily_close"] = Mark(Box(1760, 120, 76, 72))
 MARKS["th_warning"] = Mark(Box(840, 30, 600, 60))   # "Before you upgrade..." (the TH: heroes recommended first)
 TH_CONTINUE = Box(1180, 880, 270, 100)
 COPY_SLOT3 = Box(1560, 380, 500, 340)      # the copy dialog's third home slot (1 = active, 2 = an old layout)

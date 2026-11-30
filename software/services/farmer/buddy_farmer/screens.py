@@ -47,6 +47,7 @@ class Kind(StrEnum):
     SETTINGS = "settings"             # its Settings tab: More Settings
     MORE_SETTINGS = "more_settings"   # More Settings: Data Export's Copy (and Delete Account: never)
     UPGRADE = "upgrade"               # an upgrade window: Upgrade time, the resource Confirm
+    DAILY = "daily"                   # Daily Reward!: Claim (free), then its X
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     BATTLE = "battle"                 # the battle running (no Next any more)
@@ -66,6 +67,7 @@ class Kind(StrEnum):
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
     (Kind.TH_WARNING, ("th_warning",)),
+    (Kind.DAILY, ("daily_title",)),
     (Kind.CONFIRM, ("confirm_okay", "confirm_cancel")),   # over My Army: first
     (Kind.CONFIRM, ("confirm_yes", "confirm_no")),
     (Kind.CHEST, ("chest_skip",)),
@@ -122,6 +124,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
     Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close"},
     Kind.LOCKED: {"close": LOCKED_OKAY},
+    Kind.DAILY: {"claim": "daily_claim", "close": "daily_close"},
     Kind.TH_WARNING: {"continue": TH_CONTINUE, "close": "popup_close"},
     Kind.UPGRADE: {"confirm": "upgrade_confirm", "close": "popup_close",
                    "coin_gold": "coin_gold", "coin_elixir": "coin_elixir", "coin_dark": "coin_dark"},
