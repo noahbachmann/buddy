@@ -136,10 +136,14 @@ for _n, _b in OBSTACLES.items():
 MARKS["bar_remove"] = Mark(Box(1076, 874, 132, 36), search=Box(200, 400, 1900, 680))
 
 # Placing a new piece (#108): the game puts a ghost on a free spot with ✗ and ✓ above it; ✓ grey on a blocked spot.
-# Cut inside the buttons: the ground around them changes with the spot (0.84 seen with it in).
+# Cut inside the buttons, matched anywhere (they move with the ghost). Tiny (13 px in the stream): the ground
+# behind swings their scores (✗ 0.79–1.0 on real ghosts, ≤ 0.63 on plain village frames), so PLACE also needs
+# the pair: ✓ PLACE_DX right of ✗, level with it (`screens.classify`).
 for _n, _b in (("place_ok", Box(1150, 412, 26, 26)), ("place_grey", Box(1150, 436, 26, 26)),
                ("place_cancel", Box(1082, 412, 26, 26))):
-    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.8)
+    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.72)
+PLACE_DX = (60, 76)   # ✓.x − ✗.x seen: 66–68 px
+PLACE_DY = 10
 
 # The Layout Editor (#108): a copy link's dialog (3 home slots), the editor's slot list, Village Edit Mode with its
 # notice ("… moved to your inventory") and its discard question. Cut 2026-11-30.

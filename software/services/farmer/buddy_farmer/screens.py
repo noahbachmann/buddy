@@ -15,7 +15,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (CHEST_BODY, COPY_CANCEL, COPY_SLOT3, DISCARD_OKAY, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (PLACE_DX, PLACE_DY, CHEST_BODY, COPY_CANCEL, COPY_SLOT3, DISCARD_OKAY, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH)
 from .phone import Box, Dialog
@@ -187,6 +187,12 @@ def classify_dialog(d: Dialog) -> Kind:
     return Kind.DIALOG
 
 
+def _pair(cancel: Hit, ok: Hit) -> bool:
+    """A ghost's ✗ and ✓ sit side by side: anything else is two look-alikes apart."""
+    dx, dy = ok.box.x - cancel.box.x, ok.box.y - cancel.box.y
+    return PLACE_DX[0] <= dx <= PLACE_DX[1] and abs(dy) <= PLACE_DY
+
+
 def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = None,
              in_front: bool = True) -> Screen:
     if not in_front:
@@ -207,6 +213,8 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
         return name in hits
     for kind, marks in RULES:
         if all(has(m) for m in marks):
+            if kind == Kind.PLACE and not _pair(hits[marks[0]], hits[marks[1]]):
+                continue
             # every mark a tap here needs is looked for too: the menus are known by their title, closed by their X
             taps = {m for m in TAPS.get(kind, {}).values() if isinstance(m, str) and has(m)}
             return Screen(kind, {k: v for k, v in hits.items() if k in marks or k in taps}, scores=scores)

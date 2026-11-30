@@ -211,9 +211,14 @@ def test_the_builders_hut_row_is_never_bought(tpl):  # noqa: F811
 
 
 def test_a_grey_check_cancels_the_ghost(tpl):  # noqa: F811
-    g = classify(frame(["place_cancel", "place_grey"]), tpl)
+    g = classify(frame(["place_cancel", "place_grey"], at={"place_cancel": Box(1082, 436, 26, 26)}), tpl)
     assert g.kind == Kind.PLACE
     with pytest.raises(Forbidden):
         target(g, "ok", spend=True)
     target(g, "cancel")
+
+
+def test_a_check_and_a_cross_apart_are_no_ghost(tpl):  # noqa: F811
+    apart = frame(VILLAGE + ["place_cancel", "place_ok"], at={"place_ok": Box(1500, 300, 26, 26)})
+    assert classify(apart, tpl).kind == Kind.VILLAGE
 
