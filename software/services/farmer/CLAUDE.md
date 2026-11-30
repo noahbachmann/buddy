@@ -34,15 +34,18 @@ mode): each session spends the loot by Dev's rules (#105, `upgrades.py`); the To
 | `builder.py` | The builder menu: `open_row(find)` (open, scroll until `find` sees its row), `start(step)` (row → upgrade window → Confirm when the coin is the step's resource; TH warning → Continue) |
 | `walls.py` | n walls of the lowest level one up: "Wall x N" row (not the New one) → Upgrade More → +10/+1 → Upgrade → Okay |
 | `pieces.py` | New pieces: green "New" rows (never the Builder's Hut's) → ghost → dragged to grass if ✓ is grey → ✓ |
-| `colours.py` | `is_green(frame, box)` (green vs grey buttons), `grass_spots(frame)` (open grass around the base) |
+| `colours.py` | `is_green(frame, box)` (green vs grey buttons), `grass_spots(frame)` (open grass around the base), `green_tiles(frame, band)` (the season track's claimable tiles) |
 | `obstacles.py` | A clean village (#108): every obstacle template's matches on the playfield (start view), one per obstacle; tap → bar with Remove → Remove → grass; a building's bar → spot skipped for the session. While a builder is free, 6 per round |
 | `bases.py` | TH layouts (`bases.json`, TH7–17): link → copy dialog → the inactive slot (2/3 alternating) → edit mode → tray buildings dragged to grass until the button reads Save → Save → Set as active; once per TH (`bases-state.json`), in the upgrade round |
 | `deploy.py` | Drops (pure): the map's diamond at full zoom-out, the side facing the most buildings (non-grass share per triangle), jittered points just outside its middle quarter, the base centre for Rage; never near the HUD (Boost Army!) |
 | `loot.py` | Target rule (pure): `Need` weights → an offer's value; `best_threshold` = the scouted value that maximises net loot per hour (search cost and time against raid time and win share) |
 | `dayplan.py` | The day's plan (pure): night shifted, play time Beta over `DAY_H` capped by what fits, sessions/breaks/meals/away, the 2 h rule |
 | `day.py` | Today's plan (stored, `plan-secret` seeds it) and every reason to wait between sessions; runs one session per step |
-| `store.py` | SQLite `farmer.db`: sessions, actions, events, readings, searches, raids (schema 3) |
-| `hub.py` | Holds on Telegram (fixed texts, Resume/Stop), notices, answers |
+| `rewards.py` | Free rewards (#106), any active mode: the Loot Cart (tap → bar → Collect; at the session's start and after every upgrade round) and the season track's free row (every 6 h across sessions: green tiles by colour, `colours.green_tiles`, left to right, then strokes back to the start; chests via the session's chest steps, Storage Full closed and the tile left) |
+| `huts.py` | Builder's huts (#106): gems ≥ the next price (game data `WORKER_COST_*`) → `Hub.ask_hut` (Buy / Not now) → `huts.json`; on Buy: the hut row (`buy_hut`, `gems=True`) → ghost → ✓ → the HUD's total checked; screens after the row unseen ⚠️: anything else holds |
+| `gems.py` | The gem ledger read back (pure): income by source, per day, the next hut's price and ETA (`--cmd gems`) |
+| `store.py` | SQLite `farmer.db`: sessions, actions, events, readings, searches, raids, gems (schema 4) |
+| `hub.py` | Holds on Telegram (fixed texts, Resume/Stop), notices, answers; the hut question (answers → `huts.json`, `noted`) |
 | `fixtures.py` | Checked real screenshots (`fixtures/expected.json`): the screen model's acceptance set |
 | `main.py` | Service (worker thread runs `Day.step`, main thread MQTT + watchdog) and every `--cmd` |
 
@@ -51,7 +54,8 @@ mode): each session spends the loot by Dev's rules (#105, `upgrades.py`); the To
 `phone`, `shot [name]`, `look [png…]`, `template <mark> [png]`, `glyphs <number> <text> [png]`, `fixtures`,
 `fixture <name> <kind> [number=text…] [png]`, `plan [date]`, `day [date]` (that day's sessions against its plan:
 ends, sessions outside the hours, every hold with its why and frame; exit 1 unless clean), `open`, `tap <x> <y>`, `pinch`, `close`,
-`swipe <x0> <y0> <x1> <y1>`, `session <minutes> [idle|scout|farm]`, `upgrades [g e d free]` (the plan for the stored
+`swipe <x0> <y0> <x1> <y1>`, `session <minutes> [idle|scout|farm]`, `gems [days]` (the ledger: changes with their
+source, gems a day, when the next Builder's Hut is paid), `upgrades [g e d free]` (the plan for the stored
 `village.json`), `loot [days] [g e d]` (scouted offers: percentiles, gold and seconds per search,
 the best threshold; raid length and win share ⚠️ assumed until raids are measured). Dev's commands work during a hold, not while stopped or paused.
 
@@ -63,7 +67,9 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 ## Rules the code enforces
 
 - Act only on a screen read the same twice; unknown → hold for Dev (frame saved), never a blind tap.
-- Taps only via `screens.target()`; nothing in the shop, no gem button, never Boost Army or Surrender. Find a Match,
+- Taps only via `screens.target()`; nothing in the shop, no gem button (but `buy_hut`, `gems=True`, after Dev's
+  Buy on Telegram: `huts.py`), never Boost Army or Surrender. A season claim only inside the free row's band (right
+  of the pass offer's CHF button, below the paid row); Storage Full's "Sell for gems" never. Find a Match,
   Next (gold), the army edit and every drop are `FARM` actions: refused unless the session farms
   (`target(…, farm=True)`); a builder menu row and the upgrade window's Confirm are `SPEND` actions (`spend=True`,
   only `upgrades.py`). A drop's point is checked against the HUD's buttons. Okay answers only "Remove troops /
@@ -124,3 +130,13 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - Walls: the builder menu's "Wall x N" row (price, not "New") selects one wall of the lowest level → Upgrade More →
   +10 / +1 (one preselected; +10 turns red when fewer are left) → Upgrade → "Upgrade Walls … for N Gold" → Okay.
   Instant, no builder taken (one free needed). 50 walls 1→2 for 25,000 gold at the sale.
+- The Loot Cart (left of the village) held a returning player's bonus (9M gold, 8M elixir, 80k dark, 2026-11-30):
+  Collect takes what fits, the rest stays in the cart.
+- The season window: the free row's claimable tiles are green (claimed grey with ✓, not reached light blue); "Claim!"
+  as a template scored 0.4–0.7 over the tiles' art, the colour finds them all. An item claims in place; a chest
+  opens in a room (torch, window: `room_tap`, `room_continue`), not the kitchen. A resource that doesn't fit: Storage
+  Full, "Sell the extra for 5 Gems?" (X). A stroke at the track's start changes ~3 % of the row (tile shine), a real
+  one ~35 %. The window's first open in a season shows the Task Cards over it, with the girl's tutorial bubble ⚠️.
+- Snacks (bottom right) activate by themselves at expiry. Achievements aren't in the profile on 19.32.4.
+- The Tutorial Hub (the girl in the bottom bar, returning player) and its tutorial bubbles are no known screens:
+  never opened by the bot.
