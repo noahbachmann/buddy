@@ -7,9 +7,10 @@ at a session's start and again after every upgrade round (spending makes room).
 **Season track** (the pass's button bottom left): every claimable tile in the free row, left to right, first in the
 view it opens on (the current progress), then stroke by stroke back to the track's start. An item claims in place;
 a chest opens in its room (the session's chest steps: Tap!, Continue, Skip); (found by colour: green; claimed is grey, not reached light blue) a resource that doesn't fit shows
-"Storage Full … Sell the extra for gems?": closed with its X, the tile left for a later visit. Nothing else in the
+"Storage Full … Sell the extra for gems?": closed with its X, the tile left for a later visit; so is a tile
+that offers a choice ("Choose your reward!": gold or elixir). Nothing else in the
 window is ever tapped (the paid row, the pass offer with its CHF button, the Hoggy Bank, perks): `screens.target`
-allows a claim only inside the free row's band. At most every `season_every_s`, counted across sessions (events).
+allows a claim only inside the free row's band. At most every 6 h, counted across sessions (events); 24 h after a visit that claimed nothing.
 """
 
 import cv2
@@ -20,9 +21,10 @@ from .layout import CLAIM_BAND
 from .screens import Kind
 
 SEASON_EVERY_S = 6 * 3600
+SEASON_EMPTY_S = 24 * 3600   # after a visit that claimed nothing (full storages leave only resource tiles)
 CART_EVERY_S = 600
 MAX_CLAIMS = 40
-MAX_STROKES = 12
+MAX_STROKES = 16     # a season's track: ~10 views (seen 2026-11-30: 12 didn't reach the start)
 SAME_SHARE = 0.05    # share of the free row's pixels changed (blurred grey, by > 30) under which a stroke moved
                      # nothing (measured: the same view 0.03 with its tiles' shine, a stroke 0.34–0.39)
 CHEST_STEPS = 30     # chest taps, items and Continues for one claim
@@ -86,7 +88,11 @@ class Rewards:
         if self._season_checked:
             return False
         s = self.s
-        return not s.store.events(s.clock() - SEASON_EVERY_S, "season")
+        recent = s.store.events(s.clock() - SEASON_EMPTY_S, "season")
+        if not recent:
+            return True
+        ts, _, detail = recent[-1]
+        return s.clock() - ts >= SEASON_EVERY_S and not detail.startswith("0 claimed")
 
     def season(self) -> bool:
         s = self.s
@@ -110,7 +116,7 @@ class Rewards:
                 s._leave(w)   # a chest tapped open / skipped, an item's Continue, the Task Cards' X
                 w = s.look()
                 continue
-            if w.kind == Kind.STORAGE_FULL:
+            if w.kind in (Kind.STORAGE_FULL, Kind.CHOOSE):   # doesn't fit / a choice of resources: left
                 full += 1
                 if last is not None:
                     tried.append(last)

@@ -251,6 +251,9 @@ CLAIM_BAND = Box(560, 590, 1720, 190)       # the free row's tiles (`colours.gre
 SCROLL_SEASON = ((900, 470), (1900, 470))   # the track back towards its start (on the bar, between the rows)
 # A reward that doesn't fit: "Storage Full … Sell the extra for N Gems?" (never sold: its X)
 MARKS["storage_title"] = Mark(Box(958, 154, 366, 48))
+MARKS["choose_title"] = Mark(Box(902, 104, 478, 38))   # "Choose your reward!" (gold or elixir): its X, tile left
+MARKS["choose_close"] = Mark(Box(1640, 122, 56, 58))
+MARKS["storage_close"] = Mark(Box(1640, 136, 76, 74))   # its own X: popup_close scored 0.45 over the season
 # Chests from the season open in a room (torch, window): its Tap! and Continue sit elsewhere than the kitchen's
 MARKS["room_tap"] = Mark(Box(1072, 222, 106, 46))
 MARKS["room_continue"] = Mark(Box(1060, 964, 194, 36))

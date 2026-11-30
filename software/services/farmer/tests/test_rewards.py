@@ -72,7 +72,7 @@ def test_the_cart_is_tried_again_after_a_spend_round(tpl, tmp_path):  # noqa: F8
 # Tap!, the item, Continue), then a resource that doesn't fit (Storage Full: X, left), a stroke back shows nothing
 # more and the next stroke doesn't move: the start. Then the window's X.
 SEASON = {"home": HOME, "track": TRACK, "chest": ["room_tap"], "item": ["room_continue"], "track2": TRACK,
-          "track3": TRACK, "full": ["storage_title", "popup_close"], "start": TRACK}
+          "track3": TRACK, "full": ["storage_title", "storage_close"], "start": TRACK}
 TILES = {"track", "track2", "track3"}   # a green tile at CLAIM_AT (synthetic frames carry no colour: patched)
 SEASON_EDGES = {("home", "season"): "track", ("track", "tap"): "track2", ("track2", "tap"): "chest",
                 ("chest", "open"): "item", ("item", "continue_room"): "track3",
@@ -105,6 +105,15 @@ def test_the_season_waits_six_hours_across_sessions(tpl, tmp_path):  # noqa: F81
     assert ("home", "season") not in phone.trail
 
 
+def test_a_visit_that_claimed_nothing_waits_a_day(tpl, tmp_path):  # noqa: F811
+    for age_h, detail, opened in ((7, "0 claimed, 9 didn't fit, scrolled 3×", False), (25, "0 claimed", True),
+                                  (7, "2 claimed, 0 didn't fit, scrolled 1×", True)):
+        store = Store(tmp_path / f"{age_h}{detail[0]}.db")
+        store.add_event(1, "season", detail, ts=Clock()() - age_h * 3600)
+        _, phone, _ = run(tpl, tmp_path, {"home": HOME}, {}, store=store)
+        assert (("home", "season") in phone.trail) == opened, (age_h, detail)
+
+
 def test_no_season_button_is_no_tap(tpl, tmp_path):  # noqa: F811
     s, phone, reason = run(tpl, tmp_path, {"home": VILLAGE}, {})
     assert reason == sess.PLANNED and not [x for x in phone.trail if x[1] in ("season", "claim_tile")]
@@ -119,7 +128,7 @@ def test_a_claim_is_allowed_only_in_the_free_row(tpl):  # noqa: F811
             target(w, "claim_tile", at=at)
     with pytest.raises(Forbidden):
         target(classify(frame(VILLAGE), tpl), "claim_tile", at=CLAIM_AT.center)
-    full = classify(frame(["storage_title", "popup_close"]), tpl)
+    full = classify(frame(["storage_title", "storage_close"]), tpl)
     assert full.kind == Kind.STORAGE_FULL and actions(full, farm=True, spend=True) == ["close"]
 
 
@@ -127,6 +136,8 @@ def test_the_new_marks_sit_off_each_other(tpl):  # noqa: F811
     assert classify(frame(VILLAGE + ["cart_title", "cart_collect"]), tpl).kind == Kind.CART
     assert classify(frame(["room_tap"]), tpl).kind == Kind.CHEST
     assert classify(frame(["room_continue"]), tpl).kind == Kind.REWARD
+    choose = classify(frame(["choose_title", "choose_close"]), tpl)
+    assert choose.kind == Kind.CHOOSE and actions(choose, farm=True, spend=True) == ["close"]
     assert CLAIM_BAND.x >= 560 and CLAIM_BAND.y >= 560   # right of the CHF offer, below the paid row
 
 

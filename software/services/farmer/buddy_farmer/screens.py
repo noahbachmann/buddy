@@ -54,6 +54,7 @@ class Kind(StrEnum):
     CART = "cart"                     # the Loot Cart tapped: its bar with Collect (#106)
     SEASON = "season"                 # the season's track: free Claim! tiles (#106)
     STORAGE_FULL = "storage_full"     # a reward that doesn't fit: X (never "Sell for gems")
+    CHOOSE = "choose"                 # a season tile's "Choose your reward!" (gold or elixir): X, left for later
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     BATTLE = "battle"                 # the battle running (no Next any more)
@@ -101,6 +102,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
     (Kind.STORAGE_FULL, ("storage_title",)),   # a popup with its X: before POPUP
+    (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),
     (Kind.POPUP, ("popup_close",)),
     (Kind.LAYOUT_COPY, ("editor_title", "copy_hint")),
@@ -136,7 +138,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                    "profile": PROFILE, "cart": "cart", "season": "hud_season"},
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
-    Kind.STORAGE_FULL: {"close": "popup_close"},
+    Kind.STORAGE_FULL: {"close": "storage_close"},
+    Kind.CHOOSE: {"close": "choose_close"},
     Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close"},
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
     Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close"},
@@ -197,6 +200,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.CART: (("grass",), "read", None),
     Kind.SEASON: (("close",), "read", None),
     Kind.STORAGE_FULL: (("close",), "read", None),
+    Kind.CHOOSE: (("close",), "read", None),
     Kind.OBSTACLE: (("grass",), "read", None),
     **{k: (("close",), "read", None) for k in (
         Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE, Kind.SETTINGS, Kind.MORE_SETTINGS,
