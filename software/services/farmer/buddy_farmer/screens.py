@@ -3,7 +3,8 @@
 `classify()`: a native dialog first (from the UI tree, #102), then the game's own screens by their marks, in order:
 the first rule whose marks all match wins. Nothing matches → `UNKNOWN`: the session holds, never a blind tap.
 `target()` is the tap allowlist: a screen's named actions only, at the mark that was found or a fixed box. Nothing
-in the shop and no price button exists here (#106 adds the builder-hut purchase, the one exception).
+in the shop and no gem or money button exists here (#106 adds the builder-hut purchase, the one exception). Find a
+Match and Next cost gold (350 each at TH7): `FARM` actions, refused unless the caller farms (#104).
 """
 
 from dataclasses import dataclass, field
@@ -65,12 +66,13 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir"},
     Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS},
-    Kind.BATTLE_MENU: {"close": VILLAGE_GRASS},
+    Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find"},
     Kind.ARMY: {"close": "popup_close"},
     Kind.BUILDER_MENU: {"close": "popup_close"},
     Kind.POPUP: {"close": "popup_close"},
-    Kind.SCOUT: {"end": "scout_end"},
+    Kind.SCOUT: {"end": "scout_end", "next": "scout_next"},
 }
+FARM = {(Kind.BATTLE_MENU, "find"), (Kind.SCOUT, "next")}   # spend gold: only a farming session asks for these
 OPTIONAL = {"bubble_gold", "bubble_elixir"}   # looked for on the village, not needed to know it
 
 
@@ -126,15 +128,15 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
     return Screen(Kind.UNKNOWN, scores=scores)
 
 
-def target(screen: Screen, action: str) -> Box:
-    """Where `action` may be tapped on this screen; `Forbidden` if nowhere."""
+def target(screen: Screen, action: str, farm: bool = False) -> Box:
+    """Where `action` may be tapped on this screen; `Forbidden` if nowhere, or a `FARM` action without `farm`."""
     if screen.dialog is not None:
         allowed = DIALOG_BUTTONS.get(screen.kind, ())
         if action in allowed and action in screen.dialog.buttons:
             return screen.dialog.buttons[action]
         raise Forbidden(f"{screen.kind}: no button {action!r} allowed")
     spec = TAPS.get(screen.kind, {}).get(action)
-    if spec is None:
+    if spec is None or ((screen.kind, action) in FARM and not farm):
         raise Forbidden(f"{screen.kind}: {action!r} isn't allowed")
     if isinstance(spec, Box):
         return spec
@@ -143,13 +145,13 @@ def target(screen: Screen, action: str) -> Box:
     return screen.hits[spec].box
 
 
-def actions(screen: Screen) -> list[str]:
+def actions(screen: Screen, farm: bool = False) -> list[str]:
     """The actions `target()` would allow on this screen now."""
     out = []
     names = DIALOG_BUTTONS.get(screen.kind, ()) if screen.dialog else TAPS.get(screen.kind, {})
     for a in names:
         try:
-            target(screen, a)
+            target(screen, a, farm)
             out.append(a)
         except Forbidden:
             pass

@@ -71,7 +71,12 @@ def test_the_allowlist_refuses_everything_else(tpl):
         with pytest.raises(Forbidden):
             target(village, bad)
     menu = classify(frame(["battle_find"]), tpl)
-    assert actions(menu) == ["close"]   # never Find a Match in this step
+    assert actions(menu) == ["close"]   # Find a Match costs gold: only when farming
+    assert actions(menu, farm=True) == ["close", "find"]
+    scout = classify(frame(["scout_next", "scout_end"]), tpl)
+    with pytest.raises(Forbidden):
+        target(scout, "next")
+    assert target(scout, "next", farm=True).x == MARKS["scout_next"].box.x
     with pytest.raises(Forbidden):
         target(Screen(Kind.UNKNOWN), "grass")
 

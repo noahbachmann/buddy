@@ -5,7 +5,7 @@ from synth import frame
 
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
-from buddy_farmer.layout import MARKS
+from buddy_farmer.layout import MARKS, NUMBERS
 from buddy_farmer.phone import Battery, Box, Dialog
 from buddy_farmer.session import Limits, Session
 from buddy_farmer.store import Store
@@ -48,6 +48,16 @@ class FakeStream:
         pass
 
 
+class Scout:
+    """A scouted base: the numbers the scout view shows (loot_*, our gold)."""
+
+    def __init__(self, **nums):
+        self.nums = nums
+
+
+SCOUT_MARKS = ["scout_next", "scout_end"]
+
+
 class FakePhone:
     """Screens as a script: `screens` is a list of (marks or Dialog or "loading"); an input moves to the next one
     unless `stay` says how many inputs a screen takes."""
@@ -60,6 +70,7 @@ class FakePhone:
         self.guard = guard
         self.closed = self.screen_is_off = False
         self.reads = 0
+        self.cloud_reads = 0
 
     def current(self):
         return self.screens[0]
@@ -67,6 +78,7 @@ class FakePhone:
     def on_input(self, frames):
         if len(self.screens) > 1:
             self.screens.pop(0)
+        self.cloud_reads = 0
 
     def game_in_front(self):
         return self.current() != "away"
@@ -78,6 +90,13 @@ class FakePhone:
     def frame(self, fresh_after=None):
         self.reads += 1
         c = self.current()
+        if c == "clouds":   # Find a Match / Next: the next base after a few frames
+            self.cloud_reads += 1
+            if self.cloud_reads > 2:
+                self.screens.pop(0)
+            return frame([])
+        if isinstance(c, Scout):
+            return frame(SCOUT_MARKS)
         if c == "loading":
             if self.reads > 6:   # the game finishes loading
                 self.screens.pop(0)
@@ -121,20 +140,28 @@ def tpl(tmp_path):
     return t
 
 
-def run(tpl, tmp_path, phone, minutes=10, **lim):
+def run(tpl, tmp_path, phone, minutes=10, mode="idle", **lim):
     clock = Clock()
     hub = FakeHub()
-    s = Session(phone, tpl, _Reader(), Human(random.Random(1)), Store(tmp_path / "f.db"), hub, Limits(**lim),
-                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    s = Session(phone, tpl, _Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), hub, Limits(**lim),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None, mode=mode)
     reason = s.run(clock() + minutes * 60)
     return s, reason, hub, clock
 
 
 class _Reader:
+    """Village: 1000 of everything, 300,000 gold; a scout view: its `Scout` numbers (missing = unreadable)."""
     glyphs = []
 
+    def __init__(self, phone, gold=300_000):
+        self.phone, self.gold = phone, gold
+
     def read_int(self, frame, box):
-        return 1000
+        key = next(k for k, b in NUMBERS.items() if b == box)
+        c = self.phone.current()
+        if isinstance(c, Scout):
+            return c.nums.get(key)
+        return self.gold if key == "gold" else 1000
 
     def read_ratio(self, frame, box):
         return (2, 4)
@@ -218,3 +245,64 @@ def test_the_kill_switch_stops_without_another_input(tpl, tmp_path):
     phone.on_input = on_input
     s, reason, _, _ = run(tpl, tmp_path, phone)
     assert reason == sess.STOPPED and len(phone.touch.gestures) == 1 and not phone.closed
+
+
+def scouting(n, gold=300_000, cost=350):
+    out = []
+    for i in range(n):
+        gold -= cost
+        out += ["clouds", Scout(loot_gold=10_000 * (i + 1), loot_elixir=20_000 + i, gold=gold)]
+    return out
+
+
+def acts(s):
+    return s.store.db.execute("SELECT screen, action FROM actions WHERE kind = 'tap'").fetchall()
+
+
+def test_a_scout_sitting_reads_each_base_then_ends_without_an_attack(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"]] + scouting(3) + [VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(3, 3))
+    assert reason == sess.PLANNED and hub.holds == []
+    a = acts(s)
+    assert a[:5] == [("village", "battle"), ("battle_menu", "find"), ("scout", "next"), ("scout", "next"),
+                     ("scout", "end")]
+    rows = s.store.searches()
+    assert [(r[1], r[2], r[4]) for r in rows] == [(10_000, 20_000, 350), (20_000, 20_001, 350), (30_000, 20_002, 350)]
+    assert all(r[5] > 0 for r in rows) and s.status.searches == 3
+
+
+def test_idle_mode_never_searches(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"]] + scouting(3) + [VILLAGE])
+    s, _, _, _ = run(tpl, tmp_path, phone, minutes=5, mode="idle")
+    assert ("battle_menu", "find") not in acts(s) and s.store.searches() == []
+
+
+def test_no_sitting_below_the_gold_reserve_or_over_the_daily_cap(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"]] + scouting(3) + [VILLAGE])
+    s, _, _, _ = run(tpl, tmp_path, phone, minutes=5, mode="scout", scout_gold_min=400_000)
+    assert s.store.searches() == []
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"]] + scouting(5) + [VILLAGE])
+    s, _, _, _ = run(tpl, tmp_path, phone, minutes=5, mode="scout", sitting=(5, 5), scout_day=2)
+    assert len(s.store.searches()) == 2 and acts(s)[3] == ("scout", "end")
+
+
+def test_an_unreadable_base_is_stored_unread_and_saved_for_glyphs(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], "clouds", Scout(gold=299_650)]
+                      + scouting(1, gold=299_650) + [VILLAGE])
+    s, reason, _, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(2, 2))
+    rows = s.store.searches()
+    assert reason == sess.PLANNED and rows[0][1] is None and rows[1][1] == 10_000
+    assert any("unread" in p.name for p in (tmp_path / "unknown").glob("*.png"))
+
+
+def test_a_next_that_never_brings_a_new_base_holds(tpl, tmp_path):
+    base = Scout(loot_gold=5, loot_elixir=6, gold=299_650)
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], "clouds", base, base, base])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(3, 3))
+    assert reason == sess.HOLD and hub.holds == ["loop"] and len(s.store.searches()) == 1
+
+
+def test_endless_clouds_hold_as_an_unknown_screen(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], []])
+    _, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout")
+    assert reason == sess.HOLD and hub.holds == ["unknown"]

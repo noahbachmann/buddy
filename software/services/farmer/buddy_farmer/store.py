@@ -1,12 +1,12 @@
-"""SQLite `data/farmer/farmer.db` (WAL): sessions, every input action, events. Raids, upgrades and the gem ledger
-come with their steps (#104–#106). Counts and kinds only: never a name, a tag or a screenshot."""
+"""SQLite `data/farmer/farmer.db` (WAL): sessions, every input action, events, readings, searches (every base the
+game offered, #104). Raids, upgrades and the gem ledger come with their steps (#104–#106). Counts and kinds only: never a name, a tag or a screenshot."""
 
 import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-SCHEMA = 1
+SCHEMA = 2   # 2: searches (new table only: CREATE IF NOT EXISTS migrates)
 TABLES = """
 CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY, start REAL NOT NULL, planned_end REAL NOT NULL, end REAL, reason TEXT,
@@ -19,6 +19,10 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE TABLE IF NOT EXISTS readings (
     id INTEGER PRIMARY KEY, ts REAL NOT NULL, session INTEGER, gold INTEGER, elixir INTEGER, dark INTEGER,
     gems INTEGER, builders_free INTEGER, builders_total INTEGER);
+CREATE TABLE IF NOT EXISTS searches (
+    id INTEGER PRIMARY KEY, ts REAL NOT NULL, session INTEGER, gold INTEGER, elixir INTEGER, dark INTEGER,
+    cost INTEGER, secs REAL, attacked INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS searches_ts ON searches(ts);
 CREATE INDEX IF NOT EXISTS actions_ts ON actions(ts);
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 """
@@ -86,6 +90,22 @@ class Store:
                         "VALUES (?,?,?,?,?,?,?,?)",
                         (ts or time.time(), session, values.get("gold"), values.get("elixir"), values.get("dark"),
                          values.get("gems"), free, total))
+
+    def add_search(self, session: int | None, gold: int | None, elixir: int | None, dark: int | None,
+                   cost: int | None, secs: float | None, ts: float | None = None) -> int:
+        """One base offered: its loot (None = unread), the gold the search took (HUD before − after) and the
+        seconds from the tap to a readable offer."""
+        return self.db.execute("INSERT INTO searches(ts, session, gold, elixir, dark, cost, secs) "
+                               "VALUES (?,?,?,?,?,?,?)",
+                               (ts or time.time(), session, gold, elixir, dark, cost, secs)).lastrowid
+
+    def searches(self, since: float = 0) -> list[tuple]:
+        """(ts, gold, elixir, dark, cost, secs, attacked) oldest first."""
+        return self.db.execute("SELECT ts, gold, elixir, dark, cost, secs, attacked FROM searches WHERE ts >= ? "
+                               "ORDER BY ts", (since,)).fetchall()
+
+    def searches_since(self, since: float) -> int:
+        return self.db.execute("SELECT COUNT(*) FROM searches WHERE ts >= ?", (since,)).fetchone()[0]
 
     def sessions(self, since: float) -> list[SessionRow]:
         rows = self.db.execute("SELECT id, start, planned_end, end, reason, inputs, screens FROM sessions "

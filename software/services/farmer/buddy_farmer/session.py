@@ -1,4 +1,5 @@
-"""One play session (#103): open the game, collect, idle like a person, log off. No attacks yet (#104).
+"""One play session (#103): open the game, collect, idle like a person, log off. In `scout` mode also sittings of
+dry scouting (#104): Find a Match, read each offered base's loot, Next, …, End: never a troop dropped.
 
 Every decision rests on a screen read twice the same from two frames (`look`). Taps go only through
 `screens.target()` (the allowlist) and `human` (where, how long, when). The session ends at its planned end, on a
@@ -40,6 +41,13 @@ class Limits:
     reading_s: float = 300        # resources read at most this often
     battery_min: int = 30
     temp_pause_c: float = 41
+    search_s: float = 25          # Find a Match / Next → the next base readable; longer → hold (clouds don't last)
+    offer_s: float = 6            # a base on screen whose loot won't read this long: saved for glyphs, skipped
+    offer_max_s: float = 12       # looking at an offer at most this long (the game starts the battle at 30 s)
+    sitting: tuple[int, int] = (6, 16)            # searches per sitting
+    sitting_gap_s: tuple[float, float] = (180, 720)
+    scout_day: int = 150          # searches in any 24 h
+    scout_gold_min: int = 200_000
 
 
 class End(Exception):
@@ -55,6 +63,7 @@ class Status:
     screen: str = ""
     inputs: int = 0
     collected: int = 0
+    searches: int = 0
     reading: dict = field(default_factory=dict)
     battery: dict = field(default_factory=dict)
 
@@ -63,10 +72,11 @@ class Session:
     def __init__(self, phone, tpl: Templates, reader: Reader, human: Human, store: Store, hub: hubmod.Hub,
                  limits: Limits, unknown_dir: Path, clock: Callable[[], float] = time.time,
                  sleep: Callable[[float], None] = time.sleep, log: Callable[[str], None] = print,
-                 on_status: Callable[[], None] = lambda: None):
+                 on_status: Callable[[], None] = lambda: None, mode: str = "idle"):
         self.phone, self.tpl, self.reader, self.human = phone, tpl, reader, human
         self.store, self.hub, self.lim, self.unknown_dir = store, hub, limits, unknown_dir
         self.clock, self._sleep, self.log, self.on_status = clock, sleep, log, on_status
+        self.mode = mode
         self.status = Status()
         self.sid: int | None = None
         self._last_input = 0.0
@@ -77,6 +87,8 @@ class Session:
         self._next_battery = 0.0
         self._next_reading = 0.0
         self._frame = None
+        self._next_sitting = 0.0
+        self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
 
     # --- plumbing ---
 
@@ -106,8 +118,8 @@ class Session:
         self._frame = frame
         return classify(frame, self.tpl, dialog, in_front)
 
-    def tap(self, screen: Screen, action: str) -> None:
-        box = target(screen, action)   # raises Forbidden before anything moves
+    def tap(self, screen: Screen, action: str, farm: bool = False) -> None:
+        box = target(screen, action, farm)   # raises Forbidden before anything moves
         frames, (x, y) = self.human.tap(box)
         self.phone.touch.run(frames)
         self._input("tap", screen, action, x, y, sum(w for w, _ in frames))
@@ -183,18 +195,23 @@ class Session:
 
     def _unknown(self, s: Screen) -> None:
         """Saves the frame for a template (host only) and holds for Dev."""
-        name = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.clock()))
+        name = self._save_frame()
+        best = max(s.scores.items(), key=lambda kv: kv[1], default=("none", 0))
+        self.store.add_event(self.sid, "unknown", f"{name} best {best[0]} {best[1]:.2f}", ts=self.clock())
+        why = "the game isn't in front" if s.kind == Kind.OTHER_APP else "no known marks"
+        self.hub.hold(hubmod.UNKNOWN, why)
+        raise End(HOLD, "unknown screen")
+
+    def _save_frame(self, tag: str = "") -> str:
+        """The last frame read → the unknown dir (host only; the newest 50 kept). Returns its name."""
+        name = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.clock())) + (f"-{tag}" if tag else "")
         if self._frame is not None:
             self.unknown_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
             cv2.imwrite(str(self.unknown_dir / f"{name}.png"), self._frame)
             files = sorted(self.unknown_dir.glob("*.png"))
             for old in files[:-50]:
                 old.unlink()
-        best = max(s.scores.items(), key=lambda kv: kv[1], default=("none", 0))
-        self.store.add_event(self.sid, "unknown", f"{name} best {best[0]} {best[1]:.2f}", ts=self.clock())
-        why = "the game isn't in front" if s.kind == Kind.OTHER_APP else "no known marks"
-        self.hub.hold(hubmod.UNKNOWN, why)
-        raise End(HOLD, "unknown screen")
+        return name
 
     def _check_battery(self) -> None:
         if self.clock() < self._next_battery:
@@ -273,6 +290,9 @@ class Session:
                 return   # look again: the bubbles are gone, the numbers changed
         if self.clock() >= self._next_reading:
             self._read_numbers()
+        if self._scout_due():
+            self._sitting(s, until)
+            return
         self._idle(s, until)
 
     def _read_numbers(self) -> None:
@@ -282,10 +302,102 @@ class Session:
         b = self._numbers(self.phone.frame())
         vals = {k: v for k, v in a.items() if v is not None and b.get(k) == v}
         self._next_reading = self.clock() + self.lim.reading_s
+        if vals.get("gold") is not None:
+            self._gold = vals["gold"]
         if vals:
             self.store.add_reading(self.sid, vals, ts=self.clock())
             self.status.reading = {k: (list(v) if isinstance(v, tuple) else v) for k, v in vals.items()}
             self.on_status()
+
+    # --- dry scouting (#104) ---
+
+    def _scout_due(self) -> bool:
+        lim = self.lim
+        if self.mode != "scout" or self.clock() < self._next_sitting:
+            return False
+        if self._gold is None or self._gold < lim.scout_gold_min:
+            return False
+        return self.store.searches_since(self.clock() - 86400) < lim.scout_day
+
+    def _sitting(self, village: Screen, until: float) -> None:
+        """Battle → Find a Match, then base after base: read the offer, store it with the gold the search took,
+        Next; End after the sitting's last one. Any other screen on the way ends the sitting: `_step` deals with
+        it (a popup closed, a dialog, an unknown screen held)."""
+        lim, rng = self.lim, self.human.rng
+        self._next_sitting = self.clock() + rng.uniform(*lim.sitting_gap_s)
+        left = min(rng.randint(*lim.sitting), lim.scout_day - self.store.searches_since(self.clock() - 86400))
+        self.sleep(self.human.delay("read"))
+        self.tap(village, "battle")
+        menu = self.look()
+        if menu.kind != Kind.BATTLE_MENU:
+            return
+        self.sleep(self.human.delay("read"))
+        t0 = self.clock()
+        self.tap(menu, "find", farm=True)
+        prev: dict | None = None
+        while True:
+            got = self._next_base(prev, t0)
+            if got is None:
+                return
+            scout, offer = got
+            gold = offer.get("gold")
+            cost = self._gold - gold if self._gold is not None and gold is not None else None
+            self.store.add_search(self.sid, offer.get("loot_gold"), offer.get("loot_elixir"), offer.get("loot_dark"),
+                                  cost, round(self.clock() - t0, 2), ts=self.clock())
+            self.status.searches += 1
+            self.on_status()
+            if gold is not None:
+                self._gold = gold
+            prev, left = offer, left - 1
+            self.sleep(min(self.human.delay("offer"), lim.offer_max_s))
+            last = (left <= 0 or self.clock() >= until or self._gold is None or self._gold < lim.scout_gold_min)
+            if last:
+                self.tap(scout, "end")
+                return
+            t0 = self.clock()
+            self.tap(scout, "next", farm=True)
+
+    def _next_base(self, prev: dict | None, t0: float) -> tuple[Screen, dict] | None:
+        """Waits for the next base after Find a Match / Next: a scout view whose offer reads twice the same and is
+        a new one (clouds seen in between, or other numbers). None when another screen shows up; a hold when only
+        clouds (unknown) show for `search_s`. A base whose loot won't read for `offer_s` is stored unread, its frame
+        saved for glyphs."""
+        gap = prev is None
+        first_seen: float | None = None
+        while True:
+            s = self.look()
+            now = self.clock()
+            if s.kind == Kind.SCOUT:
+                offer = self._offer()
+                if offer is not None and (gap or offer != prev):
+                    return s, offer
+                if not gap and now - t0 >= self.lim.search_s:   # still the old base: Next didn't take
+                    self.hub.hold(hubmod.LOOP, "the same scouted base")
+                    raise End(HOLD, "next")
+                if gap:
+                    first_seen = first_seen if first_seen is not None else now
+                    if now - first_seen >= self.lim.offer_s:
+                        self._save_frame("unread")
+                        self.store.add_event(self.sid, "unread_offer", ts=now)
+                        return s, {}
+            elif s.kind in (Kind.UNKNOWN, Kind.OTHER_APP):
+                gap = True
+                if now - t0 >= self.lim.search_s:
+                    self._unknown(s)
+            else:
+                return None
+            self.sleep(0.4)
+
+    def _offer(self) -> dict | None:
+        """The base's loot (and our gold) from two frames: kept where both agree; None unless gold and elixir
+        both read (dark is optional: TH ≤ 6 bases have none)."""
+        keys = ("loot_gold", "loot_elixir", "loot_dark", "gold")
+        a = {k: self.reader.read_int(self.phone.frame(), NUMBERS[k]) for k in keys}
+        self.sleep(0.3)
+        f = self.phone.frame()
+        b = {k: self.reader.read_int(f, NUMBERS[k]) for k in keys}
+        out = {k: v for k, v in a.items() if v is not None and b[k] == v}
+        return out if "loot_gold" in out and "loot_elixir" in out else None
 
     def _numbers(self, frame) -> dict:
         out: dict = {k: self.reader.read_int(frame, NUMBERS[k]) for k in ("gold", "elixir", "dark", "gems")}

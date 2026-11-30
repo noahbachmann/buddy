@@ -13,10 +13,13 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd tap <x> <y>             one human tap at screen px (landscape, full size)
     --cmd pinch                   one pinch-out (zooms the village fully out)
     --cmd close                   close the game, screen off
-    --cmd session <minutes>       one session now, like the service would run it (BUDDY_FARMER_MODE ignored)
+    --cmd session <minutes> [idle|scout]   one session now, like the service would run it (default idle,
+                                  BUDDY_FARMER_MODE ignored)
+    --cmd loot [days] [g e d]     the scouted offers: percentiles, search cost and time, the threshold that pays
+                                  most per hour (value weights per gold, elixir, dark; default 1 1 0)
 
 Service (no flags): retained state, `stop|pause|resume` on buddy/farmer/cmd, Dev's Telegram answers; the day loop
-(day.py) on a worker thread when BUDDY_FARMER_MODE=idle.
+(day.py) on a worker thread when BUDDY_FARMER_MODE is idle or scout.
 """
 
 import argparse
@@ -40,9 +43,10 @@ from .config import Config
 from .day import Day
 from .dayplan import day_seed, make_plan, parse_clock_range, parse_hours
 from .digits import Reader
-from .human import Human
+from .human import DELAYS, Human
 from .hub import Hub
 from .layout import MARKS, NUMBERS
+from .loot import MIN_SAMPLE, Need, Offer, best_threshold, percentiles
 from .phone import Box, Phone
 from .screens import actions, classify
 from .session import Limits, Session
@@ -60,11 +64,13 @@ def make_phone(cfg: Config, dev_ok: bool = True, log=print) -> Phone:
     return Phone(adb, cfg.package, touch, stream, log=log)
 
 
-def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, on_status=lambda: None) -> Session:
+def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, on_status=lambda: None,
+                 mode: str | None = None) -> Session:
     return Session(phone, Templates(cfg.templates_dir), Reader(cfg.templates_dir / "glyphs"),
                    Human(random.Random()), store, hub,
-                   Limits(battery_min=cfg.battery_min, temp_pause_c=cfg.temp_pause_c),
-                   cfg.data_dir / "unknown", log=log, on_status=on_status)
+                   Limits(battery_min=cfg.battery_min, temp_pause_c=cfg.temp_pause_c, scout_day=cfg.scout_day,
+                          scout_gold_min=cfg.scout_gold_min),
+                   cfg.data_dir / "unknown", log=log, on_status=on_status, mode=mode or cfg.mode)
 
 
 def screener_active() -> bool:
@@ -178,6 +184,42 @@ def cmd_plan(cfg: Config, args: list[str]) -> None:
     print("  " + "  ".join(f"{f(s.start)}–{f(s.end)}" for s in p.sessions))
 
 
+RAID_S = 180      # ⚠️ mass Dragons, first drop to home: until the raids table measures it
+WIN = 0.8         # ⚠️ share of the offer a raid takes home: likewise
+
+
+def cmd_loot(cfg: Config, args: list[str]) -> None:
+    days = float(args[0]) if args else 30
+    need = Need(*(float(a) for a in args[1:4])) if len(args) >= 4 else Need()
+    rows = Store(cfg.db_path).searches(time.time() - days * 86400)
+    read = [r for r in rows if r[1] is not None and r[2] is not None]
+    costs = [r[4] for r in rows if r[4] is not None]
+    secs = [r[5] for r in rows if r[5] is not None]
+    print(f"{len(rows)} searches in {days:g} days, {len(rows) - len(read)} unread")
+    if costs:
+        print(f"gold per search: median {percentiles(costs, (50,))[50]}, {sum(costs)} in all")
+    if secs:
+        print(f"seconds per search (tap → offer read): {percentiles(secs, (10, 50, 90))}")
+    for name, vals in (("gold", [r[1] for r in read]), ("elixir", [r[2] for r in read]),
+                       ("dark", [r[3] for r in read if r[3] is not None]),
+                       (f"value {need}", [need.value(Offer(r[1], r[2], r[3])) for r in read])):
+        if vals:
+            print(f"{name} ({len(vals)}): " + " ".join(f"p{p} {v:,.0f}" for p, v in percentiles(vals).items()))
+    if not (read and costs and secs):
+        return
+    # a search in a farming loop: the measured tap → offer read, then the look at the offer
+    cost, search_s = sum(costs) / len(costs), sum(secs) / len(secs) + DELAYS["offer"][0]
+    for cap in (None, 60):
+        t = best_threshold([need.value(Offer(r[1], r[2], r[3])) for r in read], cost, search_s, RAID_S, WIN,
+                           cost_weight=need.gold, max_search_s=cap)
+        if t is None:
+            print(f"no threshold (needs ≥ {MIN_SAMPLE} read offers, and one that pays)")
+            return
+        print(f"threshold{f' (search ≤ {cap} s)' if cap else ''}: value ≥ {t.value:,.0f} (top {t.share:.0%}), "
+              f"{t.searches:.1f} searches = {t.search_s:.0f} s per raid, net {t.net:,.0f} per raid, "
+              f"{t.per_hour:,.0f} per hour (raid {RAID_S} s, win {WIN:.0%} ⚠️ assumed)")
+
+
 def cmd_input(phone: Phone, args: list[str], what: str) -> None:
     """Dev's one-off gestures (the game must be in front: the helper reads its rotation)."""
     if not phone.game_in_front():
@@ -198,6 +240,9 @@ def cmd_input(phone: Phone, args: list[str], what: str) -> None:
 def offline(cfg: Config, args: argparse.Namespace) -> int:
     if args.cmd == "plan":
         cmd_plan(cfg, args.args)
+        return 0
+    if args.cmd == "loot":
+        cmd_loot(cfg, args.args)
         return 0
     if args.cmd == "fixtures":
         from .fixtures import check
@@ -242,10 +287,13 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
                 return 2
             store = Store(cfg.db_path)
             hub = Hub(cfg, lambda topic, msg: print(f"(would send to Dev) {msg.get('text', msg)}"))
-            s = make_session(cfg, make_phone(cfg, dev_ok=False), store, hub)
+            mode = args.args[1] if len(args.args) > 1 else "idle"
+            if mode not in ("idle", "scout"):
+                raise SystemExit("--cmd session <minutes> [idle|scout]")
+            s = make_session(cfg, make_phone(cfg, dev_ok=False), store, hub, mode=mode)
             reason = s.run(time.time() + float(args.args[0]) * 60)
             print(f"ended: {reason}; {s.status.inputs} inputs, {s.status.collected} collections, "
-                  f"last reading {s.status.reading}")
+                  f"{s.status.searches} searches, last reading {s.status.reading}")
         else:
             print(f"unknown --cmd {args.cmd}", file=sys.stderr)
             return 2
@@ -372,7 +420,8 @@ def state_payload(cfg: Config, w: dict, phone: str, hub: Hub) -> dict:
     s: Session | None = w["session"]
     if s is not None:
         st = s.status
-        out["session"] = {"phase": st.phase, "screen": st.screen, "inputs": st.inputs, "collected": st.collected}
+        out["session"] = {"phase": st.phase, "screen": st.screen, "inputs": st.inputs, "collected": st.collected,
+                          "searches": st.searches}
         if st.battery:
             out["battery"] = st.battery
         if st.reading:
@@ -402,7 +451,7 @@ def main() -> int:
     p = argparse.ArgumentParser(prog="buddy-farmer")
     p.add_argument("--cmd", help="phone | shot [name] | look [png…] | template <mark> [png] | glyphs <number> <text> "
                                  "[png] | fixtures | fixture <name> <kind> [n=t…] [png] | plan [date] | open | tap <x> <y> | pinch "
-                                 "| close | session <minutes>")
+                                 "| close | session <minutes> [idle|scout] | loot [days] [g e d]")
     p.add_argument("args", nargs="*")
     args = p.parse_args()
     try:

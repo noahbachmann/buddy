@@ -19,12 +19,14 @@ from .phone import Box
 from .touch import Contact, Frame
 
 # Median seconds and spread (σ of ln) per kind of wait. "read": looking at a new screen before acting; "tap": between
-# two taps on one screen; "result": waiting for an answer the game shows quickly; "idle": doing nothing in the village.
+# two taps on one screen; "result": waiting for an answer the game shows quickly; "idle": doing nothing in the village;
+# "offer": a scouted base's loot read before Next or End.
 DELAYS: dict[str, tuple[float, float]] = {
     "tap": (0.55, 0.35),
     "read": (1.3, 0.45),
     "result": (0.9, 0.3),
     "idle": (25.0, 0.8),
+    "offer": (2.2, 0.45),   # looking at a scouted base's loot before Next (the game starts the battle at 30 s)
 }
 THINK_P = 0.04             # chance a wait becomes a "thinking" pause
 THINK = (6.0, 0.6)         # its median seconds and spread

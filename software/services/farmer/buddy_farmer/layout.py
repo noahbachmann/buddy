@@ -53,6 +53,7 @@ NUMBERS: dict[str, Box] = {
     "builders": Box(2000, 808, 94, 44),       # free/total
     "loot_gold": Box(156, 130, 194, 42),      # scout view: Available Loot
     "loot_elixir": Box(156, 190, 194, 42),
+    "loot_dark": Box(156, 250, 194, 42),      # ⚠️ by the rows' 60 px step, not seen yet (a TH6 base has none)
 }
 
 # Plain places to tap that carry no meaning in the village (deselects a building, closes a menu's side).
