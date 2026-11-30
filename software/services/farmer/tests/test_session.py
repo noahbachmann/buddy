@@ -135,9 +135,8 @@ class FakeHub:
 @pytest.fixture
 def tpl(tmp_path):
     t = Templates(tmp_path / "tpl")
-    full = frame(list(MARKS))
-    for name in MARKS:
-        t.cut(name, full)
+    for name in MARKS:   # one frame per mark: some share a place (End Battle / Surrender)
+        t.cut(name, frame([name]))
     return t
 
 
@@ -340,3 +339,9 @@ def test_a_search_whose_gold_did_not_read_shares_the_next_cost(tpl, tmp_path):
                        VILLAGE])
     s, reason, _, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(2, 2))
     assert reason == sess.PLANNED and [r[4] for r in s.store.searches()] == [None, 350]
+
+
+def test_a_battle_with_troops_down_is_left_alone_until_its_results(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, ["battle_damage", "battle_surrender"]], )
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=1)
+    assert ("battle", "end") not in acts(s) and hub.holds == []

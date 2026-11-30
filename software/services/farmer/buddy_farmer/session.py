@@ -257,6 +257,8 @@ class Session:
         elif k == Kind.RESULTS:   # reading the raid's result comes with the attacks (#104)
             self.sleep(self.human.delay("read"))
             self.tap(s, "home")
+        elif k == Kind.BATTLE and "battle_surrender" in s.hits:
+            self.sleep(5)   # troops down (Dev's raid by hand): never touched, its results come
         elif k in (Kind.SCOUT, Kind.BATTLE):
             # a scout outside a sitting, or one whose 30 s ran out (the battle started, nothing dropped): leave it
             self.sleep(self.human.delay("read"))

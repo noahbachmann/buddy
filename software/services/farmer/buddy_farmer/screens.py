@@ -45,6 +45,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE_MENU, ("battle_find",)),
     (Kind.SCOUT, ("scout_next", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "scout_end")),
+    (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
     (Kind.POPUP, ("popup_close",)),
     (Kind.BUILDING, ("village_battle", "bar_info")),
