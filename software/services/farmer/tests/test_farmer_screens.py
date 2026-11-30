@@ -35,6 +35,7 @@ def test_templates_survive_a_reload_and_match_any_frame_size(tmp_path, tpl):
     (["builder_title", "popup_close"], Kind.BUILDER_MENU),
     (["scout_next", "scout_end"], Kind.SCOUT),
     (["battle_damage", "scout_end"], Kind.BATTLE),
+    (["results_home"], Kind.RESULTS),
     (["popup_close", "village_battle", "village_build"], Kind.POPUP),
     (["village_build"], Kind.UNKNOWN),
     ([], Kind.UNKNOWN),

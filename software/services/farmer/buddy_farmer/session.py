@@ -254,6 +254,9 @@ class Session:
         elif k in (Kind.BUILDING, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU):
             self.sleep(self.human.delay("read"))
             self.tap(s, "grass" if k == Kind.BUILDING else "close")
+        elif k == Kind.RESULTS:   # reading the raid's result comes with the attacks (#104)
+            self.sleep(self.human.delay("read"))
+            self.tap(s, "home")
         elif k in (Kind.SCOUT, Kind.BATTLE):
             # a scout outside a sitting, or one whose 30 s ran out (the battle started, nothing dropped): leave it
             self.sleep(self.human.delay("read"))
@@ -459,7 +462,11 @@ class Session:
             if s.kind in (Kind.VILLAGE, Kind.OTHER_APP, Kind.UNKNOWN) or s.dialog is not None:
                 break
             self.sleep(self.human.delay("tap"))
-            self.tap(s, "grass" if s.kind == Kind.BUILDING else "close" if "close" in actions(s) else "end")
+            act = actions(s)
+            way = "grass" if s.kind == Kind.BUILDING else next((a for a in ("close", "home", "end") if a in act), None)
+            if way is None:   # no way back allowed here: close the game as it is (a refused tap ends nothing well)
+                break
+            self.tap(s, way)
         self.sleep(self.human.delay("read"))
         self.phone.close_game()
         self.phone.screen_off()

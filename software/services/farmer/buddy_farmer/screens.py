@@ -26,6 +26,7 @@ class Kind(StrEnum):
     POPUP = "popup"                   # any window with the red close button (info, events, offers, rewards)
     SCOUT = "scout"
     BATTLE = "battle"                 # the battle running (no Next any more)
+    RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
     INACTIVITY = "inactivity"         # dialogs (#102)
     CONNECTION_LOST = "connection_lost"
     ANOTHER_DEVICE = "another_device"
@@ -44,6 +45,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE_MENU, ("battle_find",)),
     (Kind.SCOUT, ("scout_next", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "scout_end")),
+    (Kind.RESULTS, ("results_home",)),
     (Kind.POPUP, ("popup_close",)),
     (Kind.BUILDING, ("village_battle", "bar_info")),
     (Kind.VILLAGE, ("village_battle", "village_build")),
@@ -73,6 +75,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.BUILDER_MENU: {"close": "builder_close"},
     Kind.POPUP: {"close": "popup_close"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next"},
+    Kind.RESULTS: {"home": "results_home"},
     Kind.BATTLE: {"end": "scout_end"},   # nothing dropped yet: End Battle goes home (attacks: #104's deploy)
 }
 FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next")}   # spend gold: only a farming session asks for these

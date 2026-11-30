@@ -51,6 +51,8 @@ MARKS: dict[str, Mark] = {
     "scout_end": Mark(Box(90, 770, 220, 66)),              # End Battle: scout view and battle
     # the battle (the scout's 30 s ran out, or troops dropped): Overall Damage instead of Next
     "battle_damage": Mark(Box(1926, 752, 240, 30)),
+    # after a battle: the results (stars, loot gained) with Return Home
+    "results_home": Mark(Box(1020, 888, 246, 92)),
 }
 
 # Numbers the reader knows (white digits on the HUD's bars), by screen.

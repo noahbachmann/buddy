@@ -328,6 +328,7 @@ def test_a_paid_next_is_a_new_base_even_unread_and_without_clouds(tpl, tmp_path)
 
 
 def test_a_battle_that_started_by_itself_is_ended(tpl, tmp_path):
-    phone = FakePhone([VILLAGE, ["battle_damage", "scout_end"], VILLAGE])
+    phone = FakePhone([VILLAGE, ["battle_damage", "scout_end"], ["results_home"], VILLAGE])
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
-    assert reason == sess.PLANNED and hub.holds == [] and ("battle", "end") in acts(s)
+    assert reason == sess.PLANNED and hub.holds == []
+    assert ("battle", "end") in acts(s) and ("results", "home") in acts(s)
