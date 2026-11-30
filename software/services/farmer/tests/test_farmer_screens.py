@@ -78,7 +78,7 @@ def test_the_allowlist_refuses_everything_else(tpl):
     army = classify(frame(["army_tab", "army_close"]), tpl)
     assert actions(army) == ["close"]
     army = classify(frame(["army_tab", "army_close", "army_attack"]), tpl)
-    assert actions(army) == ["close"] and actions(army, farm=True) == ["close", "attack"]
+    assert actions(army) == ["close"] and actions(army, farm=True) == ["close", "attack", "edit_troops", "edit_spells"]
     scout = classify(frame(["scout_next", "scout_end"]), tpl)
     with pytest.raises(Forbidden):
         target(scout, "next")
@@ -109,3 +109,26 @@ def test_two_reads_agree_only_on_the_same_screen(tpl):
     c = classify(frame(["village_battle", "village_build", "bubble_gold"]), tpl)
     assert a.same(b) and not a.same(c)
     assert W == 1140
+
+
+def test_army_edit_and_drops_only_when_farming(tpl):
+    army = classify(frame(["army_tab", "army_close", "troop_bin", "army_dragons10"]), tpl)
+    assert "bin_troops" in actions(army, farm=True) and "bin_troops" not in actions(army)
+    with pytest.raises(Forbidden):
+        target(army, "dragons10", farm=True)   # a look, never a tap
+    battle = classify(frame(["battle_damage", "scout_end", "slot_dragon"]), tpl)
+    assert target(battle, "drop", farm=True, at=(1000, 400)).x == 994
+    for bad in ((1000, 400, False), (300, 800, True), (2000, 760, True), (100, 100, True)):   # not farming; Boost Army; Next; HUD
+        with pytest.raises(Forbidden):
+            target(battle, "drop", farm=bad[2], at=bad[:2])
+    with pytest.raises(Forbidden):
+        target(classify(frame(["village_battle", "village_build"]), tpl), "drop", farm=True, at=(1000, 400))
+
+
+def test_okay_answers_only_the_known_questions(tpl):
+    known = classify(frame(["confirm_okay", "confirm_cancel", "confirm_troops", "army_tab"]), tpl)
+    assert known.kind == Kind.CONFIRM and target(known, "okay", farm=True)
+    other = classify(frame(["confirm_okay", "confirm_cancel"]), tpl)
+    with pytest.raises(Forbidden):
+        target(other, "okay", farm=True)
+    assert actions(other, farm=True) == ["cancel"]

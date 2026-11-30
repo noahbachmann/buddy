@@ -4,7 +4,9 @@
 the first rule whose marks all match wins. Nothing matches → `UNKNOWN`: the session holds, never a blind tap.
 `target()` is the tap allowlist: a screen's named actions only, at the mark that was found or a fixed box. Nothing
 in the shop and no gem or money button exists here (#106 adds the builder-hut purchase, the one exception). Find a
-Match and Next cost gold (350 each at TH7): `FARM` actions, refused unless the caller farms (#104).
+Match and Next cost gold (350 each at TH7): `FARM` actions, refused unless the caller farms (#104), like editing
+the army and every drop. A drop's point is computed at runtime (`deploy`): `target(…, at=)` checks it's off the
+HUD's buttons. The "Remove …?" question's Okay is allowed only under its known titles.
 """
 
 from dataclasses import dataclass, field
@@ -12,7 +14,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import MARKS, NUMBERS, VILLAGE_GRASS
+from .layout import MARKS, NUMBERS, SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS
 from .phone import Box, Dialog
 from .templates import Hit, Templates
 
@@ -25,6 +27,9 @@ class Kind(StrEnum):
     BUILDER_MENU = "builder_menu"
     POPUP = "popup"                   # any window with the red close button (info, events, offers, rewards)
     SCOUT = "scout"
+    TRAIN = "train"                   # My Army's troop panel (Elixir Troops)
+    SPELLS = "spells"                 # My Army's spell panel (Elixir Spells)
+    CONFIRM = "confirm"               # the game's own Okay / Cancel question
     BATTLE = "battle"                 # the battle running (no Next any more)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
     INACTIVITY = "inactivity"         # dialogs (#102)
@@ -40,6 +45,9 @@ class Kind(StrEnum):
 # The game's screens by their marks, most specific first: menus with their own red X before any popup, a popup
 # before the village it covers.
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
+    (Kind.CONFIRM, ("confirm_okay", "confirm_cancel")),   # over My Army: first
+    (Kind.TRAIN, ("train_label",)),
+    (Kind.SPELLS, ("spell_label",)),
     (Kind.ARMY, ("army_tab",)),
     (Kind.BUILDER_MENU, ("builder_title",)),
     (Kind.BATTLE_MENU, ("battle_find",)),
@@ -72,14 +80,27 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir"},
     Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS},
     Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find"},
-    Kind.ARMY: {"close": "army_close", "attack": "army_attack"},   # Attack! only when Find a Match opened it
+    Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
+                "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,
+                "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3"},
+    Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "troops": "confirm_troops",
+                   "spells": "confirm_spells"},
+    Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
+    Kind.SPELLS: {"rage": "spell_rage", "close": SPELL_CLOSE},
     Kind.BUILDER_MENU: {"close": "builder_close"},
     Kind.POPUP: {"close": "popup_close"},
-    Kind.SCOUT: {"end": "scout_end", "next": "scout_next"},
+    Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage"},
     Kind.RESULTS: {"home": "results_home"},
-    Kind.BATTLE: {"end": "scout_end"},   # nothing dropped yet: End Battle goes home (attacks: #104's deploy)
+    Kind.BATTLE: {"end": "scout_end", "surrender": "battle_surrender", "dragons": "slot_dragon",
+                  "rage": "slot_rage"},
 }
-FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next")}   # spend gold: only a farming session asks for these
+FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
+        (Kind.ARMY, "bin_troops"), (Kind.ARMY, "bin_spells"), (Kind.ARMY, "edit_troops"), (Kind.ARMY, "edit_spells"),
+        (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"),
+        (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.BATTLE, "dragons"), (Kind.BATTLE, "rage")}
+LOOKS = {"dragons10", "rage3", "troops", "spells"}   # marks looked for, never tapped
+DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go
+OKAY_UNDER = ("confirm_troops", "confirm_spells")      # the only questions Okay answers   # spend gold: only a farming session asks for these
 
 
 class Forbidden(RuntimeError):
@@ -133,16 +154,24 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
     return Screen(Kind.UNKNOWN, scores=scores)
 
 
-def target(screen: Screen, action: str, farm: bool = False) -> Box:
-    """Where `action` may be tapped on this screen; `Forbidden` if nowhere, or a `FARM` action without `farm`."""
+def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] | None = None) -> Box:
+    """Where `action` may be tapped on this screen; `Forbidden` if nowhere, or a `FARM` action without `farm`.
+    `drop` taps `at` (full px), farming only, in a scout or battle view, off the HUD's buttons."""
     if screen.dialog is not None:
         allowed = DIALOG_BUTTONS.get(screen.kind, ())
         if action in allowed and action in screen.dialog.buttons:
             return screen.dialog.buttons[action]
         raise Forbidden(f"{screen.kind}: no button {action!r} allowed")
+    if action == "drop":
+        from .deploy import _in_hud
+        if not farm or screen.kind not in DROPS or at is None or _in_hud(*at):
+            raise Forbidden(f"{screen.kind}: drop at {at} isn't allowed")
+        return Box(at[0] - 6, at[1] - 6, 13, 13)
     spec = TAPS.get(screen.kind, {}).get(action)
-    if spec is None or ((screen.kind, action) in FARM and not farm):
+    if spec is None or action in LOOKS or ((screen.kind, action) in FARM and not farm):
         raise Forbidden(f"{screen.kind}: {action!r} isn't allowed")
+    if (screen.kind, action) == (Kind.CONFIRM, "okay") and not any(m in screen.hits for m in OKAY_UNDER):
+        raise Forbidden("confirm: Okay under an unknown question")
     if isinstance(spec, Box):
         return spec
     if spec not in screen.hits:
