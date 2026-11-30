@@ -16,11 +16,13 @@ inline constexpr std::size_t kMaxText = 3500;
 inline constexpr std::size_t kMaxOption = 60;  // a button label
 inline constexpr std::size_t kMaxOptions = 8;
 inline constexpr std::size_t kMaxId = 64;
+inline constexpr std::size_t kMaxPath = 512;
 
 struct Notify {
     std::string text;
     bool alert = true;  // false: arrives without sound
     std::string key;    // same key again: see Chat
+    std::string image;  // a picture file on this host, sent before the text (Telegram::send checks where it lies)
 };
 
 struct Ask {
@@ -29,6 +31,7 @@ struct Ask {
     std::vector<std::string> options;      // buttons; empty = free text
     std::string from;                      // asking service, shown in front of the question
     std::optional<std::int64_t> ttl_s;     // nullopt = the configured default, 0 = never expires
+    std::string image;                     // as Notify::image
 };
 
 struct Cancel {

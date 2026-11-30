@@ -43,6 +43,7 @@ struct Send {
     std::vector<Button> buttons;  // one per row
     bool force_reply = false;     // Dev's app opens the reply field
     bool silent = false;
+    std::string image;            // a picture file sent just before the text (not on a re-ask after a restart)
 };
 
 // New text for a message; its buttons go away

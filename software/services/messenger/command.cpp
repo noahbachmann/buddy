@@ -49,6 +49,18 @@ std::string clip(std::string_view s, std::size_t max_bytes) {
     return std::string(s.substr(0, end)) + std::string(ellipsis);
 }
 
+// An absolute path to a .png / .jpg; where it may lie is the sender's check (Telegram::send).
+static std::string image_field(const json& msg) {
+    const std::string path = text_field(msg, "image");
+    if (path.empty()) return "";
+    const auto ends = [&](std::string_view e) { return path.size() > e.size() && path.ends_with(e); };
+    if (path.size() > kMaxPath || path[0] != '/' || path.find("/../") != std::string::npos ||
+        !(ends(".png") || ends(".jpg") || ends(".jpeg"))) {
+        bad("image is not an absolute path to a .png or .jpg");
+    }
+    return path;
+}
+
 Command parse_command(const std::string& payload) {
     const json msg = json::parse(payload, nullptr, /*allow_exceptions=*/false);
     if (!msg.is_object()) bad("not a JSON object");
@@ -57,11 +69,12 @@ Command parse_command(const std::string& payload) {
     if (action == "notify") {
         const std::string level = text_field(msg, "level");
         if (!level.empty() && level != "info" && level != "alert") bad("level is neither info nor alert");
-        return Notify{.text = required_text(msg), .alert = level != "info", .key = clip(text_field(msg, "key"), kMaxId)};
+        return Notify{.text = required_text(msg), .alert = level != "info", .key = clip(text_field(msg, "key"), kMaxId),
+                      .image = image_field(msg)};
     }
     if (action == "ask") {
         Ask ask{.id = id_field(msg), .text = required_text(msg), .options = {}, .from = clip(text_field(msg, "from"), 32),
-                .ttl_s = std::nullopt};
+                .ttl_s = std::nullopt, .image = image_field(msg)};
         if (msg.contains("options")) {
             const json& options = msg["options"];
             if (!options.is_array()) bad("options is not a list");

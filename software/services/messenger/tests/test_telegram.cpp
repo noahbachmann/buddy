@@ -3,6 +3,11 @@
 #include "fake_http.hpp"
 #include "telegram.hpp"
 
+#include <unistd.h>
+
+#include <filesystem>
+#include <fstream>
+
 using namespace buddy::messenger;
 using namespace buddy::test;
 using nlohmann::json;
@@ -13,7 +18,7 @@ const Credentials kDev{.token = "123:SECRET", .user_id = 7, .chat_id = 7};
 
 FakeHttp fake() { return FakeHttp({{"https://api.telegram.org/bot123:SECRET", ""}}); }
 
-Send plain(const std::string& text) { return {.tag = 1, .text = text, .buttons = {}, .force_reply = false, .silent = false}; }
+Send plain(const std::string& text) { return {.tag = 1, .text = text, .buttons = {}, .force_reply = false, .silent = false, .image = ""}; }
 
 std::string updates(const std::string& list) { return R"({"ok": true, "result": )" + list + "}"; }
 
@@ -249,4 +254,66 @@ TEST(Credentials, FileRoundTrip) {
     EXPECT_EQ(loaded->chat_id, 7);
     write(path, R"({"token": "123:SECRET"})");
     EXPECT_THROW(load_credentials(path), std::runtime_error);
+}
+
+namespace {
+
+struct TempDir {
+    std::filesystem::path path = std::filesystem::temp_directory_path() / ("buddy-tg-" + std::to_string(::getpid()));
+    TempDir() { std::filesystem::create_directories(path / "farmer"); }
+    ~TempDir() { std::filesystem::remove_all(path); }
+};
+
+} // namespace
+
+TEST(Telegram, APictureGoesFirstAsAPhotoThenTheText) {
+    TempDir dir;
+    write(dir.path / "farmer/hold.png", std::string("\x89PNG\r\n\x1a\n-pixels-", 16));
+    auto http = fake();
+    Telegram telegram(kDev.token, http, dir.path.string());
+    http.on("POST /sendPhoto", 200, R"({"ok": true, "result": {"message_id": 60}})");
+    http.on("POST /sendMessage", 200, R"({"ok": true, "result": {"message_id": 61}})");
+    Send s = plain("Farmer stopped");
+    s.image = (dir.path / "farmer/hold.png").string();
+    EXPECT_EQ(telegram.send(7, s), 61);   // the text's id: answers and edits go to it
+    ASSERT_EQ(http.calls.size(), 2U);
+    EXPECT_EQ(http.calls[0].url, "https://api.telegram.org/bot123:SECRET/sendPhoto");
+    const std::string& body = http.calls[0].body;
+    EXPECT_NE(body.find("name=\"chat_id\"\r\n\r\n7\r\n"), std::string::npos);
+    EXPECT_NE(body.find("filename=\"screen.png\"\r\nContent-Type: image/png\r\n\r\n\x89PNG"), std::string::npos);
+    EXPECT_NE(body.find("-pixels-"), std::string::npos);
+    EXPECT_EQ(telegram.skipped_image(), "");
+}
+
+TEST(Telegram, APictureFromElsewhereIsSkippedNotSent) {
+    TempDir dir;
+    write(dir.path / "secret.png", "x");
+    auto http = fake();
+    Telegram telegram(kDev.token, http, (dir.path / "farmer").string());
+    http.on("POST /sendMessage", 200, R"({"ok": true, "result": {"message_id": 62}})");
+    for (const std::string bad : {(dir.path / "secret.png").string(), (dir.path / "farmer/../secret.png").string(),
+                                  (dir.path / "farmer/missing.png").string()}) {
+        Send s = plain("Farmer stopped");
+        s.image = bad;
+        EXPECT_EQ(telegram.send(7, s), 62);
+        EXPECT_NE(telegram.skipped_image(), "");
+    }
+    std::filesystem::create_symlink(dir.path / "secret.png", dir.path / "farmer/link.png");
+    Send s = plain("Farmer stopped");
+    s.image = (dir.path / "farmer/link.png").string();   // a symlink out of the folder: resolved, refused
+    telegram.send(7, s);
+    EXPECT_NE(telegram.skipped_image(), "");
+    for (const auto& c : http.calls) EXPECT_EQ(c.url.find("sendPhoto"), std::string::npos);
+}
+
+TEST(Telegram, WithoutAnImageFolderNoPictureGoes) {
+    TempDir dir;
+    write(dir.path / "farmer/hold.png", "x");
+    auto http = fake();
+    Telegram telegram(kDev.token, http);
+    http.on("POST /sendMessage", 200, R"({"ok": true, "result": {"message_id": 63}})");
+    Send s = plain("x");
+    s.image = (dir.path / "farmer/hold.png").string();
+    telegram.send(7, s);
+    EXPECT_EQ(http.calls.size(), 1U);
 }

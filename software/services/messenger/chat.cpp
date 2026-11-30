@@ -122,7 +122,8 @@ void Chat::unqueue(std::uint64_t tag) {
 }
 
 void Chat::queue_question(const Question& q) {
-    Send send{.tag = next_tag_++, .text = shown(q.from, q.text), .buttons = {}, .force_reply = q.options.empty(), .silent = false};
+    Send send{.tag = next_tag_++, .text = shown(q.from, q.text), .buttons = {}, .force_reply = q.options.empty(), .silent = false,
+              .image = ""};
     for (std::size_t i = 0; i < q.options.size(); ++i)
         send.buttons.push_back({q.options[i], "q" + std::to_string(q.n) + ":" + std::to_string(i)});
     tags_[send.tag] = {.question = q.n, .key = ""};
@@ -130,7 +131,7 @@ void Chat::queue_question(const Question& q) {
 }
 
 void Chat::say(std::string text) {
-    outbox_.push_back(Send{.tag = next_tag_++, .text = std::move(text), .buttons = {}, .force_reply = false, .silent = true});
+    outbox_.push_back(Send{.tag = next_tag_++, .text = std::move(text), .buttons = {}, .force_reply = false, .silent = true, .image = ""});
 }
 
 // --- commands --------------------------------------------------------------------------------------------------------
@@ -161,7 +162,7 @@ bool Chat::notify(const Notify& n) {
         }
     }
     if (outbox_.size() >= cfg_.max_queued) return false;
-    Send send{.tag = next_tag_++, .text = n.text, .buttons = {}, .force_reply = false, .silent = !n.alert};
+    Send send{.tag = next_tag_++, .text = n.text, .buttons = {}, .force_reply = false, .silent = !n.alert, .image = n.image};
     if (!n.key.empty()) tags_[send.tag] = {.question = 0, .key = n.key};
     outbox_.push_back(std::move(send));
     return true;
@@ -186,6 +187,7 @@ void Chat::ask(const Ask& a, Time now) {
     constexpr std::int64_t kForever = std::int64_t{10} * 365 * 24 * 3600;  // no overflow below
     if (ttl > 0) q.expires_at = unix_s(now) + std::min(ttl, kForever);
     queue_question(q);
+    if (auto* send = std::get_if<Send>(&outbox_.back())) send->image = a.image;  // just queued: this question's
     questions_.push_back(std::move(q));
     dirty_ = true;
 }

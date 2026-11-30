@@ -65,6 +65,8 @@ const char* kNotPaired = "not paired";
 struct Config {
     std::string key_file = env_string("BUDDY_MESSENGER_KEY_FILE", env_string("HOME", ".") + "/buddy/config/messenger.json");
     std::string data_dir = env_string("BUDDY_MESSENGER_DATA_DIR", env_string("HOME", ".") + "/buddy/data/messenger");
+    // the only folder pictures may be sent from (a service's cmd names a file in it)
+    std::string images = env_string("BUDDY_MESSENGER_IMAGES", env_string("HOME", ".") + "/buddy/data");
     int ttl_s = env_int("BUDDY_MESSENGER_TTL_S", 24 * 3600);
     int offline_s = env_int("BUDDY_MESSENGER_OFFLINE_S", 300);
     std::string watch = env_string("BUDDY_MESSENGER_WATCH", "ears brain spotify hue web voice motion speakers table system");
@@ -250,7 +252,7 @@ int serve(const Config& cfg, const std::optional<Credentials>& creds) {
     Ack ack;
     if (creds) {
         http.emplace(CurlOptions{.ca_pem = "", .resolve = {}, .timeout_s = 5});  // a stop waits for a running request
-        telegram.emplace(creds->token, *http);
+        telegram.emplace(creds->token, *http, cfg.images);
         poller = std::thread(poll, std::cref(*creds), std::ref(queue), std::ref(ack));
     }
 
@@ -271,7 +273,10 @@ int serve(const Config& cfg, const std::optional<Credentials>& creds) {
         const char* what = send ? "message" : std::holds_alternative<Edit>(out) ? "edit" : "button reply";
         try {
             std::int64_t message_id = 0;
-            if (send) message_id = telegram->send(creds->chat_id, *send);
+            if (send) {
+                message_id = telegram->send(creds->chat_id, *send);
+                if (const std::string skipped = telegram->skipped_image(); !skipped.empty()) log_once(skipped);
+            }
             else if (const auto* edit = std::get_if<Edit>(&out)) telegram->edit(creds->chat_id, *edit);
             else telegram->answer_callback(std::get<AnswerCallback>(out));
             chat.outbox().pop_front();
@@ -452,7 +457,8 @@ int pair(const Config& cfg) {
                                    .text = "Buddy here ✓ I'll write when something needs you, and ask when I need an answer.",
                                    .buttons = {},
                                    .force_reply = false,
-                                   .silent = false});
+                                   .silent = false,
+                                   .image = ""});
     std::cout << "✓ paired, saved to " << cfg.key_file << "\n  Now: systemctl --user restart buddy@messenger" << std::endl;
     return 0;
 }
@@ -460,7 +466,8 @@ int pair(const Config& cfg) {
 int notify(const Credentials& creds, const std::string& text) {
     CurlHttp http;
     Telegram telegram(creds.token, http);
-    telegram.send(creds.chat_id, {.tag = 0, .text = clip(trim(text), kMaxText), .buttons = {}, .force_reply = false, .silent = false});
+    telegram.send(creds.chat_id, {.tag = 0, .text = clip(trim(text), kMaxText), .buttons = {}, .force_reply = false, .silent = false,
+                                  .image = ""});
     std::cout << "✓ sent" << std::endl;
     return 0;
 }
@@ -471,7 +478,7 @@ int ask(const Credentials& creds, const std::string& text, std::vector<std::stri
     Telegram telegram(creds.token, http);
     for (auto& o : options) o = clip(trim(o), kMaxOption);
     Chat chat;
-    chat.command(Ask{.id = "cli", .text = clip(trim(text), kMaxText), .options = std::move(options), .from = "", .ttl_s = 0},
+    chat.command(Ask{.id = "cli", .text = clip(trim(text), kMaxText), .options = std::move(options), .from = "", .ttl_s = 0, .image = ""},
                  std::chrono::system_clock::now());
     std::int64_t offset = 0;
     std::optional<Event> answer;

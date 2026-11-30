@@ -81,3 +81,13 @@ TEST(Clip, CutsBetweenCharacters) {
     EXPECT_EQ(trim(" \t a b \r\n"), "a b");
     EXPECT_EQ(trim("  "), "");
 }
+
+TEST(Command, AnImageIsAnAbsolutePathToAPicture) {
+    const auto ask = std::get<Ask>(parse_command(R"({"action": "ask", "id": "a", "text": "?", "image": "/home/dev/buddy/data/farmer/unknown/x.png"})"));
+    EXPECT_EQ(ask.image, "/home/dev/buddy/data/farmer/unknown/x.png");
+    EXPECT_EQ(std::get<Notify>(parse_command(R"({"action": "notify", "text": "!"})")).image, "");
+    for (const char* bad : {"x.png", "/a/../b.png", "/a/b.txt", "/a/b"}) {
+        EXPECT_THROW(parse_command(std::string(R"({"action": "notify", "text": "!", "image": ")") + bad + "\"}"),
+                     std::invalid_argument) << bad;
+    }
+}

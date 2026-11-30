@@ -2,6 +2,12 @@
 
 #include "store.hpp"
 
+#include <filesystem>
+#include <functional>
+#include <fstream>
+#include <sstream>
+#include <utility>
+
 namespace buddy::messenger {
 
 namespace {
@@ -110,7 +116,8 @@ std::vector<Update> parse_updates(long status, const std::string& body) {
 
 // --- calls -----------------------------------------------------------------------------------------------------------
 
-Telegram::Telegram(std::string token, Http& http) : token_(std::move(token)), http_(http) {}
+Telegram::Telegram(std::string token, Http& http, std::string image_root)
+    : token_(std::move(token)), http_(http), image_root_(std::move(image_root)) {}
 
 std::string Telegram::redact(std::string s) const {
     if (token_.empty()) return s;
@@ -133,7 +140,51 @@ Telegram::Me Telegram::get_me() {
     return {.id = integer(me, "id"), .username = text(me, "username")};
 }
 
+std::string Telegram::skipped_image() { return std::exchange(skipped_, ""); }
+
+void Telegram::send_photo(std::int64_t chat_id, const std::string& path) {
+    namespace fs = std::filesystem;
+    constexpr std::uintmax_t kMaxPhoto = 10'000'000;  // Telegram's sendPhoto limit
+    std::error_code ec;
+    const fs::path root = fs::canonical(image_root_, ec);
+    const fs::path file = ec ? fs::path() : fs::canonical(path, ec);
+    const auto rel = ec ? fs::path() : file.lexically_relative(root);
+    if (image_root_.empty() || ec || rel.empty() || *rel.begin() == ".." || !fs::is_regular_file(file, ec) ||
+        fs::file_size(file, ec) > kMaxPhoto || ec) {
+        skipped_ = "image outside " + image_root_ + ", missing or too big";
+        return;
+    }
+    std::ifstream in(file, std::ios::binary);
+    std::ostringstream bytes;
+    bytes << in.rdbuf();
+    const std::string boundary = "buddy-" + std::to_string(std::hash<std::string>{}(bytes.str()));
+    const std::string type = file.extension() == ".png" ? "image/png" : "image/jpeg";
+    std::string body;
+    const auto field = [&](const std::string& name, const std::string& value) {
+        body += "--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n";
+    };
+    field("chat_id", std::to_string(chat_id));
+    field("disable_notification", "true");   // the text after it rings
+    body += "--" + boundary + "\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"screen" +
+            file.extension().string() + "\"\r\nContent-Type: " + type + "\r\n\r\n" + bytes.str() + "\r\n--" + boundary +
+            "--\r\n";
+    HttpResponse response;
+    try {
+        response = http_.request("POST", kApi + token_ + "/sendPhoto", {"Content-Type: multipart/form-data; boundary=" + boundary},
+                                 body);
+    } catch (const HttpError& e) {
+        throw HttpError(redact(e.what()));
+    }
+    try {
+        result_of(response.status, response.body);
+    } catch (const ApiError& e) {
+        if (classify(e) != Failure::Refused) throw;   // later / never as for the text; a refused picture is skipped
+        skipped_ = std::string("image refused: ") + e.what();
+    }
+}
+
 std::int64_t Telegram::send(std::int64_t chat_id, const Send& message) {
+    if (!message.image.empty()) send_photo(chat_id, message.image);
     json params{{"chat_id", chat_id}, {"text", message.text}, {"link_preview_options", {{"is_disabled", true}}}};
     if (message.silent) params["disable_notification"] = true;
     if (!message.buttons.empty()) {

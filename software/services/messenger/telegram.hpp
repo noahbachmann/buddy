@@ -68,7 +68,8 @@ std::vector<Update> parse_updates(long status, const std::string& body);
 
 class Telegram {
 public:
-    Telegram(std::string token, Http& http);
+    // image_root: the only folder a Send's image may come from (resolved, no symlink out of it); empty = no images
+    Telegram(std::string token, Http& http, std::string image_root = "");
 
     struct Me {
         std::int64_t id = 0;
@@ -77,7 +78,10 @@ public:
     Me get_me();
 
     // All throw ApiError (Telegram said no) or HttpError (not reached; token redacted).
+    // A Send with an image: the picture first (sendPhoto, silent), then the text. A picture that can't go (outside
+    // image_root, missing, > 10 MB, refused) is skipped: the text matters more; skipped_image() says so once.
     std::int64_t send(std::int64_t chat_id, const Send& message);  // → message_id
+    std::string skipped_image();
     void edit(std::int64_t chat_id, const Edit& edit);             // unchanged text counts as done
     void answer_callback(const AnswerCallback& answer);
     void set_commands();  // the "/" menu: /status, /open
@@ -94,9 +98,12 @@ public:
 
 private:
     nlohmann::json call(const std::string& method, const nlohmann::json& params);
+    void send_photo(std::int64_t chat_id, const std::string& path);
 
     std::string token_;
     Http& http_;
+    std::string image_root_;
+    std::string skipped_;
 };
 
 } // namespace buddy::messenger

@@ -213,7 +213,7 @@ TEST(Chat, Expiry) {
     Phone phone;
     chat.command(ask("a", "Default?"), t0);
     chat.command(Ask{.id = "b", .text = "Short?", .options = {"y"}, .from = "", .ttl_s = 60}, t0);
-    chat.command(Ask{.id = "c", .text = "Forever?", .options = {}, .from = "", .ttl_s = 0}, t0);
+    chat.command(Ask{.id = "c", .text = "Forever?", .options = {}, .from = "", .ttl_s = 0, .image = ""}, t0);
     phone.deliver(chat);
     chat.take_events();
     chat.take_dirty();
@@ -242,7 +242,7 @@ TEST(Chat, Expiry) {
 TEST(Chat, ExpiresUnsentQuestionWithoutSendingIt) {
     Chat chat;
     Phone phone;
-    chat.command(Ask{.id = "a", .text = "Quick?", .options = {}, .from = "", .ttl_s = 10}, t0);  // Telegram unreachable
+    chat.command(Ask{.id = "a", .text = "Quick?", .options = {}, .from = "", .ttl_s = 10, .image = ""}, t0);  // Telegram unreachable
     chat.tick(t0 + 10s);
     EXPECT_EQ(chat.take_events(), std::vector{plain("expired", "a")});
     phone.deliver(chat);
@@ -309,8 +309,8 @@ TEST(Chat, SurvivesARestart) {
     before.command(ask("done", "Answered?"), t0);
     phone.deliver(before);  // 100, 101
     before.incoming(message(102, "sure", 101), t0);
-    before.command(Ask{.id = "queued", .text = "Not out yet?", .options = {}, .from = "", .ttl_s = 600}, t0);
-    before.command(Ask{.id = "old", .text = "Runs out while down?", .options = {}, .from = "", .ttl_s = 30}, t0);
+    before.command(Ask{.id = "queued", .text = "Not out yet?", .options = {}, .from = "", .ttl_s = 600, .image = ""}, t0);
+    before.command(Ask{.id = "old", .text = "Runs out while down?", .options = {}, .from = "", .ttl_s = 30, .image = ""}, t0);
     const json saved = json::parse(before.dump().dump());
 
     Chat after;
@@ -367,8 +367,8 @@ TEST(Chat, StaleButtonGetsItsMessageFixed) {
 TEST(Chat, Notices) {
     Chat chat;
     Phone phone;
-    chat.command(Notify{.text = "Laundry is done", .alert = true, .key = ""}, t0);
-    chat.command(Notify{.text = "fyi", .alert = false, .key = ""}, t0);
+    chat.command(Notify{.text = "Laundry is done", .alert = true, .key = "", .image = ""}, t0);
+    chat.command(Notify{.text = "fyi", .alert = false, .key = "", .image = ""}, t0);
     phone.deliver(chat);
     ASSERT_EQ(phone.sends.size(), 2u);
     EXPECT_EQ(phone.sends[0].text, "Laundry is done");
@@ -381,9 +381,9 @@ TEST(Chat, Notices) {
 TEST(Chat, KeyedNoticeIsRewrittenInPlace) {
     Chat chat;
     Phone phone;
-    chat.command(Notify{.text = "hue is offline", .alert = true, .key = "watch:hue"}, t0);
+    chat.command(Notify{.text = "hue is offline", .alert = true, .key = "watch:hue", .image = ""}, t0);
     phone.deliver(chat);  // 100
-    chat.command(Notify{.text = "hue is back", .alert = false, .key = "watch:hue"}, t0);
+    chat.command(Notify{.text = "hue is back", .alert = false, .key = "watch:hue", .image = ""}, t0);
     phone.deliver(chat);
     EXPECT_TRUE(phone.sends.empty());
     ASSERT_EQ(phone.edits.size(), 1u);
@@ -391,16 +391,16 @@ TEST(Chat, KeyedNoticeIsRewrittenInPlace) {
     EXPECT_EQ(phone.edits[0].text, "hue is back");
 
     // the next outage rings again and takes over the key
-    chat.command(Notify{.text = "hue is offline", .alert = true, .key = "watch:hue"}, t0);
+    chat.command(Notify{.text = "hue is offline", .alert = true, .key = "watch:hue", .image = ""}, t0);
     phone.deliver(chat);  // 101
     ASSERT_EQ(phone.sends.size(), 1u);
     EXPECT_FALSE(phone.sends[0].silent);
-    chat.command(Notify{.text = "hue is back", .alert = false, .key = "watch:hue"}, t0);
+    chat.command(Notify{.text = "hue is back", .alert = false, .key = "watch:hue", .image = ""}, t0);
     phone.deliver(chat);
     EXPECT_EQ(phone.edits[0].message_id, 101);
 
     // info under a key nobody has seen: a quiet new message
-    chat.command(Notify{.text = "web is back", .alert = false, .key = "watch:web"}, t0);
+    chat.command(Notify{.text = "web is back", .alert = false, .key = "watch:web", .image = ""}, t0);
     phone.deliver(chat);
     ASSERT_EQ(phone.sends.size(), 1u);
     EXPECT_TRUE(phone.sends[0].silent);
@@ -409,8 +409,8 @@ TEST(Chat, KeyedNoticeIsRewrittenInPlace) {
 TEST(Chat, KeyedNoticeStillQueuedGetsTheNewestWording) {
     Chat chat;
     Phone phone;
-    chat.command(Notify{.text = "hue is offline", .alert = true, .key = "watch:hue"}, t0);  // Telegram unreachable
-    chat.command(Notify{.text = "hue is back", .alert = false, .key = "watch:hue"}, t0);
+    chat.command(Notify{.text = "hue is offline", .alert = true, .key = "watch:hue", .image = ""}, t0);  // Telegram unreachable
+    chat.command(Notify{.text = "hue is back", .alert = false, .key = "watch:hue", .image = ""}, t0);
     phone.deliver(chat);
     ASSERT_EQ(phone.sends.size(), 1u);
     EXPECT_EQ(phone.sends[0].text, "hue is back");
@@ -420,9 +420,9 @@ TEST(Chat, KeyedNoticeStillQueuedGetsTheNewestWording) {
 
 TEST(Chat, FullQueueDropsNotices) {
     Chat chat({.max_queued = 2});
-    EXPECT_TRUE(chat.command(Notify{.text = "1", .alert = true, .key = ""}, t0));
-    EXPECT_TRUE(chat.command(Notify{.text = "2", .alert = true, .key = ""}, t0));
-    EXPECT_FALSE(chat.command(Notify{.text = "3", .alert = true, .key = ""}, t0));
+    EXPECT_TRUE(chat.command(Notify{.text = "1", .alert = true, .key = "", .image = ""}, t0));
+    EXPECT_TRUE(chat.command(Notify{.text = "2", .alert = true, .key = "", .image = ""}, t0));
+    EXPECT_FALSE(chat.command(Notify{.text = "3", .alert = true, .key = "", .image = ""}, t0));
     EXPECT_TRUE(chat.command(ask("a", "Questions still go in?"), t0));
     EXPECT_EQ(chat.outbox().size(), 3u);
 }
