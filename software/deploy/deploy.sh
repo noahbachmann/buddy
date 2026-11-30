@@ -10,8 +10,9 @@
 set -euo pipefail
 
 HOST="${BUDDY_HOST:-buddy}"
-# screener: off for now (Dev, 2026-11-28), unit disabled on the Pi; deploy only when named
-SERVICES=(ears brain spotify hue web voice motion speakers table messenger game system)
+# screener: off for now (Dev, 2026-11-28), unit disabled on the Pi; deploy only when named. farmer (#101): its
+# BUDDY_FARMER_MODE defaults to off (never touches the phone)
+SERVICES=(ears brain spotify hue web voice motion speakers table messenger game system farmer)
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"   # project root = parent of deploy/
 
 setup=false
@@ -55,11 +56,13 @@ cd ~/buddy
 
 # C++ services: a CMake target and install component each. Python services (pyproject.toml, D15): a package
 # in the uv workspace, installed into ~/buddy/venv; its console script is linked into ~/buddy/bin like a binary.
+# A Python service with a CMakeLists.txt (farmer: its phone helper) is both.
 cpp=()
 py=()
 units=()
 for s in "$@"; do
-    if [[ -f "src/services/$s/pyproject.toml" ]]; then py+=("$s"); else cpp+=("$s"); fi
+    [[ -f "src/services/$s/pyproject.toml" ]] && py+=("$s")
+    [[ -f "src/services/$s/CMakeLists.txt" ]] && cpp+=("$s")
     units+=("buddy@$s")
 done
 if [[ ${#cpp[@]} -gt 0 ]]; then

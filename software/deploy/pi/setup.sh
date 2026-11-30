@@ -15,6 +15,7 @@
 #   soloist      Spotify Connect device "Buddy" (Spotify Soloist, sandboxed), weekly update timer (D20)
 #   models       deploy/pi/fetch-models.sh: what buddy.env names
 #   cards        deploy/pi/fetch-cards.sh: Riftbound card data for game (D21); re-run for new sets
+#   farmer       scrcpy server jar → ~/buddy/share/farmer: the farmer's screen stream (#103)
 #   check        warns about keys in buddy.env that no service reads (typos, removed settings)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -32,6 +33,8 @@ PICOTOOL_VERSION=2.3.1
 PICOTOOL_SHA256=07946d294ab5c474b610660c53c5d94216e4ab13555de075ed521f98afc4f44c  # source tarball
 PICO_SDK_VERSION=2.3.1  # keep = the tag firmware/pico-motion fetches
 PICO_SDK_SHA256=38d315b7091985134721cd3bb6a9656f0ef8462ec8dc7b62d5886bc7a9d275a2  # source tarball
+SCRCPY_VERSION=5.0.1  # the farmer reads it from the jar's name (server and client versions must match)
+SCRCPY_SHA256=764eb6f79811d5211fe9df341120882ba9994c7a61b897d7bf3fb662e53bc536  # scrcpy-server-v5.0.1
 
 step_packages() {
     sudo apt-get update
@@ -40,7 +43,7 @@ step_packages() {
         mosquitto mosquitto-clients \
         libpaho-mqtt-dev libpaho-mqttpp-dev libssl-dev nlohmann-json3-dev \
         libasound2-dev libcurl4-openssl-dev libgtest-dev curl patchelf \
-        bluez libspa-0.2-bluetooth pulseaudio-utils
+        bluez libspa-0.2-bluetooth pulseaudio-utils adb
 }
 
 # Not Debian's libonnxruntime-dev: it prints ~570 "Schema error" lines on every start (see third_party/).
@@ -215,6 +218,21 @@ step_cards() {
     bash ./fetch-cards.sh
 }
 
+# Only the server: no scrcpy client, the farmer decodes its raw H.264 itself (PyAV). Pushed to the phone by the farmer.
+step_farmer() {
+    local dir=~/buddy/share/farmer jar
+    jar="$dir/scrcpy-server-$SCRCPY_VERSION.jar"
+    mkdir -p "$dir"
+    if ! echo "$SCRCPY_SHA256  $jar" | sha256sum -c --quiet > /dev/null 2>&1; then
+        curl -fL --progress-bar -o "$jar.tmp" \
+            "https://github.com/Genymobile/scrcpy/releases/download/v$SCRCPY_VERSION/scrcpy-server-v$SCRCPY_VERSION"
+        echo "$SCRCPY_SHA256  $jar.tmp" | sha256sum -c --quiet
+        mv "$jar.tmp" "$jar"
+    fi
+    find "$dir" -name 'scrcpy-server-*.jar' ! -name "${jar##*/}" -delete   # one version: the farmer takes it
+    echo "  ✓ scrcpy server $SCRCPY_VERSION"
+}
+
 step_check() {
     local key known
     known="$(grep -oE '\bBUDDY_[A-Z0-9_]+' "$CONFIG/buddy.env.example" | sort -u)"
@@ -229,7 +247,7 @@ step_check() {
     echo "  ✓ checked"
 }
 
-ALL=(packages onnxruntime libpiper uv pico audio mosquitto session config soloist models cards check)
+ALL=(packages onnxruntime libpiper uv pico audio mosquitto session config soloist models cards farmer check)
 steps=("$@")
 [[ ${#steps[@]} -gt 0 ]] || steps=("${ALL[@]}")
 for s in "${steps[@]}"; do

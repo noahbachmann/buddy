@@ -1,0 +1,47 @@
+add device 1: /dev/input/event4
+  name:     "huawei,ts_kit"
+  events:
+    KEY (0001): KEY_F1                KEY_F8                KEY_F9                KEY_F10              
+                KEY_F11               KEY_F12               00c4                  BTN_TOOL_FINGER      
+                BTN_TOUCH            
+    ABS (0003): ABS_X                 : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                ABS_Y                 : value 0, min 0, max 2279, fuzz 0, flat 0, resolution 0
+                ABS_PRESSURE          : value 0, min 0, max 255, fuzz 0, flat 0, resolution 0
+                ABS_MT_TOUCH_MAJOR    : value 0, min 0, max 255, fuzz 0, flat 0, resolution 0
+                ABS_MT_TOUCH_MINOR    : value 0, min 0, max 255, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_X     : value 0, min 0, max 1079, fuzz 0, flat 0, resolution 0
+                ABS_MT_POSITION_Y     : value 0, min 0, max 2279, fuzz 0, flat 0, resolution 0
+                ABS_MT_TRACKING_ID    : value 0, min 0, max 10, fuzz 0, flat 0, resolution 0
+                ABS_MT_PRESSURE       : value 0, min 0, max 255, fuzz 0, flat 0, resolution 0
+  input props:
+    INPUT_PROP_DIRECT
+add device 2: /dev/input/event2
+  name:     "fingerprint"
+  events:
+    KEY (0001): KEY_ENTER             KEY_SEMICOLON         KEY_GRAVE             KEY_LEFTSHIFT        
+                KEY_Z                 KEY_V                 KEY_N                 KEY_SLASH            
+                KEY_RIGHTSHIFT        KEY_KPASTERISK        KEY_LEFTALT           KEY_UP               
+                KEY_LEFT              KEY_RIGHT             KEY_DOWN              KEY_INSERT           
+                KEY_DELETE            KEY_MUTE              KEY_KPEQUAL           KEY_KPPLUSMINUS      
+                KEY_PAUSE             KEY_SCALE             KEY_EXIT             
+  input props:
+    <none>
+add device 3: /dev/input/event3
+  name:     "HI6250_hi6555c_CARD Headset Jack"
+  events:
+    KEY (0001): KEY_VOLUMEDOWN        KEY_VOLUMEUP          KEY_MEDIA            
+    SW  (0005): SW_HEADPHONE_INSERT   SW_MICROPHONE_INSERT 
+  input props:
+    <none>
+add device 4: /dev/input/event1
+  name:     "hisi_on"
+  events:
+    KEY (0001): KEY_POWER            
+  input props:
+    <none>
+add device 5: /dev/input/event0
+  name:     "hisi_gpio_key"
+  events:
+    KEY (0001): KEY_VOLUMEDOWN        KEY_VOLUMEUP         
+  input props:
+    <none>

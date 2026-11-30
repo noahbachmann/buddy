@@ -1,0 +1,24 @@
+[project]
+name = "buddy-farmer"
+version = "0.1.0"
+description = "Plays a mobile strategy game on a dedicated Android phone over adb (#101)"
+requires-python = ">=3.12"
+dependencies = [
+    "buddy-shared",
+    "numpy>=2",
+    "opencv-python-headless>=4.11",   # template matching for the screen model and the digit reader
+    "av>=14",                         # PyAV: decodes the scrcpy server's H.264 stream (#102)
+]
+
+[project.scripts]
+buddy-farmer = "buddy_farmer.main:main"
+
+[tool.uv.sources]
+buddy-shared = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["buddy_farmer"]

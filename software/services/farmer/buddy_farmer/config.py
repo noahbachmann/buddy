@@ -1,0 +1,126 @@
+"""BUDDY_FARMER_* settings, the data paths and the kill switch files."""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+from buddy_shared.android import Stopped
+from buddy_shared.config import env_float, env_int, env_string
+
+GAME = "com.supercell.clashofclans"
+
+
+@dataclass
+class Config:
+    serial: str = ""             # adb serial; empty = the only device
+    package: str = GAME
+    data_dir: Path = Path.home() / "buddy/data/farmer"
+    share_dir: Path = Path.home() / "buddy/share/farmer"   # the touch helper (deploy) and the scrcpy server (setup)
+    mode: str = "off"            # off (state only, never touches the phone) | idle (sessions: open, look, idle, log off)
+    day_h: str = "6-14"          # play hours per day (#103: most days in the middle)
+    sleep: str = "22:00-06:00"   # night, each end shifted by up to JITTER_MIN
+    jitter_min: float = 90
+    yield_min: float = 30        # "another device" → back off this long (Dev plays himself)
+    battery_min: int = 30        # % → end the session (the Pi's USB can't keep up, #102)
+    battery_resume: int = 60     # % → sessions may start again after a low-battery end
+    temp_pause_c: float = 41     # battery °C → pause (#102)
+    temp_resume_c: float = 36
+    stream_size: int = 1140      # scrcpy: long side of the frames (#102: half size, 7 % of a core)
+    stream_fps: int = 15
+    check_s: int = 30            # phone check interval while no session runs
+    seed: int = 0                # day plan seed; 0 = from the date and the machine's own secret
+
+    @classmethod
+    def from_env(cls) -> "Config":
+        d = cls()
+        c = cls(
+            serial=env_string("BUDDY_FARMER_SERIAL", d.serial),
+            package=env_string("BUDDY_FARMER_GAME", d.package),
+            data_dir=Path(env_string("BUDDY_FARMER_DATA", str(d.data_dir))),
+            share_dir=Path(env_string("BUDDY_FARMER_SHARE", str(d.share_dir))),
+            mode=env_string("BUDDY_FARMER_MODE", d.mode),
+            day_h=env_string("BUDDY_FARMER_DAY_H", d.day_h),
+            sleep=env_string("BUDDY_FARMER_SLEEP", d.sleep),
+            jitter_min=env_float("BUDDY_FARMER_JITTER_MIN", d.jitter_min),
+            yield_min=env_float("BUDDY_FARMER_YIELD_MIN", d.yield_min),
+            battery_min=env_int("BUDDY_FARMER_BATTERY_MIN", d.battery_min),
+            battery_resume=env_int("BUDDY_FARMER_BATTERY_RESUME", d.battery_resume),
+            temp_pause_c=env_float("BUDDY_FARMER_TEMP_PAUSE_C", d.temp_pause_c),
+            temp_resume_c=env_float("BUDDY_FARMER_TEMP_RESUME_C", d.temp_resume_c),
+            stream_size=env_int("BUDDY_FARMER_STREAM_SIZE", d.stream_size),
+            stream_fps=env_int("BUDDY_FARMER_STREAM_FPS", d.stream_fps),
+            check_s=env_int("BUDDY_FARMER_CHECK_S", d.check_s),
+            seed=env_int("BUDDY_FARMER_SEED", d.seed),
+        )
+        c.validate()
+        return c
+
+    def validate(self) -> None:
+        if self.mode not in ("off", "idle"):
+            raise ValueError(f"BUDDY_FARMER_MODE={self.mode!r}: off|idle")
+        if not 0 <= self.jitter_min <= 180:
+            raise ValueError(f"BUDDY_FARMER_JITTER_MIN={self.jitter_min}: 0..180")
+        if not 0 <= self.battery_min < self.battery_resume <= 100:
+            raise ValueError("BUDDY_FARMER_BATTERY_MIN < BUDDY_FARMER_BATTERY_RESUME, both 0..100")
+        if not 20 <= self.temp_resume_c < self.temp_pause_c <= 45:
+            raise ValueError("BUDDY_FARMER_TEMP_RESUME_C < BUDDY_FARMER_TEMP_PAUSE_C ≤ 45")
+        if self.stream_size not in (1140, 2280) or not 5 <= self.stream_fps <= 30:
+            raise ValueError("BUDDY_FARMER_STREAM_SIZE 1140|2280, BUDDY_FARMER_STREAM_FPS 5..30")
+
+    # --- files ---
+
+    @property
+    def stop_file(self) -> Path:
+        """Kill switch without MQTT: `touch` it and the next input action stops; survives restarts."""
+        return self.data_dir / "stop"
+
+    @property
+    def pause_file(self) -> Path:
+        """Dev uses the phone: no input until resume."""
+        return self.data_dir / "paused"
+
+    @property
+    def hold_file(self) -> Path:
+        """Holds for Dev (unknown screen, update required): JSON {kind, ask}; `resume` removes it."""
+        return self.data_dir / "hold"
+
+    @property
+    def templates_dir(self) -> Path:
+        """Screen and digit templates cut from real screenshots (they show the player name: host only)."""
+        return self.data_dir / "templates"
+
+    @property
+    def fixtures_dir(self) -> Path:
+        """Real screenshots with their expected reading, for the host-only tests."""
+        return self.data_dir / "fixtures"
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "farmer.db"
+
+    @property
+    def plan_file(self) -> Path:
+        return self.data_dir / "dayplan.json"
+
+    @property
+    def tmp_dir(self) -> Path:
+        """Unknown screens and shots for Dev: tmpfs, gone at reboot."""
+        run = os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/farmer-{os.getuid()}"
+        return Path(run) / "farmer"
+
+    def mode_now(self) -> str:
+        """stopped > hold > paused > active."""
+        if self.stop_file.exists():
+            return "stopped"
+        if self.hold_file.exists():
+            return "hold"
+        return "paused" if self.pause_file.exists() else "active"
+
+    def guard(self, running=lambda: True, dev_ok: bool = False) -> None:
+        """Before every input action. `dev_ok`: Dev's own offline commands work during a hold (that's how Dev
+        looks at the screen that held), never while stopped or paused."""
+        if not running():
+            raise Stopped("shutting down")
+        mode = self.mode_now()
+        if mode != "active" and not (dev_ok and mode == "hold"):
+            raise Stopped(mode)
