@@ -17,6 +17,7 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd close                   close the game, screen off
     --cmd session <minutes> [idle|scout|farm]   one session now, like the service would run it (default idle,
                                   BUDDY_FARMER_MODE ignored)
+    --cmd upgrades [g e d free]   the upgrade plan for the last Data Export read (village.json) and that loot
     --cmd loot [days] [g e d]     the scouted offers: percentiles, search cost and time, the threshold that pays
                                   most per hour (value weights per gold, elixir, dark; default 1 1 0)
 
@@ -56,6 +57,7 @@ from .store import Store
 from .stream import Stream
 from .templates import Templates
 from .touch import Touch
+from .upgrades import UpgradeConfig, Upgrades, load_gamedata
 
 
 def make_phone(cfg: Config, dev_ok: bool = True, log=print) -> Phone:
@@ -68,11 +70,18 @@ def make_phone(cfg: Config, dev_ok: bool = True, log=print) -> Phone:
 
 def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, on_status=lambda: None,
                  mode: str | None = None) -> Session:
-    return Session(phone, Templates(cfg.templates_dir), Reader(cfg.templates_dir / "glyphs"),
-                   Human(random.Random()), store, hub,
-                   Limits(battery_min=cfg.battery_min, temp_pause_c=cfg.temp_pause_c, scout_day=cfg.scout_day,
-                          scout_gold_min=cfg.scout_gold_min, raid_day=cfg.raid_day, min_offer=cfg.min_offer),
-                   cfg.data_dir / "unknown", log=log, on_status=on_status, mode=mode or cfg.mode)
+    s = Session(phone, Templates(cfg.templates_dir), Reader(cfg.templates_dir / "glyphs"),
+                Human(random.Random()), store, hub,
+                Limits(battery_min=cfg.battery_min, temp_pause_c=cfg.temp_pause_c, scout_day=cfg.scout_day,
+                       scout_gold_min=cfg.scout_gold_min, raid_day=cfg.raid_day, min_offer=cfg.min_offer),
+                cfg.data_dir / "unknown", log=log, on_status=on_status, mode=mode or cfg.mode)
+    if cfg.upgrades == "on":
+        gd = load_gamedata(cfg.gamedata_dir)
+        if gd is None:
+            log(f"upgrades on, but no game data in {cfg.gamedata_dir}: no upgrades")
+        else:
+            s.upgrades = Upgrades(s, UpgradeConfig(gd, cfg.village_file, cfg.th_yes))
+    return s
 
 
 def screener_active() -> bool:
@@ -226,6 +235,38 @@ def cmd_loot(cfg: Config, args: list[str]) -> None:
               f"{t.per_hour:,.0f} per hour (raid {RAID_S} s, win {WIN:.0%} ⚠️ assumed)")
 
 
+def cmd_upgrades(cfg: Config, args: list[str]) -> None:
+    from .inventory import from_export
+    from .planner import plan
+    gd = load_gamedata(cfg.gamedata_dir)
+    if gd is None:
+        raise SystemExit(f"no game data in {cfg.gamedata_dir}")
+    try:
+        inv = from_export(cfg.village_file.read_text(), gd)
+    except OSError:
+        raise SystemExit(f"no {cfg.village_file}: a session with BUDDY_FARMER_UPGRADES=on reads it")
+    if len(args) >= 4:
+        have, free = dict(zip(("gold", "elixir", "dark"), (int(a) for a in args[:3]))), int(args[3])
+    else:
+        r = Store(cfg.db_path).last_reading() or {}
+        have, free = {k: int(r.get(k) or 0) for k in ("gold", "elixir", "dark")}, int(r.get("builders_free") or 0)
+    p = plan(inv, gd, have, free, lab_free=False, th_yes=inv.th + 1 <= cfg.th_yes)
+    age = (time.time() - inv.ts) / 3600 if inv.ts else float("nan")
+    print(f"TH{inv.th}, export {age:.1f} h old; {have}, {free} free builders")
+    for x in inv.running():
+        print(f"  running: {x.item.name} {x.level} ({x.timer / 3600:.1f} h left)")
+    for st in p.builder:
+        print(f"  start: {st}")
+    for r_, st in p.waiting.items():
+        print(f"  waits for {r_}: {st}")
+    if p.walls:
+        print(f"  walls: {len(p.walls)} pieces")
+    if p.th_question:
+        print(f"  ask Dev: {p.th_question}")
+    if p.place:
+        print(f"  for Dev to place: {p.place}")
+
+
 def cmd_input(phone: Phone, args: list[str], what: str) -> None:
     """Dev's one-off gestures (the game must be in front: the helper reads its rotation)."""
     if not phone.game_in_front():
@@ -253,6 +294,9 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
         return 0
     if args.cmd == "loot":
         cmd_loot(cfg, args.args)
+        return 0
+    if args.cmd == "upgrades":
+        cmd_upgrades(cfg, args.args)
         return 0
     if args.cmd == "fixtures":
         from .fixtures import check

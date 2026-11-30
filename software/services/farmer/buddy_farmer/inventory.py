@@ -49,6 +49,14 @@ class Inventory:
     def running(self) -> list[Piece]:
         return [p for p in self.pieces if p.timer]
 
+    def started(self, item: Item, level: int) -> None:
+        """One piece at `level` started its upgrade (seen in game, before the next export shows it)."""
+        for i, p in enumerate(self.pieces):
+            if p.item is item and p.level == level and not p.timer:
+                rest = [Piece(item, level, p.count - 1)] if p.count > 1 else []
+                self.pieces[i:i + 1] = rest + [Piece(item, level, 1, timer=item.level(level + 1).seconds or 1)]
+                return
+
 
 def from_export(data: dict | str, gd: GameData) -> Inventory:
     d = json.loads(data) if isinstance(data, str) else data

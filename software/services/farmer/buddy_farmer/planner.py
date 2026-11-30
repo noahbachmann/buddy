@@ -86,8 +86,9 @@ def _step(who: str, item: Item, to: int, rule: int) -> Step:
 
 
 def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int, lab_free: bool = True,
-         th_yes: bool = False) -> Plan:
-    """`have`: gold, elixir, dark now. `th_yes`: Dev said yes to the next Town Hall."""
+         th_yes: bool = False, skip: frozenset[str] = frozenset()) -> Plan:
+    """`have`: gold, elixir, dark now. `th_yes`: Dev said yes to the next Town Hall. `skip`: items the game won't
+    upgrade now (Upgrade Locked): left out, so they hold no builder and no loot."""
     p = Plan()
     avail = {r: have.get(r, 0) for r in ("gold", "elixir", "dark")}
 
@@ -134,6 +135,7 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     queue += [s for n in RULE4 for s in _steps(inv, gd, "building", n, 4)]
     queue += [s for n in TRAPS for s in _steps(inv, gd, "trap", n, 5)]
 
+    queue = [s for s in queue if s.item.name not in skip]
     free = builders_free
     for s in queue:
         if free <= 0:

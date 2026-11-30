@@ -36,6 +36,8 @@ class Config:
     scout_gold_min: int = 200_000   # no search while the HUD shows less gold
     raid_day: int = 60           # raids in any 24 h at most
     min_offer: int = 350_000     # attack threshold (gold + elixir offered) until enough is scouted to compute it
+    upgrades: str = "off"        # on: sessions spend the loot by Dev's rules (#105: builder menu, the Data Export)
+    th_yes: int = 0              # the highest Town Hall Dev said yes to (#105: rule 3 asks per TH)
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -62,11 +64,15 @@ class Config:
             scout_gold_min=env_int("BUDDY_FARMER_SCOUT_GOLD_MIN", d.scout_gold_min),
             raid_day=env_int("BUDDY_FARMER_RAID_DAY", d.raid_day),
             min_offer=env_int("BUDDY_FARMER_MIN_OFFER", d.min_offer),
+            upgrades=env_string("BUDDY_FARMER_UPGRADES", d.upgrades),
+            th_yes=env_int("BUDDY_FARMER_TH_YES", d.th_yes),
         )
         c.validate()
         return c
 
     def validate(self) -> None:
+        if self.upgrades not in ("on", "off") or not 0 <= self.th_yes <= 20:
+            raise ValueError("BUDDY_FARMER_UPGRADES on|off, BUDDY_FARMER_TH_YES 0..20")
         from .dayplan import parse_clock_range, parse_hours
         if self.mode not in MODES:
             raise ValueError(f"BUDDY_FARMER_MODE={self.mode!r}: {'|'.join(MODES)}")
@@ -111,6 +117,16 @@ class Config:
     def fixtures_dir(self) -> Path:
         """Real screenshots with their expected reading, for the host-only tests."""
         return self.data_dir / "fixtures"
+
+    @property
+    def gamedata_dir(self) -> Path:
+        """The game's CSVs per version (`<version>/logic/*.csv`, Supercell's files: host only, #105)."""
+        return self.data_dir / "gamedata"
+
+    @property
+    def village_file(self) -> Path:
+        """The last Data Export read from the game (holds the player tag: host only)."""
+        return self.data_dir / "village.json"
 
     @property
     def db_path(self) -> Path:

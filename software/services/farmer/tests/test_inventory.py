@@ -25,3 +25,14 @@ def test_the_export_against_the_game_data(gd):  # noqa: F811
 def test_a_pasted_string_reads_the_same(gd):  # noqa: F811
     import json
     assert from_export(json.dumps(EXPORT), gd).th == 3
+
+
+def test_a_started_piece_runs_until_the_next_export(gd):  # noqa: F811
+    inv = from_export(EXPORT, gd)
+    bomb = gd.get("trap", "Bomb")
+    before = inv.count("trap", "Bomb")
+    lvl = min(inv.levels("trap", "Bomb"))
+    inv.started(bomb, lvl)
+    assert inv.count("trap", "Bomb") == before
+    assert [(p.level, p.count) for p in inv.running() if p.item is bomb] == [(lvl, 1)]
+

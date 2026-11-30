@@ -25,7 +25,7 @@ from .digits import Reader
 from .human import Human
 from .layout import NUMBERS, STAR_BRIGHT, STARS
 from .loot import Need, Offer, best_threshold
-from .screens import Forbidden, Kind, Screen, actions, classify, target
+from .screens import Forbidden, Kind, Screen, actions, classify, stroke, target
 from .store import Store
 from .templates import Templates
 
@@ -119,6 +119,8 @@ class Session:
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
         self._threshold: float | None = None
         self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
+        self._builders: tuple[int, int] | None = None   # free/total, last reading
+        self.upgrades = None            # `upgrades.Upgrades` when BUDDY_FARMER_UPGRADES is on (#105)
 
     # --- plumbing ---
 
@@ -154,13 +156,40 @@ class Session:
         return s
 
     def tap(self, screen: Screen, action: str, farm: bool = False, at: tuple[int, int] | None = None,
-            wait: str = "result") -> None:
-        box = target(screen, action, farm, at)   # raises Forbidden before anything moves
+            wait: str = "result", spend: bool = False) -> None:
+        box = target(screen, action, farm, at, spend)   # raises Forbidden before anything moves
         frames, (x, y) = self.human.tap(box)
         self.phone.touch.run(frames)
         self._input("tap", screen, action, x, y, sum(w for w, _ in frames))
         if wait:
             self.sleep(self.human.delay(wait))
+
+    def scroll(self, screen: Screen) -> None:
+        """One stroke down the list this screen allows (`screens.stroke`); rests at the end: no fling."""
+        (x0, y0), (x1, y1) = stroke(screen)
+        r = self.human.rng
+        x0, x1 = x0 + round(r.gauss(0, 12)), x1 + round(r.gauss(0, 12))
+        frames = self.human.path((x0, y0 + round(r.gauss(0, 10))), (x1, y1 + round(r.gauss(0, 10))), 450,
+                                 hold_end_ms=round(r.uniform(180, 320)))
+        self.phone.touch.run(frames)
+        self._input("scroll", screen, "down", x0, y0)
+        self.sleep(self.human.delay("result"))
+
+    def pinch(self, screen: Screen) -> None:
+        self.phone.touch.run(self.human.pinch_out((1140, 560), self.human.rng.uniform(560, 760)))
+        self._input("pinch", screen, "zoom_out")
+        self.sleep(self.human.delay("result"))
+
+    def drag(self, screen: Screen, dx: int, dy: int) -> None:
+        """Pans the village by (dx, dy) full px: only on the plain village (a selected building would move)."""
+        if screen.kind != Kind.VILLAGE or screen.dialog is not None:
+            raise Forbidden(f"{screen.kind}: no drag here")
+        r = self.human.rng
+        x0, y0 = 1140 - dx // 2 + round(r.gauss(0, 20)), 540 - dy // 2 + round(r.gauss(0, 20))
+        end = (min(2000, max(280, x0 + dx)), min(900, max(150, y0 + dy)))
+        self.phone.touch.run(self.human.path((x0, y0), end, 500, hold_end_ms=round(r.uniform(200, 350))))
+        self._input("drag", screen, "pan", x0, y0)
+        self.sleep(self.human.delay("result"))
 
     def _input(self, kind: str, screen: Screen, action: str, x=None, y=None, ms=None) -> None:
         self.store.add_action(self.sid, kind, screen.kind.value, action, x, y, ms, ts=self.clock())
@@ -291,7 +320,8 @@ class Session:
                 raise End(HOLD, "popups")
             self.sleep(self.human.delay("read"))
             self.tap(s, "close")
-        elif k in (Kind.BUILDING, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU):
+        elif k in (Kind.BUILDING, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE, Kind.SETTINGS,
+                   Kind.MORE_SETTINGS, Kind.UPGRADE, Kind.LOCKED):
             self.sleep(self.human.delay("read"))
             self.tap(s, "grass" if k == Kind.BUILDING else "close")
         elif k in (Kind.CHEST, Kind.REWARD, Kind.STAR_BONUS):
@@ -347,10 +377,8 @@ class Session:
 
     def _village(self, s: Screen, until: float) -> None:
         if self._pinch_due:
-            self.phone.touch.run(self.human.pinch_out((1140, 560), self.human.rng.uniform(560, 760)))
-            self._input("pinch", s, "zoom_out")
+            self.pinch(s)
             self._pinch_due = False
-            self.sleep(self.human.delay("result"))
             return
         for res in ("gold", "elixir"):
             if f"bubble_{res}" in s.hits:
@@ -360,6 +388,10 @@ class Session:
                 return   # look again: the bubbles are gone, the numbers changed
         if self.clock() >= self._next_reading:
             self._read_numbers()
+        if self.upgrades is not None and self.upgrades.due(self._builders):
+            self.upgrades.run()
+            self._next_reading = 0.0   # loot and builders changed
+            return
         if self._scout_due():
             self._sitting(s, until)
             return
@@ -377,6 +409,8 @@ class Session:
         self._next_reading = self.clock() + self.lim.reading_s
         if vals.get("gold") is not None:
             self._gold = vals["gold"]
+        if vals.get("builders") is not None:
+            self._builders = vals["builders"]
         if vals:
             self.store.add_reading(self.sid, vals, ts=self.clock())
             self.status.reading = {k: (list(v) if isinstance(v, tuple) else v) for k, v in vals.items()}

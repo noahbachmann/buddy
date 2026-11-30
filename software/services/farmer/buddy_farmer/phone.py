@@ -5,6 +5,7 @@ be smaller (the stream's 1140 × 540), `Box.scaled` maps between them. Input goe
 `adb input` stays the fallback for keys. Reads never check the guard.
 """
 
+import json
 import re
 import time
 import xml.etree.ElementTree as ET
@@ -155,6 +156,12 @@ class Phone:
 
     # --- the screen ---
 
+    def clipboard(self) -> str:
+        """The clipboard's text (Android 9: ClipboardManager.getPrimaryClip over `service call`; code 2 would
+        *clear* it). The reply is a Parcel dump: UTF-16 text in hex words; the text is the longest run that
+        decodes, here the game's Data Export (#105)."""
+        return parse_clip_parcel(self.adb.shell("service", "call", "clipboard", "3", "s16", "com.android.shell"))
+
     def frame(self, fresh_after: float | None = None) -> np.ndarray:
         """The newest frame (BGR). `fresh_after`: one decoded after that moment if the screen changed since;
         else the newest. Falls back to `screencap` (0.9 s) when the stream isn't running."""
@@ -196,3 +203,19 @@ class Phone:
     def close(self) -> None:
         self.touch.close()
         self.stream.close()
+
+
+def parse_clip_parcel(out: str) -> str:
+    """`service call clipboard 3` output → the clip's text: the parcel's 32-bit words (little-endian) as UTF-16,
+    from the first "{" to the end of the JSON object it opens (the game's export); "" without one."""
+    words = re.findall(r"0x[0-9a-f]+: ((?:[0-9a-f]{8} ?)+)", out)
+    raw = b"".join(int(w, 16).to_bytes(4, "little") for line in words for w in line.split())
+    text = raw.decode("utf-16-le", errors="ignore")
+    start = text.find("{")
+    if start < 0:
+        return ""
+    try:
+        _, end = json.JSONDecoder().raw_decode(text[start:])
+    except ValueError:
+        return ""
+    return text[start:start + end]

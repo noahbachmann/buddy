@@ -70,3 +70,12 @@ def test_new_pieces_are_dev_s_to_place(gd):  # noqa: F811
     p = run(gd, {"gold": 10**6, "elixir": 10**6, "dark": 0}, {1000010: [(3, 3)], 12000000: [(2, 1)]})
     assert p.place == {"Wall": 1, "Bomb": 1}
     assert all(s.to > 1 or s.item.kind == "hero" for s in p.builder + p.walls)
+
+
+def test_a_skipped_item_frees_its_builder_and_its_loot(gd):  # noqa: F811
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+    extra = {1000008: [(3, 1), (4, 1)], 28000000: [(2, 1)]}
+    assert names(run(gd, have, extra, free=1).builder) == [("Barbarian King", 3)]
+    p = plan(from_export(village(extra), gd), gd, have, 1, skip=frozenset({"Barbarian King"}))
+    assert names(p.builder) == [("Cannon", 4)]
+
