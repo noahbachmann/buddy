@@ -1,7 +1,6 @@
 import os
 from pathlib import Path
 
-import cv2
 import pytest
 from synth import frame
 
@@ -49,28 +48,11 @@ def test_learning_needs_one_blob_per_character(tmp_path):
 
 # --- real screenshots: host only (they show the player name), skipped elsewhere ---
 
-FIXTURES = Path(os.environ.get("BUDDY_FARMER_FIXTURES", Path.home() / "buddy/data/farmer/fixtures"))
+DATA = Path(os.environ.get("BUDDY_FARMER_DATA", Path.home() / "buddy/data/farmer"))
 
 
-@pytest.mark.skipif(not (FIXTURES / "expected.json").exists(), reason="no host fixtures")
+@pytest.mark.skipif(not (DATA / "fixtures/expected.json").exists(), reason="no host fixtures")
 def test_real_screenshots():
-    """fixtures/expected.json: {"<png name>": {"kind": …, "numbers": {name: text}}}; templates and glyphs from
-    the host's data dir. The done-when of #103: every screen named and every number read."""
-    import json
-
-    from buddy_farmer.screens import classify
-    from buddy_farmer.templates import Templates
-    data = FIXTURES.parent
-    tpl, reader = Templates(data / "templates"), Reader(data / "templates" / "glyphs")
-    wrong = []
-    expected = json.loads((FIXTURES / "expected.json").read_text())
-    for name, want in expected.items():
-        img = cv2.imread(str(FIXTURES / name))
-        kind = classify(img, tpl).kind.value
-        if kind != want["kind"]:
-            wrong.append(f"{name}: {kind} != {want['kind']}")
-        for k, text in want.get("numbers", {}).items():
-            got = reader.read(img, NUMBERS[k])
-            if got != text:
-                wrong.append(f"{name}: {k} {got!r} != {text!r}")
-    assert not wrong, "\n".join(wrong)
+    from buddy_farmer.fixtures import check
+    n, wrong = check(DATA / "fixtures", DATA / "templates")
+    assert not wrong, f"{len(wrong)} of {n}:\n" + "\n".join(wrong)

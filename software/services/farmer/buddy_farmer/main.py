@@ -6,6 +6,8 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd look [png…]             screen kind, marks and numbers: of the live screen, or of saved frames
     --cmd template <mark> [png]   cut a mark (layout.MARKS) from the live screen or a saved frame
     --cmd glyphs <number> <text> [png]   learn the digits of one number (layout.NUMBERS) showing <text>
+    --cmd fixtures                score the screen model on the host's checked screenshots (fixtures.py)
+    --cmd fixture <name> <kind> [number=text …] [png]   add the live frame (or a png) with values checked by eye
     --cmd plan [date]             today's (or that day's) plan
     --cmd open                    wake the phone, bring the game to the front
     --cmd tap <x> <y>             one human tap at screen px (landscape, full size)
@@ -197,6 +199,11 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
     if args.cmd == "plan":
         cmd_plan(cfg, args.args)
         return 0
+    if args.cmd == "fixtures":
+        from .fixtures import check
+        n, wrong = check(cfg.fixtures_dir, cfg.templates_dir)
+        print("\n".join(wrong + [f"{n - len({w.split(':')[0] for w in wrong})} of {n} screens right"]))
+        return 0 if not wrong else 1
     phone = make_phone(cfg)
     try:
         if args.cmd == "phone":
@@ -214,6 +221,12 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
             cmd_template(cfg, phone, args.args)
         elif args.cmd == "glyphs":
             cmd_glyphs(cfg, phone, args.args)
+        elif args.cmd == "fixture":
+            from .fixtures import add
+            pngs = [a for a in args.args[2:] if a.endswith(".png")]
+            nums = dict(a.split("=", 1) for a in args.args[2:] if "=" in a)
+            _, frame = next(frames_from(pngs, phone))
+            print(add(cfg.fixtures_dir, args.args[0], frame, args.args[1], nums))
         elif args.cmd == "open":
             phone.open_game()
             print("game opened" if phone.game_in_front() else "launched; not in front yet")
@@ -388,7 +401,8 @@ def main() -> int:
     lifecycle.install_signal_handlers()
     p = argparse.ArgumentParser(prog="buddy-farmer")
     p.add_argument("--cmd", help="phone | shot [name] | look [png…] | template <mark> [png] | glyphs <number> <text> "
-                                 "[png] | plan [date] | open | tap <x> <y> | pinch | close | session <minutes>")
+                                 "[png] | fixtures | fixture <name> <kind> [n=t…] [png] | plan [date] | open | tap <x> <y> | pinch "
+                                 "| close | session <minutes>")
     p.add_argument("args", nargs="*")
     args = p.parse_args()
     try:
