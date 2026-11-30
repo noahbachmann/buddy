@@ -32,7 +32,7 @@ physical cards), `services/screener/CLAUDE.md` (the screener phone, #66).
 | `motion_protocol.hpp` | Protocol v1 Pi ⇄ Pico (header only, constexpr, no heap/exceptions): `parse_request`/`format_*` for the firmware, `format_request`/`parse_message`/`parse_hello` for motion |
 | `table_protocol.*` | `buddy_table_protocol`: game ⇄ table commands and events (`Command`, `Event`, `Place`) ⇄ JSON, `ProtocolError` (2.5) |
 | `names.*` | `buddy_names`: fuzzy matching of spoken names (`best_matches`, `match_score`): spotify speakers/playlists, hue rooms/lights |
-| `python/buddy_shared/` | The same for Python: `topics` (reads topics.json), `mqtt` (paho-mqtt 2), `systemd`, `config`, `lifecycle` |
+| `python/buddy_shared/` | The same for Python: `topics` (reads topics.json), `mqtt` (paho-mqtt 2), `systemd`, `config`, `lifecycle`; `android` (`Adb`: one phone over adb, guarded jittered input, raw screenshots; screener and farmer) |
 
 ## Services
 

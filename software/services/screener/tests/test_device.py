@@ -61,37 +61,6 @@ def test_dump_retries_dumper_errors():
     assert not isinstance(e.value, NotIdle) and "no_window" in str(e.value)
 
 
-def test_dump_retries_idle_state_failures():
-    r = Runner((0, b"ERROR: could not get idle state.", b""),
-               (0, b"<hierarchy><node/></hierarchy>UI hierchary dumped to: /dev/tty", b""))
-    assert dev(r).dump().startswith("<hierarchy>")
-    assert r.calls[0][:3] == ["adb", "-s", "SER"]
-    assert len(r.calls) == 2
-
-
-def test_dump_gives_up_on_a_screen_that_never_idles():
-    r = Runner(*[(0, b"ERROR: could not get idle state.", b"")] * 5)
-    with pytest.raises(NotIdle):
-        dev(r).dump()
-    assert len(r.calls) == 2   # each try already waited ~10 s for idle: a video keeps playing
-
-
-def test_dump_gives_up_on_other_failures():
-    r = Runner(*[(0, b"ERROR: null root node returned by UiTestAutomationBridge.", b"")] * 5)
-    with pytest.raises(AdbError) as e:
-        dev(r).dump()
-    assert not isinstance(e.value, NotIdle) and len(r.calls) == 5
-
-
-def test_tap_stays_inside_the_middle_of_the_target():
-    target = Rect(846, 1582, 990, 1726)
-    for seed in range(20):
-        r = Runner((0, b"", b""))
-        d = Device(guard=lambda: None, run=r, rng=random.Random(seed))
-        x, y = d.tap(target)
-        assert 846 + 36 <= x <= 990 - 36 and 1582 + 36 <= y <= 1726 - 36
-
-
 def test_guard_runs_before_any_input():
     r = Runner()
 
@@ -116,36 +85,6 @@ def test_keyboard_answers():
     assert r.calls[0][-2:] == ["b64", base64.b64encode(text.encode()).decode()]
     assert d.ime_read() == type(res)(False, "no_field")
     assert not d.ime_clear().ok    # nobody answered: receiver not running
-
-
-def test_state_and_foreground():
-    r = Runner((1, b"", b"error: device unauthorized."),
-               (0, b"  mCurrentFocus=Window{d4bda8f u0 app.example/app.example.ui.AppActivity}\n", b""))
-    d = dev(r)
-    assert d.state() == "unauthorized"
-    assert d.foreground() == "app.example"
-
-
-@pytest.mark.parametrize("out, size", [(b"Physical size: 1080x2280\n", (1080, 2280)),
-                                       (b"Physical size: 1080x2280\nOverride size: 720x1520\n", (720, 1520))])
-def test_size(out, size):
-    assert dev(Runner((0, out, b""))).size() == size
-
-
-def test_swipes_never_repeat_and_stay_in_bounds():
-    seen = set()
-    for seed in range(50):
-        r = Runner((0, b"", b""), (0, b"", b""))
-        d = Device(guard=lambda: None, run=r, rng=random.Random(seed))
-        sx, sy, ex, ey, ms = d.swipe(1050, 1820, 1220, 900)
-        assert abs(sx - 1050) <= 6 and abs(ex - 1050) <= 12        # inside a 30 px margin strip
-        assert abs(sy - 1820) <= 15 and 0.92 * 600 - 1 <= sy - ey <= 600   # never longer: dumps keep overlapping
-        assert 765 <= ms <= 1080
-        assert r.calls[0][-5:] == [str(sx), str(sy), str(ex), str(ey), str(ms)]
-        seen.add((sx, sy, ex, ey, ms))
-        sx, sy, ex, ey, ms = d.swipe_h(1000, 900, 180, 150)
-        assert abs(sy - 1000) <= 8 and abs(ey - sy) <= 6 and abs(sx - 900) <= 15 and abs(ex - 180) <= 15
-    assert len(seen) == 50
 
 
 # --- the dumper's serve mode ---
@@ -246,17 +185,10 @@ def test_dumper_without_serve_mode_falls_back_to_one_shot_reads(monkeypatch):
     assert len(phone.spawned) == 1   # tried once, one-shot from then on
 
 
-def test_raw_screencap_parsed_into_an_image():
-    from PIL import Image
+def test_screencap_as_an_image():
     px = bytes([10, 20, 30, 255]) * (4 * 2)
-    for head in (b"", b"\x00\x00\x00\x00"):   # Android 9 builds write 12 or 16 header bytes
-        raw = (4).to_bytes(4, "little") + (2).to_bytes(4, "little") + (1).to_bytes(4, "little") + head + px
-        r = Runner((0, b"Physical size: 4x2\n", b""), (0, raw, b""), (0, raw, b""))
-        d = dev(r)
-        img = d.screencap()
-        assert img.size == (4, 2) and img.mode == "RGB" and img.getpixel((3, 1)) == (10, 20, 30)
-        assert d.screencap(half=True).size == (2, 1)
-        assert r.calls[1][3:] == ["exec-out", "screencap"] and len(r.calls) == 3   # size asked once
-    bad = Runner((0, b"Physical size: 4x2\n", b""), (0, b"\x89PNG" + px, b""))
-    with pytest.raises(AdbError):
-        dev(bad).screencap()
+    raw = (4).to_bytes(4, "little") + (2).to_bytes(4, "little") + (1).to_bytes(4, "little") + px
+    d = dev(Runner((0, raw, b""), (0, raw, b"")))
+    img = d.screencap()
+    assert img.size == (4, 2) and img.mode == "RGB" and img.getpixel((3, 1)) == (10, 20, 30)
+    assert d.screencap(half=True).size == (2, 1)
