@@ -8,6 +8,8 @@ import math
 
 import cv2
 
+import numpy as np
+
 from .layout import BASE_CENTRE, on_playfield
 from .phone import SCREEN_W
 
@@ -36,3 +38,30 @@ def grass_spots(frame, step: int = 40, win: int = 44, ring: tuple[int, int] = (4
             if cell.size and cell.mean() > 0.97:
                 out.append((d, x, y))
     return [(x, y) for _, x, y in sorted(out)]
+
+
+def green_tiles(frame, band, min_w: int = 120, min_area: int = 4800) -> list[tuple[int, int]]:
+    """Bright green tiles in `band` (the season track's free row: a claimable reward; claimed ones are grey, the
+    ones not reached light blue), centres in full px, left to right. A tile's art splits its green: parts whose
+    columns overlap (or nearly) are one tile. `min_w`, `min_area` in full px (≈ 200 × 120 tiles seen)."""
+    if frame is None:
+        return []
+    k = frame.shape[1] / SCREEN_W
+    bx, by, _, _ = band.scaled(frame.shape[1])
+    hsv = cv2.cvtColor(band.crop(frame), cv2.COLOR_BGR2HSV)
+    m = ((hsv[..., 0] >= 45) & (hsv[..., 0] <= 75) & (hsv[..., 1] >= 170) & (hsv[..., 2] >= 150)).astype(np.uint8)
+    n, _, st, _ = cv2.connectedComponentsWithStats(m)
+    parts = sorted([int(st[i, 0]), int(st[i, 1]), int(st[i, 0] + st[i, 2]), int(st[i, 1] + st[i, 3]),
+                    int(st[i, 4])] for i in range(1, n) if st[i, 4] >= 1200 * k * k)   # specks: no
+    tiles: list[list[int]] = []
+    for p in parts:
+        if tiles and p[0] <= tiles[-1][2] + 10 * k:
+            t = tiles[-1]
+            tiles[-1] = [t[0], min(t[1], p[1]), max(t[2], p[2]), max(t[3], p[3]), t[4] + p[4]]
+        else:
+            tiles.append(p)
+    out = []
+    for x0, y0, x1, y1, area in tiles:
+        if (x1 - x0) / k >= min_w and area / (k * k) >= min_area:
+            out.append((round((bx + (x0 + x1) / 2) / k), round((by + (y0 + y1) / 2) / k)))
+    return out

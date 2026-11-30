@@ -1,0 +1,143 @@
+import random
+
+import cv2
+import numpy as np
+
+import pytest
+from flowphone import FlowPhone
+from synth import frame
+from test_session import VILLAGE, Clock, FakeHub, tpl  # noqa: F401  (fixture)
+
+from buddy_farmer import session as sess
+from buddy_farmer.human import Human
+from buddy_farmer.colours import green_tiles
+from buddy_farmer.layout import CLAIM_BAND, NUMBERS
+from buddy_farmer.phone import Box
+from buddy_farmer.screens import Forbidden, Kind, actions, classify, target
+from buddy_farmer.session import Limits, Session
+from buddy_farmer.store import Store
+
+HOME = VILLAGE + ["hud_season"]
+TRACK = ["season_bank", "season_close"]
+CLAIM_AT = Box(1300, 650, 98, 30)
+
+
+class Reader:
+    """The HUD: the phone's own numbers (gold grows when the cart is collected)."""
+    glyphs = []
+
+    def __init__(self, phone):
+        self.phone = phone
+
+    def read_int(self, f, box):
+        key = next(k for k, b in NUMBERS.items() if b == box)
+        return self.phone.hud.get(key, 1000)
+
+    def read_ratio(self, f, box):
+        return (0, 4)
+
+
+def run(tpl, tmp_path, screens, edges, effects=None, at=None, start="home", minutes=3, store=None):  # noqa: F811
+    clock = Clock()
+    phone = FlowPhone(tpl, screens, edges, start, effects, at)
+    phone.hud = {"gold": 3_000_000, "elixir": 4_000_000, "dark": 20_000, "gems": 312}
+    s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), store or Store(tmp_path / "f.db"), FakeHub(),
+                Limits(), tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    return s, phone, s.run(clock() + minutes * 60)
+
+
+def events(s, kind):
+    return [r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = ?", (kind,))]
+
+
+def test_the_loot_cart_is_collected_once_and_its_gain_stored(tpl, tmp_path):  # noqa: F811
+    s, phone, reason = run(tpl, tmp_path, {"home": VILLAGE + ["cart"], "bar": VILLAGE + ["cart_title", "cart_collect"],
+                                           "after": VILLAGE},
+                           {("home", "cart"): "bar", ("bar", "grass"): "after"},
+                           effects={("bar", "collect"): lambda p: p.hud.update(gold=4_000_000)})
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert phone.trail.count(("home", "cart")) == 1 and ("bar", "collect") in phone.trail
+    assert events(s, "cart") == ["gold +1,000,000"]
+
+
+def test_the_cart_is_tried_again_after_a_spend_round(tpl, tmp_path):  # noqa: F811
+    s, phone, _ = run(tpl, tmp_path, {"home": VILLAGE + ["cart"], "bar": VILLAGE + ["cart_title", "cart_collect"]},
+                      {("home", "cart"): "bar", ("bar", "grass"): "home"}, minutes=30)
+    assert phone.trail.count(("home", "cart")) == 1   # not every look: once a session
+    s.rewards.cart_again()
+    assert s.rewards._cart_due()
+
+
+# The season: the track opens on a claim (an item: claimed in place), the next view's claim is a chest (its room:
+# Tap!, the item, Continue), then a resource that doesn't fit (Storage Full: X, left), a stroke back shows nothing
+# more and the next stroke doesn't move: the start. Then the window's X.
+SEASON = {"home": HOME, "track": TRACK, "chest": ["room_tap"], "item": ["room_continue"], "track2": TRACK,
+          "track3": TRACK, "full": ["storage_title", "popup_close"], "start": TRACK}
+TILES = {"track", "track2", "track3"}   # a green tile at CLAIM_AT (synthetic frames carry no colour: patched)
+SEASON_EDGES = {("home", "season"): "track", ("track", "tap"): "track2", ("track2", "tap"): "chest",
+                ("chest", "open"): "item", ("item", "continue_room"): "track3",
+                ("track3", "tap"): "full", ("full", "close"): "track3", ("track3", "drag"): "start",
+                ("start", "close"): "home"}
+
+
+def test_the_season_claims_every_free_reward_and_leaves_what_does_not_fit(tpl, tmp_path, monkeypatch):  # noqa: F811
+    phones = []
+    monkeypatch.setattr("buddy_farmer.colours.green_tiles",
+                        lambda f, band: [CLAIM_AT.center] if phones and phones[0].name in TILES else [])
+    orig = FlowPhone.__init__
+    monkeypatch.setattr(FlowPhone, "__init__", lambda self, *a, **k: (orig(self, *a, **k), phones.append(self))[0])
+    s, phone, reason = run(tpl, tmp_path, SEASON, SEASON_EDGES)
+    assert reason == sess.PLANNED and s.hub.holds == []
+    t = phone.trail
+    assert [x for x in t if x[1] == "tap"] == [("track", "tap"), ("track2", "tap"), ("track3", "tap")]
+    assert ("chest", "open") in t and ("item", "continue_room") in t and ("full", "close") in t
+    assert ("start", "close") in t and t.count(("home", "season")) == 1
+    assert events(s, "season") == ["2 claimed, 1 didn't fit, scrolled 1×"]   # the start view looked the same
+    taps = s.store.db.execute("SELECT x, y FROM actions WHERE action = 'claim_tile'").fetchall()
+    c = CLAIM_AT.center
+    assert all(abs(x - c[0]) < 45 and abs(y - c[1]) < 20 for x, y in taps)
+
+
+def test_the_season_waits_six_hours_across_sessions(tpl, tmp_path):  # noqa: F811
+    store = Store(tmp_path / "f.db")
+    store.add_event(1, "season", "earlier", ts=Clock()() - 3600)
+    _, phone, _ = run(tpl, tmp_path, {"home": HOME}, {}, store=store)
+    assert ("home", "season") not in phone.trail
+
+
+def test_no_season_button_is_no_tap(tpl, tmp_path):  # noqa: F811
+    s, phone, reason = run(tpl, tmp_path, {"home": VILLAGE}, {})
+    assert reason == sess.PLANNED and not [x for x in phone.trail if x[1] in ("season", "claim_tile")]
+
+
+def test_a_claim_is_allowed_only_in_the_free_row(tpl):  # noqa: F811
+    w = classify(frame(TRACK), tpl)
+    assert w.kind == Kind.SEASON
+    target(w, "claim_tile", at=CLAIM_AT.center)
+    for at in ((300, 700), (1300, 300), (1300, 900), None):   # the CHF offer, the paid row, the task cards
+        with pytest.raises(Forbidden):
+            target(w, "claim_tile", at=at)
+    with pytest.raises(Forbidden):
+        target(classify(frame(VILLAGE), tpl), "claim_tile", at=CLAIM_AT.center)
+    full = classify(frame(["storage_title", "popup_close"]), tpl)
+    assert full.kind == Kind.STORAGE_FULL and actions(full, farm=True, spend=True) == ["close"]
+
+
+def test_the_new_marks_sit_off_each_other(tpl):  # noqa: F811
+    assert classify(frame(VILLAGE + ["cart_title", "cart_collect"]), tpl).kind == Kind.CART
+    assert classify(frame(["room_tap"]), tpl).kind == Kind.CHEST
+    assert classify(frame(["room_continue"]), tpl).kind == Kind.REWARD
+    assert CLAIM_BAND.x >= 560 and CLAIM_BAND.y >= 560   # right of the CHF offer, below the paid row
+
+
+def test_green_tiles_are_claimable_ones_whole_and_left_to_right():
+    img = np.full((540, 1140, 3), (60, 70, 20), np.uint8)   # the track's dark teal
+    green, grey = (40, 220, 90), (150, 150, 150)              # BGR
+    cv2.rectangle(img, (570, 300), (670, 360), green, -1)     # half px; a tile split by its art:
+    cv2.rectangle(img, (360, 300), (395, 360), green, -1)
+    cv2.rectangle(img, (398, 300), (462, 360), green, -1)
+    cv2.rectangle(img, (780, 300), (880, 360), grey, -1)      # claimed
+    cv2.rectangle(img, (900, 300), (915, 360), green, -1)     # a sliver: no tile
+    pts = green_tiles(img, CLAIM_BAND)
+    assert pts == [(823, 661), (1241, 661)]
+    assert green_tiles(None, CLAIM_BAND) == []

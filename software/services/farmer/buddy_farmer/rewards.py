@@ -1,0 +1,166 @@
+"""Free rewards (#106): the Loot Cart and the season track's free row. Every session, any active mode.
+
+**Loot Cart** (left of the village at the start view): what defences lost, and a returning player's bonus (seen
+2026-11-30: 9M gold, 8M elixir, 80k dark). Its bar's Collect takes what fits and leaves the rest in the cart: tried
+at a session's start and again after every upgrade round (spending makes room).
+
+**Season track** (the pass's button bottom left): every claimable tile in the free row, left to right, first in the
+view it opens on (the current progress), then stroke by stroke back to the track's start. An item claims in place;
+a chest opens in its room (the session's chest steps: Tap!, Continue, Skip); (found by colour: green; claimed is grey, not reached light blue) a resource that doesn't fit shows
+"Storage Full … Sell the extra for gems?": closed with its X, the tile left for a later visit. Nothing else in the
+window is ever tapped (the paid row, the pass offer with its CHF button, the Hoggy Bank, perks): `screens.target`
+allows a claim only inside the free row's band. At most every `season_every_s`, counted across sessions (events).
+"""
+
+import cv2
+import numpy as np
+
+from . import colours
+from .layout import CLAIM_BAND
+from .screens import Kind
+
+SEASON_EVERY_S = 6 * 3600
+CART_EVERY_S = 600
+MAX_CLAIMS = 40
+MAX_STROKES = 12
+SAME_SHARE = 0.05    # share of the free row's pixels changed (blurred grey, by > 30) under which a stroke moved
+                     # nothing (measured: the same view 0.03 with its tiles' shine, a stroke 0.34–0.39)
+CHEST_STEPS = 30     # chest taps, items and Continues for one claim
+
+
+class Rewards:
+    def __init__(self, session):
+        self.s = session
+        self._cart_pending = True      # at the session's start, then after every spend round
+        self._cart_after = 0.0         # ... but at most every CART_EVERY_S
+        self._season_checked = False   # this session looked (or found no button): not again
+
+    def cart_again(self) -> None:
+        """After spending: the cart may fit more now."""
+        self._cart_pending = True
+
+    def _cart_due(self) -> bool:
+        return self._cart_pending and self.s.clock() >= self._cart_after
+
+    def due(self) -> bool:
+        return self._cart_due() or self._season_due()
+
+    def run(self) -> bool:
+        """Whatever is due; True if anything was tapped."""
+        did = False
+        if self._cart_due():
+            did = self.cart() or did
+        if self._season_due():
+            did = self.season() or did
+        return did
+
+    # --- Loot Cart ---
+
+    def cart(self) -> bool:
+        s = self.s
+        self._cart_pending, self._cart_after = False, s.clock() + CART_EVERY_S
+        v = s.look()
+        if v.kind != Kind.VILLAGE or "cart" not in v.hits:
+            return False
+        s.sleep(s.human.delay("tap"))
+        s.tap(v, "cart")
+        b = s.look()
+        if b.kind != Kind.CART:
+            s.back(b)
+            return True
+        before = s._hud()
+        s.sleep(s.human.delay("read"))
+        s.tap(b, "collect")
+        after = s.look()
+        got = s._hud()
+        gain = {k: got[k] - before[k] for k in got if k in before and got[k] != before[k]}
+        s.store.add_event(s.sid, "cart", " ".join(f"{k} +{v:,}" for k, v in gain.items()) or "nothing fitted",
+                          ts=s.clock())
+        s.log(f"loot cart: {gain or 'nothing fitted'}")
+        s.back(after)
+        return True
+
+    # --- the season track ---
+
+    def _season_due(self) -> bool:
+        if self._season_checked:
+            return False
+        s = self.s
+        return not s.store.events(s.clock() - SEASON_EVERY_S, "season")
+
+    def season(self) -> bool:
+        s = self.s
+        self._season_checked = True
+        v = s.look()
+        if v.kind != Kind.VILLAGE or "hud_season" not in v.hits:
+            s.log("season: no button on the village")
+            return False
+        s.sleep(s.human.delay("tap"))
+        s.tap(v, "season")
+        w = s.look()
+        claimed, strokes, chests, full = 0, 0, 0, 0
+        tried: list[tuple[int, int]] = []    # claims in this view that didn't go (Storage Full)
+        last: tuple[int, int] | None = None
+        while claimed < MAX_CLAIMS:
+            if w.kind in (Kind.CHEST, Kind.REWARD, Kind.CONFIRM, Kind.POPUP):
+                if w.kind in (Kind.CHEST, Kind.REWARD):
+                    chests += 1
+                    if chests > CHEST_STEPS * MAX_CLAIMS:
+                        break
+                s._leave(w)   # a chest tapped open / skipped, an item's Continue, the Task Cards' X
+                w = s.look()
+                continue
+            if w.kind == Kind.STORAGE_FULL:
+                full += 1
+                if last is not None:
+                    tried.append(last)
+                s.sleep(s.human.delay("read"))
+                s.tap(w, "close")
+                w = s.look()
+                continue
+            if w.kind != Kind.SEASON:
+                if w.kind in (Kind.UNKNOWN, Kind.OTHER_APP):
+                    w = s._wait_known(s.lim.unknown_s)   # a chest's frames between taps; else a hold
+                    continue
+                break   # anything else: `_step` deals with it
+            s._loops["rewards"] = 0
+            pts = [p for p in self._claims() if all(abs(p[0] - a) > 30 or abs(p[1] - b) > 30 for a, b in tried)]
+            if pts:
+                last = pts[0]
+                s.sleep(s.human.delay("tap"))
+                s.tap(w, "claim_tile", at=last)
+                s.note_gems("season")
+                claimed += 1
+                w = s.look()
+                continue
+            if strokes >= MAX_STROKES:
+                break
+            before = s._frame
+            s.scroll(w)
+            strokes += 1
+            tried = []
+            w = s.look()
+            if w.kind == Kind.SEASON and _same(before, s._frame):
+                break   # the track's start
+        s.store.add_event(s.sid, "season", f"{claimed - full} claimed, {full} didn't fit, scrolled {strokes}×",
+                          ts=s.clock())
+        s.log(f"season: {claimed - full} claimed, {full} didn't fit")
+        if w.kind == Kind.SEASON:
+            s.sleep(s.human.delay("read"))
+            s.tap(w, "close")
+            s.back(s.look())
+        return True
+
+    def _claims(self) -> list[tuple[int, int]]:
+        """The free row's claimable tiles (green; full px), left to right. By colour: the Claim! text over each
+        tile's own art matched 0.4–0.7 as a template (2026-11-30)."""
+        return colours.green_tiles(self.s._frame, CLAIM_BAND)
+
+
+def _same(a, b) -> bool:
+    """The free row looks the same in both frames: the stroke hit the track's start."""
+    if a is None or b is None or a.shape != b.shape:
+        return False
+    ra, rb = (cv2.GaussianBlur(cv2.cvtColor(CLAIM_BAND.crop(f), cv2.COLOR_BGR2GRAY), (0, 0), 3).astype(np.int16)
+              for f in (a, b))
+    return float(np.mean(np.abs(ra - rb) > 30)) < SAME_SHARE

@@ -16,7 +16,7 @@ from enum import StrEnum
 import numpy as np
 
 from .layout import (WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
-                     SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
+                     SPELL_CLOSE, SPELLS_EDIT, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH)
 from .phone import Box, Dialog
 from .templates import Hit, Templates
@@ -51,6 +51,9 @@ class Kind(StrEnum):
     WALL_MULTI = "wall_multi"         # Upgrade More's bar: +10, +1, Upgrade
     WALL_CONFIRM = "wall_confirm"     # "Upgrade Walls": Okay pays (Okay/Cancel look like CONFIRM's)
     DAILY = "daily"                   # Daily Reward!: Claim (free), then its X
+    CART = "cart"                     # the Loot Cart tapped: its bar with Collect (#106)
+    SEASON = "season"                 # the season's track: free Claim! tiles (#106)
+    STORAGE_FULL = "storage_full"     # a reward that doesn't fit: X (never "Sell for gems")
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     BATTLE = "battle"                 # the battle running (no Next any more)
@@ -79,7 +82,9 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.CHEST, ("chest_skip",)),
     (Kind.CHEST, ("chest_tap",)),
     (Kind.CHEST, ("chest_scene",)),
+    (Kind.CHEST, ("room_tap",)),
     (Kind.REWARD, ("reward_continue",)),
+    (Kind.REWARD, ("room_continue",)),
     (Kind.STAR_BONUS, ("bonus_claim",)),
     (Kind.TRAIN, ("train_label",)),
     (Kind.SPELLS, ("spell_label",)),
@@ -95,6 +100,8 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE, ("battle_damage", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
+    (Kind.STORAGE_FULL, ("storage_title",)),   # a popup with its X: before POPUP
+    (Kind.SEASON, ("season_bank",)),
     (Kind.POPUP, ("popup_close",)),
     (Kind.LAYOUT_COPY, ("editor_title", "copy_hint")),
     (Kind.EDITOR, ("editor_title", "editor_home")),
@@ -102,6 +109,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.EDIT_MODE, ("edit_title", "edit_cancel")),
     (Kind.PLACE, ("place_cancel", "place_ok")),
     (Kind.PLACE, ("place_cancel", "place_grey")),
+    (Kind.CART, ("village_battle", "cart_title")),
     (Kind.OBSTACLE, ("village_battle", "bar_remove")),
     (Kind.BUILDING, ("village_battle", "bar_info")),
     (Kind.VILLAGE, ("village_battle", "village_build")),
@@ -125,7 +133,10 @@ DIALOG_BUTTONS: dict[Kind, tuple[str, ...]] = {   # the only buttons tapped in a
 TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
-                   "profile": PROFILE},
+                   "profile": PROFILE, "cart": "cart", "season": "hud_season"},
+    Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
+    Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
+    Kind.STORAGE_FULL: {"close": "popup_close"},
     Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close"},
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
     Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close"},
@@ -152,7 +163,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
                    "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest"},
     Kind.CHEST: {"skip": "chest_skip", "open": CHEST_BODY},
-    Kind.REWARD: {"continue": "reward_continue"},
+    Kind.REWARD: {"continue": "reward_continue", "continue_room": "room_continue"},
     Kind.STAR_BONUS: {"claim": "bonus_claim"},
     Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
     Kind.SPELLS: {"rage": "spell_rage", "close": SPELL_CLOSE},
@@ -171,7 +182,7 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
 SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade"), (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 LOOKS = {"dragons10", "rage3", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
-SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS}
+SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.SEASON: SCROLL_SEASON}
 DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go
 UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a yes answers
          "yes": ("confirm_chest",)}   # spend gold: only a farming session asks for these
@@ -183,6 +194,9 @@ UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a 
 LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.POPUP: (("close",), "read", "popups"),
     Kind.BUILDING: (("grass",), "read", None),
+    Kind.CART: (("grass",), "read", None),
+    Kind.SEASON: (("close",), "read", None),
+    Kind.STORAGE_FULL: (("close",), "read", None),
     Kind.OBSTACLE: (("grass",), "read", None),
     **{k: (("close",), "read", None) for k in (
         Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE, Kind.SETTINGS, Kind.MORE_SETTINGS,
@@ -195,7 +209,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     # rewards: claimed, Skip (keeps the reward: the game says so) or the chest tapped open, Continue
     Kind.DAILY: (("claim", "close"), "read", "rewards"),
     Kind.CHEST: (("skip", "open"), "tap", "rewards"),
-    Kind.REWARD: (("continue",), "read", "rewards"),
+    Kind.REWARD: (("continue", "continue_room"), "read", "rewards"),
     Kind.STAR_BONUS: (("claim",), "read", "rewards"),
     Kind.CONFIRM: (("yes", "cancel", "no"), "read", None),     # Yes only under Skip Chest opening (UNDER)
     Kind.RESULTS: (("home",), "read", None),                   # a raid's own results are read in its flow
@@ -285,6 +299,12 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         if hut is not None and abs(hut.box.center[1] + NEW_NAME_DY - at[1]) < 20:
             raise Forbidden("the Builder's Hut costs gems")
         return Box(at[0] - 10, at[1] - 30, 120, 40)   # the row's name and "New"
+    if action == "claim_tile":   # a free reward on the season's track (#106): its Claim! (`at`), only in the free row
+        b = CLAIM_BAND
+        if (screen.kind != Kind.SEASON or at is None
+                or not (b.x <= at[0] < b.x + b.w and b.y <= at[1] < b.y + b.h)):
+            raise Forbidden(f"{screen.kind}: claim_tile at {at} isn't allowed")
+        return Box(at[0] - 40, at[1] - 14, 81, 29)
     if action == "drop":
         from .deploy import _in_hud
         if not farm or screen.kind not in DROPS or at is None or _in_hud(*at):

@@ -26,6 +26,7 @@ from .human import Human
 from .layout import NUMBERS, STAR_BRIGHT, STARS
 from .loot import Need, Offer, best_threshold
 from .screens import LEAVE, Forbidden, Kind, Screen, actions, classify, stroke, target
+from .rewards import Rewards
 from .store import Store
 from .templates import Templates
 
@@ -121,6 +122,7 @@ class Session:
         self._builders: tuple[int, int] | None = None   # free/total, last reading
         self.village = None             # `village.Village` when BUDDY_FARMER_UPGRADES is on (#105, #108)
         self._gem_sources: list[str] = []   # what could change the gems since the last reading (#106)
+        self.rewards = Rewards(self)    # the Loot Cart, the season's free track (#106)
 
     # --- plumbing ---
 
@@ -204,7 +206,7 @@ class Session:
         for _ in range(4):
             if screen.kind == Kind.VILLAGE:
                 return
-            act = "grass" if screen.kind in (Kind.BUILDING, Kind.OBSTACLE) else "close"
+            act = "grass" if screen.kind in (Kind.BUILDING, Kind.OBSTACLE, Kind.CART) else "close"
             if act not in actions(screen):
                 return
             self.sleep(self.human.delay("tap"))
@@ -412,10 +414,14 @@ class Session:
                 self.tap(s, f"collect_{res}")
                 self.status.collected += 1
                 return   # look again: the bubbles are gone, the numbers changed
+        if self.rewards.due() and self.rewards.run():
+            self._next_reading = 0.0   # loot and gems changed
+            return
         if self.clock() >= self._next_reading:
             self._read_numbers()
         if self.village is not None and self.village.spend_due(self._builders):
             self.village.spend()
+            self.rewards.cart_again()   # spending made room
             self._next_reading = 0.0   # loot and builders changed
             return
         if self._scout_due():
@@ -786,7 +792,7 @@ class Session:
                 break
             self.sleep(self.human.delay("tap"))
             act = actions(s)
-            way = "grass" if s.kind == Kind.BUILDING else next((a for a in ("close", "home", "end") if a in act), None)
+            way = "grass" if s.kind in (Kind.BUILDING, Kind.CART) else next((a for a in ("close", "home", "end") if a in act), None)
             if way is None:   # no way back allowed here: close the game as it is (a refused tap ends nothing well)
                 break
             self.tap(s, way)

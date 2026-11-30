@@ -236,6 +236,25 @@ MARKS["daily_title"] = Mark(Box(940, 140, 356, 52))
 MARKS["daily_claim"] = Mark(Box(760, 414, 236, 80), search=Box(440, 220, 1300, 600), threshold=0.85)
 MARKS["daily_close"] = Mark(Box(1760, 120, 76, 72))
 
+# Free rewards (#106, cut 2026-11-30 21:00). The Loot Cart stands left of the village at the start view (holds what
+# defences lost, and a returning player's bonus): tapped, its bar's Collect takes what fits, the rest stays.
+MARKS["cart"] = Mark(Box(244, 300, 72, 44), margin=40)
+MARKS["cart_title"] = Mark(Box(1010, 698, 264, 42), search=Box(300, 560, 1700, 300))   # "Loot Cart" over its bar
+MARKS["cart_collect"] = Mark(Box(1086, 876, 124, 34), search=Box(300, 700, 1700, 340))
+# The season's button (bottom left, the pass's shield; its badge counts the claimable rewards: left out) and its
+# window: the track, the free row below the bar. A claimable (green) tile there is tapped; nothing above the bar
+# (the paid row), nothing left of x 560 (the pass offer with its CHF button), nothing on the Hoggy Bank or perks.
+MARKS["hud_season"] = Mark(Box(372, 972, 52, 68))
+MARKS["season_bank"] = Mark(Box(1904, 42, 116, 60))      # "Hoggy Bank" (top right, next to the X)
+MARKS["season_close"] = Mark(Box(2108, 40, 76, 74))
+CLAIM_BAND = Box(560, 590, 1720, 190)       # the free row's tiles (`colours.green_tiles`)
+SCROLL_SEASON = ((900, 470), (1900, 470))   # the track back towards its start (on the bar, between the rows)
+# A reward that doesn't fit: "Storage Full … Sell the extra for N Gems?" (never sold: its X)
+MARKS["storage_title"] = Mark(Box(958, 154, 366, 48))
+# Chests from the season open in a room (torch, window): its Tap! and Continue sit elsewhere than the kitchen's
+MARKS["room_tap"] = Mark(Box(1072, 222, 106, 46))
+MARKS["room_continue"] = Mark(Box(1060, 964, 194, 36))
+
 # Plain places to tap in My Army's panels that close them (an empty header strip)
 TRAIN_CLOSE = Box(1300, 500, 160, 30)
 SPELL_CLOSE = Box(1200, 290, 200, 30)
