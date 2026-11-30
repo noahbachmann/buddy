@@ -58,7 +58,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | 3 – Hand dispenser | Hand pile + graveyard on one dispenser, a hold on top swaps the stacks (#93). `parts/dispenser`: roller, lift, pusher designed; plates being printed | 🟨 |
 | 4 – Deck dispenser | Draw pile, inserts on top and bottom for recycled cards (#94) | ⬜ |
 | 5 – Playfield & hand | A machine that moves over the mat and docks onto the dispensers; runes in it or in a small dispenser (#95) | ⬜ |
-| Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101; spike #102 done, #104 farming runs in mode farm since 2026-11-30: mass Dragons, first raids 3 stars; #105 upgrades in every session since 2026-11-30; #108: obstacles and graves first in every session, new pieces placed by the bot, TH8 upgrading since 2026-11-30 18:00; layouts: save + set active next) | 🟨 |
+| Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101; spike #102 done, #104 farming runs in mode farm since 2026-11-30: mass Dragons, first raids 3 stars; #105 upgrades in every session since 2026-11-30; #108 done: obstacles and graves first in every session, new pieces and TH layouts placed by the bot (TH7 active); walls from the excess; TH8 upgrading since 2026-11-30 18:00; #109 cleanup done) | 🟨 |
 
 Legend: ⬜ not started · 🟨 in progress · ✅ done
 
@@ -78,8 +78,9 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 
 1. Phase 3 (#93): dispenser changes from Dev's prints; then the electronics and the `table` hardware backend.
 2. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes").
-3. Farmer (#101): #108 layouts (save + Set as active, TH7 now, TH8 when it lands); then #105's walls (excess), lab
-   research and the Treasury (capped, the storages are full); #104's 3 unattended days run meanwhile.
+3. Farmer (#101): check the first live wall round (walls 4 → 7) and TH8's landing (~2026-12-01 06:00: new TH8
+   buildings bought and placed, the TH8 layout applied); then #105's rest: the elixir coin template, the lab
+   research flow, the Treasury, the timing rule (long upgrades at the day's last session).
 
 Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice session, custom "Hey buddy", LLM brain).
 
