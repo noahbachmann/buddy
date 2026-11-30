@@ -255,3 +255,15 @@ LOCKED_OKAY = Box(1010, 880, 260, 100)      # Upgrade Locked: Okay
 
 # Plain places to tap that carry no meaning in the village (deselects a building, closes a menu's side).
 VILLAGE_GRASS = Box(1700, 760, 160, 120)
+
+# Walls (#105, walked 2026-11-30): the builder menu's "Wall x N" row selects one wall of the lowest level → its bar
+# (Upgrade More) → the multi bar (−1, +10, +1, Upgrade: one wall preselected) → "Upgrade Walls" → Okay. Instant.
+_BAR = Box(300, 700, 1500, 320)
+MARKS["row_wall"] = Mark(Box(1712, 290, 96, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
+MARKS["wall_more"] = Mark(Box(820, 772, 166, 156), search=_BAR)
+MARKS["wall_add10"] = Mark(Box(614, 772, 164, 100), search=_BAR)     # the button's top: "+10" (red label below
+MARKS["wall_add1"] = Mark(Box(822, 772, 164, 100), search=_BAR)      # when fewer are left)
+MARKS["wall_upgrade"] = Mark(Box(1030, 812, 164, 116), search=_BAR)  # the hammers and "Upgrade", not the price
+MARKS["walls_title"] = Mark(Box(900, 290, 480, 70))
+WALLS_OKAY = Box(1170, 616, 360, 156)
+WALLS_CANCEL = Box(750, 616, 360, 156)

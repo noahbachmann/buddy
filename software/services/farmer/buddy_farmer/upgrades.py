@@ -38,6 +38,7 @@ SCROLLS_SETTINGS = 8      # More Settings: Data Export sits ~4 strokes down
 SCROLLS_BUILDERS = 5
 CLIP_MAX_AGE_S = 300      # the export's own timestamp vs now
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
+MAX_WALL_LEVELS = 8       # wall levels raised per round
 MAX_NEW = 60              # new pieces placed in one round (50 walls at TH7 → 8)
 FIRST = ("Laboratory", "Town Hall")   # before new pieces (Dev, #108)
 STARTED, SKIPPED, STOP = "started", "skipped", "stop"
@@ -101,6 +102,22 @@ class Upgrades:
                 inv.started(step.item, step.to - 1)
             elif got == STOP:
                 break
+        # rule 2: the excess into walls, a level at a time (instant: one free builder is enough)
+        for _ in range(MAX_WALL_LEVELS):
+            have, free = s._hud(), self._free_builders()
+            if free is None or free < 1 or len(have) < 3:
+                break
+            p = plan(inv, self.cfg.gamedata, have, free, lab_free=False, th_yes=inv.th + 1 <= self.cfg.th_yes,
+                     skip=frozenset(self._skip))
+            if not p.walls:
+                break
+            to = p.walls[0].to
+            n = sum(1 for w in p.walls if w.to == to)
+            got = self.walls(to - 1, n)
+            if not got:
+                break
+            moved = True
+            inv.raised(p.walls[0].item, to - 1, got)
         if self.bases is not None and self.bases.due(inv.th):   # the TH's layout, once per TH (#108)
             if moved:
                 self.recentre()
@@ -108,6 +125,71 @@ class Upgrades:
             self.bases.apply(inv.th)
         if moved:
             self.recentre()
+
+    # --- walls ---
+
+    def walls(self, level: int, n: int) -> int:
+        """n walls at `level` one up at once: the builder menu's wall row selects one (the lowest level), Upgrade
+        More, +10/+1 until n are selected, Upgrade, "Upgrade Walls" → Okay. Returns how many went up (0: none)."""
+        s = self.s
+        v = s.look()
+        if v.kind != Kind.VILLAGE or n < 1:
+            return 0
+        s.tap(v, "builders")
+        m = s.look()
+        if m.kind != Kind.BUILDER_MENU:
+            self._back(m)
+            return 0
+        for _ in range(SCROLLS_BUILDERS):
+            if self._wall_row(m) is not None:
+                break
+            s.scroll(m)
+            m = s.look()
+        if self._wall_row(m) is None:
+            self._back(m)
+            return 0
+        s.tap(m, "row_wall", spend=True)
+        b = s.look()
+        if b.kind != Kind.WALL_BAR:
+            s._save_frame("walls")
+            self._back(b)
+            return 0
+        s.tap(b, "more")
+        w = s.look()
+        if w.kind != Kind.WALL_MULTI:
+            s._save_frame("walls")
+            self._back(w)
+            return 0
+        for action, k in (("add10", (n - 1) // 10), ("add1", (n - 1) % 10)):   # one is selected already
+            for _ in range(k):
+                s.tap(w, action, wait="tap")
+        w = s.look()
+        if w.kind != Kind.WALL_MULTI:
+            self._back(w)
+            return 0
+        s.sleep(s.human.delay("read"))
+        s.tap(w, "upgrade", spend=True)
+        c = s.look()
+        if c.kind != Kind.WALL_CONFIRM:   # not enough loot asks for gems, or anything else: never answered
+            s._save_frame("walls")
+            s._hold(UNKNOWN, f"after the walls' Upgrade: {c.kind.value}")
+            raise End(HOLD, "walls")
+        s.tap(c, "okay", spend=True)
+        after = s.look()
+        s.store.add_event(s.sid, "walls", f"{n} from level {level} to {level + 1}", ts=s.clock())
+        s.log(f"walls: {n} from level {level} to {level + 1}")
+        self._back(after)
+        return n
+
+    def _wall_row(self, m: Screen):
+        """The "Wall x N" upgrade row, not the "Wall x N / New" one (new walls to place)."""
+        h = m.hits.get("row_wall")
+        if h is None:
+            return None
+        news = self.s.tpl.find_all("row_new", self.s._frame) if self.s._frame is not None else []
+        if any(abs(n.box.center[1] - NEW_NAME_DY - h.box.center[1]) < 20 for n in news):
+            return None
+        return h
 
     # --- new pieces ---
 

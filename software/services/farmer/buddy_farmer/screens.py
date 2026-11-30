@@ -15,7 +15,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH)
 from .phone import Box, Dialog
@@ -47,6 +47,9 @@ class Kind(StrEnum):
     SETTINGS = "settings"             # its Settings tab: More Settings
     MORE_SETTINGS = "more_settings"   # More Settings: Data Export's Copy (and Delete Account: never)
     UPGRADE = "upgrade"               # an upgrade window: Upgrade time, the resource Confirm
+    WALL_BAR = "wall_bar"             # a wall selected from the builder menu: Upgrade More
+    WALL_MULTI = "wall_multi"         # Upgrade More's bar: +10, +1, Upgrade
+    WALL_CONFIRM = "wall_confirm"     # "Upgrade Walls": Okay pays (Okay/Cancel look like CONFIRM's)
     DAILY = "daily"                   # Daily Reward!: Claim (free), then its X
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
@@ -66,6 +69,9 @@ class Kind(StrEnum):
 # before the village it covers.
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
+    (Kind.WALL_CONFIRM, ("walls_title",)),
+    (Kind.WALL_MULTI, ("wall_add10", "wall_upgrade")),   # over the builder menu: before it
+    (Kind.WALL_BAR, ("wall_more",)),
     (Kind.TH_WARNING, ("th_warning",)),
     (Kind.DAILY, ("daily_title",)),
     (Kind.CONFIRM, ("confirm_okay", "confirm_cancel")),   # over My Army: first
@@ -124,6 +130,9 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
     Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close"},
     Kind.LOCKED: {"close": LOCKED_OKAY},
+    Kind.WALL_BAR: {"more": "wall_more", "close": "builder_close"},
+    Kind.WALL_MULTI: {"add10": "wall_add10", "add1": "wall_add1", "upgrade": "wall_upgrade", "close": "builder_close"},
+    Kind.WALL_CONFIRM: {"okay": WALLS_OKAY, "cancel": WALLS_CANCEL},
     Kind.DAILY: {"claim": "daily_claim", "close": "daily_close"},
     Kind.TH_WARNING: {"continue": TH_CONTINUE, "close": "popup_close"},
     Kind.UPGRADE: {"confirm": "upgrade_confirm", "close": "popup_close",
@@ -147,7 +156,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.STAR_BONUS: {"claim": "bonus_claim"},
     Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
     Kind.SPELLS: {"rage": "spell_rage", "close": SPELL_CLOSE},
-    Kind.BUILDER_MENU: {"close": "builder_close", "hut": "new_builders_hut",
+    Kind.BUILDER_MENU: {"close": "builder_close", "hut": "new_builders_hut", "row_wall": "row_wall",
                         **{row_mark(n): row_mark(n) for n in ROW_NAMES}},
     Kind.POPUP: {"close": "popup_close"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage"},
@@ -159,7 +168,7 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.BATTLE, "dragons"), (Kind.BATTLE, "rage")}
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
-SPEND = {(Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
+SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade"), (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 LOOKS = {"dragons10", "rage3", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS}

@@ -49,6 +49,20 @@ class Inventory:
     def running(self) -> list[Piece]:
         return [p for p in self.pieces if p.timer]
 
+    def raised(self, item: Item, level: int, n: int) -> None:
+        """n pieces at `level` went one up at once (walls: instant)."""
+        out, left = [], n
+        for p in self.pieces:
+            if p.item is item and p.level == level and left > 0 and not p.timer:
+                k = min(p.count, left)
+                left -= k
+                if p.count > k:
+                    out.append(Piece(item, level, p.count - k))
+                out.append(Piece(item, level + 1, k))
+            else:
+                out.append(p)
+        self.pieces = out
+
     def started(self, item: Item, level: int) -> None:
         """One piece at `level` started its upgrade (seen in game, before the next export shows it)."""
         for i, p in enumerate(self.pieces):

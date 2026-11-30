@@ -114,3 +114,6 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
   `hold` file alone leaves the service's state at hold.
 - Reward chests open in the same kitchen: its pancakes mark the screen (Tap!/Skip come and go, one rolling pin
   lights per tap). The session taps until the chest is gone (Skip when it shows).
+- Walls: the builder menu's "Wall x N" row (price, not "New") selects one wall of the lowest level → Upgrade More →
+  +10 / +1 (one preselected; +10 turns red when fewer are left) → Upgrade → "Upgrade Walls … for N Gold" → Okay.
+  Instant, no builder taken (one free needed). 50 walls 1→2 for 25,000 gold at the sale.

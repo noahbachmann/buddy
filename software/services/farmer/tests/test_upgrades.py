@@ -250,3 +250,29 @@ def test_the_town_halls_warning_is_answered_continue(tpl):  # noqa: F811
     with pytest.raises(Forbidden):
         target(w, "continue")
     target(w, "continue", spend=True)
+
+
+def test_the_excess_goes_into_walls_a_level_at_a_time(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
+    bar = ["wall_more"]
+    multi = ["wall_add10", "wall_add1", "wall_upgrade", "builder_close"]
+    screens = ["loading", HOME] + EXPORT + [MENU + ["row_wall"], bar, multi] + [multi] * 4 + [
+        ["walls_title"], MENU, HOME, HOME]
+    clock = Clock()
+    phone = Phone(screens, village({1000010: [(1, 14)]}), clock)   # 14 walls at level 1 (synthetic: 4 at 3)
+    s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    s.upgrades = Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json"))
+    s.run(clock() + 180)
+    t = taps(s)
+    assert t.count(("tap", "wall_multi", "add10")) == 1 and t.count(("tap", "wall_multi", "add1")) == 3
+    assert ("tap", "wall_confirm", "okay") in t
+    ev = [r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = 'walls'")]
+    assert ev == ["14 from level 1 to 2"]
+
+
+def test_a_wall_question_outside_the_flow_is_cancelled(tpl):  # noqa: F811
+    c = classify(frame(["walls_title"]), tpl)
+    assert c.kind == Kind.WALL_CONFIRM
+    with pytest.raises(Forbidden):
+        target(c, "okay")

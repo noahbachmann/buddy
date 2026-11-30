@@ -340,7 +340,8 @@ class Session:
             self.sleep(self.human.delay("read"))
             self.tap(s, "close")
         elif k in (Kind.BUILDING, Kind.OBSTACLE, Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE,
-                   Kind.SETTINGS, Kind.MORE_SETTINGS, Kind.UPGRADE, Kind.LOCKED, Kind.TH_WARNING):
+                   Kind.SETTINGS, Kind.MORE_SETTINGS, Kind.UPGRADE, Kind.LOCKED, Kind.TH_WARNING,
+                   Kind.WALL_BAR, Kind.WALL_MULTI):
             self.sleep(self.human.delay("read"))
             self.tap(s, "grass" if k in (Kind.BUILDING, Kind.OBSTACLE) else "close")
         elif k in (Kind.LAYOUT_COPY, Kind.EDITOR, Kind.EDIT_NOTICE, Kind.EDIT_MODE, Kind.EDIT_DISCARD):
@@ -362,6 +363,9 @@ class Session:
                 raise End(HOLD, "reward")
             self.sleep(self.human.delay("read" if k != Kind.CHEST else "tap"))
             self.tap(s, next(a for a in ("claim", "skip", "open", "continue") if a in actions(s)))
+        elif k == Kind.WALL_CONFIRM:   # outside the wall flow: never paid
+            self.sleep(self.human.delay("read"))
+            self.tap(s, "cancel")
         elif k == Kind.CONFIRM:   # Skip Chest opening → Yes; anything else asked outside our own flows → No / Cancel
             self.sleep(self.human.delay("read"))
             way = next((a for a in ("yes", "cancel", "no") if a in actions(s)), None)
