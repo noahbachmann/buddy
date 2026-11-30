@@ -78,9 +78,9 @@ MARKS: dict[str, Mark] = {
     # a reward chest opening ("Tap!", seen after a reload 2026-11-30): its Skip; the Star Bonus chest has none
     "chest_skip": Mark(Box(1960, 980, 160, 64)),
     "chest_tap": Mark(Box(1048, 172, 110, 44)),            # the "Tap!" over the chest
-    # the rolling pins under a chest (one per tap): there between the taps too, when neither Tap! nor Skip shows
-    "chest_pins": Mark(Box(940, 896, 380, 84)),            # all lit (seen 14:19, held as unknown)
-    "chest_pins_dark": Mark(Box(940, 896, 380, 84)),       # one lit
+    # the kitchen every reward chest opens in: its pancakes, there between the taps too (neither Tap! nor Skip
+    # shows; the rolling pins under the chest change with each tap: 0.70 held as unknown, 2026-11-30)
+    "chest_scene": Mark(Box(180, 590, 330, 220)),
     "reward_continue": Mark(Box(950, 904, 340, 106)),      # an item out of a chest: Continue
     "bonus_claim": Mark(Box(996, 796, 290, 108)),          # Star Bonus received!: Claim (loot to the Treasury)
     # the training panels under My Army: their section labels, the farming army's cards

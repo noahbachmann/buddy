@@ -107,3 +107,7 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - The building Info window shows "Upgrade time" and an Upgrade button too: UPGRADE needs the Confirm mark.
 - The profile window has its own X (popup_close 0.53 on it) and may open on the tab it was left on.
 - The clipboard (Android 9): `service call clipboard 3 s16 com.android.shell` (code 2 clears it!), a Parcel dump.
+- A hold is released with `resume` (`buddy/farmer/cmd` `{"action": "resume"}` or Telegram's Resume): deleting the
+  `hold` file alone leaves the service's state at hold.
+- Reward chests open in the same kitchen: its pancakes mark the screen (Tap!/Skip come and go, one rolling pin
+  lights per tap). The session taps until the chest is gone (Skip when it shows).
