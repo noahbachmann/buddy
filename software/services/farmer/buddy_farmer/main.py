@@ -4,7 +4,8 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd phone                   adb state, battery, focused window, a native dialog if one is up
     --cmd shot [name]             the screen from the stream → <data>/shots/<name>.png (taps nothing)
     --cmd look [png…]             screen kind, marks and numbers: of the live screen, or of saved frames
-    --cmd template <mark> [png]   cut a mark (layout.MARKS) from the live screen or a saved frame
+    --cmd template <mark> [png] [x y w h]   cut a mark (layout.MARKS) from the live screen or a saved frame; a box
+                                  (full px) for marks without a fixed place (builder menu rows: row_<name>)
     --cmd glyphs <number> <text> [png]   learn the digits of one number (layout.NUMBERS) showing <text>
     --cmd fixtures                score the screen model on the host's checked screenshots (fixtures.py)
     --cmd fixture <name> <kind> [number=text …] [png]   add the live frame (or a png) with values checked by eye
@@ -12,6 +13,7 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd open                    wake the phone, bring the game to the front
     --cmd tap <x> <y>             one human tap at screen px (landscape, full size)
     --cmd pinch                   one pinch-out (zooms the village fully out)
+    --cmd swipe <x0> <y0> <x1> <y1>   one curved stroke (scrolls a list; rests at the end: no fling)
     --cmd close                   close the game, screen off
     --cmd session <minutes> [idle|scout|farm]   one session now, like the service would run it (default idle,
                                   BUDDY_FARMER_MODE ignored)
@@ -153,8 +155,12 @@ def cmd_template(cfg: Config, phone: Phone, args: list[str]) -> None:
     name = args[0]
     if name not in MARKS:
         raise SystemExit(f"unknown mark {name!r}; layout.MARKS: {' '.join(MARKS)}")
-    _, frame = next(frames_from(args[1:2], phone))
-    crop = Templates(cfg.templates_dir).cut(name, frame)
+    pngs = [a for a in args[1:] if a.endswith(".png")]
+    nums = [int(a) for a in args[1:] if not a.endswith(".png")]
+    if nums and len(nums) != 4:
+        raise SystemExit("--cmd template <mark> [png] [x y w h]")
+    _, frame = next(frames_from(pngs, phone))
+    crop = Templates(cfg.templates_dir).cut(name, frame, Box(*nums) if nums else None)
     print(f"{name}: {crop.shape[1]}x{crop.shape[0]} px from a {frame.shape[1]} px frame → {cfg.templates_dir}")
 
 
@@ -232,6 +238,10 @@ def cmd_input(phone: Phone, args: list[str], what: str) -> None:
         frames, at = human.tap(Box(x - 10, y - 10, 21, 21))
         phone.touch.run(frames)
         print(f"tapped {at[0]},{at[1]}")
+    elif what == "swipe":
+        x0, y0, x1, y1 = (int(a) for a in args[:4])
+        phone.touch.run(human.path((x0, y0), (x1, y1), 450, hold_end_ms=250))
+        print(f"swiped {x0},{y0} → {x1},{y1}")
     else:
         phone.touch.run(human.pinch_out((1140, 560), 650))
         print("pinched out")
@@ -275,7 +285,7 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
         elif args.cmd == "open":
             phone.open_game()
             print("game opened" if phone.game_in_front() else "launched; not in front yet")
-        elif args.cmd in ("tap", "pinch"):
+        elif args.cmd in ("tap", "pinch", "swipe"):
             cmd_input(phone, args.args, args.cmd)
         elif args.cmd == "close":
             phone.close_game()

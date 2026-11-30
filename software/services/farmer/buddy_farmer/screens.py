@@ -3,8 +3,9 @@
 `classify()`: a native dialog first (from the UI tree, #102), then the game's own screens by their marks, in order:
 the first rule whose marks all match wins. Nothing matches → `UNKNOWN`: the session holds, never a blind tap.
 `target()` is the tap allowlist: a screen's named actions only, at the mark that was found or a fixed box. Nothing
-in the shop and no gem or money button exists here (#106 adds the builder-hut purchase, the one exception). Find a
-Match and Next cost gold (350 each at TH7): `FARM` actions, refused unless the caller farms (#104), like editing
+in the shop and no gem or money button exists here (#106 adds the builder-hut purchase, the one exception). A
+builder menu row and an upgrade window's resource Confirm spend loot (#105): `SPEND`, refused unless the caller
+upgrades. Find a Match and Next cost gold (350 each at TH7): `FARM` actions, refused unless the caller farms (#104), like editing
 the army and every drop. A drop's point is computed at runtime (`deploy`): `target(…, at=)` checks it's off the
 HUD's buttons. The "Remove …?" question's Okay is allowed only under its known titles.
 """
@@ -14,7 +15,8 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import CHEST_BODY, MARKS, NUMBERS, SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS
+from .layout import (CHEST_BODY, LOCKED_OKAY, MARKS, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+                     SPELL_CLOSE, SPELLS_EDIT, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, row_mark)
 from .phone import Box, Dialog
 from .templates import Hit, Templates
 
@@ -33,6 +35,11 @@ class Kind(StrEnum):
     CHEST = "chest"                   # a reward chest opening: Skip (the reward is kept), else tapped open
     REWARD = "reward"                 # an item out of a chest: Continue
     STAR_BONUS = "star_bonus"         # Star Bonus received!: Claim
+    PROFILE = "profile"               # the profile window (#105: the way to Settings)
+    SETTINGS = "settings"             # its Settings tab: More Settings
+    MORE_SETTINGS = "more_settings"   # More Settings: Data Export's Copy (and Delete Account: never)
+    UPGRADE = "upgrade"               # an upgrade window: Upgrade time, the resource Confirm
+    LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     BATTLE = "battle"                 # the battle running (no Next any more)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
     INACTIVITY = "inactivity"         # dialogs (#102)
@@ -57,6 +64,11 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.TRAIN, ("train_label",)),
     (Kind.SPELLS, ("spell_label",)),
     (Kind.ARMY, ("army_tab",)),
+    (Kind.UPGRADE, ("upgrade_time", "upgrade_confirm")),   # over the builder menu: first; Info shows Upgrade time too
+    (Kind.LOCKED, ("locked_title",)),
+    (Kind.MORE_SETTINGS, ("profile_inbox", "settings_back")),
+    (Kind.SETTINGS, ("profile_inbox", "settings_more")),
+    (Kind.PROFILE, ("profile_inbox",)),
     (Kind.BUILDER_MENU, ("builder_title",)),
     (Kind.BATTLE_MENU, ("battle_find",)),
     (Kind.SCOUT, ("scout_next", "scout_end")),
@@ -85,7 +97,14 @@ DIALOG_BUTTONS: dict[Kind, tuple[str, ...]] = {   # the only buttons tapped in a
 # Per screen: action → the mark whose match is tapped, or a fixed box. Anything else is refused.
 TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
-                   "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir"},
+                   "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
+                   "profile": PROFILE},
+    Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close"},
+    Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
+    Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close"},
+    Kind.LOCKED: {"close": LOCKED_OKAY},
+    Kind.UPGRADE: {"confirm": "upgrade_confirm", "close": "popup_close",
+                   "coin_gold": "coin_gold", "coin_elixir": "coin_elixir", "coin_dark": "coin_dark"},
     Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS},
     Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find"},
     Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
@@ -98,7 +117,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.STAR_BONUS: {"claim": "bonus_claim"},
     Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
     Kind.SPELLS: {"rage": "spell_rage", "close": SPELL_CLOSE},
-    Kind.BUILDER_MENU: {"close": "builder_close"},
+    Kind.BUILDER_MENU: {"close": "builder_close", **{row_mark(n): row_mark(n) for n in ROW_NAMES}},
     Kind.POPUP: {"close": "popup_close"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage"},
     Kind.RESULTS: {"home": "results_home"},
@@ -108,7 +127,11 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.ARMY, "bin_troops"), (Kind.ARMY, "bin_spells"), (Kind.ARMY, "edit_troops"), (Kind.ARMY, "edit_spells"),
         (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.BATTLE, "dragons"), (Kind.BATTLE, "rage")}
-LOOKS = {"dragons10", "rage3", "troops", "spells", "chest"}   # marks looked for, never tapped
+# Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
+SPEND = {(Kind.UPGRADE, "confirm")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
+LOOKS = {"dragons10", "rage3", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark"}   # never tapped
+# Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
+SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS}
 DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go
 UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a yes answers
          "yes": ("confirm_chest",)}   # spend gold: only a farming session asks for these
@@ -165,8 +188,10 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
     return Screen(Kind.UNKNOWN, scores=scores)
 
 
-def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] | None = None) -> Box:
-    """Where `action` may be tapped on this screen; `Forbidden` if nowhere, or a `FARM` action without `farm`.
+def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] | None = None,
+           spend: bool = False) -> Box:
+    """Where `action` may be tapped on this screen; `Forbidden` if nowhere, a `FARM` action without `farm` or a
+    `SPEND` action without `spend`.
     `drop` taps `at` (full px), farming only, in a scout or battle view, off the HUD's buttons."""
     if screen.dialog is not None:
         allowed = DIALOG_BUTTONS.get(screen.kind, ())
@@ -179,7 +204,8 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
             raise Forbidden(f"{screen.kind}: drop at {at} isn't allowed")
         return Box(at[0] - 6, at[1] - 6, 13, 13)
     spec = TAPS.get(screen.kind, {}).get(action)
-    if spec is None or action in LOOKS or ((screen.kind, action) in FARM and not farm):
+    if (spec is None or action in LOOKS or ((screen.kind, action) in FARM and not farm)
+            or ((screen.kind, action) in SPEND and not spend)):
         raise Forbidden(f"{screen.kind}: {action!r} isn't allowed")
     if screen.kind == Kind.CONFIRM and action in UNDER and not any(m in screen.hits for m in UNDER[action]):
         raise Forbidden(f"confirm: {action!r} under an unknown question")
@@ -187,16 +213,24 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         return spec
     if spec not in screen.hits:
         raise Forbidden(f"{screen.kind}: {action!r}: {spec} not on screen")
-    return screen.hits[spec].box
+    hit, tap = screen.hits[spec].box, MARKS[spec].tap
+    return hit if tap is None else Box(hit.x + tap.x, hit.y + tap.y, tap.w, tap.h)
 
 
-def actions(screen: Screen, farm: bool = False) -> list[str]:
+def stroke(screen: Screen) -> tuple[tuple[int, int], tuple[int, int]]:
+    """The one scroll stroke this screen allows; `Forbidden` elsewhere."""
+    if screen.dialog is not None or screen.kind not in SCROLLS:
+        raise Forbidden(f"{screen.kind}: no scrolling here")
+    return SCROLLS[screen.kind]
+
+
+def actions(screen: Screen, farm: bool = False, spend: bool = False) -> list[str]:
     """The actions `target()` would allow on this screen now."""
     out = []
     names = DIALOG_BUTTONS.get(screen.kind, ()) if screen.dialog else TAPS.get(screen.kind, {})
     for a in names:
         try:
-            target(screen, a, farm)
+            target(screen, a, farm, spend=spend)
             out.append(a)
         except Forbidden:
             pass

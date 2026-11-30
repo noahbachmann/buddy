@@ -50,9 +50,10 @@ class Templates:
     def missing(self) -> list[str]:
         return sorted(set(self.marks) - set(self._images))
 
-    def cut(self, name: str, frame: np.ndarray) -> np.ndarray:
-        """Saves the mark's box from `frame` as its template (replacing an older one)."""
-        crop = self.marks[name].box.crop(frame)
+    def cut(self, name: str, frame: np.ndarray, box: Box | None = None) -> np.ndarray:
+        """Saves the mark's box (or `box`: a row name wherever it sits) from `frame` as its template (replacing an
+        older one)."""
+        crop = (box or self.marks[name].box).crop(frame)
         self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         cv2.imwrite(str(self.dir / f"{name}.png"), crop)
         try:
@@ -74,7 +75,10 @@ class Templates:
             f = fw / tpl_w
             tpl = cv2.resize(tpl, (max(1, round(tpl.shape[1] * f)), max(1, round(tpl.shape[0] * f))),
                              interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_LINEAR)
-        area = self.marks[name].area()
+        mark = self.marks[name]
+        area = mark.area()
+        if mark.column:   # left-aligned text: only at the column's left edge, so "Bomb" never matches "Air Bomb"
+            area = Box(area.x, area.y, round(tpl.shape[1] * SCREEN_W / fw) + 2 * mark.margin, area.h)
         ax, ay, _, _ = area.scaled(fw)
         region = area.crop(frame)
         if region.shape[0] < tpl.shape[0] or region.shape[1] < tpl.shape[1]:

@@ -16,6 +16,8 @@ class Mark:
     search: Box | None = None
     margin: int = 16
     threshold: float = 0.8
+    tap: Box | None = None     # where a tap goes, relative to the match's top-left (default: the match itself)
+    column: bool = False       # left-aligned text: only matched at `search`'s left edge (+ `margin`), never inside
 
     def area(self) -> Box:
         if self.search is not None:
@@ -82,7 +84,48 @@ MARKS: dict[str, Mark] = {
     "train_dragon": Mark(Box(1304, 644, 176, 172), threshold=0.92),   # colour while space is left (grey: 0.79)
     "spell_label": Mark(Box(228, 590, 204, 32)),           # Elixir Spells
     "spell_rage": Mark(Box(372, 644, 176, 172), threshold=0.92),     # grey when full: 0.84
+    # the profile window (the Town Hall icon top-left): its tabs; Settings → More Settings → Data Export (#105)
+    "profile_inbox": Mark(Box(1380, 60, 170, 60)),         # the Inbox tab: there with any tab open
+    "profile_close": Mark(Box(1824, 52, 72, 72)),          # its own red X (popup_close: 0.53 on it)
+    "settings_more": Mark(Box(1004, 922, 286, 66)),        # Settings tab: More Settings
+    "settings_back": Mark(Box(300, 56, 60, 84)),           # More Settings: the green < (Delete Account is on it!)
+    # the Data Export row, wherever the list is scrolled: tapped at its Copy button (the row's text is no button)
+    "export_row": Mark(Box(592, 662, 560, 40), search=Box(570, 200, 1170, 760), tap=Box(844, -12, 284, 64)),
+    # the upgrade window (a builder menu row, a hero's Upgrade): Upgrade time, the resource Confirm and its coin
+    "upgrade_time": Mark(Box(1716, 900, 180, 32)),
+    "upgrade_confirm": Mark(Box(1456, 884, 140, 36), threshold=0.85, tap=Box(-60, 0, 260, 110)),
+    "locked_title": Mark(Box(890, 28, 500, 64)),           # Upgrade Locked (TH8 before its walls and banner): Okay
+    "coin_gold": Mark(Box(1616, 932, 52, 52), threshold=0.85),
+    "coin_elixir": Mark(Box(1616, 932, 52, 52), threshold=0.85),
+    "coin_dark": Mark(Box(1616, 932, 52, 52), threshold=0.85),
+    # the village at full zoom-out where a session's first pinch leaves it (not the game's start view: that is
+    # zoomed in, 0.55 on this): matched anywhere, its offset is how far the view is panned
+    "village_ref": Mark(Box(700, 260, 900, 500), search=Box(0, 0, 2280, 1080), threshold=0.75),
 }
+
+# Builder menu rows (Buildings & Heroes): an item's name, left-aligned at x 1712 in the list (a running upgrade's
+# row sits further left: never matched). Cut per name from a frame showing it: `--cmd template row_<slug> <png>
+# <x> <y> <w> <h>`. One template matches every row of that name ("Bomb x 4", "Bomb x 2").
+ROW_SEARCH = Box(1698, 100, 520, 860)
+
+
+def row_mark(name: str) -> str:
+    return "row_" + name.lower().replace(" ", "_").replace("'", "")
+
+
+ROW_NAMES = ["Barbarian King", "Archer Queen", "Grand Warden", "Minion Prince", "Royal Champion",
+             "Laboratory", "Barracks", "Army Camp", "Spell Factory", "Dark Barracks", "Hero Hall", "Clan Castle",
+             "Town Hall", "Gold Storage", "Elixir Storage", "Dark Elixir Storage", "Air Defense", "Wizard Tower",
+             "Hidden Tesla", "Archer Tower", "Cannon", "Air Sweeper", "Mortar", "Gold Mine", "Elixir Collector",
+             "Dark Elixir Drill", "Bomb", "Spring Trap", "Giant Bomb", "Air Bomb", "Seeking Air Mine",
+             "Skeleton Trap", "Bomb Tower", "X-Bow", "Inferno Tower", "Eagle Artillery", "Workshop", "Pet House",
+             "Blacksmith"]
+for _n in ROW_NAMES:
+    MARKS[row_mark(_n)] = Mark(Box(1712, 400, 120, 36), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
+
+# A list scrolled down by one stroke (start, end), on row text, never a button.
+SCROLL_SETTINGS = ((900, 880), (900, 260))
+SCROLL_BUILDERS = ((1760, 860), (1760, 420))
 
 # Numbers the reader knows (white digits on the HUD's bars), by screen.
 NUMBERS: dict[str, Box] = {
@@ -117,6 +160,10 @@ SPELLS_EDIT = Box(1000, 570, 600, 120)
 # The map at full zoom-out in a scout or battle view (measured on two bases, 2026-11-30): its diamond's corners
 # left, top, right, bottom. Drops go just outside a side's middle stretch (where today's 10 Dragons all went in).
 DIAMOND = ((190, 490), (1180, -10), (2170, 490), (1180, 990))
+
+PROFILE = Box(96, 50, 144, 144)            # the Town Hall icon top-left: the profile window
+SETTINGS_TAB = Box(1600, 56, 200, 68)       # the profile window's Settings tab
+LOCKED_OKAY = Box(1010, 880, 260, 100)      # Upgrade Locked: Okay
 
 # Plain places to tap that carry no meaning in the village (deselects a building, closes a menu's side).
 VILLAGE_GRASS = Box(1700, 760, 160, 120)
