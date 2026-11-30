@@ -41,6 +41,20 @@ def test_an_unknown_glyph_is_unreadable_not_a_guess(tmp_path):
     assert Reader(tmp_path / "none").read(frame(numbers={"gold": "1"}), NUMBERS["gold"]) is None
 
 
+def test_touching_digits_are_cut_apart(tmp_path):
+    from buddy_farmer.digits import components
+    r = learned(tmp_path)
+    img = frame(numbers={"gold": "2402"}, advance=9)
+    region = NUMBERS["gold"].crop(img)   # a view: drawn into img
+    blobs = components(region)
+    for a, b in zip(blobs, blobs[1:]):   # the game's "02": neighbours joined by a pixel or two, one blob
+        region[a[1] + 7:a[1] + 8, a[0] + a[2] - 1:b[0] + 1] = 255
+    import cv2
+    n = cv2.connectedComponents((region.min(axis=2) > 170).astype("uint8"), connectivity=8)[0] - 1
+    assert n == 1 and len(components(region)) == 4
+    assert r.read_int(img, NUMBERS["gold"]) == 2402
+
+
 def test_learning_needs_one_blob_per_character(tmp_path):
     with pytest.raises(ValueError):
         Reader(tmp_path).learn(frame(numbers={"gold": "123"}), NUMBERS["gold"], "1234")

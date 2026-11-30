@@ -19,7 +19,7 @@ def patch(name: str, w: int, h: int) -> np.ndarray:
 
 
 def frame(marks: list[str] = (), numbers: dict[str, str] | None = None, at: dict[str, Box] | None = None,
-          seed: int = 0) -> np.ndarray:
+          seed: int = 0, advance: int = 13) -> np.ndarray:
     """A frame with the given marks drawn at their boxes (or at `at[name]`) and numbers in their boxes."""
     rng = np.random.default_rng(seed)
     img = np.full((H, W, 3), 90, np.uint8)
@@ -29,14 +29,14 @@ def frame(marks: list[str] = (), numbers: dict[str, str] | None = None, at: dict
         x, y, w, h = box.scaled(W)
         img[y:y + h, x:x + w] = patch(name, w, h)
     for name, text in (numbers or {}).items():
-        draw_number(img, NUMBERS[name], text)
+        draw_number(img, NUMBERS[name], text, advance)
     return img
 
 
-def draw_number(img: np.ndarray, box: Box, text: str) -> None:
+def draw_number(img: np.ndarray, box: Box, text: str, advance: int = 13) -> None:
     x, y, w, h = box.scaled(img.shape[1])
     img[y:y + h, x:x + w] = (40, 40, 40)
-    for i, ch in enumerate(text):   # one glyph at a time, a fixed advance: no two touch (as in the game's font)
-        org = (x + 3 + 13 * i, y + h - 4)
+    for i, ch in enumerate(text):   # one glyph at a time, a fixed advance: 13 px, no two touch; less, they do
+        org = (x + 3 + advance * i, y + h - 4)
         cv2.putText(img, ch, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 4, cv2.LINE_8)
         cv2.putText(img, ch, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2, cv2.LINE_8)

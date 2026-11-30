@@ -24,6 +24,8 @@ GREY_FLOOR = 90          # grey levels below this are 0 in a cell (the outline, 
 MAX_DIST = 0.16          # a glyph further than this from every known one is unreadable (seen: ≤ 0.13)
 MIN_MARGIN = 0.03        # … and the nearest other character must be this much further
 MIN_H_FRAC = 0.65        # a component lower than this × the tallest one is noise (a coin's rim, a spark)
+WIDE = 1.2               # a blob wider than this × its height is digits that touch (one digit: ≤ 0.95)
+DIGIT_W = 0.85           # a digit's width ÷ its height, for how many a wide blob holds
 
 
 @dataclass
@@ -43,12 +45,38 @@ def components(region: np.ndarray) -> list[tuple[int, int, int, int, np.ndarray]
         x, y, w, h, area = (int(v) for v in stats[i])
         if area < 6 or x == 0 or x + w >= mask.shape[1]:
             continue
-        g = np.clip((grey[y:y + h, x:x + w].astype(np.float32) - GREY_FLOOR) / (255 - GREY_FLOOR), 0, 1)
-        blobs.append((x, y, w, h, cv2.resize(g, CELL, interpolation=cv2.INTER_AREA)))
+        for sx, sw in _split(labels[y:y + h, x:x + w] == i, w, h):
+            g = np.clip((grey[y:y + h, x + sx:x + sx + sw].astype(np.float32) - GREY_FLOOR) / (255 - GREY_FLOOR),
+                        0, 1)
+            blobs.append((x + sx, y, sw, h, cv2.resize(g, CELL, interpolation=cv2.INTER_AREA)))
     if not blobs:
         return []
     tallest = max(b[3] for b in blobs)
     return sorted((b for b in blobs if b[3] >= MIN_H_FRAC * tallest), key=lambda b: b[0])
+
+
+def _split(own: np.ndarray, w: int, h: int) -> list[tuple[int, int]]:
+    """(x, w) parts of a blob: itself, or for touching digits (seen: "02" of our gold in the scout view, one 19 px
+    blob) cut at the thinnest column near each expected boundary. A wrong cut reads as no glyph: None, no guess."""
+    if w <= WIDE * h:
+        return [(0, w)]
+    k = max(2, round(w / (DIGIT_W * h)))
+    cols = own.sum(axis=0)
+    cuts = [0]
+    for j in range(1, k):
+        c = round(j * w / k)
+        lo, hi = max(cuts[-1] + 2, c - w // (4 * k)), min(w - 2, c + w // (4 * k) + 1)
+        if lo >= hi:
+            return [(0, w)]
+        cuts.append(lo + int(np.argmin(cols[lo:hi])))
+    cuts.append(w)
+    parts = []
+    thin = max(1, int(0.15 * h))
+    for a, b in zip(cuts, cuts[1:]):
+        used = np.nonzero(cols[a:b] > thin)[0]   # the joint's thin columns aren't part of either digit
+        if len(used):
+            parts.append((a + int(used[0]), int(used[-1] - used[0] + 1)))
+    return parts
 
 
 class Reader:
