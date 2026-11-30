@@ -1,0 +1,67 @@
+import random
+
+import pytest
+
+from buddy_farmer.loot import MIN_SAMPLE, Need, Offer, best_threshold, percentiles
+
+
+def test_value_weighs_what_is_needed_and_dark_may_be_missing():
+    n = Need(gold=1, elixir=0.5, dark=100)
+    assert n.value(Offer(1000, 2000, 30)) == 1000 + 1000 + 3000
+    assert n.value(Offer(1000, 2000)) == 2000
+
+
+def test_too_few_offers_give_no_threshold():
+    assert best_threshold([100_000.0] * (MIN_SAMPLE - 1), 350, 5, 180) is None
+
+
+def brute(values, cost, search_s, raid_s, win):
+    """Every candidate threshold the slow way."""
+    best = None
+    for x in set(values):
+        passing = [v for v in values if v >= x]
+        p = len(passing) / len(values)
+        net = win * sum(passing) / len(passing) - cost / p
+        rate = net / (search_s / p + raid_s)
+        if best is None or rate > best[1]:
+            best = (x, rate)
+    return best
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_the_threshold_maximises_net_loot_per_hour(seed):
+    rng = random.Random(seed)
+    values = [round(rng.lognormvariate(11, 0.7), -2) for _ in range(300)]   # ~60 k median, a long tail
+    t = best_threshold(values, cost=350, search_s=6, raid_s=180, win=0.8)
+    x, rate = brute(values, 350, 6, 180, 0.8)
+    assert t.value == x and t.per_hour == pytest.approx(rate * 3600)
+    assert t.searches == pytest.approx(1 / t.share) and t.search_s == pytest.approx(6 * t.searches)
+
+
+def test_a_dearer_or_slower_search_lowers_the_bar():
+    rng = random.Random(7)
+    values = [rng.lognormvariate(11, 0.7) for _ in range(400)]
+    cheap = best_threshold(values, cost=0, search_s=3, raid_s=180)
+    dear = best_threshold(values, cost=20_000, search_s=3, raid_s=180)
+    slow = best_threshold(values, cost=0, search_s=30, raid_s=180)
+    assert dear.value < cheap.value and slow.value < cheap.value
+
+
+def test_the_search_time_cap_and_nothing_that_pays():
+    rng = random.Random(3)
+    values = [rng.lognormvariate(11, 0.7) for _ in range(200)]
+    free = best_threshold(values, cost=0, search_s=6, raid_s=180)
+    capped = best_threshold(values, cost=0, search_s=6, raid_s=180, max_search_s=30)
+    assert capped.search_s <= 30 < free.search_s
+    assert best_threshold([100.0] * 100, cost=350, search_s=6, raid_s=180) is None
+
+
+def test_ties_let_every_equal_value_through():
+    t = best_threshold([10.0] * 60 + [1.0] * 40, cost=0, search_s=1, raid_s=1)
+    assert t.value == 10.0 and t.share == pytest.approx(0.6)
+
+
+def test_percentiles_are_offered_values():
+    vs = list(range(1, 101))
+    assert percentiles(vs) == {10: 10, 25: 25, 50: 50, 75: 75, 90: 90, 95: 95}
+    assert percentiles([]) == {}

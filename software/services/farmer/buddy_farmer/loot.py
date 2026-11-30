@@ -1,0 +1,84 @@
+"""Which bases are worth a raid (#104): an offer's value and the threshold that maximises loot per hour.
+
+Every search (Find a Match, then each Next) costs gold (350 at TH7, measured per search off the HUD) and seconds.
+Attacking every base whose value is ≥ `x`, with `p = P(value ≥ x)` over the scouted offers:
+
+    searches per raid   n = 1 / p
+    net loot per raid   win · E[value | value ≥ x] − n · cost
+    time per raid       n · search_s + raid_s
+
+The threshold maximises net / time: loot per hour of play, the number #104 is judged on. It's picked among the
+scouted values themselves (empirical, no fitted distribution). `win` is the share of the offer a raid takes home
+(⚠️ assumed until the raids table measures it), `raid_s` a raid's length from the first drop to back home.
+
+Value weights come from what the upgrades need (#105's planner later): gold and elixir both feed walls, dark elixir
+the King. Units are gold-equivalents; the search cost is gold, weighed like gold.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+MIN_SAMPLE = 50   # fewer scouted offers than this: no threshold (a percentile of 20 bases is noise)
+
+
+@dataclass(frozen=True)
+class Offer:
+    gold: int
+    elixir: int
+    dark: int | None = None   # no dark elixir line on the scout view (TH ≤ 6, or not read)
+
+
+@dataclass(frozen=True)
+class Need:
+    """Gold-equivalents per unit of each resource."""
+    gold: float = 1.0
+    elixir: float = 1.0
+    dark: float = 0.0
+
+    def value(self, o: Offer) -> float:
+        return self.gold * o.gold + self.elixir * o.elixir + self.dark * (o.dark or 0)
+
+
+@dataclass(frozen=True)
+class Threshold:
+    value: float           # attack at or above this
+    share: float           # p: the share of bases that pass
+    searches: float        # n: searches per raid
+    net: float             # net loot per raid (gold-equivalents)
+    per_hour: float        # net loot per hour of play
+    search_s: float        # seconds of searching per raid
+    sample: int
+
+
+def best_threshold(values: Sequence[float], cost: float, search_s: float, raid_s: float, win: float = 0.8,
+                   cost_weight: float = 1.0, max_search_s: float | None = None) -> Threshold | None:
+    """The threshold over `values` (one per scouted base) with the most net loot per hour; `max_search_s` caps
+    the expected search time per raid. None below `MIN_SAMPLE` offers or when nothing pays."""
+    n = len(values)
+    if n < MIN_SAMPLE or search_s <= 0 or raid_s <= 0:
+        return None
+    vs = sorted(values, reverse=True)
+    best: Threshold | None = None
+    total = 0.0
+    for k, x in enumerate(vs, start=1):   # the top k bases pass when the threshold is the k-th highest value
+        total += x
+        if k < n and vs[k] == x:
+            continue   # ties: the threshold lets every equal value through
+        p = k / n
+        searches = 1 / p
+        net = win * total / k - searches * cost * cost_weight
+        t = searches * search_s + raid_s
+        if max_search_s is not None and searches * search_s > max_search_s:
+            continue
+        per_hour = net / t * 3600
+        if best is None or per_hour > best.per_hour:
+            best = Threshold(x, p, searches, net, per_hour, searches * search_s, n)
+    return best if best is not None and best.net > 0 else None
+
+
+def percentiles(values: Sequence[float], ps: Sequence[int] = (10, 25, 50, 75, 90, 95)) -> dict[int, float]:
+    """Nearest-rank percentiles (no interpolation: every number is a base that was offered)."""
+    vs = sorted(values)
+    if not vs:
+        return {}
+    return {p: vs[min(len(vs) - 1, max(0, -(-p * len(vs) // 100) - 1))] for p in ps}
