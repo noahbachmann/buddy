@@ -30,6 +30,7 @@ mode): each session spends the loot by Dev's rules (#105, `upgrades.py`); the To
 | `gamedata.py`, `inventory.py`, `planner.py` | The game's CSVs (`<data>/gamedata/<version>/logic`, host only) → counts, caps, prices per TH; the Data Export → pieces per level, running upgrades (`started()` marks one until the next export); Dev's rules → the next builder steps, reserves, walls from the excess, what's Dev's to place (`skip`: items the game refused) |
 | `upgrades.py` | A round (session start, then every 15 min while a builder is free): Data Export (profile → Settings → More Settings → scroll → Copy, `phone.clipboard()`, timestamp must be now → `village.json`), plan, the first step through the builder menu (row by its name → upgrade window → Confirm when the coin is the step's resource; started = HUD free builders dropped), plan again; new pieces (green "New" rows, never the Builder's Hut: gems) right after Laboratory/Town Hall steps: ghost → ✓; then the game is reopened (its start view back) |
 | `obstacles.py` | A clean village (#108): every obstacle template's matches on the playfield (start view), one per obstacle; tap → bar with Remove → Remove → grass; a building's bar → spot skipped for the session. While a builder is free, 6 per round |
+| `bases.py` | TH layouts (`bases.json`, TH7–17): link → copy dialog → the inactive slot (2/3 alternating) → edit mode → tray buildings dragged to grass until the button reads Save → Save → Set as active; once per TH (`bases-state.json`), in the upgrade round |
 | `deploy.py` | Drops (pure): the map's diamond at full zoom-out, the side facing the most buildings (non-grass share per triangle), jittered points just outside its middle quarter, the base centre for Rage; never near the HUD (Boost Army!) |
 | `loot.py` | Target rule (pure): `Need` weights → an offer's value; `best_threshold` = the scouted value that maximises net loot per hour (search cost and time against raid time and win share) |
 | `dayplan.py` | The day's plan (pure): night shifted, play time Beta over `DAY_H` capped by what fits, sessions/breaks/meals/away, the 2 h rule |
@@ -98,7 +99,9 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - A new wall: "Wall x 50 / New / FREE" row → ghost near the TH → ✓ (level 1, no builder, no chain to the next).
   The Hero Banner: Hero Hall → banner button → Place Hero Banner → ghost (red on the TH: drag it) → ✓.
 - A copy link as an intent opens the Layout Editor's copy dialog (3 home slots) → Village Edit Mode; buildings the
-  layout lacks or obstacles block go to the bottom tray.
+  layout lacks or obstacles block go to the bottom tray. Decorations may stay there: the button reads "Finish later"
+  while a building is left (grey when a held piece overlaps), "Save" once all are placed. After Save the editor
+  has the slot selected: Set as active is green. TH7 (2026-11-30): the link predates the Hero Hall.
 - Opening a builder menu row zooms in and pans to the piece (before Confirm); the menu stays open after Confirm.
 - Tapping a builder menu row opens the upgrade window directly; Upgrade Locked instead when the next TH needs
   buildings first (TH8: the 50 walls and the Hero Banner).

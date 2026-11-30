@@ -160,6 +160,7 @@ BASE_CENTRE = (1110, 560)  # the village's middle at the start view
 for _n, _b in (("editor_title", Box(896, 50, 484, 66)), ("copy_hint", Box(800, 846, 676, 30)),
                ("editor_home", Box(710, 210, 270, 40)), ("edit_title", Box(80, 14, 470, 46)),
                ("edit_cancel", Box(1880, 724, 314, 72)), ("notice_title", Box(874, 300, 532, 64)),
+
                ("discard_title", Box(910, 296, 470, 60))):
     MARKS[_n] = Mark(_b)
 # Daily Reward! (a login reward per day): the day's green Claim wherever that day sits; its own grey X
@@ -168,13 +169,21 @@ MARKS["daily_claim"] = Mark(Box(760, 414, 236, 80), search=Box(440, 220, 1300, 6
 MARKS["daily_close"] = Mark(Box(1760, 120, 76, 72))
 MARKS["th_warning"] = Mark(Box(840, 30, 600, 60))   # "Before you upgrade..." (the TH: heroes recommended first)
 TH_CONTINUE = Box(1180, 880, 270, 100)
-COPY_SLOT3 = Box(1560, 380, 500, 340)      # the copy dialog's third home slot (1 = active, 2 = an old layout)
+MARKS["edit_save"] = Mark(Box(1880, 626, 314, 74), threshold=0.9)   # "Save"; "Finish later" scores 0.71–0.78
+COPY_SLOTS = {2: Box(890, 380, 500, 340), 3: Box(1560, 380, 500, 340)}   # the copy dialog's home slots 2, 3
+EDIT_SAVE = Box(1880, 626, 314, 74)        # edit mode: "Save" (every building placed) or "Finish later"; grey = overlap
+SET_ACTIVE = Box(1284, 930, 288, 114)      # the editor: Set as active (green on a saved, inactive slot)
+TRAY_FIRST = (230, 960)
+
+
+def edit_ground(x: int, y: int) -> bool:
+    """Where a piece may go in edit mode: the playfield above the tray, left of the side buttons."""
+    return on_playfield(x, y) and x <= 1800 and y < 860
+                    # edit mode: the tray's first card (buildings come before decorations)
 COPY_CANCEL = Box(1010, 935, 270, 100)
 EDITOR_CLOSE = Box(2096, 44, 76, 76)
 NOTICE_OKAY = Box(990, 640, 310, 120)
 DISCARD_OKAY = Box(1190, 640, 330, 120)
-TRAY = Box(60, 870, 2160, 190)             # edit mode's inventory tray: blue cards = pieces left unplaced
-TRAY_BLUE = 0.2                            # share of card-blue px that means cards (38 % with cards, 4 % without)
 
 # Builder menu rows (Buildings & Heroes): an item's name, left-aligned at x 1712 in the list (a running upgrade's
 # row sits further left: never matched). Cut per name from a frame showing it: `--cmd template row_<slug> <png>

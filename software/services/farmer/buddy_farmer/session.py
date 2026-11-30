@@ -190,6 +190,15 @@ class Session:
         self._input("drag", screen, "ghost", frm[0], frm[1])
         self.sleep(self.human.delay("result"))
 
+    def move_piece(self, screen: Screen, frm: tuple[int, int], to: tuple[int, int]) -> None:
+        """Edit mode only: a tray card or a held piece dragged onto the playfield (never the side buttons)."""
+        from .layout import TRAY_FIRST, edit_ground
+        if screen.kind != Kind.EDIT_MODE or not edit_ground(*to) or not (frm == TRAY_FIRST or edit_ground(*frm)):
+            raise Forbidden(f"{screen.kind}: no piece move {frm} → {to}")
+        self.phone.touch.run(self.human.path(frm, to, 600, hold_end_ms=round(self.human.rng.uniform(250, 400))))
+        self._input("drag", screen, "piece", frm[0], frm[1])
+        self.sleep(self.human.delay("result"))
+
     def reopen(self) -> None:
         """Closes and opens the game: the view is back at its start (opening a builder menu row zooms in and pans,
         and a pinch from there ends further out than the start view)."""

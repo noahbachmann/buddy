@@ -58,6 +58,7 @@ class Upgrades:
         self._skip: set[str] = set()   # items whose row opened something else (locked): not again this session
         self.plan: Plan | None = None
         self.layout_due = False
+        self.bases = None             # `bases.Bases` (#108)
         self._no_new = False       # new pieces stand where the game put them: the TH's layout moves them
 
     def due(self, builders: tuple[int, int] | None) -> bool:
@@ -100,6 +101,11 @@ class Upgrades:
                 inv.started(step.item, step.to - 1)
             elif got == STOP:
                 break
+        if self.bases is not None and self.bases.due(inv.th):   # the TH's layout, once per TH (#108)
+            if moved:
+                self.recentre()
+                moved = False
+            self.bases.apply(inv.th)
         if moved:
             self.recentre()
 

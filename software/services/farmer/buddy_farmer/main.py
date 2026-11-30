@@ -17,8 +17,8 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd close                   close the game, screen off
     --cmd session <minutes> [idle|scout|farm]   one session now, like the service would run it (default idle,
                                   BUDDY_FARMER_MODE ignored)
-    --cmd base <th>               try TH's first layout link in slot 3 (the game in front, the village shown): fits or
-                                  not; a fitting one is left in edit mode for a look, the rest discarded
+    --cmd base <th>               apply TH's first layout link (the game in front, the village shown): inactive slot,
+                                  tray buildings placed, saved, set active
     --cmd upgrades [g e d free]   the upgrade plan for the last Data Export read (village.json) and that loot
     --cmd loot [days] [g e d]     the scouted offers: percentiles, search cost and time, the threshold that pays
                                   most per hour (value weights per gold, elixir, dark; default 1 1 0)
@@ -59,6 +59,7 @@ from .store import Store
 from .stream import Stream
 from .templates import Templates
 from .touch import Touch
+from .bases import Bases
 from .obstacles import Obstacles
 from .upgrades import UpgradeConfig, Upgrades, load_gamedata
 
@@ -84,6 +85,7 @@ def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, o
             log(f"upgrades on, but no game data in {cfg.gamedata_dir}: no upgrades")
         else:
             s.upgrades = Upgrades(s, UpgradeConfig(gd, cfg.village_file, cfg.th_yes))
+            s.upgrades.bases = Bases(s, cfg.data_dir / "bases-state.json")
         s.obstacles = Obstacles(s)
     return s
 
@@ -331,14 +333,13 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
             _, frame = next(frames_from(pngs, phone))
             print(add(cfg.fixtures_dir, args.args[0], frame, args.args[1], nums))
         elif args.cmd == "base":
-            from .bases import Bases
             store = Store(cfg.db_path)
             hub = Hub(cfg, lambda topic, msg: print(f"(would send to Dev) {msg.get('text', msg)}"))
             s = make_session(cfg, phone, store, hub, mode="idle")
             phone.stream.start()
             phone.start_input()
-            print({True: "fits: left in edit mode", False: "pieces left: discarded",
-                   None: "no link / no editor"}[Bases(s).trial(int(args.args[0]))])
+            ok = Bases(s, cfg.data_dir / "bases-state.json").apply(int(args.args[0]))
+            print("active" if ok else "not applied (see events)")
         elif args.cmd == "open":
             phone.open_game()
             print("game opened" if phone.game_in_front() else "launched; not in front yet")
