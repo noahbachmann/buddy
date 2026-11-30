@@ -30,6 +30,8 @@ from .rewards import Rewards
 from .store import Store
 from .templates import Templates
 
+GEM_SOURCE_S = 600   # a gem change is put down to what the session did this long before it
+
 # why a session ended
 PLANNED, STOPPED, BATTERY, HOT, ANOTHER_DEVICE, MAINTENANCE, HOLD, FAILED = (
     "planned", "stopped", "battery", "hot", "another_device", "maintenance", "hold", "failed")
@@ -122,7 +124,7 @@ class Session:
         self._builders: tuple[int, int] | None = None   # free/total, last reading
         self._gems: int | None = None   # last reading
         self.village = None             # `village.Village` when BUDDY_FARMER_UPGRADES is on (#105, #108)
-        self._gem_sources: list[str] = []   # what could change the gems since the last reading (#106)
+        self._gem_sources: dict[str, float] = {}   # what could change the gems, when (#106)
         self.rewards = Rewards(self)    # the Loot Cart, the season's free track (#106)
 
     # --- plumbing ---
@@ -406,6 +408,8 @@ class Session:
             self.pinch(s)
             self._pinch_due = False
             return
+        if self.clock() >= self._next_reading:   # before anything changes the HUD: the gem ledger's before (#106)
+            self._read_numbers()
         if self.village is not None and self.village.clean():   # graves and obstacles first (Dev, #108)
             self._next_reading = 0.0
             return
@@ -418,8 +422,6 @@ class Session:
         if self.rewards.due() and self.rewards.run():
             self._next_reading = 0.0   # loot and gems changed
             return
-        if self.clock() >= self._next_reading:
-            self._read_numbers()
         if self.village is not None and self.village.huts_due(self._gems, self._builders):
             self.village.huts.run(self._gems, self._builders)
             self._next_reading = 0.0
@@ -457,18 +459,18 @@ class Session:
             self.on_status()
 
     def note_gems(self, source: str) -> None:
-        """Something that can change the gems happened (an obstacle removed, a reward claimed, a hut bought): the
-        next change read is put down to it."""
-        if source not in self._gem_sources:
-            self._gem_sources.append(source)
+        """Something that can change the gems happened (an obstacle removed, a reward claimed, a hut bought): changes
+        read in the next `GEM_SOURCE_S` are put down to it (a Gem Box's 25 came a reading after its Remove)."""
+        self._gem_sources[source] = self.clock()
 
     def _ledger(self, gems: int) -> None:
-        """The gem ledger (#106): a reading that differs from the last one stored, with its sources."""
+        """The gem ledger (#106): a reading that differs from the last one stored, with its recent sources."""
         last = self.store.last_gems()
         if last != gems:
-            self.store.add_gems(self.sid, gems, None if last is None else gems - last,
-                                "+".join(self._gem_sources) or "unknown", ts=self.clock())
-        self._gem_sources = []
+            now = self.clock()
+            src = [k for k, t in self._gem_sources.items() if now - t <= GEM_SOURCE_S]
+            self.store.add_gems(self.sid, gems, None if last is None else gems - last, "+".join(src) or "unknown",
+                                ts=now)
 
     # --- dry scouting (#104) ---
 

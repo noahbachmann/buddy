@@ -11,16 +11,20 @@ def test_the_ledger_stores_changes_only_with_their_source(tmp_path):
     st = Store(tmp_path / "f.db")
     from buddy_farmer.session import Session   # the ledger alone, no phone
     sess = Session.__new__(Session)
-    sess.store, sess.sid, sess.clock, sess._gem_sources = st, 1, clock, []
+    sess.store, sess.sid, sess.clock, sess._gem_sources = st, 1, clock, {}
     sess._ledger(300)
     sess._ledger(300)
     sess.note_gems("obstacle")
     sess.note_gems("obstacle")
     sess._ledger(303)
     sess._ledger(303)
-    sess._ledger(310)
-    assert [r[1:] for r in st.gems()] == [(300, None, "unknown"), (303, 3, "obstacle"), (310, 7, "unknown")]
-    assert st.last_gems() == 310
+    clock.sleep(300)
+    sess._ledger(328)   # a Gem Box's 25: a reading later, still the obstacle's
+    clock.sleep(400)
+    sess._ledger(335)
+    assert [r[1:] for r in st.gems()] == [(300, None, "unknown"), (303, 3, "obstacle"), (328, 25, "obstacle"),
+                                          (335, 7, "unknown")]
+    assert st.last_gems() == 335
 
 
 def test_a_session_puts_its_gem_reading_into_the_ledger(tpl, tmp_path):  # noqa: F811
