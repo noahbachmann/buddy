@@ -20,6 +20,8 @@ sale (seen: 50 % off) only leaves more.
 
 import json
 import os
+
+import cv2
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -134,7 +136,8 @@ class Upgrades:
                 s.store.add_event(s.sid, "new_skip", f"the row opened {g.kind.value}", ts=s.clock())
                 self._back(g)
                 break
-            if "place_ok" not in g.hits:   # no free spot (grey ✓): the obstacles and the layout make room
+            if "place_ok" not in g.hits or not _green(s._frame, g.hits["place_ok"].box):
+                # no free spot (grey ✓, 0.76 on the green template): the obstacles and the layout make room
                 s.tap(g, "cancel")
                 s.store.add_event(s.sid, "new_skip", "no free spot", ts=s.clock())
                 self._back(s.look())
@@ -296,6 +299,14 @@ class Upgrades:
     def recentre(self) -> None:
         """Opening a row zoomed in and panned to the piece: the game is reopened, its start view comes back."""
         self.s.reopen()
+
+
+def _green(frame, box) -> bool:
+    """The ✓ is the green one (a blocked spot's ✓ is grey with the same shape)."""
+    if frame is None:
+        return False
+    hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)
+    return float(((hsv[..., 0] > 35) & (hsv[..., 0] < 85) & (hsv[..., 1] > 100)).mean()) > 0.3
 
 
 def _save_private(path: Path, text: str) -> None:

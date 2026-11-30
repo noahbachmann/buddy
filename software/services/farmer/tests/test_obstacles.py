@@ -49,16 +49,16 @@ def test_a_spot_that_opens_a_building_is_left_alone_for_the_session(tpl, tmp_pat
     assert len(s.obstacles._not) == 1
 
 
-def test_no_obstacle_round_without_a_free_builder(tpl, tmp_path):  # noqa: F811
+def test_obstacles_go_while_every_builder_is_busy(tpl, tmp_path):  # noqa: F811
     clock = Clock()
-    phone = FakePhone(["loading", VILLAGE + ["obs_bush"]])
+    phone = FakePhone(["loading", VILLAGE + ["obs_bush"], VILLAGE + ["obs_bush"], BAR, VILLAGE])
     reader = _Reader(phone)
     reader.read_ratio = lambda f, b: (0, 4)
     s = Session(phone, tpl, reader, Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
     s.obstacles = Obstacles(s)
     s.run(clock() + 120)
-    assert "spot" not in [r[2] for r in acts(s)]
+    assert "remove" in [r[2] for r in acts(s)]
 
 
 def test_candidates_are_one_per_obstacle_on_the_playfield_only(tpl):  # noqa: F811

@@ -4,8 +4,9 @@ the layouts).
 Found by their templates (`layout.OBSTACLES`, every match on the playfield at the game's start view), tapped one at
 a time: removed only when the bar that opens shows **Remove** (a building or decoration opens another bar: the
 spot is remembered and left alone this session). Remove turns into Cancel in the same place while the obstacle
-goes: the next tap is always on the grass, never on a remembered spot. Runs while the HUD shows a free builder
-(the removal takes one for seconds), a few per round.
+goes: the next tap is always on the grass, never on a remembered spot. A few per round, busy builders or not (a
+bush went with all 4 shown free throughout); anything else after Remove ends the round, the session's step closes
+it and never pays.
 """
 
 from .layout import OBSTACLES, on_playfield
@@ -31,8 +32,8 @@ class Obstacles:
         self._next = 0.0
         self._not: list[tuple[int, int]] = []   # spots whose bar had no Remove: not obstacles
 
-    def due(self, builders: tuple[int, int] | None) -> bool:
-        return self.s.clock() >= self._next and builders is not None and builders[0] > 0
+    def due(self) -> bool:
+        return self.s.clock() >= self._next
 
     def run(self) -> int:
         """Removes up to PER_ROUND obstacles; returns how many."""

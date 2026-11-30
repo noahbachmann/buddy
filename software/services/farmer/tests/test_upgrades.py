@@ -183,7 +183,8 @@ NEW_AT = {"row_new": Box(1712, 500, 46, 22)}
 PLACE_OK = ["place_cancel", "place_ok"]
 
 
-def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd):  # noqa: F811
+def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.upgrades._green", lambda f, b: True)   # synthetic marks aren't green
     screens = ["loading", HOME] + EXPORT + [MENU + ["row_new"], PLACE_OK, HOME, MENU + ["row_new"], PLACE_OK,
                                             HOME, MENU, MENU, MENU, MENU, MENU, HOME]
     clock = Clock()

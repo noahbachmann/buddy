@@ -397,7 +397,7 @@ class Session:
             self.upgrades.run()
             self._next_reading = 0.0   # loot and builders changed
             return
-        if self.obstacles is not None and self.obstacles.due(self._builders):
+        if self.obstacles is not None and self.obstacles.due():
             if self.obstacles.run():
                 self._next_reading = 0.0
             return

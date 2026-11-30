@@ -78,6 +78,9 @@ MARKS: dict[str, Mark] = {
     # a reward chest opening ("Tap!", seen after a reload 2026-11-30): its Skip; the Star Bonus chest has none
     "chest_skip": Mark(Box(1960, 980, 160, 64)),
     "chest_tap": Mark(Box(1048, 172, 110, 44)),            # the "Tap!" over the chest
+    # the rolling pins under a chest (one per tap): there between the taps too, when neither Tap! nor Skip shows
+    "chest_pins": Mark(Box(940, 896, 380, 84)),            # all lit (seen 14:19, held as unknown)
+    "chest_pins_dark": Mark(Box(940, 896, 380, 84)),       # one lit
     "reward_continue": Mark(Box(950, 904, 340, 106)),      # an item out of a chest: Continue
     "bonus_claim": Mark(Box(996, 796, 290, 108)),          # Star Bonus received!: Claim (loot to the Treasury)
     # the training panels under My Army: their section labels, the farming army's cards
@@ -133,9 +136,10 @@ for _n, _b in OBSTACLES.items():
 MARKS["bar_remove"] = Mark(Box(1076, 874, 132, 36), search=Box(200, 400, 1900, 680))
 
 # Placing a new piece (#108): the game puts a ghost on a free spot with ✗ and ✓ above it; ✓ grey on a blocked spot.
-for _n, _b in (("place_ok", Box(1122, 402, 38, 40)), ("place_grey", Box(1122, 426, 38, 40)),
-               ("place_cancel", Box(1076, 402, 36, 40))):
-    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.85)
+# Cut inside the buttons: the ground around them changes with the spot (0.84 seen with it in).
+for _n, _b in (("place_ok", Box(1150, 412, 26, 26)), ("place_grey", Box(1150, 436, 26, 26)),
+               ("place_cancel", Box(1082, 412, 26, 26))):
+    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.8)
 
 # The Layout Editor (#108): a copy link's dialog (3 home slots), the editor's slot list, Village Edit Mode with its
 # notice ("… moved to your inventory") and its discard question. Cut 2026-11-30.
