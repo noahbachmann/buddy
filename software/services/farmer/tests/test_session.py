@@ -507,8 +507,10 @@ def test_no_raid_into_full_storages(tpl, tmp_path):
     s.status.reading = {"gold": 1_000_000, "elixir": 950_000}
     assert not s._room() and not s._room()           # 50k: no raid, noted once
     assert len(s.store.events(0, "raid_skip")) == 1
+    s.status.reading = {"gold": 1_250_000, "elixir": 500_000}
+    assert s._space() == {"gold": 0, "elixir": 500_000}   # overfilled by a reward: 0, not negative
     s.village = SimpleNamespace(upgrades=SimpleNamespace(inv=None))
-    assert s._room()                                  # no export yet: room assumed
+    assert s._room() and s._space() is None          # no export yet: room assumed
 
 
 def test_the_hud_is_read_again_while_it_counts_down_after_a_spend():

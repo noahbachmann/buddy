@@ -11,6 +11,14 @@ def test_value_weighs_what_is_needed_and_dark_may_be_missing():
     assert n.value(Offer(1000, 2000)) == 2000
 
 
+def test_value_counts_only_what_fits_the_storages():
+    # 12-01: gold overfilled (room 0), 1.55M elixir free: a gold-heavy base is worth its elixir only
+    o = Offer(600_000, 100_000, 2_000)
+    assert Need().value(o, {"gold": 0, "elixir": 1_550_000}) == 100_000
+    assert Need().value(o, {"gold": 250_000, "elixir": 50_000}) == 300_000
+    assert Need().value(o, {"elixir": 0}) == 600_000   # gold's room unknown: unlimited
+
+
 def test_too_few_offers_give_no_threshold():
     assert best_threshold([100_000.0] * (MIN_SAMPLE - 1), 350, 5, 180) is None
 

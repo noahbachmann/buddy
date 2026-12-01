@@ -12,7 +12,9 @@ scouted values themselves (empirical, no fitted distribution). `win` is the shar
 (⚠️ assumed until the raids table measures it), `raid_s` a raid's length from the first drop to back home.
 
 Value weights come from what the upgrades need (#105's planner later): gold and elixir both feed walls, dark elixir
-the King. Units are gold-equivalents; the search cost is gold, weighed like gold.
+the King. Units are gold-equivalents; the search cost is gold, weighed like gold. Only what fits counts: with
+`room` each resource is capped at the storages' room (12-01: gold overfilled at 4.75M of 4.5M, elixir 1.55M free,
+gold-heavy bases still passed the threshold).
 """
 
 from collections.abc import Sequence
@@ -35,8 +37,11 @@ class Need:
     elixir: float = 1.0
     dark: float = 0.0
 
-    def value(self, o: Offer) -> float:
-        return self.gold * o.gold + self.elixir * o.elixir + self.dark * (o.dark or 0)
+    def value(self, o: Offer, room: dict[str, int] | None = None) -> float:
+        """The offer in gold-equivalents; `room` (per resource, a missing one unlimited): only what fits."""
+        def fit(r: str, n: int) -> int:
+            return n if room is None or r not in room else min(n, room[r])
+        return self.gold * fit("gold", o.gold) + self.elixir * fit("elixir", o.elixir) + self.dark * fit("dark", o.dark or 0)
 
 
 @dataclass(frozen=True)

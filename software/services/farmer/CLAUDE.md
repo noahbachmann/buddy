@@ -41,7 +41,7 @@ rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 | `obstacles.py` | A clean village (#108): every obstacle template's matches on the playfield (start view), one per obstacle; tap → bar with Remove → Remove → grass; a building's bar → spot skipped for the session. While a builder is free, 6 per round |
 | `bases.py` | TH layouts (`bases.json`, TH7–17; from TH8 organized upgrade layouts, Dev 12-01: walls in blocks, buildings grouped, attacks don't matter): link → copy dialog → the inactive slot (2/3 alternating) → edit mode → tray buildings dragged to grass until the button reads Save → Save → Set as active; once per TH (`bases-state.json`), in the upgrade round |
 | `deploy.py` | Drops (pure): the map's diamond at full zoom-out, the side facing the most buildings (non-grass share per triangle), jittered points just outside its middle quarter, the base centre for Rage; never near the HUD (Boost Army!) |
-| `loot.py` | Target rule (pure): `Need` weights → an offer's value; `best_threshold` = the scouted value that maximises net loot per hour (search cost and time against raid time and win share) |
+| `loot.py` | Target rule (pure): `Need` weights → an offer's value, each resource capped at the storages' room (`session._space()`: caps − HUD; the threshold is redone per raid sitting with it); `best_threshold` = the scouted value that maximises net loot per hour (search cost and time against raid time and win share) |
 | `dayplan.py` | The day's plan (pure): night shifted, play time Beta over `DAY_H` capped by what fits, sessions/breaks/meals/away, the 2 h rule |
 | `day.py` | Today's plan (stored, `plan-secret` seeds it) and every reason to wait between sessions; runs one session per step |
 | `rewards.py` | Free rewards (#106), any active mode: the Loot Cart (tap → bar → Collect; at the session's start and after every upgrade round) and the season track's free row (every 6 h across sessions: green tiles by colour, `colours.green_tiles`, left to right, then strokes back to the start; chests via the session's chest steps, Storage Full closed and the tile left). Reward rooms (chests, the Hoggy Bank) are known by their background: tapped through |
@@ -177,7 +177,9 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
   reward room: no Tap!, a few taps on it, then "Hoggy Bank Rewards" → Continue. Then the new season's Gold Pass ad
   (CHF button: only its X). Every reward room has the same background (stained-glass shield between two torches).
 - Storages can be overfilled by rewards (6.23M gold at TH8's 4.25M cap, 12-01; Dev: overfilled): the HUD then
-  reads above `caps()`, room is 0 either way. Caps change with the TH and storage levels: the round's export is
+  reads above `caps()`, room is 0 either way. `caps()` checked against the HUD's bars (they fill from the right):
+  12-02 gold full at 4.75M, elixir 2.95M at ~67 % → ~4.4M; data 4,501,500 (TH8 1M + 2 × Gold Storage 11 + a
+  level-1 one). Caps change with the TH and storage levels: the round's export is
   read again once a running upgrade's timer passed (at least hourly), so they follow.
 - At TH8 the builder menu lists a new piece ("New") and the ones to upgrade under the same name (Hidden Tesla,
   Wizard Tower, Archer Tower, Mortar). Row templates (`row_<name>`) are cut per name as the rows first show:
