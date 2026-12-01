@@ -509,3 +509,13 @@ def test_no_raid_into_full_storages(tpl, tmp_path):
     assert len(s.store.events(0, "raid_skip")) == 1
     s.village = SimpleNamespace(upgrades=SimpleNamespace(inv=None))
     assert s._room()                                  # no export yet: room assumed
+
+
+def test_the_hud_is_read_again_while_it_counts_down_after_a_spend():
+    from types import SimpleNamespace
+    frames = iter([0, 1, 2, 2, 2, 2])                  # the gold counts 5.40M → 5.39M → settles
+    gold = {0: 5_401_000, 1: 5_398_500, 2: 5_395_850}
+    fake = SimpleNamespace(phone=SimpleNamespace(frame=lambda: next(frames)), sleep=lambda s: None,
+                           reader=SimpleNamespace(read_int=lambda f, box, coloured=False:
+                                                  gold[f] if box == NUMBERS["gold"] else 1000))
+    assert Session._hud(fake) == {"gold": 5_395_850, "elixir": 1000, "dark": 1000}

@@ -32,6 +32,7 @@ from .templates import Templates
 
 GEM_SOURCE_S = 600   # a gem change is put down to what the session did this long before it
 RAID_ROOM = 300_000  # gold + elixir room a raid needs (offers ~530k, ~half won): less → no raid
+HUD_SETTLE = 10      # HUD read pairs tried until the numbers stop counting (0.3 s apart)
 UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
 
 # why a session ended
@@ -715,12 +716,20 @@ class Session:
         self._results(s, offer, search, side, now - t_drop, ended, hud)
 
     def _hud(self) -> dict:
-        """Our gold, elixir and dark from two frames: where both agree."""
+        """Our gold, elixir and dark from two frames: where both agree. Right after a spend the numbers count down
+        for a moment (12-01: the walls' round ended as "HUD unread"): read again until they settle, ≤ HUD_SETTLE."""
         keys = ("gold", "elixir", "dark")
         a = {k: self.reader.read_int(self.phone.frame(), NUMBERS[k]) for k in keys}
-        self.sleep(0.3)
-        f = self.phone.frame()
-        return {k: v for k, v in a.items() if v is not None and self.reader.read_int(f, NUMBERS[k]) == v}
+        got: dict = {}
+        for _ in range(HUD_SETTLE):
+            self.sleep(0.3)
+            f = self.phone.frame()
+            b = {k: self.reader.read_int(f, NUMBERS[k]) for k in keys}
+            got = {k: v for k, v in a.items() if v is not None and b[k] == v}
+            if len(got) == len(keys):
+                break
+            a = b
+        return got
 
     def _results(self, s: Screen, offer: dict, search: int, side: str, secs: float, ended: str,
                  hud: dict) -> None:
