@@ -26,7 +26,7 @@ rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 | `phone.py` | `Box` (full-size screen px; `crop`/`scaled` for any frame width), `Phone`: adb (`buddy_shared.android`), battery, focus, native dialogs (UI dump only when the focused window is a dialog), `frame()` (stream, else screencap), open/close the game |
 | `human.py` | Tap points (2-D Gaussian in a safe box, never the same twice), hold/pressure, log-normal delays × drifting tempo, curved swipes, asymmetric pinch |
 | `layout.py` | Every mark's box (and search area) and every number's box on the P20 Lite at full zoom-out |
-| `templates.py` | Marks' pixels on the host (`templates/<mark>.png` + `index.json` frame width); colour TM_CCOEFF_NORMED, a match off by > 20 % brightness counts half (dimmed screens behind popups) |
+| `templates.py` | Marks' pixels on the host (`templates/<mark>.png` + `index.json` frame width); colour TM_CCOEFF_NORMED, a match off by more than the mark's `dim` (20 %) in brightness counts half (dimmed screens behind popups); a mark with `scales` is matched at each zoom, the `Hit` says which (`find_all`: 1× only) |
 | `screens.py` | `classify()` → `Kind` (dialog by title first, then `RULES` in order, else UNKNOWN); `TAPS` = the allowlist per screen; `target()` raises `Forbidden` for anything else; `CLOSED_BY_X`: popups left only by their own X (marks → X), one line each |
 | `digits.py` | Numbers: white blobs → grey cells → nearest learned glyph (`templates/glyphs/<char>_<n>.png`); too far or ambiguous → None |
 | `session.py` | (Screens met outside a flow: `screens.LEAVE` says how out; `back()`, `free_builders()`, `reopen()` for the flows.) One session: open, wait for a known screen, pinch once per game start, collect bubbles, read the HUD twice, idle with an input every 70–220 s, popups/dialogs/another device/maintenance/update/unknown, battery and heat, log off. `scout` mode: `_sitting` (Battle → Find a Match → My Army's Attack! → per base: offer read twice, stored with the gold the search took (HUD before − after) and its seconds → Next … End). `farm`: the same sitting attacks the first offer ≥ the threshold (`_attack_threshold`, once a session, `MIN_OFFER` until enough is scouted), `_ensure_army` (bin → Okay → panel → card taps until it greys → close), `_attack` (Dragons, 3 Rage on the centre at +9–32 s, End Battle after a star once the loot stalls 30 s), `_results` (stars by brightness, loot won) → `raids`, Return Home |
@@ -132,6 +132,10 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
   while a building is left (grey when a held piece overlaps), "Save" once all are placed. After Save the editor
   has the slot selected: Set as active is green. TH7 (2026-11-30): the link predates the Hero Hall.
 - Opening a builder menu row zooms in and pans to the piece (before Confirm); the menu stays open after Confirm.
+  A building's "New" row does the same: its ghost's ✗/✓ show 2.4× their full-zoom-out size (a wall's ghost
+  doesn't zoom). Matched at 1× only, the ghost read as the village and no TH8 piece went down (12-01, `new_skip:
+  the row opened village`): the place marks carry `scales=(1, 2.4)`, the pair check and the ghost's offsets scale.
+  Ghost buttons at the screen's top edge read ~0.8 as bright (dim 0.3; under a popup 0.44).
 - Tapping a builder menu row opens the upgrade window directly; Upgrade Locked instead when the next TH needs
   buildings first (TH8: the 50 walls and the Hero Banner).
 - A sale halves prices and times (seen 2026-11-30: the price struck through): the planner reserves the data's price.

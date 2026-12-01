@@ -273,9 +273,12 @@ def classify_dialog(d: Dialog) -> Kind:
 
 
 def _pair(cancel: Hit, ok: Hit) -> bool:
-    """A ghost's ✗ and ✓ sit side by side: anything else is two look-alikes apart."""
+    """A ghost's ✗ and ✓ sit side by side, at one zoom: anything else is two look-alikes apart."""
+    if ok.scale != cancel.scale:
+        return False
+    k = cancel.scale
     dx, dy = ok.box.x - cancel.box.x, ok.box.y - cancel.box.y
-    return PLACE_DX[0] <= dx <= PLACE_DX[1] and abs(dy) <= PLACE_DY
+    return PLACE_DX[0] * k <= dx <= PLACE_DX[1] * k and abs(dy) <= PLACE_DY * k
 
 
 def _wall_multi(screen: Screen, frame: np.ndarray, tpl: Templates) -> None:

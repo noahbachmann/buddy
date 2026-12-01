@@ -1,6 +1,7 @@
 import json
 import random
 
+import cv2
 import pytest
 from flowphone import FlowPhone
 from synth import frame
@@ -8,9 +9,10 @@ from test_gamedata import gd  # noqa: F401  (fixture: the synthetic game data)
 from test_planner import village
 from test_session import VILLAGE, Clock, FakeHub, tpl  # noqa: F401  (fixture)
 
+from buddy_farmer import pieces
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
-from buddy_farmer.layout import MARKS, WALL_PRICE, row_mark
+from buddy_farmer.layout import GHOST_BELOW, GHOST_ZOOM, MARKS, WALL_PRICE, row_mark
 from buddy_farmer.phone import Box, parse_clip_parcel
 from buddy_farmer.screens import Forbidden, Kind, classify, stroke, target
 from buddy_farmer.session import Limits, Session
@@ -369,6 +371,28 @@ def test_a_grey_check_cancels_the_ghost(tpl):  # noqa: F811
 def test_a_check_and_a_cross_apart_are_no_ghost(tpl):  # noqa: F811
     apart = frame(VILLAGE + ["place_cancel", "place_ok"], at={"place_ok": Box(1500, 300, 26, 26)})
     assert classify(apart, tpl).kind == Kind.VILLAGE
+
+
+def _zoomed(img, marks: dict[str, tuple[int, int]], k: float = GHOST_ZOOM):
+    """Marks pasted `k` × their cut size at full-px top-lefts: a building's ghost after its row zoomed in."""
+    for name, (x, y) in marks.items():
+        crop = cv2.resize(MARKS[name].box.crop(frame([name])), None, fx=k, fy=k, interpolation=cv2.INTER_NEAREST)
+        x, y = x // 2, y // 2   # the stream's half size
+        img[y:y + crop.shape[0], x:x + crop.shape[1]] = crop
+    return img
+
+
+def test_a_buildings_ghost_is_seen_zoomed_in(tpl):  # noqa: F811
+    # 12-01: a building's "New" row zooms in (×2.4) before its ghost: read as the village, nothing went down
+    g = classify(_zoomed(frame(VILLAGE), {"place_cancel": (1014, 330), "place_ok": (1180, 330)}), tpl)
+    assert g.kind == Kind.PLACE and g.hits["place_ok"].scale == GHOST_ZOOM
+    assert pieces._ghost_at(g) == (round(1014 + GHOST_BELOW[0] * GHOST_ZOOM), round(330 + GHOST_BELOW[1] * GHOST_ZOOM))
+    target(g, "ok", spend=True)
+
+
+def test_a_zoomed_pair_at_the_unzoomed_spacing_is_no_ghost(tpl):  # noqa: F811
+    g = classify(_zoomed(frame(VILLAGE), {"place_cancel": (1014, 330), "place_ok": (1082, 330)}), tpl)
+    assert g.kind == Kind.VILLAGE
 
 
 

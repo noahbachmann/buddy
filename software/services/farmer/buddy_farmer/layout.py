@@ -18,6 +18,8 @@ class Mark:
     threshold: float = 0.8
     tap: Box | None = None     # where a tap goes, relative to the match's top-left (default: the match itself)
     column: bool = False       # left-aligned text: only matched at `search`'s left edge (+ `margin`), never inside
+    scales: tuple[float, ...] = (1.0,)   # zooms it shows at, × the cut's size (`Templates.match`: the best one)
+    dim: float = 0.2           # brightness off by more than this: a dimmed copy under a popup (`Templates`)
 
     def area(self) -> Box:
         if self.search is not None:
@@ -218,13 +220,17 @@ WALLS_OKAY, WALLS_CANCEL = MARKS["confirm_okay"].box, MARKS["confirm_cancel"].bo
 # Placing a new piece (#108): the game puts a ghost on a free spot with ✗ and ✓ above it; ✓ grey on a blocked spot.
 # Cut inside the buttons, matched anywhere (they move with the ghost). Tiny (13 px in the stream): the ground
 # behind swings their scores (✗ 0.79–1.0 on real ghosts, ≤ 0.63 on plain village frames), so PLACE also needs
-# the pair: ✓ PLACE_DX right of ✗, level with it (`screens.classify`).
+# the pair: ✓ PLACE_DX right of ✗, level with it (`screens.classify`). A wall's ghost comes at full zoom-out; a
+# building's "New" row zooms in and pans to its ghost first: buttons × GHOST_ZOOM (2.4 on both, 12-01: ✗ 0.86–0.88,
+# ✓ 0.88–0.89 there, ✗ 0.62–0.64 at 1×), so every offset from them scales with the hit (`Hit.scale`). At the
+# screen's top edge they read 0.79–0.82 as bright (12-01 16:01); under a popup the ghost is at 0.44: dim 0.3.
+GHOST_ZOOM = 2.4
 for _n, _b in (("place_ok", Box(1150, 412, 26, 26)), ("place_grey", Box(1150, 436, 26, 26)),
                ("place_cancel", Box(1082, 412, 26, 26))):
-    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.72)
-PLACE_DX = (60, 76)   # ✓.x − ✗.x seen: 66–68 px
+    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.72, scales=(1.0, GHOST_ZOOM), dim=0.3)
+PLACE_DX = (60, 76)   # ✓.x − ✗.x seen: 66–68 px (at 1×)
 PLACE_DY = 10
-GHOST_BELOW = (44, 70)   # a wall's ghost from its ✗'s top-left (full px): where a drag of it starts
+GHOST_BELOW = (44, 70)   # a wall's ghost from its ✗'s top-left (full px at 1×): where a drag of it starts
 
 # The Layout Editor (#108): a copy link's dialog (3 home slots), the editor's slot list, Village Edit Mode with its
 # notice ("… moved to your inventory") and its discard question. Cut 2026-11-30.

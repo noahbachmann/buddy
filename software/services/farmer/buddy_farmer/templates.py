@@ -1,10 +1,11 @@
 """The marks' pixels: cut once from a real frame at their `layout.MARKS` box, stored on the host, matched per frame.
 
 `templates/<name>.png` holds the crop at the width of the frame it came from (`frame_w` in `templates/index.json`):
-a frame of another width (the 2280 px screencap vs the 1140 px stream) is matched with the template rescaled.
+a frame of another width (the 2280 px screencap vs the 1140 px stream) is matched with the template rescaled, and
+a mark with `scales` (shown at other zooms) at each of them too.
 OpenCV's normalised correlation (TM_CCOEFF_NORMED) on colour: the game's buttons are told apart by colour too.
 The correlation ignores brightness, so a dimmed screen behind a popup matches as well as the live one (0.96 seen):
-a match whose mean brightness is off by more than `DIM` counts half.
+a match whose mean brightness is off by more than its mark's `dim` counts half.
 """
 
 import json
@@ -17,13 +18,11 @@ import numpy as np
 from .layout import MARKS, Mark
 from .phone import SCREEN_W, Box
 
-DIM = 0.2   # a match this much darker or brighter than its template is a dimmed (or flashed) copy
-
-
 @dataclass
 class Hit:
     score: float
     box: Box          # where it matched, full-size screen px
+    scale: float = 1.0   # the mark's zoom it matched at (`Mark.scales`)
 
 
 class Templates:
@@ -66,15 +65,19 @@ class Templates:
         return crop
 
     def match(self, name: str, frame: np.ndarray) -> Hit | None:
-        """Best match inside the mark's search area; None without a template. Score in −1..1."""
+        """Best match inside the mark's search area, over its scales; None without a template. Score in −1..1."""
         if name not in self._images:
             return None
-        tpl, tpl_w = self._images[name]
+        best = None
+        for scale in self.marks[name].scales:
+            hit = self._match(name, frame, scale)
+            if hit is not None and (best is None or hit.score > best.score):
+                best = hit
+        return best
+
+    def _match(self, name: str, frame: np.ndarray, scale: float) -> Hit | None:
+        tpl = self._sized(name, frame.shape[1], scale)
         fw = frame.shape[1]
-        if fw != tpl_w:
-            f = fw / tpl_w
-            tpl = cv2.resize(tpl, (max(1, round(tpl.shape[1] * f)), max(1, round(tpl.shape[0] * f))),
-                             interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_LINEAR)
         mark = self.marks[name]
         area = mark.area()
         if mark.column:   # left-aligned text: only at the column's left edge, so "Bomb" never matches "Air Bomb"
@@ -87,23 +90,28 @@ class Templates:
         _, score, _, (mx, my) = cv2.minMaxLoc(res)
         patch = region[my:my + tpl.shape[0], mx:mx + tpl.shape[1]]
         ratio = (float(patch.mean()) + 1) / (float(tpl.mean()) + 1)
-        if abs(ratio - 1) > DIM:
+        if abs(ratio - 1) > mark.dim:
             score /= 2
         k = SCREEN_W / fw   # back to full-size px
         return Hit(float(score), Box(round((ax + mx) * k), round((ay + my) * k),
-                                     round(tpl.shape[1] * k), round(tpl.shape[0] * k)))
+                                     round(tpl.shape[1] * k), round(tpl.shape[0] * k)), scale)
+
+    def _sized(self, name: str, fw: int, scale: float = 1.0) -> np.ndarray:
+        """The template for a frame `fw` px wide at the mark's zoom `scale`."""
+        tpl, tpl_w = self._images[name]
+        f = fw / tpl_w * scale
+        if f == 1:
+            return tpl
+        return cv2.resize(tpl, (max(1, round(tpl.shape[1] * f)), max(1, round(tpl.shape[0] * f))),
+                          interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_LINEAR)
 
     def find_all(self, name: str, frame: np.ndarray, limit: int = 40) -> list[Hit]:
         """Every place in the search area where the mark matches above its threshold (obstacles: many of one
         kind), best first; matches overlapping a better one by more than half its size are dropped."""
         if name not in self._images:
             return []
-        tpl, tpl_w = self._images[name]
         fw = frame.shape[1]
-        if fw != tpl_w:
-            f = fw / tpl_w
-            tpl = cv2.resize(tpl, (max(1, round(tpl.shape[1] * f)), max(1, round(tpl.shape[0] * f))),
-                             interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_LINEAR)
+        tpl = self._sized(name, fw)   # 1× only: many of a kind at one zoom (obstacles, rows)
         mark = self.marks[name]
         area = mark.area()
         if mark.column:
@@ -125,7 +133,7 @@ class Templates:
                 continue
             patch = region[y:y + th, x:x + tw]
             ratio = (float(patch.mean()) + 1) / (float(tpl.mean()) + 1)
-            if abs(ratio - 1) > DIM:
+            if abs(ratio - 1) > mark.dim:
                 continue   # a dimmed copy (a popup over the village)
             taken.append((x, y))
             out.append(Hit(float(res[y, x]), Box(round((ax + x) * k), round((ay + y) * k), round(tw * k),

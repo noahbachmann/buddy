@@ -112,7 +112,7 @@ def _to_grass(s, g: Screen) -> Screen:
 
 def _ghost_at(g: Screen) -> tuple[int, int] | None:
     c = g.hits.get("place_cancel")
-    return (c.box.x + GHOST_BELOW[0], c.box.y + GHOST_BELOW[1]) if c else None
+    return (round(c.box.x + GHOST_BELOW[0] * c.scale), round(c.box.y + GHOST_BELOW[1] * c.scale)) if c else None
 
 
 def _snap(dx: float, dy: float) -> tuple[float, float]:
@@ -180,12 +180,14 @@ def _free_spot(s, g: Screen) -> Screen:
     for _ in range(MOVES):
         if g.kind != Kind.PLACE or "place_cancel" not in g.hits or _ok(s, g):
             return g
-        spots = [p for p in colours.grass_spots(s._frame)
-                 if all(abs(p[0] - a) + abs(p[1] - b) > 120 for a, b in tried)]
+        k = g.hits["place_cancel"].scale
+        # zoomed in on a building's ghost (⚠️ a grey ✓ there unseen): the start view's ring is off, any grass
+        ring = {} if k == 1 else {"ring": (0, 10_000)}
+        spots = [p for p in colours.grass_spots(s._frame, win=round(colours.FOOTPRINT * k), **ring)
+                 if all(abs(p[0] - a) + abs(p[1] - b) > 120 * k for a, b in tried)]
         if not spots:
             return g
         tried.append(spots[0])
-        c = g.hits["place_cancel"].box
-        s.move_ghost(g, (c.x + GHOST_BELOW[0], c.y + GHOST_BELOW[1]), spots[0])
+        s.move_ghost(g, _ghost_at(g), spots[0])
         g = s.look()
     return g
