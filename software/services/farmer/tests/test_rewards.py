@@ -161,6 +161,10 @@ def test_the_new_marks_sit_off_each_other(tpl):  # noqa: F811
     assert classify(frame(VILLAGE + ["cart_title", "cart_collect"]), tpl).kind == Kind.CART
     assert classify(frame(["room_tap"]), tpl).kind == Kind.CHEST
     assert classify(frame(["room_continue"]), tpl).kind == Kind.REWARD
+    room = classify(frame(["room_scene"]), tpl)
+    assert room.kind == Kind.CHEST and actions(room, farm=True, spend=True) == ["open"]
+    hog = classify(frame(["room_scene", "hog_title", "hog_continue"]), tpl)
+    assert hog.kind == Kind.REWARD and actions(hog, farm=True, spend=True) == ["continue_hog"]
     choose = classify(frame(["choose_title", "choose_close"]), tpl)
     assert choose.kind == Kind.CHOOSE and actions(choose, farm=True, spend=True) == ["close", "gold", "elixir"]
     thup = classify(frame(VILLAGE + ["thup_title", "thup_close"]), tpl)

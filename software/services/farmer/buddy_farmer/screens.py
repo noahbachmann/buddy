@@ -89,6 +89,8 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.CHEST, ("room_tap",)),
     (Kind.REWARD, ("reward_continue",)),
     (Kind.REWARD, ("room_continue",)),
+    (Kind.REWARD, ("hog_title",)),
+    (Kind.CHEST, ("room_scene",)),            # the bare room: after its rewards (dimmed behind them)
     (Kind.STAR_BONUS, ("bonus_claim",)),
     (Kind.TRAIN, ("train_label",)),
     (Kind.SPELLS, ("spell_label",)),
@@ -175,7 +177,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
                    "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest"},
     Kind.CHEST: {"skip": "chest_skip", "open": CHEST_BODY},
-    Kind.REWARD: {"continue": "reward_continue", "continue_room": "room_continue"},
+    Kind.REWARD: {"continue": "reward_continue", "continue_room": "room_continue", "continue_hog": "hog_continue"},
     Kind.STAR_BONUS: {"claim": "bonus_claim"},
     Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
     Kind.SPELLS: {"rage": "spell_rage", "close": SPELL_CLOSE},
@@ -225,7 +227,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     # rewards: claimed, Skip (keeps the reward: the game says so) or the chest tapped open, Continue
     Kind.DAILY: (("claim", "close"), "read", "rewards"),
     Kind.CHEST: (("skip", "open"), "tap", "rewards"),
-    Kind.REWARD: (("continue", "continue_room"), "read", "rewards"),
+    Kind.REWARD: (("continue", "continue_room", "continue_hog"), "read", "rewards"),
     Kind.STAR_BONUS: (("claim",), "read", "rewards"),
     Kind.CONFIRM: (("yes", "cancel", "no"), "read", None),     # Yes only under Skip Chest opening (UNDER)
     Kind.RESULTS: (("home",), "read", None),                   # a raid's own results are read in its flow

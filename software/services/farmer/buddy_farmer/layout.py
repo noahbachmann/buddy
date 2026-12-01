@@ -279,6 +279,11 @@ MARKS["busy_close"] = Mark(Box(1484, 280, 96, 96))
 # Chests from the season open in a room (torch, window): its Tap! and Continue sit elsewhere than the kitchen's
 MARKS["room_tap"] = Mark(Box(1072, 222, 106, 46))
 MARKS["room_continue"] = Mark(Box(1060, 964, 194, 36))
+# The room's own background (stained-glass shield between the torches): every reward in it is tapped through
+# (Dev); seen bare (no Tap!) with the Hoggy Bank at the season's end, 2026-12-01: several taps, then its rewards
+MARKS["room_scene"] = Mark(Box(940, 40, 400, 300))
+MARKS["hog_title"] = Mark(Box(820, 116, 640, 56))        # "Hoggy Bank Rewards" (the room dimmed behind): Continue
+MARKS["hog_continue"] = Mark(Box(1036, 956, 212, 44))
 
 # Plain places to tap in My Army's panels that close them (an empty header strip)
 TRAIN_CLOSE = Box(1300, 500, 160, 30)
