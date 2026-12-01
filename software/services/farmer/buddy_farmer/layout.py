@@ -198,6 +198,8 @@ LOCKED_OKAY = Box(1010, 880, 260, 100)      # Upgrade Locked: Okay
 # (Upgrade More) → the multi bar (−1, +10, +1, Upgrade: one wall preselected) → "Upgrade Walls" → Okay. Instant.
 _BAR = Box(300, 700, 1500, 320)
 MARKS["row_wall"] = Mark(Box(1712, 290, 96, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
+# the new walls' row: a new piece's name is green (white "Wall x" scored 0.81 on it, 2026-12-01)
+MARKS["row_wall_new"] = Mark(Box(1712, 542, 96, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
 MARKS["wall_more"] = Mark(Box(820, 772, 166, 156), search=_BAR)
 MARKS["wall_add10"] = Mark(Box(614, 772, 164, 100), search=_BAR)     # the button's top: "+10" (red label below
 MARKS["wall_add1"] = Mark(Box(822, 772, 164, 100), search=_BAR)      # when fewer are left)

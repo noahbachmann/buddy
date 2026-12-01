@@ -166,13 +166,13 @@ def test_busy_builders_end_the_buying_without_gems(tpl, tmp_path, gd, monkeypatc
     assert "all builders busy" in events(s, "new_skip") and not s.village.upgrades._no_new
 
 
-WALL_NEW_AT = {**NEW_AT, "row_wall": Box(1712, 459, 96, 36)}   # "Wall x 50" with its "New" 34 px below
+WALL_NEW_AT = {**NEW_AT, "row_wall_new": Box(1712, 459, 96, 36)}   # green "Wall x 50", its "New" 34 px below
 
 
 def test_new_walls_go_in_first_even_with_every_builder_busy(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 3)]}, at={"menu": WALL_NEW_AT}, free=0,   # a wall short
-                      screens={"menu": MENU + ["row_new", "row_wall"], "ghost": PLACE_OK},
+                      screens={"menu": MENU + ["row_new", "row_wall_new"], "ghost": PLACE_OK},
                       edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"}, effects={("ghost", "ok"): _sold_out(1)})
     assert phone.trail.count(("ghost", "ok")) == 1 and s.village.upgrades._no_new_walls
 
@@ -182,7 +182,7 @@ def test_a_laboratory_with_a_builder_comes_before_the_new_walls(tpl, tmp_path, g
     lab = row_mark("Laboratory")
     _, phone, _ = run(tpl, tmp_path, gd, {1000007: [(2, 1)], 1000010: [(3, 3)]},
                       at={"menu": {**WALL_NEW_AT, lab: Box(1712, 300, 120, 36)}},
-                      screens={"menu": MENU + ["row_new", "row_wall", lab], "window": WINDOW + ["coin_elixir"],
+                      screens={"menu": MENU + ["row_new", "row_wall_new", lab], "window": WINDOW + ["coin_elixir"],
                                "ghost": PLACE_OK},
                       edges={("menu", lab): "window", ("menu", "tap"): "ghost", ("ghost", "ok"): "home"},
                       effects={("ghost", "ok"): _sold_out(1)})

@@ -23,7 +23,7 @@ def new_row(s, m: Screen) -> tuple[int, int] | None:
 
 def new_wall_row(s, m: Screen) -> tuple[int, int] | None:
     """The new walls' "New" (under "Wall x N"): free, no builder, the TH's layout needs them (Dev, 2026-12-01)."""
-    walls = [h.box.center[1] for h in s.tpl.find_all("row_wall", s._frame)]
+    walls = [h.box.center[1] for h in s.tpl.find_all("row_wall_new", s._frame)]
     for h in s.tpl.find_all("row_new", s._frame):
         c = h.box.center
         if any(abs(c[1] - NEW_NAME_DY - y) < 20 for y in walls):
