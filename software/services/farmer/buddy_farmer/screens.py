@@ -273,11 +273,15 @@ def _pair(cancel: Hit, ok: Hit) -> bool:
 
 
 def _wall_multi(screen: Screen, frame: np.ndarray, tpl: Templates) -> None:
-    """The multi bar's buttons by what they say, not their pictures (the wall's level): of the two "Add Wall" the left
-    is +10, the right +1; each Upgrade by its coin (from level 4 one per resource)."""
+    """The multi bar's buttons by what they say, not their pictures (the wall's level): Remove, +10, +1, Upgrade.
+    The +1 is the rightmost "Add Wall", the +10 the one left of it. Fewer than 10 left: the +10's label turns red
+    (no match); only a few left: the game drops the +10 (2026-12-01, 5 walls at level 2). Each Upgrade by its coin
+    (from level 4 one per resource)."""
     adds = sorted(tpl.find_all("wall_add", frame), key=lambda h: h.box.x)
-    if len(adds) == 2 and abs(adds[0].box.y - adds[1].box.y) < 20:
-        screen.hits["wall_add10"], screen.hits["wall_add1"] = adds
+    if adds:
+        screen.hits["wall_add1"] = adds[-1]
+    if len(adds) >= 2 and abs(adds[-2].box.y - adds[-1].box.y) < 20:
+        screen.hits["wall_add10"] = adds[-2]
     for h in tpl.find_all("wall_upgrade", frame):
         c = WALL_COIN
         r = colours.coin(frame, Box(h.box.x + c.x, h.box.y + c.y, c.w, c.h))

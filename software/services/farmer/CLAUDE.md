@@ -137,7 +137,8 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
   lights per tap). The session taps until the chest is gone (Skip when it shows).
 - Walls: the builder menu has one "Wall x N" row per level (the price of one wall up; its icon's badge is the level
   it reaches; seen 12-01: x 125 → 8, x 50 → 5, x 5 → 2), not sorted by level: `walls.py` picks it by price. The row
-  selects one wall of that level → Upgrade More → +10 / +1 (one preselected; +10 turns red when fewer are left) →
+  selects one wall of that level → Upgrade More → Remove, +10, +1 (one preselected; fewer than 10 left: +10's label
+  red, only a few left: no +10 at all, 12-01 with 5 at level 2; so +1 = the rightmost "Add Wall") →
   Upgrade → "Upgrade Walls … for N Gold/Elixir" → Okay. Instant, no builder taken (one free needed). 50 walls 1→2
   for 25,000 gold at the sale. From level 4 an Upgrade per resource (gold left, elixir right), told apart by the
   coin's colour (`colours.coin`). The buttons' pictures show the selected wall's level: marks are their labels
@@ -161,8 +162,9 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - The season's end (1st of the month, 09:00 CET) pays the **Hoggy Bank** (its stored loot, 2M gold seen) in the
   reward room: no Tap!, a few taps on it, then "Hoggy Bank Rewards" → Continue. Then the new season's Gold Pass ad
   (CHF button: only its X). Every reward room has the same background (stained-glass shield between two torches).
-- Storages can read above the caps from the game data (6.23M gold at a 4.25M data cap, storages showing "Full!",
-  maybe the TH boosts or rewards overfilling) ⚠️: the raid rule errs towards no raid.
+- Storages can be overfilled by rewards (6.23M gold at TH8's 4.25M cap, 12-01; Dev: overfilled): the HUD then
+  reads above `caps()`, room is 0 either way. Caps change with the TH and storage levels: the round's export is
+  read again once a running upgrade's timer passed (at least hourly), so they follow.
 - At TH8 the builder menu lists a new piece ("New") and the ones to upgrade under the same name (Hidden Tesla,
   Wizard Tower, Archer Tower, Mortar). Row templates (`row_<name>`) are cut per name as the rows first show:
   missing → `upgrade_skip … no row template` in the events, and the item waits. A new piece's name is **green**

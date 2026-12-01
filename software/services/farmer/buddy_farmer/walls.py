@@ -2,9 +2,9 @@
 
 The builder menu lists one "Wall x N" row per level (its price: one wall up from that level; the "Wall x N / New"
 row is walls to place). The row whose price is the step's (the game data's, or half of it at a sale) selects one
-wall of that level → Upgrade More → +10 / +1 until n are selected (one comes preselected; +10 turns red when fewer
-are left) → the Upgrade of the step's resource (from level 4 one each for gold and elixir, told apart by their
-coin) → "Upgrade Walls … for N Gold/Elixir" → Okay. A free builder is needed, none is taken.
+wall of that level → Upgrade More → +10 / +1 until n are selected (one comes preselected; with fewer than 10
+left the +10 turns red or is gone: +1 only, at most 9) → the Upgrade of the step's resource (from level 4 one each
+for gold and elixir, told apart by their coin) → "Upgrade Walls … for N Gold/Elixir" → Okay. A free builder is needed, none is taken.
 """
 
 from . import builder, hub
@@ -45,7 +45,12 @@ def raise_level(s, level: int, n: int, resource: str, cost: int) -> int:
     w = s.look()
     if w.kind != Kind.WALL_MULTI:
         return _left(s, w)
-    for action, k in (("add10", (n - 1) // 10), ("add1", (n - 1) % 10)):
+    if "wall_add10" in w.hits:
+        tens, ones = (n - 1) // 10, (n - 1) % 10
+    else:   # no +10: fewer than 10 left at this level (an export can be stale: never more than the bar takes)
+        tens, ones = 0, min(n - 1, 9)
+        n = 1 + ones
+    for action, k in (("add10", tens), ("add1", ones)):
         for _ in range(k):
             s.tap(w, action, wait="tap")
     w = s.look()

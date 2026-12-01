@@ -247,6 +247,24 @@ def test_the_excess_goes_into_walls_a_level_at_a_time(tpl, tmp_path, gd, monkeyp
     assert events(s, "walls") == ["14 from level 1 to 2, gold"]
 
 
+def test_without_a_plus_ten_the_plus_one_takes_at_most_nine(tpl, tmp_path, gd, monkeypatch, gold_coin):  # noqa: F811
+    # 2026-12-01 live: 5 walls at level 2 → Remove, one "Add Wall" (+1), Upgrade: the +10 is gone
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
+    screens = {**WALL_SCREENS, "multi": ["wall_add#2", "wall_upgrade", "wall_upgrade#2", "builder_close"]}
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 28)]},
+                      screens={"menu": MENU + ["row_wall"], **screens}, edges=WALL_EDGES, at=WALL_AT)
+    assert ("multi", "add10") not in phone.trail and phone.trail.count(("multi", "add1")) == 9
+    assert events(s, "walls") == ["10 from level 1 to 2, gold"]
+
+
+def test_the_plus_one_is_the_rightmost_add_wall(tpl):  # noqa: F811
+    at = WALL_AT["multi"]
+    both = classify(frame(WALL_SCREENS["multi"], at=at), tpl)
+    assert both.hits["wall_add10"].box.x < both.hits["wall_add1"].box.x == 936
+    one = classify(frame([m for m in WALL_SCREENS["multi"] if m != "wall_add"], at=at), tpl)   # +10 red or gone
+    assert one.kind == Kind.WALL_MULTI and "wall_add10" not in one.hits and one.hits["wall_add1"].box.x == 936
+
+
 def test_a_wall_row_of_another_level_is_never_taken(tpl, tmp_path, gd, monkeypatch, gold_coin):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
     s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 14)]}, wall_price=5000,   # level 2 → 3's price
