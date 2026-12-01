@@ -36,3 +36,13 @@ def test_a_started_piece_runs_until_the_next_export(gd):  # noqa: F811
     assert inv.count("trap", "Bomb") == before
     assert [(p.level, p.count) for p in inv.running() if p.item is bomb] == [(lvl, 1)]
 
+
+
+def test_caps_add_up_the_storages_and_the_town_hall():
+    from buddy_farmer.gamedata import Item, Level
+    from buddy_farmer.inventory import Inventory, Piece
+    th = Item("building", "Town Hall", 1, [Level(1, stores=(1000, 1000, 0)), Level(2, stores=(500_000, 500_000, 2500))])
+    gs = Item("building", "Gold Storage", 2, [Level(1, stores=(1500, 0, 0)), Level(2, stores=(2_000_000, 0, 0))])
+    cannon = Item("building", "Cannon", 3, [Level(1)])
+    inv = Inventory([Piece(th, 2), Piece(gs, 2, count=2), Piece(gs, 1), Piece(cannon, 1)])
+    assert inv.caps() == {"gold": 4_501_500, "elixir": 500_000, "dark": 2500}

@@ -313,6 +313,17 @@ def test_an_unreadable_base_is_stored_unread_and_saved_for_glyphs(tpl, tmp_path)
     assert any("unread" in p.name for p in (tmp_path / "unknown").glob("*.png"))
 
 
+def test_three_unread_offers_in_a_row_end_the_searching(tpl, tmp_path):
+    blind = []
+    for i in range(3):
+        blind += ["clouds", Scout(gold=299_650 - 350 * i)]
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK] + blind + [VILLAGE])
+    s, reason, _, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(5, 5))
+    scout = [a for a in acts(s) if a[0] == "scout"]
+    assert len(s.store.searches()) == 3 and scout == [("scout", "next")] * 2 + [("scout", "end")] and s._blind
+    assert [d for _, _, d in s.store.events(0, "blind")] == ["3 offers unread in a row: no more searches"]
+
+
 def test_a_next_that_never_brings_a_new_base_holds(tpl, tmp_path):
     base = Scout(loot_gold=5, loot_elixir=6, gold=299_650)
     phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK, "clouds", base, base, base])
@@ -471,3 +482,19 @@ def test_a_chest_that_never_opens_holds(tpl, tmp_path):
     phone = FakePhone([VILLAGE] + [["chest_tap"]] * 30)
     _, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10)
     assert reason == sess.HOLD and hub.holds == ["loop"]
+
+
+def test_no_raid_into_full_storages(tpl, tmp_path):
+    from types import SimpleNamespace
+    from buddy_farmer.gamedata import Item, Level
+    from buddy_farmer.inventory import Inventory, Piece
+    s, _, _, _ = run(tpl, tmp_path, FakePhone(["loading", VILLAGE, VILLAGE]), minutes=1)
+    th = Item("building", "Town Hall", 1, [Level(1, stores=(1_000_000, 1_000_000, 0))])
+    s.village = SimpleNamespace(upgrades=SimpleNamespace(inv=Inventory([Piece(th, 1)])))
+    s.status.reading = {"gold": 800_000, "elixir": 850_000}
+    assert s._room()                                  # 350k room
+    s.status.reading = {"gold": 1_000_000, "elixir": 950_000}
+    assert not s._room() and not s._room()           # 50k: no raid, noted once
+    assert len(s.store.events(0, "raid_skip")) == 1
+    s.village = SimpleNamespace(upgrades=SimpleNamespace(inv=None))
+    assert s._room()                                  # no export yet: room assumed

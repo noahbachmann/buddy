@@ -30,6 +30,7 @@ class Level:
     th: int = 0               # Town Hall level it needs (buildings, traps, heroes)
     lab: int = 0              # Laboratory level it needs (troops, spells)
     alt: str = ""             # the other resource it also takes (walls from level 5: gold or elixir)
+    stores: tuple[int, int, int] = (0, 0, 0)   # gold, elixir, dark it holds at this level (storages, the TH)
 
 
 @dataclass
@@ -90,7 +91,8 @@ def _levels(kind: str, rows: list[dict[str, str]]) -> list[Level]:
         if kind in ("building", "trap"):
             res = RESOURCES.get(d.get("BuildResource", ""), "")
             out.append(Level(i + 1, _int(d.get("BuildCost", "")), res, _seconds(d), th=_int(d.get("TownHallLevel", "")),
-                             alt=RESOURCES.get(d.get("AltBuildResource", ""), "")))
+                             alt=RESOURCES.get(d.get("AltBuildResource", ""), ""),
+                             stores=tuple(_int(d.get(f"MaxStored{r}", "")) for r in RESOURCES)))
             continue
         prev = rows[i - 1] if i > 0 else None   # the step to this level is priced on the row below it
         res = RESOURCES.get(prev.get("UpgradeResource", ""), "") if prev else ""

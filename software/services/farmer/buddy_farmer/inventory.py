@@ -46,6 +46,15 @@ class Inventory:
     def count(self, kind: str, name: str) -> int:
         return sum(self.levels(kind, name).values())
 
+    def caps(self) -> dict[str, int]:
+        """What the storages and the Town Hall hold together (game data's MaxStored*), by resource."""
+        out = dict.fromkeys(("gold", "elixir", "dark"), 0)
+        for p in self.pieces:
+            if p.item.kind == "building" and 1 <= p.level <= p.item.top:
+                for r, n in zip(out, p.item.level(p.level).stores):
+                    out[r] += n * p.count
+        return out
+
     def running(self) -> list[Piece]:
         return [p for p in self.pieces if p.timer]
 

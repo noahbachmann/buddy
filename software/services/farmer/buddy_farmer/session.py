@@ -31,6 +31,8 @@ from .store import Store
 from .templates import Templates
 
 GEM_SOURCE_S = 600   # a gem change is put down to what the session did this long before it
+RAID_ROOM = 300_000  # gold + elixir room a raid needs (offers ~530k, ~half won): less → no raid
+UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
 
 # why a session ended
 PLANNED, STOPPED, BATTERY, HOT, ANOTHER_DEVICE, MAINTENANCE, HOLD, FAILED = (
@@ -119,6 +121,8 @@ class Session:
         self._saved: tuple[float, Path] | None = None   # (when, where) the last frame went to disk
         self._next_sitting = 0.0
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
+        self._blind = False             # offers stopped reading this session: no more searches (each costs gold)
+        self._full_noted = False
         self._threshold: float | None = None
         self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
         self._builders: tuple[int, int] | None = None   # free/total, last reading
@@ -478,7 +482,7 @@ class Session:
 
     def _scout_due(self) -> bool:
         lim = self.lim
-        if self.mode != "scout" or self.clock() < self._next_sitting:
+        if self.mode != "scout" or self.clock() < self._next_sitting or self._blind:
             return False
         if self._gold is None or self._gold < lim.scout_gold_min:
             return False
@@ -486,12 +490,31 @@ class Session:
 
     def _raid_due(self) -> bool:
         lim, now = self.lim, self.clock()
-        if self.mode != "farm" or now < self._next_sitting:
+        if self.mode != "farm" or now < self._next_sitting or self._blind:
             return False
         if self._gold is None or self._gold < lim.scout_gold_min:
             return False
+        if not self._room():
+            return False
         return (len(self.store.raids(now - 86400)) < lim.raid_day
                 and self.store.searches_since(now - 86400) < lim.search_day_max)
+
+    def _room(self) -> bool:
+        """Gold and elixir room in the storages for a raid's loot (Dev, 2026-12-01: no raids into full storages).
+        Unknown caps (no export yet) or unread HUD: room assumed."""
+        inv = self.village.upgrades.inv if self.village is not None and self.village.upgrades is not None else None
+        r = self.status.reading
+        if inv is None or r.get("gold") is None or r.get("elixir") is None:
+            return True
+        caps = inv.caps()
+        room = max(0, caps["gold"] - r["gold"]) + max(0, caps["elixir"] - r["elixir"])
+        if room >= RAID_ROOM:
+            return True
+        if self._full_noted is not True:
+            self._full_noted = True
+            self.store.add_event(self.sid, "raid_skip", f"storages full: room {room:,} of gold and elixir",
+                                 ts=self.clock())
+        return False
 
     def _sitting(self, village: Screen, until: float, raid: bool = False) -> None:
         """Battle → Find a Match → My Army's Attack!, then base after base: read the offer, store it with the gold
@@ -524,6 +547,7 @@ class Session:
         t0 = self.clock()
         self.tap(army, "attack", farm=True)
         prev: dict | None = None
+        unread = 0   # unreadable offers in a row
         unpaid = 0   # searches since our gold last read: one cost spread over them (seen: 700 after an unread one)
         while True:
             got = self._next_base(prev, t0, self._gold)
@@ -542,6 +566,14 @@ class Session:
             if gold is not None:
                 self._gold = gold
             prev, left = offer, left - 1
+            unread = 0 if _readable(offer) else unread + 1
+            if unread >= UNREAD_STREAK:   # the reader is blind here (new digits, a new layout): stop paying for Nexts
+                self._blind = True
+                self.store.add_event(self.sid, "blind", f"{unread} offers unread in a row: no more searches",
+                                     ts=self.clock())
+                self.log(f"searches: {unread} offers unread in a row, none more this session")
+                self.tap(scout, "end")
+                return
             if raid and _readable(offer) and _value(offer) >= threshold:
                 self._attack(scout, offer, search)
                 return
