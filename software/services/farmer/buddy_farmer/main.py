@@ -278,7 +278,9 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
     else:
         r = Store(cfg.db_path).last_reading() or {}
         have, free = {k: int(r.get(k) or 0) for k in ("gold", "elixir", "dark")}, int(r.get("builders_free") or 0)
-    p = plan(inv, gd, have, free, lab_free=False, th_yes=inv.th + 1 <= cfg.th_yes)
+    from . import townhall
+    th_yes = max(cfg.th_yes, townhall.yes(cfg.data_dir / "townhall.json"))
+    p = plan(inv, gd, have, free, lab_free=False, th_yes=inv.th + 1 <= th_yes)
     age = (time.time() - inv.ts) / 3600 if inv.ts else float("nan")
     print(f"TH{inv.th}, export {age:.1f} h old; {have}, {free} free builders")
     for x in inv.running():
@@ -286,13 +288,13 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
     for st in p.builder:
         print(f"  start: {st}")
     for r_, st in p.waiting.items():
-        print(f"  waits for {r_}: {st}")
+        print(f"  waits for {'a builder' if have.get(r_, 0) >= st.cost else r_}: {st}")
     if p.walls:
         print(f"  walls: {len(p.walls)} pieces")
     if p.th_question:
-        print(f"  ask Dev: {p.th_question}")
+        print(f"  ask Dev (rule 3): {p.th_question}")
     if p.place:
-        print(f"  for Dev to place: {p.place}")
+        print(f"  new pieces to place: {p.place}")
 
 
 def cmd_input(phone: Phone, args: list[str], what: str) -> None:
@@ -532,7 +534,7 @@ def handle(cfg: Config, action: str, hub: Hub, how: str) -> str | None:
         cfg.stop_file.touch()
     elif action == "pause":
         cfg.pause_file.touch()
-    elif action == "noted":   # an answer stored by the hub (the hut question)
+    elif action == "noted":   # an answer stored by the hub (the hut or Town Hall question)
         pass
     elif action == "resume":
         cfg.stop_file.unlink(missing_ok=True)

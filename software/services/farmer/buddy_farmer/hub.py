@@ -1,6 +1,7 @@
 """Farmer ↔ Dev through `messenger` (D22): holds with Resume/Stop buttons, info notices, Dev's answers.
 
-The Builder's Hut question (#106) is the other ask: Buy / Not now into `huts.json`. A hold writes the hold file (the loop's input stops) and asks on Telegram. Texts are fixed per kind, filled only
+The other asks: the Builder's Hut (#106, Buy / Not now into `huts.json`) and the next Town Hall (#105, Upgrade /
+Not now into `townhall.json`). A hold writes the hold file (the loop's input stops) and asks on Telegram. Texts are fixed per kind, filled only
 with times and counts: never a screenshot, the player name or anything read off the screen (bot chats aren't
 end-to-end encrypted). `resume` (Telegram or MQTT) removes the file and withdraws the question.
 """
@@ -16,6 +17,7 @@ from .config import Config
 
 OPTIONS = ["Resume", "Stop"]
 HUT_OPTIONS = ["Buy", "Not now"]
+TH_OPTIONS = ["Upgrade", "Not now"]
 UNKNOWN = "unknown"
 DIALOG = "dialog"
 UPDATE = "update"
@@ -69,6 +71,17 @@ class Hub:
                                             "options": HUT_OPTIONS})
         return ask
 
+    def ask_th(self, th: int, cost: int, resource: str, seconds: int) -> str:
+        """Rule 3 (#105): upgrade to Town Hall `th`? Asked once rule 1 is done for the one below. Returns the
+        question's id (`townhall.json`)."""
+        ask = f"farmer-th-{int(self.clock() * 1000)}"
+        text = (f"Farmer: troops, spells, heroes and their buildings are maxed at Town Hall {th - 1}. Upgrade to "
+                f"Town Hall {th} ({cost:,} {resource}, {seconds / 86400:.1f} days by the game data; half at a "
+                "sale)? Not now asks again in a week.")
+        self.publish(topics.messenger_cmd, {"action": "ask", "id": ask, "from": "farmer", "ttl_s": 0, "text": text,
+                                            "options": TH_OPTIONS})
+        return ask
+
     def held(self) -> dict[str, Any] | None:
         try:
             d = json.loads(self.cfg.hold_file.read_text())
@@ -77,8 +90,13 @@ class Hub:
         return d if isinstance(d, dict) else None
 
     def answer(self, payload: dict[str, Any]) -> str | None:
-        """A messenger event → `resume` / `stop` when it answers the open hold, `noted` for the hut question
-        (written to `huts.json`), else None."""
+        """A messenger event → `resume` / `stop` when it answers the open hold, `noted` for the hut and Town Hall
+        questions (written to `huts.json`, `townhall.json`), else None."""
+        if payload.get("event") == "answered" and str(payload.get("id", "")).startswith("farmer-th-"):
+            from . import townhall
+            ok = townhall.answer(self.cfg.data_dir / "townhall.json", payload["id"], payload.get("option") == 0,
+                                 self.clock())
+            return "noted" if ok else None
         if payload.get("event") == "answered" and str(payload.get("id", "")).startswith("farmer-hut-"):
             from . import huts
             ok = huts.answer(self.cfg.data_dir / "huts.json", payload["id"], payload.get("option") == 0, self.clock())

@@ -19,7 +19,7 @@ Prices: the planner reserves the game data's price; a sale (seen: 50 % off) only
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import builder, export, pieces, walls
+from . import builder, export, pieces, townhall, walls
 from .gamedata import GameData
 from .inventory import Inventory
 from .planner import Plan, plan
@@ -35,7 +35,8 @@ FIRST = ("Laboratory", "Town Hall")   # before new pieces (Dev, #108)
 class UpgradeConfig:
     gamedata: GameData
     village_file: Path
-    th_yes: int = 0           # the highest Town Hall Dev said yes to
+    th_yes: int = 0           # the highest Town Hall Dev said yes to (`BUDDY_FARMER_TH_YES`)
+    th_file: Path | None = None   # Dev's yes on Telegram (`townhall.py`); None: the question isn't asked
     every_s: float = 900      # a round at most this often
 
 
@@ -67,6 +68,7 @@ class Upgrades:
         moved = self._steps(inv)
         if not self._raised:
             moved = self._walls(inv) or moved
+        self._ask_th()
         if self.bases is not None and self.bases.due(inv.th):
             if moved:
                 s.reopen()
@@ -74,6 +76,17 @@ class Upgrades:
             self.bases.apply(inv.th)
         if moved:
             s.reopen()
+
+    def th_yes(self) -> int:
+        return max(self.cfg.th_yes, townhall.yes(self.cfg.th_file) if self.cfg.th_file else 0)
+
+    def _ask_th(self) -> None:
+        """Rule 3: rule 1 is done for this TH → Dev is asked about the next one (Telegram, `townhall.py`)."""
+        q, path, s = self.plan.th_question if self.plan else None, self.cfg.th_file, self.s
+        if q is None or path is None or not townhall.due(path, q.to, s.clock()):
+            return
+        townhall.asked(path, q.to, s.hub.ask_th(q.to, q.cost, q.resource, q.seconds), s.clock())
+        s.store.add_event(s.sid, "th_asked", f"Town Hall {q.to}: {q.cost:,} {q.resource}", ts=s.clock())
 
     def _inventory(self) -> Inventory | None:
         """The export at a session's first round; later only when a running upgrade has finished since (its level
@@ -94,7 +107,7 @@ class Upgrades:
         if free is None or len(have) < 3:
             s.store.add_event(s.sid, "upgrade", "HUD unread: round ends", ts=s.clock())
             return None
-        self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=False, th_yes=inv.th + 1 <= self.cfg.th_yes,
+        self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=False, th_yes=inv.th + 1 <= self.th_yes(),
                          skip=frozenset(self._skip))
         self._free = free
         return self.plan
