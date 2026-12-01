@@ -122,7 +122,7 @@ class Session:
         self._next_sitting = 0.0
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
         self._blind = False             # offers stopped reading this session: no more searches (each costs gold)
-        self._full_noted = False
+        self._full_noted = False        # "storages full" stored once a session
         self._threshold: float | None = None
         self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
         self._builders: tuple[int, int] | None = None   # free/total, last reading
@@ -510,7 +510,7 @@ class Session:
         room = max(0, caps["gold"] - r["gold"]) + max(0, caps["elixir"] - r["elixir"])
         if room >= RAID_ROOM:
             return True
-        if self._full_noted is not True:
+        if not self._full_noted:
             self._full_noted = True
             self.store.add_event(self.sid, "raid_skip", f"storages full: room {room:,} of gold and elixir",
                                  ts=self.clock())

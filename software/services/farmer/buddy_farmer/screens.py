@@ -73,6 +73,17 @@ class Kind(StrEnum):
     UNKNOWN = "unknown"
 
 
+# Popups left only by their own X (each draws its own: popup_close scores low on it), known by their marks. Their
+# rule (before POPUP), tap and way out come from here. Nothing else on them is ever tapped (Sell for gems, gems,
+# CHF).
+CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
+    Kind.STORAGE_FULL: (("storage_title",), "storage_close"),
+    Kind.TH_UPGRADED: (("thup_title",), "thup_close"),
+    Kind.LEAGUE: (("league_title",), "league_close"),
+    Kind.BUSY: (("busy_title",), "busy_close"),
+    Kind.PASS_AD: (("passad_icon", "passad_close"), "passad_close"),   # its title changes each season
+}
+
 # The game's screens by their marks, most specific first: menus with their own red X before any popup, a popup
 # before the village it covers.
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
@@ -107,11 +118,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE, ("battle_damage", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
-    (Kind.STORAGE_FULL, ("storage_title",)),   # a popup with its X: before POPUP
-    (Kind.TH_UPGRADED, ("thup_title",)),       # same
-    (Kind.LEAGUE, ("league_title",)),          # same
-    (Kind.BUSY, ("busy_title",)),              # same
-    (Kind.PASS_AD, ("passad_icon", "passad_close")),   # same
+    *((k, marks) for k, (marks, _) in CLOSED_BY_X.items()),   # popups with their own X: before POPUP
     (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),
     (Kind.POPUP, ("popup_close",)),
@@ -148,11 +155,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                    "profile": PROFILE, "cart": "cart", "season": "hud_season"},
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
-    Kind.STORAGE_FULL: {"close": "storage_close"},
-    Kind.TH_UPGRADED: {"close": "thup_close"},
-    Kind.LEAGUE: {"close": "league_close"},
-    Kind.BUSY: {"close": "busy_close"},
-    Kind.PASS_AD: {"close": "passad_close"},
+    **{k: {"close": x} for k, (_, x) in CLOSED_BY_X.items()},
     Kind.CHOOSE: {"close": "choose_close", "gold": CHOICE_PICK["gold"], "elixir": CHOICE_PICK["elixir"]},
     Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close"},
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
@@ -213,11 +216,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.BUILDING: (("grass",), "read", None),
     Kind.CART: (("grass",), "read", None),
     Kind.SEASON: (("close",), "read", None),
-    Kind.STORAGE_FULL: (("close",), "read", None),
-    Kind.TH_UPGRADED: (("close",), "read", None),
-    Kind.LEAGUE: (("close",), "read", None),
-    Kind.BUSY: (("close",), "read", None),
-    Kind.PASS_AD: (("close",), "read", None),
+    **{k: (("close",), "read", None) for k in CLOSED_BY_X},
     Kind.CHOOSE: (("close",), "read", None),
     Kind.OBSTACLE: (("grass",), "read", None),
     **{k: (("close",), "read", None) for k in (
