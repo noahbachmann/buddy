@@ -187,28 +187,31 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find"},
     Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
                 "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,
-                "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3"},
+                "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3",
+                "poison1": "army_poison1"},
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
                    "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest"},
     Kind.CHEST: {"skip": "chest_skip", "open": CHEST_BODY},
     Kind.REWARD: {"continue": "reward_continue", "continue_room": "room_continue", "continue_hog": "hog_continue"},
     Kind.STAR_BONUS: {"claim": "bonus_claim"},
     Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
-    Kind.SPELLS: {"rage": "spell_rage", "close": SPELL_CLOSE},
+    Kind.SPELLS: {"rage": "spell_rage", "poison": "spell_poison", "close": SPELL_CLOSE},
     Kind.BUILDER_MENU: {"close": "builder_close", "hut": "new_builders_hut", "row_wall": "row_wall",
                         **{row_mark(n): row_mark(n) for n in ROW_NAMES}},
     Kind.POPUP: {"close": "popup_close"},
-    Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage"},
+    Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage",
+                "poison": "slot_poison"},
     Kind.RESULTS: {"home": "results_home"},
-    Kind.BATTLE: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage"},   # never Surrender
+    Kind.BATTLE: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage", "poison": "slot_poison"},   # never Surrender
 }
 FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.ARMY, "bin_troops"), (Kind.ARMY, "bin_spells"), (Kind.ARMY, "edit_troops"), (Kind.ARMY, "edit_spells"),
-        (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"),
-        (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.BATTLE, "dragons"), (Kind.BATTLE, "rage")}
+        (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"), (Kind.SPELLS, "poison"),
+        (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.SCOUT, "poison"), (Kind.BATTLE, "dragons"),
+        (Kind.BATTLE, "rage"), (Kind.BATTLE, "poison")}
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
 SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.WALL_MULTI, "upgrade_elixir"), (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
-LOOKS = {"dragons10", "rage3", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
+LOOKS = {"dragons10", "rage3", "poison1", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.SEASON: SCROLL_SEASON}
 DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go

@@ -409,8 +409,8 @@ def test_a_question_nobody_asked_is_cancelled(tpl, tmp_path):
 # --- raids ---
 
 SCOUT_ARMY = SCOUT_MARKS + ["slot_dragon", "slot_rage"]
-FARM_ARMY = PRE_ATTACK + ["army_dragons10", "army_rage3", "troop_bin", "spell_bin"]
-TROOPS_DOWN = ["battle_damage", "battle_surrender", "slot_rage"]
+FARM_ARMY = PRE_ATTACK + ["army_dragons10", "army_rage3", "army_poison1", "troop_bin", "spell_bin"]
+TROOPS_DOWN = ["battle_damage", "battle_surrender", "slot_rage", "slot_poison"]
 STAR_IN = ["battle_damage", "scout_end", "slot_rage"]
 
 
@@ -422,18 +422,18 @@ def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),)):
         base = Scout(SCOUT_ARMY, loot_gold=g, loot_elixir=e, gold=gold)
         last = i == len(offers) - 1
         out += ["clouds", Sticky(base, 12) if last else base]   # the last one: a pinch, the slot, then 10 drops
-    return out + [Sticky(Scout(TROOPS_DOWN, loot_gold=200_000, loot_elixir=100_000), 6),   # 3 Rages: slot + drop
+    return out + [Sticky(Scout(TROOPS_DOWN, loot_gold=200_000, loot_elixir=100_000), 8),   # 3 Rages, a Poison: slot + drop
                   Scout(STAR_IN, loot_gold=1_000, loot_elixir=500),
                   Scout(["results_home"], won_gold=399_000, won_elixir=299_000, won_dark=0), VILLAGE]
 
 
-def test_a_raid_picks_the_offer_drops_rages_ends_and_stores_the_result(tpl, tmp_path):
+def test_a_raid_picks_the_offer_drops_rages_and_poison_ends_and_stores_the_result(tpl, tmp_path):
     phone = FakePhone(raid_screens(offers=((50_000, 40_000), (400_000, 300_000))))
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
     assert hub.holds == [] and reason == sess.PLANNED
     a = acts(s)
     assert ("scout", "next") in a and a.count(("scout", "drop")) == 10
-    assert a.count(("battle", "rage")) == 3 and a.count(("battle", "drop")) == 3
+    assert a.count(("battle", "rage")) == 3 and a.count(("battle", "poison")) == 1 and a.count(("battle", "drop")) == 4
     assert ("battle", "end") in a and ("results", "home") in a
     (r,) = s.store.raids()
     # won = the HUD's gain: village after (300,000 gold, 1,000 elixir) − scout before (299,300 gold, unread elixir)
@@ -452,13 +452,13 @@ def test_the_army_is_fixed_once_when_it_isn_t_the_farming_army(tpl, tmp_path):
             PRE_ATTACK + ["army_dragons10", "troop_bin", "spell_bin"],
             ["confirm_okay", "confirm_cancel", "confirm_spells"],
             PRE_ATTACK + ["army_dragons10", "troop_bin"],
-            Sticky(["spell_label", "spell_rage"], 3), ["spell_label"],
+            Sticky(["spell_label", "spell_rage"], 3), ["spell_label", "spell_poison"], ["spell_label"],
             FARM_ARMY]
     phone = FakePhone(raid_screens(army=army))
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
     a = acts(s)
     assert hub.holds == [], a
-    assert a.count(("train", "dragon")) == 10 and a.count(("spells", "rage")) == 3
+    assert a.count(("train", "dragon")) == 10 and a.count(("spells", "rage")) == 3 and a.count(("spells", "poison")) == 1
     assert a.count(("confirm", "okay")) == 2 and ("army", "attack") in a and len(s.store.raids()) == 1
 
 

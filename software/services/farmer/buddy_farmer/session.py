@@ -1,8 +1,8 @@
 """One play session (#103): open the game, collect, idle like a person, log off. In `scout` mode also sittings of
 dry scouting (#104): Find a Match, read each offered base's loot, Next, …, End: never a troop dropped. In `farm`
 mode raids instead (#104): search until an offer clears the threshold, check the farming army once per session
-(fixed in My Army if it isn't 10 Dragons + 3 Rage), drop the Dragons along the busiest side, Rage on the core, End
-Battle once the loot stalls after a star, read the results into the raids table, Return Home.
+(fixed in My Army if it isn't 10 Dragons, 3 Rage + 1 Poison), drop the Dragons along the busiest side, Rage and
+Poison on the core, End Battle once the loot stalls after a star, read the results into the raids table, Return Home.
 
 Every decision rests on a screen read twice the same from two frames (`look`). Taps go only through
 `screens.target()` (the allowlist) and `human` (where, how long, when). The session ends at its planned end, on a
@@ -34,6 +34,7 @@ from .templates import Templates
 GEM_SOURCE_S = 600   # a gem change is put down to what the session did this long before it
 RAID_ROOM = 300_000  # gold + elixir room a raid needs (offers ~530k, ~half won): less → no raid
 HUD_SETTLE = 10      # HUD read pairs tried until the numbers stop counting (0.3 s apart)
+ARMY = ("army_dragons10", "army_rage3", "army_poison1")   # My Army holding the farming army (#104)
 UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
 
 # why a session ended
@@ -631,12 +632,13 @@ class Session:
         return self._threshold
 
     def _ensure_army(self, army: Screen) -> Screen:
-        """My Army must hold the farming army (10 Dragons, 3 Rage). What doesn't: binned (Okay), refilled from
-        its panel (the card taps until it greys at full space), the panel closed. A hold if it still isn't."""
-        steps = (("army_dragons10", "bin_troops", "edit_troops", Kind.TRAIN, "dragon", 10),
-                 ("army_rage3", "bin_spells", "edit_spells", Kind.SPELLS, "rage", 3))
-        for have, bin_, edit, panel_kind, card, n in steps:
-            if have in army.hits:
+        """My Army must hold the farming army (10 Dragons; 3 Rage + 1 Poison: 7/7 since TH8). A part that doesn't:
+        binned (Okay; the spells' bin takes every spell), refilled from its panel (each card tapped until it greys:
+        Rage greys at 6/7, then the Poison fills the last slot), the panel closed. A hold if it still isn't."""
+        steps = ((("army_dragons10",), "bin_troops", "edit_troops", Kind.TRAIN, (("dragon", 10),)),
+                 (("army_rage3", "army_poison1"), "bin_spells", "edit_spells", Kind.SPELLS, (("rage", 3), ("poison", 1))))
+        for have, bin_, edit, panel_kind, cards in steps:
+            if all(h in army.hits for h in have):
                 continue
             if bin_ in actions(army, farm=True):
                 self.tap(army, bin_, farm=True)
@@ -648,17 +650,18 @@ class Session:
             panel = self.look()
             if panel.kind != panel_kind:
                 self._hold_army(f"no {panel_kind.value} panel")
-            for _ in range(n + 2):
-                if card not in actions(panel, farm=True):
-                    break
-                self.tap(panel, card, farm=True, wait="tap")
-                panel = self.look()
+            for card, n in cards:
+                for _ in range(n + 2):
+                    if card not in actions(panel, farm=True):
+                        break
+                    self.tap(panel, card, farm=True, wait="tap")
+                    panel = self.look()
             self.tap(panel, "close")
             army = self.look()
             if army.kind != Kind.ARMY:
                 self._hold_army("My Army didn't come back")
-        if not {"army_dragons10", "army_rage3"} <= set(army.hits):
-            self._hold_army("still not 10 Dragons and 3 Rage")
+        if not set(ARMY) <= set(army.hits):
+            self._hold_army("still not 10 Dragons, 3 Rage and 1 Poison")
         self.store.add_event(self.sid, "army", "farming army checked", ts=self.clock())
         return army
 
@@ -687,6 +690,8 @@ class Session:
             self.sleep(rng.uniform(0.12, 0.45))
         t_drop = self.clock()
         rages = sorted([t_drop + rng.uniform(9, 13), t_drop + rng.uniform(13.5, 16), t_drop + rng.uniform(24, 32)])
+        # Poison on the core once the Dragons are over it: defending troops (CC, heroes) come out at them there
+        poison = t_drop + rng.uniform(17, 22)
         last_loot, last_change, ended = None, t_drop, "all"
         while True:
             s = self.look()
@@ -705,6 +710,13 @@ class Session:
                 if rages and now >= rages[0] and "rage" in actions(s, farm=True):
                     rages.pop(0)
                     self.tap(s, "rage", farm=True, wait="tap")
+                    x, y = centre
+                    self.tap(s, "drop", farm=True, at=(x + round(rng.gauss(0, 40)), y + round(rng.gauss(0, 30))),
+                             wait="")
+                    continue
+                if poison and now >= poison and "poison" in actions(s, farm=True):
+                    poison = 0
+                    self.tap(s, "poison", farm=True, wait="tap")
                     x, y = centre
                     self.tap(s, "drop", farm=True, at=(x + round(rng.gauss(0, 40)), y + round(rng.gauss(0, 30))),
                              wait="")

@@ -63,10 +63,13 @@ MARKS: dict[str, Mark] = {
     # the spells' cards anywhere on the bar, their icons without the count ("x3" → "x2" after a drop; since the
     # King's unlock his card sits between Dragons and Rage and pushed Rage off its old box: 0.29, 2026-12-01)
     "slot_rage": Mark(Box(668, 932, 100, 110), search=Box(300, 900, 1700, 170), threshold=0.75),
-    # My Army holding the farming army (#104: 10 Dragons, 3 Rage): the cards with their counts (right of the hero
+    "slot_poison": Mark(Box(816, 932, 100, 110), search=Box(300, 900, 1700, 170), threshold=0.75),
+    # My Army holding the farming army (#104: 10 Dragons, 3 Rage, 1 Poison since TH8's Dark Spell Factory: 7/7, Dev
+    # 2026-12-01): the cards with their counts (right of the hero
     # column since the King's unlock, 2026-11-30: +276 px)
     "army_dragons10": Mark(Box(1016, 286, 148, 146)),
     "army_rage3": Mark(Box(1016, 562, 148, 146)),
+    "army_poison1": Mark(Box(1176, 562, 148, 146)),
     "troop_bin": Mark(Box(2044, 220, 40, 44)),
     "spell_bin": Mark(Box(1648, 496, 40, 40)),
     "battle_edit": Mark(Box(104, 976, 216, 84)),           # battle menu: Edit Army
@@ -92,6 +95,7 @@ MARKS: dict[str, Mark] = {
     "train_dragon": Mark(Box(1304, 644, 176, 172), threshold=0.92),   # colour while space is left (grey: 0.79)
     "spell_label": Mark(Box(228, 590, 204, 32)),           # Elixir Spells
     "spell_rage": Mark(Box(372, 644, 176, 172), threshold=0.92),     # grey when full: 0.84
+    "spell_poison": Mark(Box(796, 644, 176, 172), threshold=0.92),   # Dark Elixir Spells' first card, grey when full
     # the profile window (the Town Hall icon top-left): its tabs; Settings → More Settings → Data Export (#105)
     "profile_inbox": Mark(Box(1380, 60, 170, 60)),         # the Inbox tab: there with any tab open
     "profile_close": Mark(Box(1824, 52, 72, 72)),          # its own red X (popup_close: 0.53 on it)
