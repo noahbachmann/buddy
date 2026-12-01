@@ -60,7 +60,9 @@ MARKS: dict[str, Mark] = {
     "results_home": Mark(Box(1020, 888, 246, 92)),
     # the battle bar: the farming army's slots before the first drop (the count on the card changes after it)
     "slot_dragon": Mark(Box(340, 890, 128, 172)),
-    "slot_rage": Mark(Box(500, 890, 128, 172)),
+    # the spells' cards anywhere on the bar, their icons without the count ("x3" → "x2" after a drop; since the
+    # King's unlock his card sits between Dragons and Rage and pushed Rage off its old box: 0.29, 2026-12-01)
+    "slot_rage": Mark(Box(668, 932, 100, 110), search=Box(300, 900, 1700, 170), threshold=0.75),
     # My Army holding the farming army (#104: 10 Dragons, 3 Rage): the cards with their counts (right of the hero
     # column since the King's unlock, 2026-11-30: +276 px)
     "army_dragons10": Mark(Box(1016, 286, 148, 146)),
