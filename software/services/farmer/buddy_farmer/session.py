@@ -311,10 +311,15 @@ class Session:
     def _unknown(self, s: Screen) -> None:
         """Saves the frame for a template (host only) and holds for Dev."""
         name = self._save_frame()
-        best = max(s.scores.items(), key=lambda kv: kv[1], default=("none", 0))
-        self.store.add_event(self.sid, "unknown", f"{name} best {best[0]} {best[1]:.2f}", ts=self.clock())
+        if s.kind == Kind.OTHER_APP:   # what took the front, for the log only (12-01: another app, by a touch)
+            detail = f"{name} in front: {self.phone.focus()[0] or 'nothing'}"
+        else:
+            best = max(s.scores.items(), key=lambda kv: kv[1], default=("none", 0))
+            detail = f"{name} best {best[0]} {best[1]:.2f}"
+        self.store.add_event(self.sid, "unknown", detail, ts=self.clock())
         why = "the game isn't in front" if s.kind == Kind.OTHER_APP else "no known marks"
-        self._hold(hubmod.UNKNOWN, why)
+        # another app's screen never goes to Telegram (bot chats aren't end-to-end encrypted, D22)
+        self._hold(hubmod.UNKNOWN, why, image=s.kind != Kind.OTHER_APP)
         raise End(HOLD, "unknown screen")
 
     def _save_frame(self, tag: str = "") -> str:
@@ -330,12 +335,13 @@ class Session:
                 old.unlink()
         return name
 
-    def _hold(self, kind: str, why: str = "") -> None:
-        """A hold for Dev with the screen it happened on: the frame saved just before, else the last one now."""
+    def _hold(self, kind: str, why: str = "", image: bool = True) -> None:
+        """A hold for Dev with the screen it happened on: the frame saved just before, else the last one now; none
+        when there's no fresh one (never an older screen)."""
         if self._saved is None or self.clock() - self._saved[0] > 5:
             self._save_frame("hold")
-        image = str(self._saved[1]) if self._saved is not None and self._saved[1].exists() else None
-        self.hub.hold(kind, why, image=image)
+        fresh = self._saved is not None and self.clock() - self._saved[0] <= 5 and self._saved[1].exists()
+        self.hub.hold(kind, why, image=str(self._saved[1]) if image and fresh else None)
 
     def _check_battery(self) -> None:
         if self.clock() < self._next_battery:

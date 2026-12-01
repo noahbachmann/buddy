@@ -97,6 +97,9 @@ class FakePhone:
     def game_in_front(self):
         return self.current() != "away"
 
+    def focus(self):
+        return ("other.app", "Main") if self.current() == "away" else ("com.supercell.clashofclans", "GameApp")
+
     def dialog(self, force=False):
         c = self.current()
         if isinstance(c, tuple) and c[0] == "in-game":   # a dialog the focus check misses (seen 2026-11-30)
@@ -232,6 +235,14 @@ def test_another_device_and_maintenance_end_the_session(tpl, tmp_path, title, re
     s, got, hub, _ = run(tpl, tmp_path, phone)
     assert got == reason and hub.holds == []
     assert ("tap", "OK") not in s.store.db.execute("SELECT kind, action FROM actions").fetchall()
+
+
+def test_another_app_in_front_holds_with_its_name_and_no_picture(tpl, tmp_path):  # noqa: F811
+    phone = FakePhone([VILLAGE, "away"])
+    s, reason, hub, _ = run(tpl, tmp_path, phone)
+    assert reason == sess.HOLD and hub.holds == ["unknown"] and hub.images == [None]
+    detail = s.store.db.execute("SELECT detail FROM events WHERE kind = 'unknown'").fetchone()[0]
+    assert detail.endswith("in front: other.app")
 
 
 def test_update_and_unknown_dialogs_hold(tpl, tmp_path):
