@@ -57,6 +57,7 @@ class Kind(StrEnum):
     STORAGE_FULL = "storage_full"     # a reward that doesn't fit: X (never "Sell for gems")
     TH_UPGRADED = "th_upgraded"       # "Town Hall Upgraded!": the boosts it gives, X
     LEAGUE = "league"                 # "You've been placed in a League!": X
+    LAB = "lab"                       # the Laboratory's "Choose what to upgrade" (a tap on the Lab): X
     BUSY = "busy"                     # "All builders are busy!" (finish one for gems): X
     PASS_AD = "pass_ad"               # a new season's Gold Pass ad (CHF button): X only
     CHOOSE = "choose"                 # a season tile's "Choose your reward!": the side with room, else X
@@ -81,6 +82,7 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
     Kind.STORAGE_FULL: (("storage_title",), "storage_close"),
     Kind.TH_UPGRADED: (("thup_title",), "thup_close"),
     Kind.LEAGUE: (("league_title",), "league_close"),
+    Kind.LAB: (("lab_title",), "lab_close"),
     Kind.BUSY: (("busy_title",), "busy_close"),
     Kind.PASS_AD: (("passad_icon", "passad_close"), "passad_close"),   # its title changes each season
 }
@@ -90,7 +92,11 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
     (Kind.WALL_CONFIRM, ("walls_title",)),
-    (Kind.WALL_MULTI, ("wall_add", "wall_upgrade")),     # over the builder menu: before it
+    # over the builder menu: before it. The labels change colour: "Add Wall" red once the level's last wall is
+    # selected, "Remove Wall" white once more than one is (12-01 18:26: all 7 selected, the bar read as the menu and
+    # the walls were left). One of them is white unless a level's only wall is selected
+    (Kind.WALL_MULTI, ("wall_add", "wall_upgrade")),
+    (Kind.WALL_MULTI, ("wall_remove", "wall_upgrade")),
     (Kind.WALL_BAR, ("wall_more",)),
     (Kind.TH_WARNING, ("th_warning",)),
     (Kind.DAILY, ("daily_title",)),

@@ -265,6 +265,12 @@ def test_the_plus_one_is_the_rightmost_add_wall(tpl):  # noqa: F811
     assert one.kind == Kind.WALL_MULTI and "wall_add10" not in one.hits and one.hits["wall_add1"].box.x == 936
 
 
+def test_the_bar_stays_the_wall_bar_once_the_level_s_last_wall_is_selected(tpl):  # noqa: F811
+    # 12-01 18:26: all 7 selected, both "Add Wall" red: the bar read as the builder menu, the walls left
+    full = classify(frame(["wall_remove", "wall_upgrade", "builder_close"], at=WALL_AT["multi"]), tpl)
+    assert full.kind == Kind.WALL_MULTI and "wall_add1" not in full.hits
+
+
 def test_a_wall_row_of_another_level_is_never_taken(tpl, tmp_path, gd, monkeypatch, gold_coin):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
     s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 14)]}, wall_price=5000,   # level 2 → 3's price

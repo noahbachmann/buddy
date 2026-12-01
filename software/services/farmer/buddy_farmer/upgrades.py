@@ -107,6 +107,7 @@ class Upgrades:
         s = self.s
         have, free = s._hud(), s.free_builders()
         if free is None or len(have) < 3:
+            s._save_frame("hud")   # 12-01 18:26: unread after the walls left a zoomed view; what was in front?
             s.store.add_event(s.sid, "upgrade", "HUD unread: round ends", ts=s.clock())
             return None
         self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=False, th_yes=inv.th + 1 <= self.th_yes(),

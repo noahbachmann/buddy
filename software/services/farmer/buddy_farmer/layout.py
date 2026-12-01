@@ -209,6 +209,7 @@ MARKS["row_wall_new"] = Mark(Box(1712, 542, 96, 28), search=ROW_SEARCH, margin=1
 MARKS["wall_more"] = Mark(Box(932, 768, 152, 68), search=_BAR)   # "Upgrade More"
 MARKS["wall_add"] = Mark(Box(728, 784, 148, 44), search=_BAR)    # "Add Wall" (under +10 and +1)
 MARKS["wall_upgrade"] = Mark(Box(1030, 812, 164, 116), search=_BAR)  # the hammers and "Upgrade", not the price
+MARKS["wall_remove"] = Mark(Box(528, 862, 124, 64), search=_BAR)   # "Remove Wall", white (> 1 selected)
 # From level 4 two Upgrades, gold and elixir: each one's coin sits at its top right, here from the hammers' top-left
 WALL_COIN = Box(136, -38, 28, 28)
 MARKS["walls_title"] = Mark(Box(900, 290, 480, 70))
@@ -281,6 +282,8 @@ MARKS["thup_close"] = Mark(Box(1604, 422, 68, 66))
 # "You've been placed in a League!" (after TH8, 2026-12-01; Back/Next pages): its X (popup_close 0.79 on it)
 MARKS["league_title"] = Mark(Box(766, 256, 754, 56))
 MARKS["league_close"] = Mark(Box(2052, 48, 72, 72))
+MARKS["lab_title"] = Mark(Box(856, 36, 564, 54))      # "Choose what to upgrade"
+MARKS["lab_close"] = Mark(Box(1746, 24, 80, 76))
 # "All builders are busy!" after a new piece's ✓ (pieces bought earlier still building, 2026-12-01): its X, never
 # the gem button
 MARKS["busy_title"] = Mark(Box(890, 282, 490, 54))
