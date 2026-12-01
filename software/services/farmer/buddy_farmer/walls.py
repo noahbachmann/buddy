@@ -80,9 +80,16 @@ def raise_level(s, level: int, n: int, resource: str, cost: int, costs: set[int]
         s._hold(hub.UNKNOWN, f"after the walls' Upgrade: {c.kind.value}")
         raise End(HOLD, "walls")
     s.tap(c, "okay", spend=True)
+    after = s.look()
+    if after.kind == Kind.BUSY:   # no free builder after all (12-01: 0/4): its gem offer is closed, nothing went up
+        s.sleep(s.human.delay("read"))
+        s.tap(after, "close")
+        s.store.add_event(s.sid, "walls_skip", f"level {level}: all builders busy", ts=s.clock())
+        s.back(s.look())
+        return 0
     s.store.add_event(s.sid, "walls", f"{n} from level {level} to {level + 1}, {resource}", ts=s.clock())
     s.log(f"walls: {n} from level {level} to {level + 1} for {resource}")
-    s.back(s.look())
+    s.back(after)
     return n
 
 

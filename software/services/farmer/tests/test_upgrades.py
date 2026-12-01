@@ -471,3 +471,11 @@ def test_a_sale_is_read_from_every_wall_row_together():
     assert sale([10_000, 37_500], costs) is True
     assert sale([12_345], costs) is None and sale([], costs) is None
 
+
+def test_walls_with_every_builder_busy_count_nothing(tpl, tmp_path, gd, monkeypatch, gold_coin):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 28)]},
+                      screens={"menu": MENU + ["row_wall"], "busy": ["busy_title", "busy_close"], **WALL_SCREENS},
+                      edges={**WALL_EDGES, ("question", "okay"): "busy", ("busy", "close"): "multi"}, at=WALL_AT)
+    assert ("busy", "close") in phone.trail
+    assert events(s, "walls") == [] and events(s, "walls_skip") == ["level 1: all builders busy"]
