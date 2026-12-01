@@ -232,6 +232,11 @@ def gold_coin(monkeypatch):
     monkeypatch.setattr("buddy_farmer.colours.coin", lambda f, b: "gold" if b.x < 900 else None)
 
 
+@pytest.fixture
+def both_coins(monkeypatch):
+    monkeypatch.setattr("buddy_farmer.colours.coin", lambda f, b: "gold" if b.x < 900 else "elixir")
+
+
 def test_the_excess_goes_into_walls_a_level_at_a_time(tpl, tmp_path, gd, monkeypatch, gold_coin):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
     # 28 walls at level 1 (synthetic data: 4 at TH3): the excess is split, 14 for gold (this trip), 14 for elixir
@@ -259,6 +264,16 @@ def test_walls_pay_with_the_planned_resource_only(tpl, tmp_path, gd, monkeypatch
     s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 14)]},
                       screens={"menu": MENU + ["row_wall"], **WALL_SCREENS}, edges=WALL_EDGES, at=WALL_AT)
     assert ("question", "okay") not in phone.trail and events(s, "walls") == []
+
+
+def test_the_excess_goes_into_walls_before_a_step_takes_the_last_builder(tpl, tmp_path, gd, monkeypatch,  # noqa: F811
+                                                                         both_coins):
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
+    s, phone, _ = run(tpl, tmp_path, gd, {**BOMBS, 1000010: [(1, 14)]}, free=1,
+                      screens={"menu": MENU + ["row_wall", row_mark("Bomb")], **WALL_SCREENS},
+                      edges=WALL_EDGES, at=WALL_AT)
+    assert ("question", "okay") in phone.trail and ("window", "confirm") in phone.trail
+    assert phone.trail.index(("question", "okay")) < phone.trail.index(("window", "confirm"))
 
 
 def test_spending_taps_need_the_upgrader(tpl):  # noqa: F811

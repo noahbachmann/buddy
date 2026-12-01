@@ -7,7 +7,8 @@ A round (at session start, then while a builder is free, at most every `every_s`
 2. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
    The first step is tried (`builder.start`), then the plan is made again (loot, builders, the started piece).
    New pieces (`pieces.buy`) come right after the Laboratory and the Town Hall (Dev, #108).
-3. **Walls** (`walls.raise_level`): the excess, a level at a time.
+3. **Walls** (`walls.raise_level`): the excess, a level at a time, before the builder steps after the Laboratory/TH
+   and the new walls take the last free builder (instant, but one must be free).
 4. **Layout** (`bases`): the TH's, once per TH.
 5. **Back to the view**: opening a builder row zooms in and pans to the piece, and a pinch from there ends further
    out than the game's start view: the game is closed and opened again (its start view is the session's view).
@@ -48,6 +49,7 @@ class Upgrades:
         self.plan: Plan | None = None
         self.inv: Inventory | None = None   # kept current by our own steps between exports
         self._inv_at = 0.0
+        self._raised = False
 
     def due(self, builders: tuple[int, int] | None) -> bool:
         """The first round of a session always (the inventory is read), later ones while a builder is free."""
@@ -61,8 +63,10 @@ class Upgrades:
         inv = self._inventory()
         if inv is None:
             return
+        self._raised = False   # the excess into walls this round: before the steps if a builder was free
         moved = self._steps(inv)
-        moved = self._walls(inv) or moved
+        if not self._raised:
+            moved = self._walls(inv) or moved
         if self.bases is not None and self.bases.due(inv.th):
             if moved:
                 s.reopen()
@@ -116,6 +120,12 @@ class Upgrades:
                 n, left = pieces.buy(s, MAX_NEW, walls=True)
                 self._no_new_walls = not left
                 moved = moved or n > 0
+                continue
+            # walls take a free builder only for a moment: the excess goes in before a piece or a step takes the last one, else
+            # full storages wait for an idle builder that rarely comes (rule 2; seen 12-01: 0/4 for hours, 5.4M gold)
+            if not self._raised and not lab_now and p.walls and self._free > 0:
+                self._raised = True
+                moved = self._walls(inv) or moved
                 continue
             if not bought and not first_waits and p.place and not self._no_new and self._free > 0:   # a piece builds
                 bought = True
