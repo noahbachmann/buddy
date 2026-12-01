@@ -278,8 +278,8 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
     else:
         r = Store(cfg.db_path).last_reading() or {}
         have, free = {k: int(r.get(k) or 0) for k in ("gold", "elixir", "dark")}, int(r.get("builders_free") or 0)
-    from . import townhall
-    th_yes = max(cfg.th_yes, townhall.yes(cfg.data_dir / "townhall.json"))
+    from .questions import TOWN_HALL, Question
+    th_yes = max(cfg.th_yes, Question.of(cfg.data_dir, TOWN_HALL).yes())
     p = plan(inv, gd, have, free, lab_free=False, th_yes=inv.th + 1 <= th_yes)
     age = (time.time() - inv.ts) / 3600 if inv.ts else float("nan")
     print(f"TH{inv.th}, export {age:.1f} h old; {have}, {free} free builders")

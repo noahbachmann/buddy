@@ -39,14 +39,19 @@ def open_row(s, find: Callable[[Screen], object]) -> tuple[Screen, object] | Non
     return None
 
 
-def upgrade_row(s, row: str):
-    """The row of that name that upgrades a piece: a green "New" under the name is a piece to buy (Hidden Tesla,
-    Wizard Tower, … at TH8: both rows in the menu), never taken for it."""
+def upgrade_rows(s, row: str) -> list:
+    """The rows of that name that upgrade a piece, top to bottom: a green "New" under the name is a piece to buy
+    (Hidden Tesla, Wizard Tower, … at TH8: both rows in the menu), never taken for one."""
+    if s._frame is None:
+        return []
     news = [h.box.center[1] for h in s.tpl.find_all("row_new", s._frame)]
-    for h in sorted(s.tpl.find_all(row, s._frame), key=lambda h: h.box.y):
-        if all(abs(h.box.center[1] + NEW_NAME_DY - y) >= 20 for y in news):
-            return h
-    return None
+    return [h for h in sorted(s.tpl.find_all(row, s._frame), key=lambda h: h.box.y)
+            if all(abs(h.box.center[1] + NEW_NAME_DY - y) >= 20 for y in news)]
+
+
+def upgrade_row(s, row: str):
+    """The first row of that name that upgrades a piece (`upgrade_rows`), or None."""
+    return next(iter(upgrade_rows(s, row)), None)
 
 
 def start(s, step: Step, skip: set[str]) -> str:

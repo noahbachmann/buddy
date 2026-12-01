@@ -8,7 +8,7 @@ coin) → "Upgrade Walls … for N Gold/Elixir" → Okay. A free builder is need
 """
 
 from . import builder, hub
-from .layout import NEW_NAME_DY, WALL_PRICE
+from .layout import WALL_PRICE
 from .phone import Box
 from .screens import Kind, Screen
 
@@ -16,12 +16,9 @@ from .screens import Kind, Screen
 def wall_row(s, m: Screen, cost: int):
     """The "Wall x N" row in menu `m` whose one-wall price is `cost` (or half: a sale); None if none shows. Never the
     "New" row of walls to place."""
-    if "row_wall" not in m.hits or s._frame is None:
+    if "row_wall" not in m.hits:
         return None
-    news = [n.box.center[1] for n in s.tpl.find_all("row_new", s._frame)]
-    for h in s.tpl.find_all("row_wall", s._frame):
-        if any(abs(y - NEW_NAME_DY - h.box.center[1]) < 20 for y in news):
-            continue
+    for h in builder.upgrade_rows(s, "row_wall"):
         p = WALL_PRICE
         price = s.reader.read_int(s._frame, Box(h.box.x + p.x, h.box.y + p.y, p.w, p.h))
         if price is not None and price in (cost, cost // 2):

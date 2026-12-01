@@ -34,11 +34,10 @@ rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 | `village.py` | `Village` (built from the config): the session's village work in Dev's order: `clean()` (graves, obstacles: right after the zoom) and `spend()` (the upgrade round) |
 | `upgrades.py` | The round's order only: inventory (export at a session's first round, then reused until a timer ran out or an hour passed), plan → `builder.start` per step; new walls right after a Laboratory/TH step (free and the layout needs them; instant, but their ✓ needs a free builder); walls from the excess next, while a builder is still free (instant, but one must be free: a piece or a step would take the last); other new pieces after Laboratory/TH (also while either couldn't start this session), the TH's layout, then `session.reopen()` |
 | `export.py` | Data Export: profile → Settings → More Settings → scroll → Copy → `phone.clipboard()`; timestamp must be now → `village.json` (0600) |
-| `builder.py` | The builder menu: `open_row(find)` (open, scroll until `find` sees its row), `upgrade_row` (a name's row without "New" under it: TH8 lists pieces to buy and to upgrade under one name), `start(step)` (row → upgrade window → Confirm when the coin is the step's resource; TH warning → Continue) |
-| `townhall.py` | Rule 3's question (#105): the planner's `th_question` → `Hub.ask_th` (Upgrade / Not now) → `townhall.json`; a yes counts like `BUDDY_FARMER_TH_YES`; Not now waits a week, no answer 3 days |
+| `builder.py` | The builder menu: `open_row(find)` (open, scroll until `find` sees its row), `upgrade_rows`/`upgrade_row` (a name's rows without "New" under them: TH8 lists pieces to buy and to upgrade under one name), `start(step)` (row → upgrade window → Confirm when the coin is the step's resource; TH warning → Continue) |
 | `walls.py` | n walls of one level one up: that level's "Wall x N" row by its price (the data's or half; never the New one) → Upgrade More → +10/+1 → the Upgrade of the planned resource → Okay |
 | `pieces.py` | New pieces (only with a free builder: each one builds): green "New" rows (never the Builder's Hut's) → ghost → dragged to grass if ✓ is grey → ✓; "All builders are busy!" → X, ghost cancelled, the rest later |
-| `colours.py` | `is_green(frame, box)` (green vs grey buttons), `grass_spots(frame)` (open grass for a whole 3×3 footprint, 120 px, around the base), `green_tiles(frame, band)` (the season track's claimable tiles) |
+| `colours.py` | `is_green(frame, box)` (green vs grey buttons), `coin(frame, box)` (gold or elixir: the walls' two Upgrades), `grass_spots(frame)` (open grass for a whole 3×3 footprint, 120 px, around the base), `green_tiles(frame, band)` (the season track's claimable tiles) |
 | `obstacles.py` | A clean village (#108): every obstacle template's matches on the playfield (start view), one per obstacle; tap → bar with Remove → Remove → grass; a building's bar → spot skipped for the session. While a builder is free, 6 per round |
 | `bases.py` | TH layouts (`bases.json`, TH7–17): link → copy dialog → the inactive slot (2/3 alternating) → edit mode → tray buildings dragged to grass until the button reads Save → Save → Set as active; once per TH (`bases-state.json`), in the upgrade round |
 | `deploy.py` | Drops (pure): the map's diamond at full zoom-out, the side facing the most buildings (non-grass share per triangle), jittered points just outside its middle quarter, the base centre for Rage; never near the HUD (Boost Army!) |
@@ -49,7 +48,8 @@ rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 | `huts.py` | Builder's huts (#106): gems ≥ the next price (game data `WORKER_COST_*`) → `Hub.ask_hut` (Buy / Not now) → `huts.json`; on Buy: the hut row (`buy_hut`, `gems=True`) → ghost → ✓ → the HUD's total checked; screens after the row unseen ⚠️: anything else holds |
 | `gems.py` | The gem ledger read back (pure): income by source, per day, the next hut's price and ETA (`--cmd gems`) |
 | `store.py` | SQLite `farmer.db`: sessions, actions, events, readings, searches, raids, gems (schema 4) |
-| `hub.py` | Holds on Telegram (fixed texts, Resume/Stop), notices, answers; the hut and Town Hall questions (answers → `huts.json`, `townhall.json`, `noted`) |
+| `hub.py` | Holds on Telegram (fixed texts, Resume/Stop; a picture only from the last 5 s and never another app's), notices, answers; the hut and Town Hall questions (`ask_hut`, `ask_th`; answers → `questions`, `noted`) |
+| `questions.py` | Dev's yes on Telegram about one numbered thing, one JSON file each: the Builder's Hut (`huts.json`, #106) and the next Town Hall (`townhall.json`, rule 3: asked when the planner's `th_question` comes, a yes counts like `BUDDY_FARMER_TH_YES`). Not now waits a week, no answer 3 days |
 | `fixtures.py` | Checked real screenshots (`fixtures/expected.json`): the screen model's acceptance set |
 | `main.py` | Service (worker thread runs `Day.step`, main thread MQTT + watchdog) and every `--cmd` |
 
@@ -171,6 +171,8 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - Laboratory 6 needs TH8 (400k elixir, 16 h; half at a sale). New pieces wait while it can't start (Dev).
 - A building's footprint needs ~85 px of plain grass at full zoom-out; a one-tile window found the gaps between
   buildings inside the walls first (TH8's tray Barracks never fitted).
+- The phone is shared and can be touched (12-01 13:04: Home, then another app from the dock, no ssh session): the
+  game leaves the front → hold. Its event names the app in front (`in front: <package>`); no picture goes to Telegram.
 - Walking the phone by hand: the service refuses `--cmd` while paused, so stop the unit (`systemctl --user stop
   buddy@farmer`), walk, start it. `deploy.sh` restarts the unit (mid-session: the session is closed as left open).
   `run.sh` in a shell loop needs `</dev/null` (it reads stdin).

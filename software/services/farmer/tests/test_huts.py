@@ -6,13 +6,13 @@ from flowphone import FlowPhone
 from synth import frame
 from test_session import VILLAGE, Clock, FakeHub, tpl  # noqa: F401  (fixture)
 
-from buddy_farmer import huts as hutsmod
 from buddy_farmer import session as sess
 from buddy_farmer.config import Config
 from buddy_farmer.human import Human
 from buddy_farmer.hub import Hub
 from buddy_farmer.huts import Huts
 from buddy_farmer.layout import MARKS, NEW_NAME_DY, NUMBERS
+from buddy_farmer.questions import HUT, Question
 from buddy_farmer.screens import Forbidden, classify, target
 from buddy_farmer.session import Limits, Session
 from buddy_farmer.store import Store
@@ -108,8 +108,9 @@ def test_not_now_waits_a_week_and_an_unanswered_question_three_days(tpl, tmp_pat
 def test_the_answer_lands_in_the_state_file(tmp_path):
     path = tmp_path / "huts.json"
     path.write_text(json.dumps({"asked": {"builder": 5, "ask": "farmer-hut-1", "ts": 0}}))
-    assert not hutsmod.answer(path, "farmer-hut-other", True)
-    assert hutsmod.answer(path, "farmer-hut-1", True) and json.loads(path.read_text()) == {"yes": 5}
+    q = Question(path, HUT)
+    assert not q.answer("farmer-hut-other", True)
+    assert q.answer("farmer-hut-1", True) and json.loads(path.read_text()) == {"yes": 5}
     path.write_text(json.dumps({"asked": {"builder": 5, "ask": "farmer-hut-2", "ts": 0}}))
     hub = Hub(Config(data_dir=tmp_path), lambda t, m: None, clock=lambda: 100.0)
     assert hub.answer({"event": "answered", "id": "farmer-hut-2", "option": 1}) == "noted"

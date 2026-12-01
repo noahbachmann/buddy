@@ -19,10 +19,11 @@ Prices: the planner reserves the game data's price; a sale (seen: 50 % off) only
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import builder, export, pieces, townhall, walls
+from . import builder, export, pieces, walls
 from .gamedata import GameData
 from .inventory import Inventory
 from .planner import Plan, plan
+from .questions import Question
 
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
 MAX_WALL_LEVELS = 8       # wall levels raised per round
@@ -36,7 +37,7 @@ class UpgradeConfig:
     gamedata: GameData
     village_file: Path
     th_yes: int = 0           # the highest Town Hall Dev said yes to (`BUDDY_FARMER_TH_YES`)
-    th_file: Path | None = None   # Dev's yes on Telegram (`townhall.py`); None: the question isn't asked
+    th_question: Question | None = None   # Dev's yes on Telegram (`questions.TOWN_HALL`); None: never asked
     every_s: float = 900      # a round at most this often
 
 
@@ -78,15 +79,16 @@ class Upgrades:
             s.reopen()
 
     def th_yes(self) -> int:
-        return max(self.cfg.th_yes, townhall.yes(self.cfg.th_file) if self.cfg.th_file else 0)
+        return max(self.cfg.th_yes, self.cfg.th_question.yes() if self.cfg.th_question else 0)
 
     def _ask_th(self) -> None:
-        """Rule 3: rule 1 is done for this TH → Dev is asked about the next one (Telegram, `townhall.py`)."""
-        q, path, s = self.plan.th_question if self.plan else None, self.cfg.th_file, self.s
-        if q is None or path is None or not townhall.due(path, q.to, s.clock()):
+        """Rule 3: rule 1 is done for this TH → Dev is asked about the next one (Upgrade / Not now; a yes counts
+        like `BUDDY_FARMER_TH_YES`)."""
+        step, q, s = self.plan.th_question if self.plan else None, self.cfg.th_question, self.s
+        if step is None or q is None or not q.may_ask(step.to, s.clock()):
             return
-        townhall.asked(path, q.to, s.hub.ask_th(q.to, q.cost, q.resource, q.seconds), s.clock())
-        s.store.add_event(s.sid, "th_asked", f"Town Hall {q.to}: {q.cost:,} {q.resource}", ts=s.clock())
+        q.asked(step.to, s.hub.ask_th(step.to, step.cost, step.resource, step.seconds), s.clock())
+        s.store.add_event(s.sid, "th_asked", f"Town Hall {step.to}: {step.cost:,} {step.resource}", ts=s.clock())
 
     def _inventory(self) -> Inventory | None:
         """The export at a session's first round; later only when a running upgrade has finished since (its level

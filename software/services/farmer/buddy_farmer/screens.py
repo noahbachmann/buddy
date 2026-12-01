@@ -316,6 +316,11 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
     return Screen(Kind.UNKNOWN, scores=scores)
 
 
+def _in_names(at: tuple[int, int]) -> bool:
+    """A point on the builder menu's rows, where their names start (a row tapped at its name)."""
+    return ROW_SEARCH.x <= at[0] < ROW_SEARCH.x + 200 and ROW_SEARCH.y <= at[1] < ROW_SEARCH.y + ROW_SEARCH.h
+
+
 def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] | None = None,
            spend: bool = False, gems: bool = False) -> Box:
     """Where `action` may be tapped on this screen; `Forbidden` if nowhere, a `FARM` action without `farm` or a
@@ -332,7 +337,7 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         return Box(at[0] - 6, at[1] - 6, 13, 13)
     if action == "new":   # a new piece's row at its "New" (`at`: that mark's centre), never the Builder's Hut's
         if (screen.kind != Kind.BUILDER_MENU or at is None or not spend
-                or not (ROW_SEARCH.x <= at[0] < ROW_SEARCH.x + 200 and ROW_SEARCH.y <= at[1] < ROW_SEARCH.y + ROW_SEARCH.h)):
+                or not _in_names(at)):
             raise Forbidden(f"{screen.kind}: new at {at} isn't allowed")
         hut = screen.hits.get("new_builders_hut")
         if hut is not None and abs(hut.box.center[1] + NEW_NAME_DY - at[1]) < 20:
@@ -340,7 +345,7 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         return Box(at[0] - 10, at[1] - 30, 120, 40)   # the row's name and "New"
     if action == "row_wall" and at is not None:   # one of the per-level "Wall x N" rows (`walls.py` read its price)
         if (screen.kind != Kind.BUILDER_MENU or not spend
-                or not (ROW_SEARCH.x <= at[0] < ROW_SEARCH.x + 200 and ROW_SEARCH.y <= at[1] < ROW_SEARCH.y + ROW_SEARCH.h)):
+                or not _in_names(at)):
             raise Forbidden(f"{screen.kind}: row_wall at {at} isn't allowed")
         return Box(at[0] - 40, at[1] - 12, 100, 25)
     if action == "buy_hut":   # the one gem spend (#106): the Builder's Hut row, after Dev's yes (`huts.py`)

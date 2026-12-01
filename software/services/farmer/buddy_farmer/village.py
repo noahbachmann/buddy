@@ -9,6 +9,7 @@ from .bases import Bases
 from .config import Config
 from .huts import Huts
 from .obstacles import Obstacles
+from .questions import HUT, TOWN_HALL, Question
 from .upgrades import UpgradeConfig, Upgrades, load_gamedata
 
 
@@ -25,9 +26,9 @@ class Village:
         if gd is None:
             log(f"upgrades on, but no game data in {cfg.gamedata_dir}: obstacles only")
         ups = None if gd is None else Upgrades(session, UpgradeConfig(gd, cfg.village_file, cfg.th_yes,
-                                                                          cfg.data_dir / "townhall.json"),
+                                                                          Question.of(cfg.data_dir, TOWN_HALL)),
                                                Bases(session, cfg.data_dir / "bases-state.json"))
-        huts = None if gd is None else Huts(session, gd.hut_price, cfg.data_dir / "huts.json")
+        huts = None if gd is None else Huts(session, gd.hut_price, cfg.data_dir / HUT.file)
         return cls(Obstacles(session), ups, huts)
 
     def clean(self) -> bool:

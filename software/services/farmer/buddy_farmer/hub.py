@@ -14,6 +14,7 @@ from typing import Any
 from buddy_shared import topics
 
 from .config import Config
+from .questions import HUT, SPECS, TOWN_HALL, Question
 
 OPTIONS = ["Resume", "Stop"]
 HUT_OPTIONS = ["Buy", "Not now"]
@@ -64,7 +65,7 @@ class Hub:
 
     def ask_hut(self, builder: int, gems: int, price: int) -> str:
         """The one gem question (#106): buy the next Builder's Hut? Returns the question's id (`huts.json`)."""
-        ask = f"farmer-hut-{int(self.clock() * 1000)}"
+        ask = f"{HUT.prefix}{int(self.clock() * 1000)}"
         text = (f"Farmer: {gems} gems, enough for builder {builder} (the Builder's Hut costs {price} gems). "
                 "Buy it? Not now asks again in a week.")
         self.publish(topics.messenger_cmd, {"action": "ask", "id": ask, "from": "farmer", "ttl_s": 0, "text": text,
@@ -74,7 +75,7 @@ class Hub:
     def ask_th(self, th: int, cost: int, resource: str, seconds: int) -> str:
         """Rule 3 (#105): upgrade to Town Hall `th`? Asked once rule 1 is done for the one below. Returns the
         question's id (`townhall.json`)."""
-        ask = f"farmer-th-{int(self.clock() * 1000)}"
+        ask = f"{TOWN_HALL.prefix}{int(self.clock() * 1000)}"
         text = (f"Farmer: troops, spells, heroes and their buildings are maxed at Town Hall {th - 1}. Upgrade to "
                 f"Town Hall {th} ({cost:,} {resource}, {seconds / 86400:.1f} days by the game data; half at a "
                 "sale)? Not now asks again in a week.")
@@ -92,14 +93,10 @@ class Hub:
     def answer(self, payload: dict[str, Any]) -> str | None:
         """A messenger event → `resume` / `stop` when it answers the open hold, `noted` for the hut and Town Hall
         questions (written to `huts.json`, `townhall.json`), else None."""
-        if payload.get("event") == "answered" and str(payload.get("id", "")).startswith("farmer-th-"):
-            from . import townhall
-            ok = townhall.answer(self.cfg.data_dir / "townhall.json", payload["id"], payload.get("option") == 0,
-                                 self.clock())
-            return "noted" if ok else None
-        if payload.get("event") == "answered" and str(payload.get("id", "")).startswith("farmer-hut-"):
-            from . import huts
-            ok = huts.answer(self.cfg.data_dir / "huts.json", payload["id"], payload.get("option") == 0, self.clock())
+        ask = str(payload.get("id", ""))
+        spec = next((q for q in SPECS if ask.startswith(q.prefix)), None)
+        if payload.get("event") == "answered" and spec is not None:
+            ok = Question.of(self.cfg.data_dir, spec).answer(ask, payload.get("option") == 0, self.clock())
             return "noted" if ok else None
         h = self.held()
         if not h or payload.get("event") != "answered" or payload.get("id") != h.get("ask"):
