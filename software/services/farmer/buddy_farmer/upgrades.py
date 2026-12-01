@@ -142,12 +142,13 @@ class Upgrades:
             p = self._plan(inv)
             if p is None or self._free < 1 or not p.walls:
                 break
-            to = p.walls[0].to
-            got = walls.raise_level(self.s, to - 1, sum(1 for w in p.walls if w.to == to))
+            first = p.walls[0]
+            n = sum(1 for w in p.walls if w.to == first.to and w.resource == first.resource)
+            got = walls.raise_level(self.s, first.to - 1, n, first.resource, first.cost)
             if not got:
                 break
             moved = True
-            inv.raised(p.walls[0].item, to - 1, got)
+            inv.raised(first.item, first.to - 1, got)
         return moved
 
 

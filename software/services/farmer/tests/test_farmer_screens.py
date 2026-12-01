@@ -19,6 +19,7 @@ def test_templates_survive_a_reload_and_match_any_frame_size(tmp_path, tpl):
     t = Templates(tmp_path)
     assert t.known() == set(MARKS) and t.missing() == []
     import cv2
+    import numpy as np
     big = cv2.resize(frame(["village_battle"]), (2280, 1080), interpolation=cv2.INTER_NEAREST)
     hit = t.found("village_battle", big)
     assert hit is not None and hit.score > 0.9
@@ -139,3 +140,17 @@ def test_yes_only_skips_a_chest_opening(tpl):
     assert chest.kind == Kind.CONFIRM and "yes" in actions(chest)
     other = classify(frame(["confirm_yes", "confirm_no"]), tpl)
     assert actions(other) == ["no"]
+
+
+def test_a_coin_reads_as_its_resource():
+    import cv2
+    import numpy as np
+
+    from buddy_farmer.colours import coin
+    hsv = np.zeros((540, 1140, 3), np.uint8)
+    hsv[100:120, 100:120] = (25, 168, 228)    # the walls' gold coin (measured 2026-12-01)
+    hsv[100:120, 200:220] = (147, 138, 207)   # their elixir drop
+    hsv[100:120, 300:320] = (90, 30, 200)     # a grey button
+    f = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    assert coin(f, Box(204, 204, 28, 28)) == "gold" and coin(f, Box(404, 204, 28, 28)) == "elixir"
+    assert coin(f, Box(604, 204, 28, 28)) is None and coin(None, Box(0, 0, 4, 4)) is None

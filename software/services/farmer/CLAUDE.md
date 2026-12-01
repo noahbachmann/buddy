@@ -34,7 +34,7 @@ before the rewards (full storages take nothing); the Town Hall only up to `BUDDY
 | `upgrades.py` | The round's order only: inventory (export at a session's first round, then reused until a timer ran out or an hour passed), plan → `builder.start` per step; new walls right after a Laboratory/TH step (free and the layout needs them; instant, but their ✓ needs a free builder); other new pieces after Laboratory/TH (also while either couldn't start this session), walls from the excess, the TH's layout, then `session.reopen()` |
 | `export.py` | Data Export: profile → Settings → More Settings → scroll → Copy → `phone.clipboard()`; timestamp must be now → `village.json` (0600) |
 | `builder.py` | The builder menu: `open_row(find)` (open, scroll until `find` sees its row), `upgrade_row` (a name's row without "New" under it: TH8 lists pieces to buy and to upgrade under one name), `start(step)` (row → upgrade window → Confirm when the coin is the step's resource; TH warning → Continue) |
-| `walls.py` | n walls of the lowest level one up: "Wall x N" row (not the New one) → Upgrade More → +10/+1 → Upgrade → Okay |
+| `walls.py` | n walls of one level one up: that level's "Wall x N" row by its price (the data's or half; never the New one) → Upgrade More → +10/+1 → the Upgrade of the planned resource → Okay |
 | `pieces.py` | New pieces (only with a free builder: each one builds): green "New" rows (never the Builder's Hut's) → ghost → dragged to grass if ✓ is grey → ✓; "All builders are busy!" → X, ghost cancelled, the rest later |
 | `colours.py` | `is_green(frame, box)` (green vs grey buttons), `grass_spots(frame)` (open grass for a whole 3×3 footprint, 120 px, around the base), `green_tiles(frame, band)` (the season track's claimable tiles) |
 | `obstacles.py` | A clean village (#108): every obstacle template's matches on the playfield (start view), one per obstacle; tap → bar with Remove → Remove → grass; a building's bar → spot skipped for the session. While a builder is free, 6 per round |
@@ -133,9 +133,14 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
   `hold` file alone leaves the service's state at hold.
 - Reward chests open in the same kitchen: its pancakes mark the screen (Tap!/Skip come and go, one rolling pin
   lights per tap). The session taps until the chest is gone (Skip when it shows).
-- Walls: the builder menu's "Wall x N" row (price, not "New") selects one wall of the lowest level → Upgrade More →
-  +10 / +1 (one preselected; +10 turns red when fewer are left) → Upgrade → "Upgrade Walls … for N Gold" → Okay.
-  Instant, no builder taken (one free needed). 50 walls 1→2 for 25,000 gold at the sale.
+- Walls: the builder menu has one "Wall x N" row per level (the price of one wall up; its icon's badge is the level
+  it reaches; seen 12-01: x 125 → 8, x 50 → 5, x 5 → 2), not sorted by level: `walls.py` picks it by price. The row
+  selects one wall of that level → Upgrade More → +10 / +1 (one preselected; +10 turns red when fewer are left) →
+  Upgrade → "Upgrade Walls … for N Gold/Elixir" → Okay. Instant, no builder taken (one free needed). 50 walls 1→2
+  for 25,000 gold at the sale. From level 4 an Upgrade per resource (gold left, elixir right), told apart by the
+  coin's colour (`colours.coin`). The buttons' pictures show the selected wall's level: marks are their labels
+  ("Upgrade More", "Add Wall": left +10, right +1). Beside the builder menu the bar is ~10 % smaller and, with more
+  than three buttons, wraps into two rows (the Upgrades below, to y ~1030).
 - The Loot Cart (left of the village) held a returning player's bonus (9M gold, 8M elixir, 80k dark, 2026-11-30):
   Collect takes what fits, the rest stays in the cart.
 - The season window: the free row's claimable tiles are green (claimed grey with ✓, not reached light blue); "Claim!"

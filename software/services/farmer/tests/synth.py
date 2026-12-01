@@ -24,10 +24,11 @@ def frame(marks: list[str] = (), numbers: dict[str, str] | None = None, at: dict
     rng = np.random.default_rng(seed)
     img = np.full((H, W, 3), 90, np.uint8)
     img += rng.integers(0, 12, size=img.shape, dtype=np.uint8)   # some texture, like grass
-    for name in marks:
-        box = (at or {}).get(name, MARKS[name].box)
+    for name in marks:   # "mark#2": a second copy of a mark, at `at["mark#2"]`
+        base = name.split("#")[0]
+        box = (at or {}).get(name, MARKS[base].box)
         x, y, w, h = box.scaled(W)
-        img[y:y + h, x:x + w] = patch(name, w, h)
+        img[y:y + h, x:x + w] = patch(base, w, h)
     for name, text in (numbers or {}).items():
         draw_number(img, NUMBERS[name], text, advance)
     return img

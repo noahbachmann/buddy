@@ -194,16 +194,23 @@ MARKS["th_warning"] = Mark(Box(840, 30, 600, 60))   # "Before you upgrade..." (t
 TH_CONTINUE = Box(1180, 880, 270, 100)
 LOCKED_OKAY = Box(1010, 880, 260, 100)      # Upgrade Locked: Okay
 
-# Walls (#105, walked 2026-11-30): the builder menu's "Wall x N" row selects one wall of the lowest level → its bar
-# (Upgrade More) → the multi bar (−1, +10, +1, Upgrade: one wall preselected) → "Upgrade Walls" → Okay. Instant.
-_BAR = Box(300, 700, 1500, 320)
+# Walls (#105, walked 2026-11-30 and 12-01): one "Wall x N" row per level (the price of one wall up from it; its icon's
+# badge is the level it reaches) selects one wall of that level → its bar (Upgrade More) → the multi bar (−1, +10,
+# +1, Upgrade: one wall preselected; from level 4 an Upgrade per resource) → "Upgrade Walls" → Okay. Instant.
+# Beside the builder menu a bar with more than three buttons wraps into two rows (walls from level 4: two Upgrade
+# buttons, gold and elixir; the Laboratory: Research): its top row starts ~100 px higher (seen 11-30, 12-01)
+_BAR = Box(300, 560, 1500, 520)   # to the bottom: the wrapped Upgrades end at ~1030
+WALL_PRICE = Box(218, 32, 250, 30)   # a "Wall x N" row's price (one wall), from its name's top-left
 MARKS["row_wall"] = Mark(Box(1712, 290, 96, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
 # the new walls' row: a new piece's name is green (white "Wall x" scored 0.81 on it, 2026-12-01)
 MARKS["row_wall_new"] = Mark(Box(1712, 542, 96, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
-MARKS["wall_more"] = Mark(Box(820, 772, 166, 156), search=_BAR)
-MARKS["wall_add10"] = Mark(Box(614, 772, 164, 100), search=_BAR)     # the button's top: "+10" (red label below
-MARKS["wall_add1"] = Mark(Box(822, 772, 164, 100), search=_BAR)      # when fewer are left)
+# The buttons' pictures are the selected wall's level (a level-1 cut scored 0.79 on level 4, 2026-12-01): their labels
+# only. +10 and +1 share "Add Wall" (+1 alone scored 0.79 on −1 and inside +10): left of the two is +10 (`screens`)
+MARKS["wall_more"] = Mark(Box(932, 768, 152, 68), search=_BAR)   # "Upgrade More"
+MARKS["wall_add"] = Mark(Box(728, 784, 148, 44), search=_BAR)    # "Add Wall" (under +10 and +1)
 MARKS["wall_upgrade"] = Mark(Box(1030, 812, 164, 116), search=_BAR)  # the hammers and "Upgrade", not the price
+# From level 4 two Upgrades, gold and elixir: each one's coin sits at its top right, here from the hammers' top-left
+WALL_COIN = Box(136, -38, 28, 28)
 MARKS["walls_title"] = Mark(Box(900, 290, 480, 70))
 WALLS_OKAY, WALLS_CANCEL = MARKS["confirm_okay"].box, MARKS["confirm_cancel"].box   # CONFIRM's places
 

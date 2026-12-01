@@ -10,7 +10,7 @@ from test_session import VILLAGE, Clock, FakeHub, tpl  # noqa: F401  (fixture)
 
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
-from buddy_farmer.layout import MARKS, row_mark
+from buddy_farmer.layout import MARKS, WALL_PRICE, row_mark
 from buddy_farmer.phone import Box, parse_clip_parcel
 from buddy_farmer.screens import Forbidden, Kind, classify, stroke, target
 from buddy_farmer.session import Limits, Session
@@ -46,12 +46,14 @@ class Game(FlowPhone):
     """The flow phone plus the game's state: the export the clipboard gets on Copy (stamped now), the free
     builders (one taken per Confirm)."""
 
-    def __init__(self, tpl, export, clock, screens=None, edges=None, effects=None, at=None, free=2):  # noqa: F811
+    def __init__(self, tpl, export, clock, screens=None, edges=None, effects=None, at=None, free=2,  # noqa: F811
+                 wall_price=1000):
         fx = {("more_export", "copy"): lambda p: setattr(p, "clip", json.dumps({**export, "timestamp": int(clock())})),
               ("window", "confirm"): lambda p: setattr(p, "free", p.free - 1)}
         super().__init__(tpl, {**SCREENS, **(screens or {})}, {**EDGES, **(edges or {})}, "home",
                          {**fx, **(effects or {})}, at)
         self.free = free
+        self.wall_price = wall_price   # one "Wall x N" row's price (synthetic data: level 1 → 2 costs 1000)
 
 
 class Reader:
@@ -61,6 +63,8 @@ class Reader:
         self.phone = phone
 
     def read_int(self, frame, box):
+        if (box.w, box.h) == (WALL_PRICE.w, WALL_PRICE.h):   # a "Wall x N" row's price
+            return self.phone.wall_price
         return 10**6
 
     def read_ratio(self, frame, box):
@@ -212,17 +216,49 @@ def test_a_blocked_ghost_is_dragged_to_grass_then_placed(tpl, tmp_path, gd, monk
     assert ("grey", "drag") in phone.trail and phone.trail.count(("ghost", "ok")) == 1
 
 
-def test_the_excess_goes_into_walls_a_level_at_a_time(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+# the multi bar as from level 4 beside the menu: two "Add Wall" (+10 left, +1 right), the Upgrades below
+WALL_SCREENS = {"bar": ["wall_more"], "question": ["walls_title"],
+                "multi": ["wall_add", "wall_add#2", "wall_upgrade", "wall_upgrade#2", "builder_close"]}
+WALL_AT = {"multi": {"wall_add#2": Box(936, 784, 148, 44), "wall_upgrade": Box(730, 880, 164, 116),
+                     "wall_upgrade#2": Box(950, 880, 164, 116)}}
+WALL_EDGES = {("menu", "row_wall"): "bar", ("bar", "more"): "multi", ("multi", "upgrade_gold"): "question",
+              ("multi", "upgrade_elixir"): "question",
+              ("question", "okay"): "menu", ("multi", "close"): "home"}
+
+
+@pytest.fixture
+def gold_coin(monkeypatch):
+    """Only the left Upgrade's coin reads (gold): the right one is something else."""
+    monkeypatch.setattr("buddy_farmer.colours.coin", lambda f, b: "gold" if b.x < 900 else None)
+
+
+def test_the_excess_goes_into_walls_a_level_at_a_time(tpl, tmp_path, gd, monkeypatch, gold_coin):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
-    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 14)]},   # 14 walls at level 1 (synthetic: 4 at 3)
-                      screens={"menu": MENU + ["row_wall"], "bar": ["wall_more"],
-                               "multi": ["wall_add10", "wall_add1", "wall_upgrade", "builder_close"],
-                               "question": ["walls_title"]},
-                      edges={("menu", "row_wall"): "bar", ("bar", "more"): "multi", ("multi", "upgrade"): "question",
-                             ("question", "okay"): "menu", ("multi", "close"): "home"})
+    # 28 walls at level 1 (synthetic data: 4 at TH3): the excess is split, 14 for gold (this trip), 14 for elixir
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 28)]},
+                      screens={"menu": MENU + ["row_wall"], **WALL_SCREENS}, edges=WALL_EDGES, at=WALL_AT)
     assert phone.trail.count(("multi", "add10")) == 1 and phone.trail.count(("multi", "add1")) == 3
     assert ("question", "okay") in phone.trail
-    assert events(s, "walls") == ["14 from level 1 to 2"]
+    assert events(s, "walls") == ["14 from level 1 to 2, gold"]
+
+
+def test_a_wall_row_of_another_level_is_never_taken(tpl, tmp_path, gd, monkeypatch, gold_coin):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 14)]}, wall_price=5000,   # level 2 → 3's price
+                      screens={"menu": MENU + ["row_wall"], **WALL_SCREENS}, edges=WALL_EDGES, at=WALL_AT)
+    assert ("menu", "row_wall") not in phone.trail
+    assert events(s, "walls_skip") == ["no row at 1,000 for level 1"]
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 14)]}, wall_price=500,    # level 1 → 2 at a sale
+                      screens={"menu": MENU + ["row_wall"], **WALL_SCREENS}, edges=WALL_EDGES, at=WALL_AT)
+    assert ("question", "okay") in phone.trail
+
+
+def test_walls_pay_with_the_planned_resource_only(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
+    monkeypatch.setattr("buddy_farmer.colours.coin", lambda f, b: "elixir")   # both read elixir: no gold one
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 14)]},
+                      screens={"menu": MENU + ["row_wall"], **WALL_SCREENS}, edges=WALL_EDGES, at=WALL_AT)
+    assert ("question", "okay") not in phone.trail and events(s, "walls") == []
 
 
 def test_spending_taps_need_the_upgrader(tpl):  # noqa: F811

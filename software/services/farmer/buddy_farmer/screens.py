@@ -15,9 +15,10 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (WALL_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH)
+from . import colours
 from .phone import Box, Dialog
 from .templates import Hit, Templates
 
@@ -89,7 +90,7 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
     (Kind.WALL_CONFIRM, ("walls_title",)),
-    (Kind.WALL_MULTI, ("wall_add10", "wall_upgrade")),   # over the builder menu: before it
+    (Kind.WALL_MULTI, ("wall_add", "wall_upgrade")),     # over the builder menu: before it
     (Kind.WALL_BAR, ("wall_more",)),
     (Kind.TH_WARNING, ("th_warning",)),
     (Kind.DAILY, ("daily_title",)),
@@ -162,7 +163,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close"},
     Kind.LOCKED: {"close": LOCKED_OKAY},
     Kind.WALL_BAR: {"more": "wall_more", "close": "builder_close"},
-    Kind.WALL_MULTI: {"add10": "wall_add10", "add1": "wall_add1", "upgrade": "wall_upgrade", "close": "builder_close"},
+    Kind.WALL_MULTI: {"add10": "wall_add10", "add1": "wall_add1", "upgrade_gold": "wall_upgrade_gold",
+                      "upgrade_elixir": "wall_upgrade_elixir", "close": "builder_close"},   # derived: `_wall_multi`
     Kind.WALL_CONFIRM: {"okay": WALLS_OKAY, "cancel": WALLS_CANCEL},
     Kind.DAILY: {"claim": "daily_claim", "close": "daily_close"},
     Kind.TH_WARNING: {"continue": TH_CONTINUE, "close": "popup_close"},
@@ -199,7 +201,7 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.BATTLE, "dragons"), (Kind.BATTLE, "rage")}
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
-SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade"), (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
+SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.WALL_MULTI, "upgrade_elixir"), (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 LOOKS = {"dragons10", "rage3", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.SEASON: SCROLL_SEASON}
@@ -270,6 +272,19 @@ def _pair(cancel: Hit, ok: Hit) -> bool:
     return PLACE_DX[0] <= dx <= PLACE_DX[1] and abs(dy) <= PLACE_DY
 
 
+def _wall_multi(screen: Screen, frame: np.ndarray, tpl: Templates) -> None:
+    """The multi bar's buttons by what they say, not their pictures (the wall's level): of the two "Add Wall" the left
+    is +10, the right +1; each Upgrade by its coin (from level 4 one per resource)."""
+    adds = sorted(tpl.find_all("wall_add", frame), key=lambda h: h.box.x)
+    if len(adds) == 2 and abs(adds[0].box.y - adds[1].box.y) < 20:
+        screen.hits["wall_add10"], screen.hits["wall_add1"] = adds
+    for h in tpl.find_all("wall_upgrade", frame):
+        c = WALL_COIN
+        r = colours.coin(frame, Box(h.box.x + c.x, h.box.y + c.y, c.w, c.h))
+        if r is not None and f"wall_upgrade_{r}" not in screen.hits:
+            screen.hits[f"wall_upgrade_{r}"] = h
+
+
 def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = None,
              in_front: bool = True) -> Screen:
     if not in_front:
@@ -294,7 +309,10 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
                 continue
             # every mark a tap here needs is looked for too: the menus are known by their title, closed by their X
             taps = {m for m in TAPS.get(kind, {}).values() if isinstance(m, str) and has(m)}
-            return Screen(kind, {k: v for k, v in hits.items() if k in marks or k in taps}, scores=scores)
+            screen = Screen(kind, {k: v for k, v in hits.items() if k in marks or k in taps}, scores=scores)
+            if kind == Kind.WALL_MULTI:
+                _wall_multi(screen, frame, tpl)
+            return screen
     return Screen(Kind.UNKNOWN, scores=scores)
 
 
@@ -320,6 +338,11 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         if hut is not None and abs(hut.box.center[1] + NEW_NAME_DY - at[1]) < 20:
             raise Forbidden("the Builder's Hut costs gems")
         return Box(at[0] - 10, at[1] - 30, 120, 40)   # the row's name and "New"
+    if action == "row_wall" and at is not None:   # one of the per-level "Wall x N" rows (`walls.py` read its price)
+        if (screen.kind != Kind.BUILDER_MENU or not spend
+                or not (ROW_SEARCH.x <= at[0] < ROW_SEARCH.x + 200 and ROW_SEARCH.y <= at[1] < ROW_SEARCH.y + ROW_SEARCH.h)):
+            raise Forbidden(f"{screen.kind}: row_wall at {at} isn't allowed")
+        return Box(at[0] - 40, at[1] - 12, 100, 25)
     if action == "buy_hut":   # the one gem spend (#106): the Builder's Hut row, after Dev's yes (`huts.py`)
         hut = screen.hits.get("new_builders_hut")
         if (screen.kind != Kind.BUILDER_MENU or not gems or hut is None or at is None
@@ -347,7 +370,7 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         return spec
     if spec not in screen.hits:
         raise Forbidden(f"{screen.kind}: {action!r}: {spec} not on screen")
-    hit, tap = screen.hits[spec].box, MARKS[spec].tap
+    hit, tap = screen.hits[spec].box, getattr(MARKS.get(spec), "tap", None)   # a derived hit has no mark
     return hit if tap is None else Box(hit.x + tap.x, hit.y + tap.y, tap.w, tap.h)
 
 

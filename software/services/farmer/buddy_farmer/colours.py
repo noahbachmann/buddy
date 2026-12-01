@@ -22,6 +22,20 @@ def is_green(frame, box) -> bool:
     return float(((hsv[..., 0] > 35) & (hsv[..., 0] < 85) & (hsv[..., 1] > 100)).mean()) > 0.3
 
 
+def coin(frame, box) -> str | None:
+    """The resource of the coin in `box`: gold (yellow, hue ~25) or elixir (pink, ~147; measured 2026-12-01 on the
+    walls' two Upgrades: the coin filled 0.45 of the box, the smaller drop 0.30, neither any of the other's
+    colour); None when neither fills a fifth of it."""
+    if frame is None:
+        return None
+    hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)
+    lit = (hsv[..., 1] > 100) & (hsv[..., 2] > 140)
+    for name, (lo, hi) in (("gold", (15, 35)), ("elixir", (125, 170))):
+        if float((lit & (hsv[..., 0] >= lo) & (hsv[..., 0] <= hi)).mean()) > 0.2:
+            return name
+    return None
+
+
 # A building's footprint of plain grass (full px): a 3×3 at full zoom-out is ~85 wide. A tile-sized window (44) found
 # the gaps between buildings inside the walls first: nothing fitted there (2026-12-01, TH8's Barracks and new pieces)
 FOOTPRINT = 120
