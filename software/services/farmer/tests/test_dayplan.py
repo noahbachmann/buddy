@@ -3,8 +3,8 @@ import statistics
 
 import pytest
 
-from buddy_farmer.dayplan import (MAX_STREAK_MIN, MIN_DAY_DIFF_H, STREAK_BREAK_MIN, Plan, day_seed, make_plan,
-                                  parse_clock_range, parse_hours, plan_day)
+from buddy_farmer.dayplan import (BREAK_MIN, MAX_STREAK_MIN, MIN_DAY_DIFF_H, SESSION_MIN, STREAK_BREAK_MIN, Plan,
+                                  day_seed, make_plan, parse_clock_range, parse_hours, plan_day)
 
 NIGHT = (22 * 60, 6 * 60)
 
@@ -22,9 +22,9 @@ def test_every_day_keeps_dev_s_rules():
     for p in plans():
         s = p.sessions
         assert s and p.wake < s[0].start and s[-1].end <= p.bed
-        assert all(5 - 1e-6 <= x.minutes <= 60 + 1e-6 for x in s)
+        assert all(SESSION_MIN[2] - 1e-6 <= x.minutes <= SESSION_MIN[3] + 1e-6 for x in s)
         gaps = [(b.start - a.end) / 60 for a, b in zip(s, s[1:])]
-        assert all(g >= 5 - 1e-6 for g in gaps)
+        assert all(g >= BREAK_MIN[2] - 1e-6 for g in gaps)
         streak = 0.0
         for i, x in enumerate(s):   # never more than 2 h of play without a ≥ 20 min break
             streak += x.minutes
@@ -45,7 +45,8 @@ def test_play_time_varies_and_is_never_the_same_two_days_running():
     diffs = [abs(a - b) for a, b in zip(hours, hours[1:])]
     assert sum(d >= MIN_DAY_DIFF_H for d in diffs) / len(diffs) > 0.95 and min(diffs) > 0.25
     med = statistics.median(statistics.median(x.minutes for x in p.sessions) for p in ps)
-    assert 15 <= med <= 30   # mostly 15–30 min sessions
+    assert 30 <= med <= 55   # fewer, longer sessions (Dev 2026-12-01)
+    assert statistics.mean(len(p.sessions) for p in ps) <= 14
 
 
 def test_a_plan_is_fixed_per_day_and_survives_json():

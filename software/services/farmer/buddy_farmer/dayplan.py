@@ -3,8 +3,8 @@
 - Play time: `BUDDY_FARMER_DAY_H` (6–12 h), Beta(2.5, 2.5) over the range: most days in the middle, some light,
   some heavy; at least `MIN_DAY_DIFF_H` away from yesterday's.
 - Night: `BUDDY_FARMER_SLEEP` (22:00–06:00), each end shifted by `JITTER_MIN / 3 … JITTER_MIN` minutes, either way.
-- The awake window holds many sessions: 5–60 min (log-normal, median 21: mostly 15–30) with breaks of 5 min – 2 h
-  between, lunch and dinner gaps, sometimes an "away" gap; never more than `MAX_STREAK_MIN` of play without a break
+- The awake window holds ~11 sessions (Dev 2026-12-01: fewer, longer): 20–90 min (log-normal, median 45, scaled
+  by the day's play: mostly 30–55) with breaks of 10 min – 2.5 h between, lunch and dinner gaps, sometimes an "away" gap; never more than `MAX_STREAK_MIN` of play without a break
   of at least `STREAK_BREAK_MIN`. Breaks are scaled until the day's play ends shortly before the night.
 
 Pure: a date, a seed and yesterday's plan in, a `Plan` out. The day runs from `DAY_START_H` to the next one, so a
@@ -19,8 +19,8 @@ from dataclasses import asdict, dataclass, field
 
 DAY_START_H = 4               # a plan's day starts at 04:00 local
 MIN_DAY_DIFF_H = 0.75         # never the same play time two days in a row
-SESSION_MIN = (21.0, 0.5, 5.0, 60.0)   # median, σ of ln, min, max (minutes)
-BREAK_MIN = (15.0, 0.7, 5.0, 120.0)
+SESSION_MIN = (45.0, 0.4, 20.0, 90.0)  # median, σ of ln, min, max (minutes); Dev 2026-12-01: fewer, longer
+BREAK_MIN = (35.0, 0.6, 10.0, 150.0)
 MAX_STREAK_MIN = 120          # play without a ≥ STREAK_BREAK_MIN break (the game forces one at 4 h anyway)
 STREAK_BREAK_MIN = 20
 MEALS = ((12.0, 13.5), (18.0, 19.5))   # a meal gap starts somewhere in these hours …
@@ -156,7 +156,7 @@ def _build(rng: random.Random, wake: float, bed: float, play_min: float, room_on
     while sum(lengths) < play_min:
         lengths.append(_lognorm(rng, (median, *SESSION_MIN[1:])))
     lengths[-1] -= sum(lengths) - play_min
-    if lengths[-1] < SESSION_MIN[2]:   # a stub: into the one before if it stays a session's length, else 5 min
+    if lengths[-1] < SESSION_MIN[2]:   # a stub: into the one before if it stays a session's length, else the minimum
         if len(lengths) > 1 and lengths[-2] + lengths[-1] <= SESSION_MIN[3]:
             lengths[-2] += lengths.pop()
         else:
