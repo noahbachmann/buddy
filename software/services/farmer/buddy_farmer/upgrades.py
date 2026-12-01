@@ -103,7 +103,10 @@ class Upgrades:
             if p is None:
                 break
             step = p.builder[0] if p.builder else None
-            if not bought and p.place and not self._no_new and (step is None or step.item.name not in FIRST):
+            # a Laboratory/TH step that didn't start this session (no row template, …) still comes first: new pieces
+            # would take its builder (Dev, 2026-12-01)
+            first_waits = bool(self._skip & set(FIRST)) or (step is not None and step.item.name in FIRST)
+            if not bought and not first_waits and p.place and not self._no_new:
                 bought = True
                 n, left = pieces.buy(s, MAX_NEW)
                 self._no_new = not left

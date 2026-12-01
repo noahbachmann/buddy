@@ -138,6 +138,15 @@ def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monke
     assert s.village.upgrades._no_new and events(s, "new") == ["2 new pieces placed"]
 
 
+def test_new_pieces_wait_while_the_laboratory_could_not_start(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    s, phone, _ = run(tpl, tmp_path, gd, {1000007: [(2, 1)], 1000010: [(3, 3)]}, at={"menu": NEW_AT},   # Lab 2 → 3
+                      screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},     # no Laboratory row in the menu
+                      edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"})
+    assert "Laboratory" in s.village.upgrades._skip
+    assert ("ghost", "ok") not in phone.trail and events(s, "new") == []
+
+
 def test_busy_builders_end_the_buying_without_gems(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     s, phone, reason = run(tpl, tmp_path, gd, {1000010: [(3, 3)]}, at={"menu": NEW_AT},
