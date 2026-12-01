@@ -54,6 +54,7 @@ class Kind(StrEnum):
     CART = "cart"                     # the Loot Cart tapped: its bar with Collect (#106)
     SEASON = "season"                 # the season's track: free Claim! tiles (#106)
     STORAGE_FULL = "storage_full"     # a reward that doesn't fit: X (never "Sell for gems")
+    TH_UPGRADED = "th_upgraded"       # "Town Hall Upgraded!": the boosts it gives, X
     CHOOSE = "choose"                 # a season tile's "Choose your reward!": the side with room, else X
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
@@ -102,6 +103,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
     (Kind.STORAGE_FULL, ("storage_title",)),   # a popup with its X: before POPUP
+    (Kind.TH_UPGRADED, ("thup_title",)),       # same
     (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),
     (Kind.POPUP, ("popup_close",)),
@@ -139,6 +141,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
     Kind.STORAGE_FULL: {"close": "storage_close"},
+    Kind.TH_UPGRADED: {"close": "thup_close"},
     Kind.CHOOSE: {"close": "choose_close", "gold": CHOICE_PICK["gold"], "elixir": CHOICE_PICK["elixir"]},
     Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close"},
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
@@ -200,6 +203,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.CART: (("grass",), "read", None),
     Kind.SEASON: (("close",), "read", None),
     Kind.STORAGE_FULL: (("close",), "read", None),
+    Kind.TH_UPGRADED: (("close",), "read", None),
     Kind.CHOOSE: (("close",), "read", None),
     Kind.OBSTACLE: (("grass",), "read", None),
     **{k: (("close",), "read", None) for k in (

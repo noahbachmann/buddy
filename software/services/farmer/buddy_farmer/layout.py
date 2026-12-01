@@ -266,6 +266,9 @@ MARKS["choose_close"] = Mark(Box(1640, 122, 56, 58))
 CHOICE_FULL = {"gold": Box(794, 342, 198, 28), "elixir": Box(1284, 342, 198, 28)}
 CHOICE_PICK = {"gold": Box(800, 830, 184, 70), "elixir": Box(1290, 830, 186, 70)}   # their Choose! buttons
 MARKS["storage_close"] = Mark(Box(1640, 136, 76, 74))   # its own X: popup_close scored 0.45 over the season
+# "Town Hall Upgraded!" (boosts for 4 days, seen 2026-12-01 at TH8): its own X (popup_close 0.17 on it)
+MARKS["thup_title"] = Mark(Box(870, 360, 544, 60))
+MARKS["thup_close"] = Mark(Box(1604, 422, 68, 66))
 # Chests from the season open in a room (torch, window): its Tap! and Continue sit elsewhere than the kitchen's
 MARKS["room_tap"] = Mark(Box(1072, 222, 106, 46))
 MARKS["room_continue"] = Mark(Box(1060, 964, 194, 36))

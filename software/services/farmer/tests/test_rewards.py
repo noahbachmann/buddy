@@ -163,6 +163,8 @@ def test_the_new_marks_sit_off_each_other(tpl):  # noqa: F811
     assert classify(frame(["room_continue"]), tpl).kind == Kind.REWARD
     choose = classify(frame(["choose_title", "choose_close"]), tpl)
     assert choose.kind == Kind.CHOOSE and actions(choose, farm=True, spend=True) == ["close", "gold", "elixir"]
+    thup = classify(frame(VILLAGE + ["thup_title", "thup_close"]), tpl)
+    assert thup.kind == Kind.TH_UPGRADED and actions(thup, farm=True, spend=True) == ["close"]
     assert CLAIM_BAND.x >= 560 and CLAIM_BAND.y >= 560   # right of the CHF offer, below the paid row
 
 
