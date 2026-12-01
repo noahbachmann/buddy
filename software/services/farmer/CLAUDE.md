@@ -1,6 +1,7 @@
 # services/farmer – the farmer service (#101)
 
-Plays Dev's Clash of Clans account (TH7) on the screener phone (Huawei P20 Lite, Android 9, adb on the Pi's USB).
+Plays Dev's Clash of Clans account (TH8 since 2026-12-01) on the screener phone (Huawei P20 Lite, Android 9, adb
+on the Pi's USB).
 Plan and steps: #101 (#102 spike, #103 this service, #104 farming, #105 upgrades, #106 rewards and gems).
 **Public repo:** never the player name, tag or clan. Screenshots, templates and glyphs show them: only in
 `~/buddy/data/farmer` on the Pi (and copies in the VM's scratch). The game's name is no secret.
@@ -9,9 +10,10 @@ Plan and steps: #101 (#102 spike, #103 this service, #104 farming, #105 upgrades
 the day plan: open, collect, idle, log off) | `scout` (idle + dry scouting, #104: sittings of 6–16 searches every
 3–12 min, ≤ `SCOUT_DAY` a day, not below `SCOUT_GOLD_MIN` gold; every offer in `searches`) | `farm` (idle + raids:
 search until an offer clears the threshold, ≤ `RAID_DAY` a day; the farming army (10 Dragons + 3 Rage) checked once
-a session at its first battle and fixed in My Army; results in `raids`). `BUDDY_FARMER_UPGRADES=on` (any active
-mode): each session spends the loot by Dev's rules (#105, `upgrades.py`); the Town Hall only up to
-`BUDDY_FARMER_TH_YES`.
+a session at its first battle and fixed in My Army; results in `raids`; no raid without 300k gold + elixir room by
+the storages' caps; after 3 unreadable offers in a row no more searching that session: each Next costs gold).
+`BUDDY_FARMER_UPGRADES=on` (any active mode): each session spends the loot by Dev's rules (#105, `upgrades.py`),
+before the rewards (full storages take nothing); the Town Hall only up to `BUDDY_FARMER_TH_YES`.
 
 ## Modules (`buddy_farmer/`)
 
@@ -24,24 +26,24 @@ mode): each session spends the loot by Dev's rules (#105, `upgrades.py`); the To
 | `human.py` | Tap points (2-D Gaussian in a safe box, never the same twice), hold/pressure, log-normal delays × drifting tempo, curved swipes, asymmetric pinch |
 | `layout.py` | Every mark's box (and search area) and every number's box on the P20 Lite at full zoom-out |
 | `templates.py` | Marks' pixels on the host (`templates/<mark>.png` + `index.json` frame width); colour TM_CCOEFF_NORMED, a match off by > 20 % brightness counts half (dimmed screens behind popups) |
-| `screens.py` | `classify()` → `Kind` (dialog by title first, then `RULES` in order, else UNKNOWN); `TAPS` = the allowlist per screen; `target()` raises `Forbidden` for anything else |
+| `screens.py` | `classify()` → `Kind` (dialog by title first, then `RULES` in order, else UNKNOWN); `TAPS` = the allowlist per screen; `target()` raises `Forbidden` for anything else; `CLOSED_BY_X`: popups left only by their own X (marks → X), one line each |
 | `digits.py` | Numbers: white blobs → grey cells → nearest learned glyph (`templates/glyphs/<char>_<n>.png`); too far or ambiguous → None |
 | `session.py` | (Screens met outside a flow: `screens.LEAVE` says how out; `back()`, `free_builders()`, `reopen()` for the flows.) One session: open, wait for a known screen, pinch once per game start, collect bubbles, read the HUD twice, idle with an input every 70–220 s, popups/dialogs/another device/maintenance/update/unknown, battery and heat, log off. `scout` mode: `_sitting` (Battle → Find a Match → My Army's Attack! → per base: offer read twice, stored with the gold the search took (HUD before − after) and its seconds → Next … End). `farm`: the same sitting attacks the first offer ≥ the threshold (`_attack_threshold`, once a session, `MIN_OFFER` until enough is scouted), `_ensure_army` (bin → Okay → panel → card taps until it greys → close), `_attack` (Dragons, 3 Rage on the centre at +9–32 s, End Battle after a star once the loot stalls 30 s), `_results` (stars by brightness, loot won) → `raids`, Return Home |
-| `gamedata.py`, `inventory.py`, `planner.py` | The game's CSVs (`<data>/gamedata/<version>/logic`, host only) → counts, caps, prices per TH; the Data Export → pieces per level, running upgrades (`started()` marks one until the next export); Dev's rules → the next builder steps, reserves, walls from the excess, what's Dev's to place (`skip`: items the game refused) |
+| `gamedata.py`, `inventory.py`, `planner.py` | The game's CSVs (`<data>/gamedata/<version>/logic`, host only) → counts, caps, prices per TH; the Data Export → pieces per level, running upgrades (`started()` marks one until the next export), `caps()` (MaxStored* of the storages and the TH); Dev's rules → the next builder steps, reserves, walls from the excess, what's Dev's to place (`skip`: items the game refused) |
 | `village.py` | `Village` (built from the config): the session's village work in Dev's order: `clean()` (graves, obstacles: right after the zoom) and `spend()` (the upgrade round) |
-| `upgrades.py` | The round's order only: inventory (export at a session's first round, then reused until a timer ran out or an hour passed), plan → `builder.start` per step, new pieces after Laboratory/TH, walls from the excess, the TH's layout, then `session.reopen()` |
+| `upgrades.py` | The round's order only: inventory (export at a session's first round, then reused until a timer ran out or an hour passed), plan → `builder.start` per step, new pieces after Laboratory/TH (also while either couldn't start this session), walls from the excess, the TH's layout, then `session.reopen()` |
 | `export.py` | Data Export: profile → Settings → More Settings → scroll → Copy → `phone.clipboard()`; timestamp must be now → `village.json` (0600) |
-| `builder.py` | The builder menu: `open_row(find)` (open, scroll until `find` sees its row), `start(step)` (row → upgrade window → Confirm when the coin is the step's resource; TH warning → Continue) |
+| `builder.py` | The builder menu: `open_row(find)` (open, scroll until `find` sees its row), `upgrade_row` (a name's row without "New" under it: TH8 lists pieces to buy and to upgrade under one name), `start(step)` (row → upgrade window → Confirm when the coin is the step's resource; TH warning → Continue) |
 | `walls.py` | n walls of the lowest level one up: "Wall x N" row (not the New one) → Upgrade More → +10/+1 → Upgrade → Okay |
-| `pieces.py` | New pieces: green "New" rows (never the Builder's Hut's) → ghost → dragged to grass if ✓ is grey → ✓ |
-| `colours.py` | `is_green(frame, box)` (green vs grey buttons), `grass_spots(frame)` (open grass around the base), `green_tiles(frame, band)` (the season track's claimable tiles) |
+| `pieces.py` | New pieces (only with a free builder: each one builds): green "New" rows (never the Builder's Hut's) → ghost → dragged to grass if ✓ is grey → ✓; "All builders are busy!" → X, ghost cancelled, the rest later |
+| `colours.py` | `is_green(frame, box)` (green vs grey buttons), `grass_spots(frame)` (open grass for a whole 3×3 footprint, 120 px, around the base), `green_tiles(frame, band)` (the season track's claimable tiles) |
 | `obstacles.py` | A clean village (#108): every obstacle template's matches on the playfield (start view), one per obstacle; tap → bar with Remove → Remove → grass; a building's bar → spot skipped for the session. While a builder is free, 6 per round |
 | `bases.py` | TH layouts (`bases.json`, TH7–17): link → copy dialog → the inactive slot (2/3 alternating) → edit mode → tray buildings dragged to grass until the button reads Save → Save → Set as active; once per TH (`bases-state.json`), in the upgrade round |
 | `deploy.py` | Drops (pure): the map's diamond at full zoom-out, the side facing the most buildings (non-grass share per triangle), jittered points just outside its middle quarter, the base centre for Rage; never near the HUD (Boost Army!) |
 | `loot.py` | Target rule (pure): `Need` weights → an offer's value; `best_threshold` = the scouted value that maximises net loot per hour (search cost and time against raid time and win share) |
 | `dayplan.py` | The day's plan (pure): night shifted, play time Beta over `DAY_H` capped by what fits, sessions/breaks/meals/away, the 2 h rule |
 | `day.py` | Today's plan (stored, `plan-secret` seeds it) and every reason to wait between sessions; runs one session per step |
-| `rewards.py` | Free rewards (#106), any active mode: the Loot Cart (tap → bar → Collect; at the session's start and after every upgrade round) and the season track's free row (every 6 h across sessions: green tiles by colour, `colours.green_tiles`, left to right, then strokes back to the start; chests via the session's chest steps, Storage Full closed and the tile left) |
+| `rewards.py` | Free rewards (#106), any active mode: the Loot Cart (tap → bar → Collect; at the session's start and after every upgrade round) and the season track's free row (every 6 h across sessions: green tiles by colour, `colours.green_tiles`, left to right, then strokes back to the start; chests via the session's chest steps, Storage Full closed and the tile left). Reward rooms (chests, the Hoggy Bank) are known by their background: tapped through |
 | `huts.py` | Builder's huts (#106): gems ≥ the next price (game data `WORKER_COST_*`) → `Hub.ask_hut` (Buy / Not now) → `huts.json`; on Buy: the hut row (`buy_hut`, `gems=True`) → ghost → ✓ → the HUD's total checked; screens after the row unseen ⚠️: anything else holds |
 | `gems.py` | The gem ledger read back (pure): income by source, per day, the next hut's price and ETA (`--cmd gems`) |
 | `store.py` | SQLite `farmer.db`: sessions, actions, events, readings, searches, raids, gems (schema 4) |
@@ -144,3 +146,20 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - Snacks (bottom right) activate by themselves at expiry. Achievements aren't in the profile on 19.32.4.
 - The Tutorial Hub (the girl in the bottom bar, returning player) and its tutorial bubbles are no known screens:
   never opened by the bot.
+- TH8 (2026-12-01) brought new popups in a row: "Town Hall Upgraded!" (4-day boosts), "You've been placed in a
+  League!", and with pieces still building "All builders are busy!" (finish one for 30 gems) after a new piece's ✓.
+  Pieces under construction take builders; the Data Export doesn't show it, the HUD's `x/4` does.
+- The season's end (1st of the month, 09:00 CET) pays the **Hoggy Bank** (its stored loot, 2M gold seen) in the
+  reward room: no Tap!, a few taps on it, then "Hoggy Bank Rewards" → Continue. Then the new season's Gold Pass ad
+  (CHF button: only its X). Every reward room has the same background (stained-glass shield between two torches).
+- Storages can read above the caps from the game data (6.23M gold at a 4.25M data cap, storages showing "Full!",
+  maybe the TH boosts or rewards overfilling) ⚠️: the raid rule errs towards no raid.
+- At TH8 the builder menu lists a new piece ("New") and the ones to upgrade under the same name (Hidden Tesla,
+  Wizard Tower, Archer Tower, Mortar). Row templates (`row_<name>`) are cut per name as the rows first show:
+  missing → `upgrade_skip … no row template` in the events, and the item waits.
+- Laboratory 6 needs TH8 (400k elixir, 16 h; half at a sale). New pieces wait while it can't start (Dev).
+- A building's footprint needs ~85 px of plain grass at full zoom-out; a one-tile window found the gaps between
+  buildings inside the walls first (TH8's tray Barracks never fitted).
+- Walking the phone by hand: the service refuses `--cmd` while paused, so stop the unit (`systemctl --user stop
+  buddy@farmer`), walk, start it. `deploy.sh` restarts the unit (mid-session: the session is closed as left open).
+  `run.sh` in a shell loop needs `</dev/null` (it reads stdin).
