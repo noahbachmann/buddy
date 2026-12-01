@@ -7,7 +7,7 @@ from the village, scrolled (one stroke at a time, row text to row text) until `f
 from collections.abc import Callable
 
 from . import hub
-from .layout import MARKS, row_mark
+from .layout import MARKS, NEW_NAME_DY, row_mark
 from .planner import Step
 from .screens import Kind, Screen
 
@@ -39,6 +39,16 @@ def open_row(s, find: Callable[[Screen], object]) -> tuple[Screen, object] | Non
     return None
 
 
+def upgrade_row(s, row: str):
+    """The row of that name that upgrades a piece: a green "New" under the name is a piece to buy (Hidden Tesla,
+    Wizard Tower, … at TH8: both rows in the menu), never taken for it."""
+    news = [h.box.center[1] for h in s.tpl.find_all("row_new", s._frame)]
+    for h in sorted(s.tpl.find_all(row, s._frame), key=lambda h: h.box.y):
+        if all(abs(h.box.center[1] + NEW_NAME_DY - y) >= 20 for y in news):
+            return h
+    return None
+
+
 def start(s, step: Step, skip: set[str]) -> str:
     """One planner step: its row → the upgrade window → the resource Confirm (only when the window's coin is the
     step's resource; the Town Hall's warning answered Continue: Dev's yes). STARTED (the HUD's free builders
@@ -50,10 +60,11 @@ def start(s, step: Step, skip: set[str]) -> str:
     row = row_mark(step.item.name)
     if row not in MARKS or row not in s.tpl.known():
         return _skipped(s, step, skip, None, "no row template")
-    got = open_row(s, lambda m: m.hits.get(row))
+    got = open_row(s, lambda m: upgrade_row(s, row))
     if got is None:
         return _skipped(s, step, skip, None, "row not found")
-    m, _ = got
+    m, hit = got
+    m.hits[row] = hit   # that row, not the name's best match (it may be a "New" one to buy)
     s.tap(m, row, spend=True)
     w = s.look()
     if w.kind != Kind.UPGRADE:   # Upgrade Locked (a TH before its buildings), or a hero's own window

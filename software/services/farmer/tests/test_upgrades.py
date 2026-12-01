@@ -138,6 +138,13 @@ def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monke
     assert s.village.upgrades._no_new and events(s, "new") == ["2 new pieces placed"]
 
 
+def test_an_upgrade_takes_the_row_without_new_under_its_name(tpl, tmp_path, gd):  # noqa: F811
+    bomb = row_mark("Bomb")
+    at = {bomb: Box(1712, 300, 120, 36), "row_new": Box(1712, 300 + 18 + 34 - 11, 46, 22)}   # a New Bomb row on top
+    _, phone, _ = run(tpl, tmp_path, gd, BOMBS, at={"menu": at}, screens={"menu": MENU + [bomb, "row_new"]})
+    assert ("menu", bomb) not in phone.trail   # the only Bomb row is a New one: not taken for the upgrade
+
+
 def test_new_pieces_wait_while_the_laboratory_could_not_start(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     s, phone, _ = run(tpl, tmp_path, gd, {1000007: [(2, 1)], 1000010: [(3, 3)]}, at={"menu": NEW_AT},   # Lab 2 → 3
