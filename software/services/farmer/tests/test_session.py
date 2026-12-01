@@ -176,7 +176,7 @@ class _Reader:
     def __init__(self, phone, gold=300_000):
         self.phone, self.gold = phone, gold
 
-    def read_int(self, frame, box):
+    def read_int(self, frame, box, coloured=False):
         key = next(k for k, b in NUMBERS.items() if b == box)
         c = self.phone.current()
         if isinstance(c, Scout):

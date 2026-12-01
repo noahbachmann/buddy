@@ -108,6 +108,10 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
   clouds seen, or other loot.
 - Held on a scout view, the game starts the battle at 30 s (Battle ends in, Overall Damage): End Battle goes home.
 - `loot_dark`'s box is a guess from the rows' 60 px step ⚠️: check it on the first base with dark elixir.
+- Loot events (12-01: cupcakes, "Loot Available 2x") draw the offer's loot in **yellow** with the event's icon and
+  "2x" after each number: `layout.COLOURED` boxes are read with `coloured=True` (min of red and green, blobs touching
+  the box's top/bottom dropped, cut at the first wide gap, groups of three checked: snow through the band adds a
+  "1", the icon swallows a last digit; either reads as None). 17 of 28 2x offers read both, 0 wrong.
 - The digits are ~9 × 11 px in the half-size stream: readable, but every new digit needs a glyph first (an unknown
   one reads as None, never a guess).
 - A pinch from the game's start view changes nothing; from a builder row's zoomed-in view it ends further out than

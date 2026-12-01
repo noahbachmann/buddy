@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+import cv2
 import pytest
 from synth import frame
 
@@ -53,6 +54,46 @@ def test_touching_digits_are_cut_apart(tmp_path):
     n = cv2.connectedComponents((region.min(axis=2) > 170).astype("uint8"), connectivity=8)[0] - 1
     assert n == 1 and len(components(region)) == 4
     assert r.read_int(img, NUMBERS["gold"]) == 2402
+
+
+YELLOW = (40, 230, 250)   # BGR: the 2x offers' digits
+
+
+def yellow_offer(text: str, cupcake: bool = True, snow_at: int | None = None):
+    """The loot_gold box as on a 2x offer: yellow digits by threes, the cupcake right of them spanning the box."""
+    from synth import draw_number
+    img = frame()
+    box = NUMBERS["loot_gold"]
+    draw_number(img, box, text, advance=11, colour=YELLOW, space=6)
+    x, y, w, h = box.scaled(img.shape[1])
+    end = x + 3 + 11 * len(text.replace(" ", "")) + 6 * text.count(" ")
+    if cupcake:
+        img[y:y + h, end + 4:end + 18] = (230, 240, 245)          # cream: top to bottom of the box
+        cv2.putText(img, "2", (end + 26, y + h - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.5, YELLOW, 2, cv2.LINE_8)
+    if snow_at is not None:                                          # snow through the band, in a gap
+        img[y + 7:y + h - 5, x + snow_at:x + snow_at + 2] = 255
+    return img
+
+
+def test_a_yellow_2x_offer_reads_only_as_coloured(tmp_path):
+    r = learned(tmp_path)
+    img = yellow_offer("646 630")
+    assert r.read_int(img, NUMBERS["loot_gold"]) is None              # white text only: nothing
+    assert r.read_int(img, NUMBERS["loot_gold"], coloured=True) == 646630
+    assert r.read_int(yellow_offer("1 367 362"), NUMBERS["loot_gold"], coloured=True) == 1367362
+    assert r.read_int(yellow_offer("516"), NUMBERS["loot_gold"], coloured=True) == 516   # not 5162: "2x"
+
+
+def test_a_coloured_number_must_be_grouped_by_threes(tmp_path):
+    from buddy_farmer.digits import _grouped
+    blob = lambda x: (x, 0, 8, 10, None)
+    assert _grouped([blob(0), blob(10), blob(20), blob(34), blob(44), blob(54)])      # 646 630
+    assert _grouped([blob(0), blob(14), blob(24), blob(34)])                          # 5 004
+    assert not _grouped([blob(0), blob(10), blob(20), blob(34), blob(44)])            # 878 03: last one lost
+    assert not _grouped([blob(i * 10) for i in range(7)])                             # 2551602: snow in the gap
+    r = learned(tmp_path)
+    assert r.read_int(yellow_offer("255 602"), NUMBERS["loot_gold"], coloured=True) == 255602
+    assert r.read_int(yellow_offer("255 602", snow_at=3 + 33 + 2), NUMBERS["loot_gold"], coloured=True) is None
 
 
 def test_learning_needs_one_blob_per_character(tmp_path):

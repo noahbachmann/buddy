@@ -23,7 +23,7 @@ from . import hub as hubmod
 from . import deploy
 from .digits import Reader
 from .human import Human
-from .layout import NUMBERS, STAR_BRIGHT, STARS
+from .layout import COLOURED, NUMBERS, STAR_BRIGHT, STARS
 from .loot import Need, Offer, best_threshold
 from .screens import LEAVE, Forbidden, Kind, Screen, actions, classify, stroke, target
 from .rewards import Rewards
@@ -697,7 +697,7 @@ class Session:
                     self.tap(s, "drop", farm=True, at=(x + round(rng.gauss(0, 40)), y + round(rng.gauss(0, 30))),
                              wait="")
                     continue
-                loot = tuple(self.reader.read_int(self._frame, NUMBERS[k]) for k in ("loot_gold", "loot_elixir"))
+                loot = tuple(self._number(self._frame, k) for k in ("loot_gold", "loot_elixir"))
                 if None not in loot and loot != last_loot:
                     last_loot, last_change = loot, now
                 if "scout_end" in s.hits and not rages and now - last_change >= lim.stall_s:
@@ -794,11 +794,15 @@ class Session:
         """The base's loot and our gold from two frames: what both agree on (dark is often missing: TH ≤ 6 bases
         have none)."""
         keys = ("loot_gold", "loot_elixir", "loot_dark", "gold")
-        a = {k: self.reader.read_int(self.phone.frame(), NUMBERS[k]) for k in keys}
+        f = self.phone.frame()
+        a = {k: self._number(f, k) for k in keys}
         self.sleep(0.3)
         f = self.phone.frame()
-        b = {k: self.reader.read_int(f, NUMBERS[k]) for k in keys}
+        b = {k: self._number(f, k) for k in keys}
         return {k: v for k, v in a.items() if v is not None and b[k] == v}
+
+    def _number(self, frame, key: str) -> int | None:
+        return self.reader.read_int(frame, NUMBERS[key], coloured=key in COLOURED)
 
     def _read_gold(self) -> int | None:
         a = self.reader.read_int(self.phone.frame(), NUMBERS["gold"])

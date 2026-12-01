@@ -26,6 +26,8 @@ MIN_MARGIN = 0.03        # … and the nearest other character must be this much
 MIN_H_FRAC = 0.65        # a component lower than this × the tallest one is noise (a coin's rim, a spark)
 WIDE = 1.2               # a blob wider than this × its height is digits that touch (one digit: ≤ 0.95)
 DIGIT_W = 0.85           # a digit's width ÷ its height, for how many a wide blob holds
+NUMBER_GAP = 1.5         # a gap wider than this × the height ends a coloured number (thousands space: ~0.5)
+GROUP_GAP = 0.3          # … and one wider than this splits its groups (measured ×height: in a group ≤ 0.18, between ≥ 0.42)
 
 
 @dataclass
@@ -34,16 +36,21 @@ class Glyph:
     mask: np.ndarray     # CELL, float32 0..1
 
 
-def components(region: np.ndarray) -> list[tuple[int, int, int, int, np.ndarray]]:
+def components(region: np.ndarray, coloured: bool = False) -> list[tuple[int, int, int, int, np.ndarray]]:
     """Text-like blobs left to right: (x, y, w, h, cell) in region px, the cell already scaled. Blobs touching the
-    left or right edge are cut-off neighbours (an icon, the bar's end): dropped."""
-    grey = region.min(axis=2)
+    left or right edge are cut-off neighbours (an icon, the bar's end): dropped. `coloured`: white or yellow text
+    (a 2x loot event's digits, 2026-12-01): min of red and green, and blobs touching the top or bottom edge are
+    dropped too (the event's icon right of the number, a cupcake, spans the box; digits
+    never touch it)."""
+    grey = region[..., 1:].min(axis=2) if coloured else region.min(axis=2)
     mask = (grey > WHITE).astype(np.uint8)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     blobs = []
     for i in range(1, n):
         x, y, w, h, area = (int(v) for v in stats[i])
         if area < 6 or x == 0 or x + w >= mask.shape[1]:
+            continue
+        if coloured and (y == 0 or y + h >= mask.shape[0]):
             continue
         for sx, sw in _split(labels[y:y + h, x:x + w] == i, w, h):
             g = np.clip((grey[y:y + h, x + sx:x + sx + sw].astype(np.float32) - GREY_FLOOR) / (255 - GREY_FLOOR),
@@ -52,7 +59,26 @@ def components(region: np.ndarray) -> list[tuple[int, int, int, int, np.ndarray]
     if not blobs:
         return []
     tallest = max(b[3] for b in blobs)
-    return sorted((b for b in blobs if b[3] >= MIN_H_FRAC * tallest), key=lambda b: b[0])
+    out = sorted((b for b in blobs if b[3] >= MIN_H_FRAC * tallest), key=lambda b: b[0])
+    if coloured:   # the number ends at the first wide gap: what follows the cupcake ("2x") isn't part of it
+        for i in range(1, len(out)):
+            if out[i][0] - (out[i - 1][0] + out[i - 1][2]) > NUMBER_GAP * tallest:
+                return out[:i]
+    return out
+
+
+def _grouped(blobs: list) -> bool:
+    """The game groups digits by three ("1 367 362"): 1–3 in the first group, exactly 3 in every later one. On a
+    coloured number this catches snow seen through the band as an extra "1" in a gap (one group too long) and a last
+    digit lost with the cupcake it touches (a short group), 2026-12-01."""
+    h = max(b[3] for b in blobs)
+    sizes = [1]
+    for a, b in zip(blobs, blobs[1:]):
+        if b[0] - (a[0] + a[2]) > GROUP_GAP * h:
+            sizes.append(1)
+        else:
+            sizes[-1] += 1
+    return 1 <= sizes[0] <= 3 and all(s == 3 for s in sizes[1:])
 
 
 def _split(own: np.ndarray, w: int, h: int) -> list[tuple[int, int]]:
@@ -93,12 +119,15 @@ class Reader:
             if img is not None and img.shape == (CELL[1], CELL[0]):
                 self.glyphs.append(Glyph(char, img.astype(np.float32) / 255))
 
-    def read(self, frame: np.ndarray, box: Box) -> str | None:
-        """The text in `box` (digits and '/'), or None when a blob is unreadable or there is none."""
+    def read(self, frame: np.ndarray, box: Box, coloured: bool = False) -> str | None:
+        """The text in `box` (digits and '/'), or None when a blob is unreadable or there is none. `coloured`: see
+        `components` (never on a yellow bar: the HUD's gold would be one blob)."""
         if not self.glyphs:
             return None
-        blobs = components(box.crop(frame))
+        blobs = components(box.crop(frame), coloured)
         if not blobs:
+            return None
+        if coloured and not _grouped(blobs):
             return None
         out = []
         for _, _, _, _, c in blobs:
@@ -110,8 +139,8 @@ class Reader:
             out.append(char)
         return "".join(out)
 
-    def read_int(self, frame: np.ndarray, box: Box) -> int | None:
-        text = self.read(frame, box)
+    def read_int(self, frame: np.ndarray, box: Box, coloured: bool = False) -> int | None:
+        text = self.read(frame, box, coloured)
         return int(text) if text and text.isdigit() else None
 
     def read_ratio(self, frame: np.ndarray, box: Box) -> tuple[int, int] | None:

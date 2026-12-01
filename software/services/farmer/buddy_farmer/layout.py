@@ -331,3 +331,6 @@ NUMBERS: dict[str, Box] = {
     "won_elixir": Box(990, 546, 200, 42),
     "won_dark": Box(990, 618, 200, 42),
 }
+# Read as white or yellow text (a 2x loot event, 2026-12-01: yellow digits, the event's icon (a cupcake) and "2x"
+# after them)
+COLOURED = frozenset({"loot_gold", "loot_elixir", "loot_dark"})

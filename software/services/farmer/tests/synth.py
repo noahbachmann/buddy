@@ -34,10 +34,14 @@ def frame(marks: list[str] = (), numbers: dict[str, str] | None = None, at: dict
     return img
 
 
-def draw_number(img: np.ndarray, box: Box, text: str, advance: int = 13) -> None:
+def draw_number(img: np.ndarray, box: Box, text: str, advance: int = 13, colour=(255, 255, 255),
+                space: int | None = None) -> None:
+    """`colour` BGR (the 2x offers' yellow: (40, 230, 250)); `space`: a space's advance (default: a glyph's)."""
     x, y, w, h = box.scaled(img.shape[1])
     img[y:y + h, x:x + w] = (40, 40, 40)
-    for i, ch in enumerate(text):   # one glyph at a time, a fixed advance: 13 px, no two touch; less, they do
-        org = (x + 3 + advance * i, y + h - 4)
+    cx = x + 3
+    for ch in text:   # one glyph at a time, a fixed advance: 13 px, no two touch; less, they do
+        org = (cx, y + h - 4)
         cv2.putText(img, ch, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 4, cv2.LINE_8)
-        cv2.putText(img, ch, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 2, cv2.LINE_8)
+        cv2.putText(img, ch, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, colour, 2, cv2.LINE_8)
+        cx += space if ch == " " and space is not None else advance

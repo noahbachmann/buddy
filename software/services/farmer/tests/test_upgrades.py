@@ -62,7 +62,7 @@ class Reader:
     def __init__(self, phone):
         self.phone = phone
 
-    def read_int(self, frame, box):
+    def read_int(self, frame, box, coloured=False):
         if (box.w, box.h) == (WALL_PRICE.w, WALL_PRICE.h):   # a "Wall x N" row's price
             return self.phone.wall_price
         return 10**6
