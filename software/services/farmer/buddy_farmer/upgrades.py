@@ -108,10 +108,10 @@ class Upgrades:
             # a Laboratory/TH step that didn't start this session (no row template, …) still comes first: new pieces
             # would take its builder (Dev, 2026-12-01)
             first_waits = bool(self._skip & set(FIRST)) or (step is not None and step.item.name in FIRST)
-            # new walls right after the Laboratory, before anything else: free, no builder, the layout needs them
-            # (Dev, 2026-12-01); they only wait for a Lab step that has a builder to take
-            lab_now = step is not None and step.item.name in FIRST and self._free > 0
-            if not walled and p.place.get("Wall") and not lab_now:
+            # new walls right after the Laboratory, before anything else: free and the layout needs them (Dev,
+            # 2026-12-01). Instant, but the ✓ still needs a free builder ("All builders are busy!", seen 12-01)
+            lab_now = step is not None and step.item.name in FIRST
+            if not walled and p.place.get("Wall") and not lab_now and self._free > 0:
                 walled = True
                 n, left = pieces.buy(s, MAX_NEW, walls=True)
                 self._no_new_walls = not left
