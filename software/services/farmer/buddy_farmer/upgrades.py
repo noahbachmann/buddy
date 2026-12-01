@@ -106,7 +106,7 @@ class Upgrades:
             # a Laboratory/TH step that didn't start this session (no row template, …) still comes first: new pieces
             # would take its builder (Dev, 2026-12-01)
             first_waits = bool(self._skip & set(FIRST)) or (step is not None and step.item.name in FIRST)
-            if not bought and not first_waits and p.place and not self._no_new:
+            if not bought and not first_waits and p.place and not self._no_new and self._free > 0:   # a piece builds
                 bought = True
                 n, left = pieces.buy(s, MAX_NEW)
                 self._no_new = not left

@@ -166,6 +166,13 @@ def test_busy_builders_end_the_buying_without_gems(tpl, tmp_path, gd, monkeypatc
     assert "all builders busy" in events(s, "new_skip") and not s.village.upgrades._no_new
 
 
+def test_no_new_piece_is_bought_without_a_free_builder(tpl, tmp_path, gd):  # noqa: F811
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 3)]}, at={"menu": NEW_AT}, free=0,
+                      screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},
+                      edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"})
+    assert ("menu", "tap") not in phone.trail and events(s, "new_skip") == []
+
+
 def test_a_blocked_ghost_is_dragged_to_grass_then_placed(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [(700, 600), (1500, 650)])
