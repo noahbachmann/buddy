@@ -138,6 +138,18 @@ def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monke
     assert s.village.upgrades._no_new and events(s, "new") == ["2 new pieces placed"]
 
 
+def test_busy_builders_end_the_buying_without_gems(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    s, phone, reason = run(tpl, tmp_path, gd, {1000010: [(3, 3)]}, at={"menu": NEW_AT},
+                           screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK,
+                                    "busy": ["busy_title", "busy_close"]},
+                           edges={("menu", "tap"): "ghost", ("ghost", "ok"): "busy", ("busy", "close"): "ghost",
+                                  ("ghost", "cancel"): "home"})
+    assert reason != sess.HOLD and phone.trail.count(("ghost", "ok")) == 1
+    assert ("busy", "close") in phone.trail and ("ghost", "cancel") in phone.trail
+    assert "all builders busy" in events(s, "new_skip") and not s.village.upgrades._no_new
+
+
 def test_a_blocked_ghost_is_dragged_to_grass_then_placed(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f: [(700, 600), (1500, 650)])

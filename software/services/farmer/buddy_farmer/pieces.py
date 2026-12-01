@@ -47,6 +47,16 @@ def buy(s, limit: int) -> tuple[int, bool]:
         s.sleep(s.human.delay("tap"))
         s.tap(g, "ok", spend=True)
         after = s.look()
+        if after.kind == Kind.BUSY:   # pieces bought earlier still building: the rest waits for a later round
+            s.sleep(s.human.delay("read"))
+            s.tap(after, "close")
+            g = s.look()
+            if g.kind == Kind.PLACE:
+                s.tap(g, "cancel")
+                g = s.look()
+            s.store.add_event(s.sid, "new_skip", "all builders busy", ts=s.clock())
+            s.back(g)
+            break
         if after.kind not in (Kind.VILLAGE, Kind.BUILDING):
             s._save_frame("new")
             s._hold(hub.UNKNOWN, f"after placing a new piece: {after.kind.value}")

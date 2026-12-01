@@ -272,6 +272,10 @@ MARKS["thup_close"] = Mark(Box(1604, 422, 68, 66))
 # "You've been placed in a League!" (after TH8, 2026-12-01; Back/Next pages): its X (popup_close 0.79 on it)
 MARKS["league_title"] = Mark(Box(766, 256, 754, 56))
 MARKS["league_close"] = Mark(Box(2052, 48, 72, 72))
+# "All builders are busy!" after a new piece's ✓ (pieces bought earlier still building, 2026-12-01): its X, never
+# the gem button
+MARKS["busy_title"] = Mark(Box(890, 282, 490, 54))
+MARKS["busy_close"] = Mark(Box(1484, 280, 96, 96))
 # Chests from the season open in a room (torch, window): its Tap! and Continue sit elsewhere than the kitchen's
 MARKS["room_tap"] = Mark(Box(1072, 222, 106, 46))
 MARKS["room_continue"] = Mark(Box(1060, 964, 194, 36))
