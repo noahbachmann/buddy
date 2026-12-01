@@ -36,8 +36,8 @@ rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 | `export.py` | Data Export: profile → Settings → More Settings → scroll → Copy → `phone.clipboard()`; timestamp must be now → `village.json` (0600) |
 | `builder.py` | The builder menu: `open_row(find)` (open, scroll until `find` sees its row), `upgrade_rows`/`upgrade_row` (a name's rows without "New" under them: TH8 lists pieces to buy and to upgrade under one name), `start(step)` (row → upgrade window → Confirm when the coin is the step's resource; TH warning → Continue) |
 | `walls.py` | n walls of one level one up: that level's "Wall x N" row by its price (the data's or half; never the New one) → Upgrade More → +10/+1 → the Upgrade of the planned resource → Okay |
-| `pieces.py` | New pieces (only with a free builder: each one builds): green "New" rows (never the Builder's Hut's) → ghost → dragged to grass if ✓ is grey → ✓; "All builders are busy!" → X, ghost cancelled, the rest later |
-| `colours.py` | `is_green(frame, box)` (green vs grey buttons), `coin(frame, box)` (gold or elixir: the walls' two Upgrades), `grass_spots(frame)` (open grass for a whole 3×3 footprint, 120 px, around the base), `green_tiles(frame, band)` (the season track's claimable tiles) |
+| `pieces.py` | New pieces (only with a free builder: each one builds): green "New" rows (never the Builder's Hut's) → ghost → dragged to grass if ✓ is grey → ✓; "All builders are busy!" → X, ghost cancelled, the rest later. New walls in rows (`rows`): the ghost to open grass first (⚠️ unseen live), ✓, then the selected wall's arrows (`colours.wall_arrows`) dragged outward, a wall per tile, again from the row's end |
+| `colours.py` | `is_green(frame, box)` (green vs grey buttons), `coin(frame, box)` (gold or elixir: the walls' two Upgrades), `grass_spots(frame)` (open grass for a whole 3×3 footprint, 120 px, around the base), `green_tiles(frame, band)` (the season track's claimable tiles), `wall_arrows(frame)` (a selected wall's arrows) |
 | `obstacles.py` | A clean village (#108): every obstacle template's matches on the playfield (start view), one per obstacle; tap → bar with Remove → Remove → grass; a building's bar → spot skipped for the session. While a builder is free, 6 per round |
 | `bases.py` | TH layouts (`bases.json`, TH7–17; from TH8 organized upgrade layouts, Dev 12-01: walls in blocks, buildings grouped, attacks don't matter): link → copy dialog → the inactive slot (2/3 alternating) → edit mode → tray buildings dragged to grass until the button reads Save → Save → Set as active; once per TH (`bases-state.json`), in the upgrade round |
 | `deploy.py` | Drops (pure): the map's diamond at full zoom-out, the side facing the most buildings (non-grass share per triangle), jittered points just outside its middle quarter, the base centre for Rage; never near the HUD (Boost Army!) |
@@ -119,9 +119,13 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - Obstacle removal: Remove turns into Cancel in place; no builder shown as busy (seconds); a bush gave +3 gems.
   The Gem Box (a crate under a green light beam, `obs_gembox`): Remove for 1000 elixir, +25 gems a reading later.
   Obstacles are tiny (~20 px in the stream): one template per look, cut from the pinched start view.
-- A new wall: "Wall x 50 / New / FREE" row → ghost near the TH → ✓ (level 1, instant, no chain to the next: ~10 s
-  each). The ✓ needs a free builder all the same ("All builders are busy!" otherwise, 2026-12-01). The shop has
-  no Defenses tab on 19.32 (Decorations, gems, Shields, skins, items, Offers): the builder menu is the only way.
+- A new wall: "Wall x 50 / New / FREE" row → ghost near the TH → ✓ (level 1, instant). The placed wall stays
+  selected (its bar, BUILDING) with a pale green arrow per free direction (~20 × 14 px, ~25 × 19 frame px off it
+  diagonally); dragging one out lays a wall per tile until the first obstacle (12-01: 6 in one drag; one by one
+  took ~30 s each), and the row's end is selected with its own arrows ("Select Row" in the bar). The game's spot
+  beside the TH is crowded: rows from there were 1–2 walls long. The ✓ needs a free builder all the same ("All
+  builders are busy!" otherwise, 2026-12-01). The shop has no Defenses tab on 19.32 (Decorations, gems, Shields,
+  skins, items, Offers): the builder menu is the only way.
   The Hero Banner: Hero Hall → banner button → Place Hero Banner → ghost (red on the TH: drag it) → ✓.
 - A copy link as an intent opens the Layout Editor's copy dialog (3 home slots) → Village Edit Mode; buildings the
   layout lacks or obstacles block go to the bottom tray. Decorations may stay there: the button reads "Finish later"

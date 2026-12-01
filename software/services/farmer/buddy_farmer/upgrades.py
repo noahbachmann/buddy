@@ -133,7 +133,7 @@ class Upgrades:
             lab_now = step is not None and step.item.name in FIRST
             if not walled and p.place.get("Wall") and not lab_now and self._free > 0:
                 walled = True
-                n, left = pieces.buy(s, MAX_NEW, walls=True)
+                n, left = pieces.buy(s, MAX_NEW, walls=p.place["Wall"])
                 self._no_new_walls = not left
                 moved = moved or n > 0
                 continue

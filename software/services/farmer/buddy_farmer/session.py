@@ -10,6 +10,7 @@ safety limit (battery, heat), when the game says another device took over or it'
 for Dev (an unknown screen, an update). `Stopped` (the kill switch) ends it without another input.
 """
 
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -197,6 +198,16 @@ class Session:
             raise Forbidden(f"{screen.kind}: no ghost move {frm} → {to}")
         self.phone.touch.run(self.human.path(frm, to, 520, hold_end_ms=round(self.human.rng.uniform(200, 350))))
         self._input("drag", screen, "ghost", frm[0], frm[1])
+        self.sleep(self.human.delay("result"))
+
+    def drag_wall(self, screen: Screen, frm: tuple[int, int], to: tuple[int, int]) -> None:
+        """A selected wall's arrow dragged out: a row of new walls (BUILDING only, both ends on the playfield)."""
+        from .layout import on_playfield
+        if screen.kind != Kind.BUILDING or not (on_playfield(*frm) and on_playfield(*to)):
+            raise Forbidden(f"{screen.kind}: no wall row {frm} → {to}")
+        ms = 400 + 2 * math.hypot(to[0] - frm[0], to[1] - frm[1])
+        self.phone.touch.run(self.human.path(frm, to, ms, hold_end_ms=round(self.human.rng.uniform(250, 400))))
+        self._input("drag", screen, "wall_row", frm[0], frm[1])
         self.sleep(self.human.delay("result"))
 
     def move_piece(self, screen: Screen, frm: tuple[int, int], to: tuple[int, int]) -> None:

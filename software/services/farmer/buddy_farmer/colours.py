@@ -95,3 +95,23 @@ def is_red_text(frame, box) -> bool:
     hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)
     red = ((hsv[..., 0] < 10) | (hsv[..., 0] > 170)) & (hsv[..., 1] > 100) & (hsv[..., 2] > 140)
     return float(red.mean()) > 0.08
+
+
+def wall_arrows(frame) -> list[tuple[int, int]]:
+    """A selected wall's arrows (full px, on the playfield): pale yellow-green blobs ~20 × 14 px beside it, one per
+    free direction; dragging one lays a row (measured 2026-12-01: ~160 px in area, the HUD's gem icon the only other
+    hit, off the playfield)."""
+    if frame is None:
+        return []
+    k = frame.shape[1] / SCREEN_W
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    m = ((hsv[..., 0] >= 36) & (hsv[..., 0] <= 52) & (hsv[..., 1] >= 60) & (hsv[..., 1] <= 150)
+         & (hsv[..., 2] >= 235)).astype(np.uint8)
+    n, _, st, cen = cv2.connectedComponentsWithStats(m)
+    out = []
+    for i in range(1, n):
+        w, h, area = st[i, 2] / k, st[i, 3] / k, st[i, 4] / (k * k)
+        x, y = round(cen[i][0] / k), round(cen[i][1] / k)
+        if 80 <= area <= 400 and 12 <= w <= 36 and 10 <= h <= 32 and on_playfield(x, y):
+            out.append((x, y))
+    return out

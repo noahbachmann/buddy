@@ -2,13 +2,23 @@
 
 The game puts a ghost on a free spot with ✗ and ✓ above it. A grey ✓ (blocked spot) → the ghost is dragged to
 open grass near the base until ✓ turns green; then ✓. Where the pieces stand is the TH layout's job later.
+
+New walls go in rows (Dev, 2026-12-01): the placed wall stays selected with an arrow per free direction; dragging
+one out lays a wall per tile up to the first obstacle, and the row's end is selected with its own arrows. One ✓
+and a few drags instead of a ✓ per wall (~30 s each).
 """
 
+import math
+
 from . import builder, colours, hub
-from .layout import GHOST_BELOW, NEW_NAME_DY
+from .layout import BASE_CENTRE, GHOST_BELOW, NEW_NAME_DY, on_playfield
 from .screens import Kind, Screen
 
 MOVES = 4
+ROW_STEP = 26       # full px per wall along a row at full zoom-out (6 walls over ~160 px, 12-01)
+ARROW_NEAR = 90     # an arrow from its wall (full px; 40–65 measured)
+ISO = (0.77, 0.64)  # a row's direction on screen (|dx|, |dy|): the grid's diagonals, ~40° (12-01)
+MAX_DRAGS = 8
 
 
 def new_row(s, m: Screen) -> tuple[int, int] | None:
@@ -31,10 +41,12 @@ def new_wall_row(s, m: Screen) -> tuple[int, int] | None:
     return None
 
 
-def buy(s, limit: int, walls: bool = False) -> tuple[int, bool]:
-    """Up to `limit` new pieces placed (`walls`: only new walls); (how many, whether such a "New" row was left)."""
+def buy(s, limit: int, walls: int = 0) -> tuple[int, bool]:
+    """Up to `limit` new pieces placed by ✓ (`walls`: only new walls, about that many left: the rows' lengths);
+    (how many by ✓, whether such a "New" row was left)."""
     from .session import HOLD, End
     n, left = 0, True
+    dragged = 0
     find = new_wall_row if walls else new_row
     while n < limit:
         got = builder.open_row(s, lambda m: find(s, m))
@@ -49,12 +61,15 @@ def buy(s, limit: int, walls: bool = False) -> tuple[int, bool]:
             s.store.add_event(s.sid, "new_skip", f"the row opened {g.kind.value}", ts=s.clock())
             s.back(g)
             break
+        if walls - n - dragged > 1:   # a row needs room: the game's spot is beside the TH, between buildings
+            g = _to_grass(s, g)
         g = _free_spot(s, g)
         if not _ok(s, g):   # no free spot even after dragging
             s.tap(g, "cancel")
             s.store.add_event(s.sid, "new_skip", "no free spot", ts=s.clock())
             s.back(s.look())
             break
+        at = _ghost_at(g)
         s.sleep(s.human.delay("tap"))
         s.tap(g, "ok", spend=True)
         after = s.look()
@@ -73,11 +88,87 @@ def buy(s, limit: int, walls: bool = False) -> tuple[int, bool]:
             s._hold(hub.UNKNOWN, f"after placing a new piece: {after.kind.value}")
             raise End(HOLD, "new piece")
         n += 1
+        if walls and after.kind == Kind.BUILDING:
+            got, after = rows(s, after, at, walls - n - dragged)
+            dragged += got
         s.back(after)
     if n:
-        s.store.add_event(s.sid, "new", f"{n} new pieces placed", ts=s.clock())
-        s.log(f"new pieces: {n} placed")
+        rest = f" (+ ~{dragged} in rows)" if dragged else ""
+        s.store.add_event(s.sid, "new", f"{n} new pieces placed{rest}", ts=s.clock())
+        s.log(f"new pieces: {n} placed{rest}")
     return n, left
+
+
+def _to_grass(s, g: Screen) -> Screen:
+    """The ghost to the nearest open grass on the ring round the base: rows dragged from there go outward. ⚠️ Not
+    seen live yet (12-01: the last walls went in before it)."""
+    at = _ghost_at(g)
+    spots = colours.grass_spots(s._frame) if at else []
+    if not spots:
+        return g
+    s.move_ghost(g, at, spots[0])
+    return s.look()
+
+
+def _ghost_at(g: Screen) -> tuple[int, int] | None:
+    c = g.hits.get("place_cancel")
+    return (c.box.x + GHOST_BELOW[0], c.box.y + GHOST_BELOW[1]) if c else None
+
+
+def _snap(dx: float, dy: float) -> tuple[float, float]:
+    """A direction onto the grid's nearest diagonal (rows run only along them)."""
+    return (math.copysign(ISO[0], dx), math.copysign(ISO[1], dy))
+
+
+def rows(s, g: Screen, wall: tuple[int, int] | None, left: int) -> tuple[int, Screen]:
+    """Rows dragged out of the selected wall at `wall` while about `left` walls remain; (walls laid, by the rows'
+    lengths: an estimate; the screen at the end). Stops when no arrow shows (blocked all round, none left), the
+    screen isn't the wall's bar any more, or nothing moved."""
+    laid = 0
+    if wall is None or g.kind != Kind.BUILDING:
+        return 0, g
+    # each arrow with the way it lays: from the first wall, away from it
+    ways = [(a, _snap(a[0] - wall[0], a[1] - wall[1]))
+            for a in colours.wall_arrows(s._frame) if math.dist(a, wall) <= ARROW_NEAR]
+    for _ in range(MAX_DRAGS):
+        if not ways or left - laid <= 0:
+            break
+        a, u = max(ways, key=lambda w: w[1][0] * (w[0][0] - BASE_CENTRE[0]) + w[1][1] * (w[0][1] - BASE_CENTRE[1]))
+        k = left - laid   # outward first (fewer buildings in the way); a wall per tile, the game stops at obstacles
+        while k > 0 and not on_playfield(*_along(a, u, k * ROW_STEP)):
+            k -= 1
+        if k == 0:
+            ways.remove((a, u))
+            continue
+        s.drag_wall(g, a, _along(a, u, k * ROW_STEP))
+        g = s.look()
+        if g.kind != Kind.BUILDING:
+            break
+        # the row's end is selected: its arrows beside the drag's line point off it, one on the line points on
+        ways, end = [], 0.0
+        for p in colours.wall_arrows(s._frame):
+            t = (p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]
+            off = (p[0] - a[0]) * u[1] - (p[1] - a[1]) * u[0]
+            if t < -ROW_STEP or abs(off) > ARROW_NEAR:
+                continue
+            if abs(off) < ARROW_NEAR / 3:
+                ways.append((p, u))
+                end = max(end, t - 2 * ROW_STEP)   # ahead of the end wall
+            else:
+                foot = _along(a, u, t)
+                ways.append((p, _snap(p[0] - foot[0], p[1] - foot[1])))
+                end = max(end, t)
+        n = round(end / ROW_STEP) + 1 if ways else k   # no arrows: the drag's length is the best guess
+        if ways and end < ROW_STEP / 2:   # the selected wall didn't move: nothing laid
+            break
+        laid += n
+    if laid:
+        s.store.add_event(s.sid, "wall_rows", f"~{laid} walls in rows", ts=s.clock())
+    return laid, g
+
+
+def _along(p: tuple[int, int], u: tuple[float, float], d: float) -> tuple[int, int]:
+    return (round(p[0] + u[0] * d), round(p[1] + u[1] * d))
 
 
 def _ok(s, g: Screen) -> bool:

@@ -409,3 +409,54 @@ def test_the_export_is_read_again_only_when_something_finished(gd, monkeypatch):
     clock.sleep(3601)                            # nothing running, but an hour old
     u._inventory()
     assert len(reads) == 3
+
+
+# a placed wall stays selected (its bar) with arrows; a drag lays a row and selects its end (#110, 12-01)
+PLACED = ["village_battle", "bar_info"]
+
+
+def test_new_walls_are_dragged_out_in_rows(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [(700, 600)])
+    arrows = {"placed": [(1080, 520)],                           # down-left of the ghost's wall (1126, 482)
+              "row": [(1080 - 40 + 32, 520 + 33 + 38)]}          # the row's end: one beside the line
+    game = {}
+    monkeypatch.setattr("buddy_farmer.colours.wall_arrows", lambda f: arrows.get(game["p"].name, []))
+    drags = []
+    real = Session.drag_wall
+    monkeypatch.setattr(Session, "drag_wall", lambda self, g, a, b: (drags.append((a, b)), real(self, g, a, b)))
+
+    def seen(p):
+        game["p"] = p
+
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 1)]}, at={"menu": WALL_NEW_AT},
+                      screens={"menu": MENU + ["row_new", "row_wall_new"], "ghost": PLACE_OK,
+                               "placed": PLACED, "row": PLACED},
+                      edges={("menu", "tap"): "ghost", ("ghost", "ok"): "placed", ("placed", "drag"): "row",
+                             ("row", "drag"): "row", ("placed", "grass"): "home", ("row", "grass"): "home"},
+                      effects={("menu", "tap"): seen, ("placed", "drag"): _sold_out(1)})
+    assert phone.trail.count(("ghost", "ok")) == 1 and ("placed", "drag") in phone.trail
+    assert phone.trail.index(("ghost", "drag")) < phone.trail.index(("ghost", "ok"))   # to open grass first
+    a, b = drags[0]
+    assert a == (1080, 520) and b[0] < a[0] and b[1] > a[1]      # outward along the arrow's diagonal
+    assert events(s, "wall_rows") and ("row", "grass") in phone.trail
+
+
+def test_a_drag_that_moved_nothing_ends_the_rows(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [])
+    monkeypatch.setattr("buddy_farmer.colours.wall_arrows", lambda f: [(1080, 520)])   # the same arrow after it
+    _, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 1)]}, at={"menu": WALL_NEW_AT},
+                      screens={"menu": MENU + ["row_new", "row_wall_new"], "ghost": PLACE_OK, "placed": PLACED},
+                      edges={("menu", "tap"): "ghost", ("ghost", "ok"): "placed", ("placed", "grass"): "home"},
+                      effects={("ghost", "ok"): _sold_out(1)})
+    assert phone.trail.count(("placed", "drag")) == 1
+
+
+def test_wall_arrows_are_pale_green_blobs_on_the_playfield():
+    from buddy_farmer.colours import wall_arrows
+    img = frame([])
+    img[:] = (40, 160, 90)                                     # grass-ish
+    for x, y in ((520, 300), (1080, 140)):                     # one beside a wall, one at the HUD's gem
+        img[y - 4:y + 4, x - 5:x + 5] = (170, 250, 225)        # BGR of the measured arrows (HSV ~42, 80, 250)
+    assert wall_arrows(img) == [(1039, 599)]
