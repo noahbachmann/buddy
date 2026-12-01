@@ -419,17 +419,19 @@ class Session:
                 self.tap(s, f"collect_{res}")
                 self.status.collected += 1
                 return   # look again: the bubbles are gone, the numbers changed
-        if self.rewards.due() and self.rewards.run():
-            self._next_reading = 0.0   # loot and gems changed
-            return
         if self.village is not None and self.village.huts_due(self._gems, self._builders):
             self.village.huts.run(self._gems, self._builders)
             self._next_reading = 0.0
             return
+        # spending before the rewards: full storages take nothing, the round makes room (seen 2026-12-01: the
+        # track ate a short session, 23 tiles didn't fit, TH8's round never came)
         if self.village is not None and self.village.spend_due(self._builders):
             self.village.spend()
             self.rewards.after_spend()   # spending made room: the cart, the season's resource tiles
             self._next_reading = 0.0   # loot and builders changed
+            return
+        if self.rewards.due() and self.rewards.run():
+            self._next_reading = 0.0   # loot and gems changed
             return
         if self._scout_due():
             self._sitting(s, until)
