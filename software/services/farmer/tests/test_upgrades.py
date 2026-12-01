@@ -152,7 +152,7 @@ def test_busy_builders_end_the_buying_without_gems(tpl, tmp_path, gd, monkeypatc
 
 def test_a_blocked_ghost_is_dragged_to_grass_then_placed(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
-    monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f: [(700, 600), (1500, 650)])
+    monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [(700, 600), (1500, 650)])
     _, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 3)]},
                       at={"menu": NEW_AT, "grey": {"place_cancel": Box(1082, 436, 26, 26)}},
                       screens={"menu": MENU + ["row_new"], "grey": PLACE_GREY, "ghost": PLACE_OK},

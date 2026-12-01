@@ -33,7 +33,7 @@ def phone(tpl):  # noqa: F811
 @pytest.fixture
 def green(monkeypatch):
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
-    monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f: [(600, 500), (1500, 640), (700, 800)])
+    monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [(600, 500), (1500, 640), (700, 800)])
 
 
 def session(tpl, tmp_path, phone):  # noqa: F811

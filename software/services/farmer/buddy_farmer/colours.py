@@ -22,8 +22,15 @@ def is_green(frame, box) -> bool:
     return float(((hsv[..., 0] > 35) & (hsv[..., 0] < 85) & (hsv[..., 1] > 100)).mean()) > 0.3
 
 
-def grass_spots(frame, step: int = 40, win: int = 44, ring: tuple[int, int] = (420, 900)) -> list[tuple[int, int]]:
-    """Plain grass on the playfield (full px), a ring around the base, nearest first: where a piece may go."""
+# A building's footprint of plain grass (full px): a 3×3 at full zoom-out is ~85 wide. A tile-sized window (44) found
+# the gaps between buildings inside the walls first: nothing fitted there (2026-12-01, TH8's Barracks and new pieces)
+FOOTPRINT = 120
+
+
+def grass_spots(frame, step: int = 40, win: int = FOOTPRINT,
+                ring: tuple[int, int] = (420, 900)) -> list[tuple[int, int]]:
+    """Plain grass for a whole footprint on the playfield (full px), a ring around the base (`ring`: distances from
+    the start view's base centre), nearest first: where a piece may go."""
     k = frame.shape[1] / SCREEN_W
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
     g = (hsv[..., 0] > 30) & (hsv[..., 0] < 50) & (hsv[..., 1] > 90) & (hsv[..., 2] > 140)

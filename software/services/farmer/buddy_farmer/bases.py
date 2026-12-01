@@ -20,6 +20,7 @@ from .screens import Kind
 LINKS = Path(__file__).with_name("bases.json")
 MAX_PIECES = 8      # tray buildings placed per apply
 MAX_MOVES = 4       # spots tried per piece
+EDIT_RING = (0, 10_000)   # edit mode opens panned: the start view's ring doesn't apply, any footprint of grass
 
 
 def links(th: int, path: Path = LINKS) -> list[str]:
@@ -94,7 +95,7 @@ class Bases:
                 return e
             at, frm = None, TRAY_FIRST
             for _ in range(MAX_MOVES):
-                spots = [p for p in colours.grass_spots(s._frame) if edit_ground(*p)
+                spots = [p for p in colours.grass_spots(s._frame, ring=EDIT_RING) if edit_ground(*p)
                          and all(abs(p[0] - a) + abs(p[1] - b) > 160 for a, b in used)]
                 if not spots:
                     return e
