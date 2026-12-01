@@ -57,6 +57,7 @@ class Kind(StrEnum):
     TH_UPGRADED = "th_upgraded"       # "Town Hall Upgraded!": the boosts it gives, X
     LEAGUE = "league"                 # "You've been placed in a League!": X
     BUSY = "busy"                     # "All builders are busy!" (finish one for gems): X
+    PASS_AD = "pass_ad"               # a new season's Gold Pass ad (CHF button): X only
     CHOOSE = "choose"                 # a season tile's "Choose your reward!": the side with room, else X
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
@@ -110,6 +111,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.TH_UPGRADED, ("thup_title",)),       # same
     (Kind.LEAGUE, ("league_title",)),          # same
     (Kind.BUSY, ("busy_title",)),              # same
+    (Kind.PASS_AD, ("passad_icon", "passad_close")),   # same
     (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),
     (Kind.POPUP, ("popup_close",)),
@@ -150,6 +152,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.TH_UPGRADED: {"close": "thup_close"},
     Kind.LEAGUE: {"close": "league_close"},
     Kind.BUSY: {"close": "busy_close"},
+    Kind.PASS_AD: {"close": "passad_close"},
     Kind.CHOOSE: {"close": "choose_close", "gold": CHOICE_PICK["gold"], "elixir": CHOICE_PICK["elixir"]},
     Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close"},
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
@@ -214,6 +217,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.TH_UPGRADED: (("close",), "read", None),
     Kind.LEAGUE: (("close",), "read", None),
     Kind.BUSY: (("close",), "read", None),
+    Kind.PASS_AD: (("close",), "read", None),
     Kind.CHOOSE: (("close",), "read", None),
     Kind.OBSTACLE: (("grass",), "read", None),
     **{k: (("close",), "read", None) for k in (

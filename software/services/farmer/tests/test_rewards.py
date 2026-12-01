@@ -171,6 +171,8 @@ def test_the_new_marks_sit_off_each_other(tpl):  # noqa: F811
     assert thup.kind == Kind.TH_UPGRADED and actions(thup, farm=True, spend=True) == ["close"]
     league = classify(frame(VILLAGE + ["league_title", "league_close"]), tpl)
     assert league.kind == Kind.LEAGUE and actions(league, farm=True, spend=True) == ["close"]
+    ad = classify(frame(VILLAGE + ["passad_icon", "passad_close"]), tpl)
+    assert ad.kind == Kind.PASS_AD and actions(ad, farm=True, spend=True) == ["close"]
     assert CLAIM_BAND.x >= 560 and CLAIM_BAND.y >= 560   # right of the CHF offer, below the paid row
 
 

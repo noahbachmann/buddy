@@ -276,6 +276,10 @@ MARKS["league_close"] = Mark(Box(2052, 48, 72, 72))
 # the gem button
 MARKS["busy_title"] = Mark(Box(890, 282, 490, 54))
 MARKS["busy_close"] = Mark(Box(1484, 280, 96, 96))
+# A new season's Gold Pass ad (2026-12-01 after the Hoggy Bank; its title changes each season, the pass shield top
+# left doesn't): only its X, never the CHF button
+MARKS["passad_icon"] = Mark(Box(412, 88, 160, 150))
+MARKS["passad_close"] = Mark(Box(1820, 90, 70, 66))
 # Chests from the season open in a room (torch, window): its Tap! and Continue sit elsewhere than the kitchen's
 MARKS["room_tap"] = Mark(Box(1072, 222, 106, 46))
 MARKS["room_continue"] = Mark(Box(1060, 964, 194, 36))
