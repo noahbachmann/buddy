@@ -1,4 +1,5 @@
-"""Base layouts per Town Hall (#108): the bot picks and applies them, not Dev.
+"""Base layouts per Town Hall (#108, #111): the bot picks and applies them, not Dev. From TH8 they are organized
+upgrade layouts (Dev, 2026-12-01): walls in blocks, buildings grouped by kind, attacks don't matter.
 
 `bases.json` (in Git: public copy links only) holds, per TH, copy links in order of preference. A link sent as an
 intent opens the game's copy dialog → a home slot that isn't active (2 or 3, alternating; slot 1 was Dev's) →
