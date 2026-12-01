@@ -11,7 +11,7 @@ from .layout import MARKS, NEW_NAME_DY, row_mark
 from .planner import Step
 from .screens import Kind, Screen
 
-SCROLLS = 5
+SCROLLS = 12   # strokes down the menu; TH8 lists ~10 views, the walls at the bottom (5–9 strokes)
 STARTED, SKIPPED, STOP = "started", "skipped", "stop"
 
 

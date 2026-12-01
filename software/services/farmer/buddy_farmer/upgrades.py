@@ -44,6 +44,7 @@ class Upgrades:
         self._next = 0.0
         self._skip: set[str] = set()   # items whose row opened something else (locked): not again this session
         self._no_new = False           # no "New" row left to buy this session
+        self._no_new_walls = False     # no new walls left to place this session
         self.plan: Plan | None = None
         self.inv: Inventory | None = None   # kept current by our own steps between exports
         self._inv_at = 0.0
@@ -98,6 +99,7 @@ class Upgrades:
         """Builder steps in the planner's order, new pieces after the Laboratory and the Town Hall."""
         s = self.s
         moved = bought = False
+        walled = self._no_new_walls   # new walls placed this round (or none left this session)
         for _ in range(MAX_STEPS):
             p = self._plan(inv)
             if p is None:
@@ -106,6 +108,15 @@ class Upgrades:
             # a Laboratory/TH step that didn't start this session (no row template, …) still comes first: new pieces
             # would take its builder (Dev, 2026-12-01)
             first_waits = bool(self._skip & set(FIRST)) or (step is not None and step.item.name in FIRST)
+            # new walls right after the Laboratory, before anything else: free, no builder, the layout needs them
+            # (Dev, 2026-12-01); they only wait for a Lab step that has a builder to take
+            lab_now = step is not None and step.item.name in FIRST and self._free > 0
+            if not walled and p.place.get("Wall") and not lab_now:
+                walled = True
+                n, left = pieces.buy(s, MAX_NEW, walls=True)
+                self._no_new_walls = not left
+                moved = moved or n > 0
+                continue
             if not bought and not first_waits and p.place and not self._no_new and self._free > 0:   # a piece builds
                 bought = True
                 n, left = pieces.buy(s, MAX_NEW)

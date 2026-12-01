@@ -21,12 +21,23 @@ def new_row(s, m: Screen) -> tuple[int, int] | None:
     return None
 
 
-def buy(s, limit: int) -> tuple[int, bool]:
-    """Up to `limit` new pieces placed; (how many, whether a "New" row was left to buy)."""
+def new_wall_row(s, m: Screen) -> tuple[int, int] | None:
+    """The new walls' "New" (under "Wall x N"): free, no builder, the TH's layout needs them (Dev, 2026-12-01)."""
+    walls = [h.box.center[1] for h in s.tpl.find_all("row_wall", s._frame)]
+    for h in s.tpl.find_all("row_new", s._frame):
+        c = h.box.center
+        if any(abs(c[1] - NEW_NAME_DY - y) < 20 for y in walls):
+            return c
+    return None
+
+
+def buy(s, limit: int, walls: bool = False) -> tuple[int, bool]:
+    """Up to `limit` new pieces placed (`walls`: only new walls); (how many, whether such a "New" row was left)."""
     from .session import HOLD, End
     n, left = 0, True
+    find = new_wall_row if walls else new_row
     while n < limit:
-        got = builder.open_row(s, lambda m: new_row(s, m))
+        got = builder.open_row(s, lambda m: find(s, m))
         if got is None:
             left = False   # none to buy (the planner also counts event traps the shop doesn't sell)
             break
