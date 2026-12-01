@@ -170,7 +170,9 @@ class Upgrades:
                 break
             first = p.walls[0]
             n = sum(1 for w in p.walls if w.to == first.to and w.resource == first.resource)
-            got = walls.raise_level(self.s, first.to - 1, n, first.resource, first.cost)
+            item = first.item
+            costs = {item.level(lv + 1).cost for lv in inv.levels(item.kind, item.name) if lv < len(item.levels)}
+            got = walls.raise_level(self.s, first.to - 1, n, first.resource, first.cost, costs)
             if not got:
                 break
             moved = True

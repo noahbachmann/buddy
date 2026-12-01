@@ -35,7 +35,7 @@ rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 | `upgrades.py` | The round's order only: inventory (export at a session's first round, then reused until a timer ran out or an hour passed), plan → `builder.start` per step; new walls right after a Laboratory/TH step (free and the layout needs them; instant, but their ✓ needs a free builder); walls from the excess next, while a builder is still free (instant, but one must be free: a piece or a step would take the last); other new pieces after Laboratory/TH (also while either couldn't start this session), the TH's layout, then `session.reopen()` |
 | `export.py` | Data Export: profile → Settings → More Settings → scroll → Copy → `phone.clipboard()`; timestamp must be now → `village.json` (0600) |
 | `builder.py` | The builder menu: `open_row(find)` (open, scroll until `find` sees its row), `upgrade_rows`/`upgrade_row` (a name's rows without "New" under them: TH8 lists pieces to buy and to upgrade under one name), `start(step)` (row → upgrade window → Confirm when the coin is the step's resource; TH warning → Continue) |
-| `walls.py` | n walls of one level one up: that level's "Wall x N" row by its price (the data's or half; never the New one) → Upgrade More → +10/+1 → the Upgrade of the planned resource → Okay |
+| `walls.py` | n walls of one level one up: that level's "Wall x N" row by its price (never the New one; a sale's halving decided over every wall row shown against the village's levels, unclear → skipped) → Upgrade More → +10/+1 → the Upgrade of the planned resource → Okay |
 | `pieces.py` | New pieces (only with a free builder: each one builds): green "New" rows (never the Builder's Hut's) → ghost → dragged to grass if ✓ is grey → ✓; "All builders are busy!" → X, ghost cancelled, the rest later. New walls in rows (`rows`): the ghost to open grass first (⚠️ unseen live), ✓, then the selected wall's arrows (`colours.wall_arrows`) dragged outward, a wall per tile, again from the row's end |
 | `colours.py` | `is_green(frame, box)` (green vs grey buttons), `coin(frame, box)` (gold or elixir: the walls' two Upgrades), `grass_spots(frame)` (open grass for a whole 3×3 footprint, 120 px, around the base), `green_tiles(frame, band)` (the season track's claimable tiles), `wall_arrows(frame)` (a selected wall's arrows) |
 | `obstacles.py` | A clean village (#108): every obstacle template's matches on the playfield (start view), one per obstacle; tap → bar with Remove → Remove → grass; a building's bar → spot skipped for the session. While a builder is free, 6 per round |
@@ -135,6 +135,8 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - Tapping a builder menu row opens the upgrade window directly; Upgrade Locked instead when the next TH needs
   buildings first (TH8: the 50 walls and the Hero Banner).
 - A sale halves prices and times (seen 2026-11-30: the price struck through): the planner reserves the data's price.
+  A half price can be another level's full one (wall 4 → 5 at a sale = 3 → 4's 10,000, 12-01: the wrong level went
+  up): a price alone never names a level.
 - A hero upgrade takes a builder. The Hero Hall's first visit runs a tutorial (place the Hero Banner).
 - The building Info window shows "Upgrade time" and an Upgrade button too: UPGRADE needs the Confirm mark.
 - The profile window has its own X (popup_close 0.53 on it) and may open on the tab it was left on.

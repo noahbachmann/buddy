@@ -460,3 +460,14 @@ def test_wall_arrows_are_pale_green_blobs_on_the_playfield():
     for x, y in ((520, 300), (1080, 140)):                     # one beside a wall, one at the HUD's gem
         img[y - 4:y + 4, x - 5:x + 5] = (170, 250, 225)        # BGR of the measured arrows (HSV ~42, 80, 250)
     assert wall_arrows(img) == [(1039, 599)]
+
+
+def test_a_sale_is_read_from_every_wall_row_together():
+    from buddy_farmer.walls import sale
+    costs = {10_000, 20_000, 75_000}                            # 12-01: walls at levels 3, 4 and 7
+    assert sale([5_000, 10_000, 37_500], costs) is True          # the sale: 4 → 5's half is 3 → 4's full 10,000
+    assert sale([10_000, 20_000, 75_000], costs) is False
+    assert sale([10_000], costs) is None                         # 3 → 4 full or 4 → 5 half: never a guess
+    assert sale([10_000, 37_500], costs) is True
+    assert sale([12_345], costs) is None and sale([], costs) is None
+
