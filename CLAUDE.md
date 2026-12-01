@@ -79,9 +79,9 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 
 1. Phase 3 (#93): dispenser changes from Dev's prints; then the electronics and the `table` hardware backend.
 2. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes").
-3. Farmer (#101): #110 first (TH8's follow-ups: walls stuck at level 4, TH8 offers unread, the layout's tray, the
+3. Farmer (#101): #110 first (TH8's follow-ups: walls (fixed 12-01, first live round pending), TH8 offers unread, the layout's tray, the
    season ledger, storage caps, the Lab's first start); `--cmd day 2026-12-02` clean → close #103; then #105's
-   rest: the lab research flow, the Treasury, the timing rule (long upgrades at the day's last session); #106: a
+   rest: the lab research flow, the Treasury, the timing rule (long upgrades at the day's last session; the Town Hall question on Telegram is in); #106: a
    week of sessions against its done-when (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000.
 
 Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice session, custom "Hey buddy", LLM brain).
