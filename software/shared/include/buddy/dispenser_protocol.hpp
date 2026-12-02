@@ -38,7 +38,7 @@ inline constexpr int32_t max_steps = 10'000'000;    // |MOVE|, |HOME|, |LIMIT|
 inline constexpr uint32_t max_speed = 20'000;       // steps/s: one step per tick of the 40 kHz step timer, at most
 inline constexpr uint32_t max_accel = 1'000'000;    // steps/s²
 inline constexpr uint16_t max_current_ma = 2000;    // TMC2209 on the SKR Pico: 2 A rms
-inline constexpr int link_timeout_ms = 2000;  // the board turns every driver off after this long without a line
+inline constexpr int link_timeout_ms = 2000;  // every driver off this long after the last line or move (homes lost)
 
 enum class Op : uint8_t { hello, ping, status, driver, limit, move, home, stop, off };
 enum class Error : uint8_t {
