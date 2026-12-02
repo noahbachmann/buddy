@@ -127,6 +127,15 @@ def test_okay_answers_only_the_known_questions(tpl):
     assert actions(other, farm=True) == ["cancel"]
 
 
+def test_end_battle_s_question_has_its_own_okay(tpl):
+    end = classify(frame(["confirm_okay", "confirm_cancel", "confirm_end"]), tpl)
+    assert end.kind == Kind.CONFIRM and set(actions(end)) == {"end_okay", "cancel"}   # any session, not only a farming one
+    with pytest.raises(Forbidden):
+        target(end, "okay", farm=True)   # the Remove troops / Spells Okay stays theirs
+    troops = classify(frame(["confirm_okay", "confirm_cancel", "confirm_troops"]), tpl)
+    assert "end_okay" not in actions(troops, farm=True)
+
+
 def test_yes_only_skips_a_chest_opening(tpl):
     chest = classify(frame(["confirm_yes", "confirm_no", "confirm_chest"]), tpl)
     assert chest.kind == Kind.CONFIRM and "yes" in actions(chest)

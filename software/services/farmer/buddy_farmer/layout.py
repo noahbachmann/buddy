@@ -77,6 +77,7 @@ MARKS: dict[str, Mark] = {
     "confirm_troops": Mark(Box(894, 300, 500, 64)),
     "confirm_spells": Mark(Box(894, 300, 500, 64)),
     "confirm_chest": Mark(Box(894, 300, 500, 64)),         # "Skip Chest opening" (Yes keeps the reward)
+    "confirm_end": Mark(Box(894, 300, 500, 64)),           # "End Battle?" after End Battle mid-raid (12-02)
     # the buttons look alike (Okay vs Yes 0.86): the titles (≤ 0.49 on each other) decide what is answered
     "confirm_okay": Mark(Box(1170, 616, 360, 156), threshold=0.92),
     "confirm_yes": Mark(Box(1170, 616, 360, 156), threshold=0.92),

@@ -391,6 +391,12 @@ def test_a_reward_chest_is_skipped_and_the_skip_confirmed(tpl, tmp_path):
     assert hub.holds == [] and ("chest", "skip") in acts(s) and ("confirm", "yes") in acts(s)
 
 
+def test_end_battle_s_question_outside_a_raid_ends_the_battle(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, ["confirm_okay", "confirm_cancel", "confirm_end"], VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    assert hub.holds == [] and ("confirm", "end_okay") in acts(s) and ("confirm", "cancel") not in acts(s)
+
+
 def test_a_question_nobody_asked_is_cancelled(tpl, tmp_path):
     phone = FakePhone([VILLAGE, ["confirm_okay", "confirm_cancel", "confirm_troops"], VILLAGE])
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
@@ -403,6 +409,7 @@ SCOUT_ARMY = SCOUT_MARKS + ["slot_dragon", "slot_rage"]
 FARM_ARMY = PRE_ATTACK + ["army_dragons10", "army_rage3", "army_poison1", "troop_bin", "spell_bin"]
 TROOPS_DOWN = ["battle_damage", "battle_surrender", "slot_rage", "slot_poison"]
 STAR_IN = ["battle_damage", "scout_end", "slot_rage"]
+END_Q = ["confirm_okay", "confirm_cancel", "confirm_end"]   # "End Battle?"
 
 
 def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),)):
@@ -415,6 +422,7 @@ def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),)):
         out += ["clouds", Sticky(base, 12) if last else base]   # the last one: a pinch, the slot, then 10 drops
     return out + [Sticky(Scout(TROOPS_DOWN, loot_gold=200_000, loot_elixir=100_000), 8),   # 3 Rages, a Poison: slot + drop
                   Scout(STAR_IN, loot_gold=1_000, loot_elixir=500),
+                  END_Q,   # the game asks after End Battle (12-02)
                   Scout(["results_home"], won_gold=399_000, won_elixir=299_000, won_dark=0), VILLAGE]
 
 
@@ -425,7 +433,7 @@ def test_a_raid_picks_the_offer_drops_rages_and_poison_ends_and_stores_the_resul
     a = acts(s)
     assert ("scout", "next") in a and a.count(("scout", "drop")) == 10
     assert a.count(("battle", "rage")) == 3 and a.count(("battle", "poison")) == 1 and a.count(("battle", "drop")) == 4
-    assert ("battle", "end") in a and ("results", "home") in a
+    assert ("battle", "end") in a and ("confirm", "end_okay") in a and ("results", "home") in a
     (r,) = s.store.raids()
     # won = the HUD's gain: village after (300,000 gold, 1,000 elixir) − scout before (299,300 gold, unread elixir)
     assert r[1:3] == (400_000, 300_000) and r[4] == 700 and r[5] == 299_000 and r[9] == "stall"

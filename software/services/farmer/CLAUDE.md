@@ -78,7 +78,8 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
   Next (gold), the army edit and every drop are `FARM` actions: refused unless the session farms
   (`target(…, farm=True)`); a builder menu row and the upgrade window's Confirm are `SPEND` actions (`spend=True`,
   only `upgrades.py`). A drop's point is checked against the HUD's buttons. Okay answers only "Remove troops /
-  Spells", Yes only "Skip Chest opening"; any other question is cancelled, one during a raid holds.
+  Spells" (farm) and "End Battle?" (`end_okay`, any session), Yes only "Skip Chest opening"; any other question is
+  cancelled, one during a raid holds.
 - Confirm only when the upgrade window's coin is the step's resource; after it anything but the builder menu (a gem
   offer for missing loot) holds. Never a tap on a remembered spot: Finish Now (gems) takes Upgrade's place.
 - The bot places new pieces itself (Dev, 2026-11-30: no layout choices for Dev): where the game puts the ghost,
@@ -102,7 +103,8 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
 - Find a Match opens My Army first (Attack! instead of Battle at the bottom right); the search starts there.
 - A native dialog can sit inside the game's window (focus …/GameApp): an unknown frame gets a UI dump first.
 - A reward chest opening ("Tap!") can follow a reload: Skip → "Skip Chest opening" → Yes keeps the reward.
-- End Battle reads Surrender while troops are down and no star is in, End Battle again after one.
+- End Battle reads Surrender while troops are down and no star is in, End Battle again after one. Tapped while the
+  battle runs, it asks "End Battle? … are you sure" (Okay / Cancel, 12-02: the first raid ended by a stall held on it).
 - Look-alike marks need margins: Okay vs Yes 0.86 on each other, a full (grey) Rage card 0.84: those take 0.92.
 - The scout view starts the battle by itself after 30 s: a sitting reads the offer and taps within ~15 s.
 - Clouds between two bases can pass between two reads (seen): a new base = our gold dropped by the search, or

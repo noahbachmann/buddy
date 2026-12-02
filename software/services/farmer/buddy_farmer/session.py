@@ -746,7 +746,9 @@ class Session:
                 if "scout_end" in s.hits and not rages and now - last_change >= lim.stall_s:
                     self.tap(s, "end")   # End Battle (not Surrender): a star is in, the loot stalled
                     ended = "stall"
-            elif s.kind == Kind.CONFIRM:   # not seen yet (End Battle's own question?): Dev looks first
+            elif s.kind == Kind.CONFIRM and ended == "stall" and "end_okay" in actions(s):
+                self.tap(s, "end_okay")   # "End Battle?" after our End Battle (12-02: held, never seen before)
+            elif s.kind == Kind.CONFIRM:   # any other question: Dev looks first
                 self._save_frame("battle")
                 self._hold(hubmod.UNKNOWN, "a question during a raid")
                 raise End(HOLD, "battle question")

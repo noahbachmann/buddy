@@ -7,7 +7,8 @@ in the shop and no gem or money button exists here, but `buy_hut` (#106): the Bu
 builder menu row and an upgrade window's resource Confirm spend loot (#105): `SPEND`, refused unless the caller
 upgrades. Find a Match and Next cost gold (350 each at TH7): `FARM` actions, refused unless the caller farms (#104), like editing
 the army and every drop. A drop's point is computed at runtime (`deploy`): `target(…, at=)` checks it's off the
-HUD's buttons. The "Remove …?" question's Okay is allowed only under its known titles.
+HUD's buttons. The "Remove …?" question's Okay is allowed only under its known titles; "End Battle?"'s Okay is its own
+action (`end_okay`), not a farm one: a battle is ended in any session.
 """
 
 from dataclasses import dataclass, field
@@ -196,7 +197,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                 "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3",
                 "poison1": "army_poison1"},
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
-                   "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest"},
+                   "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest",
+                   "end_q": "confirm_end", "end_okay": "confirm_okay"},
     Kind.CHEST: {"skip": "chest_skip", "open": CHEST_BODY},
     Kind.REWARD: {"continue": "reward_continue", "continue_room": "room_continue", "continue_hog": "hog_continue"},
     Kind.STAR_BONUS: {"claim": "bonus_claim"},
@@ -221,13 +223,14 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
 SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.WALL_MULTI, "upgrade_elixir"), (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
-LOOKS = {"dragons10", "rage3", "poison1", "troops", "spells", "chest", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
+LOOKS = {"dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
            Kind.SEASON: SCROLL_SEASON}
 DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go
 UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a yes answers
-         "yes": ("confirm_chest",)}   # spend gold: only a farming session asks for these
+         "yes": ("confirm_chest",),   # spend gold: only a farming session asks for these
+         "end_okay": ("confirm_end",)}   # End Battle? spends nothing: any session ends a battle
 
 
 # Screens met outside a flow (a reload mid-flow, a popup, Dev's own taps): how a session leaves them. The first of
@@ -255,7 +258,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.CHEST: (("skip", "open"), "tap", "rewards"),
     Kind.REWARD: (("continue", "continue_room", "continue_hog"), "read", "rewards"),
     Kind.STAR_BONUS: (("claim",), "read", "rewards"),
-    Kind.CONFIRM: (("yes", "cancel", "no"), "read", None),     # Yes only under Skip Chest opening (UNDER)
+    Kind.CONFIRM: (("yes", "end_okay", "cancel", "no"), "read", None),   # Yes/Okay only under their titles (UNDER)
     Kind.RESULTS: (("home",), "read", None),                   # a raid's own results are read in its flow
     Kind.SCOUT: (("end",), "read", None),                      # a scout outside a sitting, a battle that started
     Kind.BATTLE: (("end",), "read", None),                     # by itself: left (troops down: see session)
