@@ -97,7 +97,7 @@ def test_the_next_town_hall_is_asked_once_rule_1_is_done(gd):  # noqa: F811
 
 def test_new_pieces_are_planned_but_new_walls_are_the_flow_s(gd):  # noqa: F811
     p = run(gd, {"gold": 10**6, "elixir": 10**6, "dark": 0}, {1000010: [(3, 3)], 12000000: [(2, 1)]})
-    assert p.place == {"Wall": 1, "Bomb": 1}
+    assert p.place == {"Wall": 1, "Bomb": 1}   # FreezeBomb: the TH allows one, but only while an event runs
     assert [(s.who, s.item.name, s.to, s.cost) for s in p.builder] == [("new", "Bomb", 1, 400)]
 
 

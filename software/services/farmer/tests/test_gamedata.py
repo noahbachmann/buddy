@@ -30,9 +30,11 @@ CSV = {
         ",,2,,,,,,1000,2,Elixir",
         ",,3,,,,,,5000,3,Elixir",
     ],
-    "traps": ["Name,GlobalID,Level,BuildResource,BuildTimeD,BuildTimeH,BuildTimeM,BuildCost,TownHallLevel",
-              "String,int,int,String,int,int,int,int,int",
-              "Bomb,12000000,1,Gold,,,,400,1", ",,2,,,,1,1000,3"],
+    "traps": ["Name,GlobalID,Level,BuildResource,BuildTimeD,BuildTimeH,BuildTimeM,BuildCost,TownHallLevel,"
+              "EnabledByCalendar",
+              "String,int,int,String,int,int,int,int,int,boolean",
+              "Bomb,12000000,1,Gold,,,,400,1,", ",,2,,,,1,1000,3,",
+              "FreezeBomb,12000009,1,Gold,,,,12500,1,TRUE"],
     "characters": ["Name,GlobalID,LaboratoryLevel,UpgradeTimeH,UpgradeTimeM,UpgradeResource,UpgradeCost,Deprecated",
                    "String,int,int,int,int,String,int,boolean",
                    "Barbarian,4000000,1,,30,Elixir,10000,", ",,1,1,,,50000,", ",,3,,,,,",
@@ -45,8 +47,8 @@ CSV = {
                "Barbarian King,1,2,DarkElixir,5000,2,", ",2,4,,5500,3,", ",3,,,,3,",
                "Archer Queen,1,2,DarkElixir,10000,3,", ",2,,,,3,",
                "BB Battle Machine,1,1,Elixir2,9,1,1"],
-    "townhall_levels": ["Name,Cannon,Laboratory,Bomb,Wall,Gold Storage", "String,int,int,int,int,int",
-                        "1,1,,,,1", "2,2,1,,2,1", "3,,,2,4,1"],
+    "townhall_levels": ["Name,Cannon,Laboratory,Bomb,Wall,Gold Storage,FreezeBomb", "String,int,int,int,int,int,int",
+                        "1,1,,,,1,", "2,2,1,,2,1,1", "3,,,2,4,1,"],
     "globals": ["Name,NumberValue,BooleanValue", "String,int,boolean",
                 "WORKER_COST_3RD,500,", "WORKER_COST_5TH,2000,", "SOME_FLAG,,TRUE"],
 }
@@ -79,6 +81,7 @@ def test_troops_and_heroes_cost_moves_one_row_up(gd):
     assert k.gid == 28_000_000 and gd.get("hero", "Archer Queen").gid == 28_000_001   # no GlobalID column
     assert [(lv.cost, lv.resource, lv.th) for lv in k.levels] == [(0, "", 2), (5000, "dark", 3), (5500, "dark", 3)]
     assert gd.get("unit", "Old").deprecated
+    assert gd.get("trap", "FreezeBomb").calendar and not gd.get("trap", "Bomb").calendar
     assert ("hero", "BB Battle Machine") not in gd.by_name and 28_000_002 not in gd.items   # Builder Base
 
 

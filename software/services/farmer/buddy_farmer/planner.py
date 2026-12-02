@@ -132,7 +132,8 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
             break   # the lab does one research at a time: the first in order, or it waits for it
 
     for it in gd.items.values():
-        if it.kind in ("building", "trap") and it.name != "Town Hall" and it.name not in NOT_PLACED:
+        if (it.kind in ("building", "trap") and it.name != "Town Hall" and it.name not in NOT_PLACED
+                and not it.deprecated and not it.calendar):   # 12-02: TH8 counted an event's two traps
             n = gd.count(it.name, inv.th) - inv.count(it.kind, it.name)
             if n > 0:
                 p.place[it.name] = n

@@ -40,6 +40,7 @@ class Item:
     gid: int
     levels: list[Level] = field(default_factory=list)   # levels[0] is level 1
     deprecated: bool = False
+    calendar: bool = False   # EnabledByCalendar: only while an event runs (Freeze, Shrink Trap): never in the menu else
 
     def level(self, n: int) -> Level:
         return self.levels[n - 1]
@@ -114,7 +115,8 @@ class GameData:
                 if first.get("VillageType") == "1":
                     continue   # Builder Base: not this bot's village
                 gid = _int(first.get("GlobalID", "")) or prefix * 1_000_000 + i
-                item = Item(kind, first["Name"], gid, _levels(kind, rows), first.get("Deprecated") == "TRUE")
+                item = Item(kind, first["Name"], gid, _levels(kind, rows), first.get("Deprecated") == "TRUE",
+                            first.get("EnabledByCalendar") == "TRUE")
                 self.items[gid] = item
                 self.by_name.setdefault((kind, item.name), item)
         self.th_counts: dict[int, dict[str, int]] = {}
