@@ -246,7 +246,7 @@ which prints solid). Same print: on its back, no supports. `case.scad` stays as 
   lift motor's face. The lift plate never comes lower than z 26.
 - **Feet:** Warren truss, 3 triangular windows per rail, 45° diagonals, 6.5 mm bottom chord.
 - Not cut: walls and divider wherever a card, the lift or the pusher runs along them; the floor under the roller
-  (frame screws, camera mount to come); the solid-looking blocks (they print at infill anyway, see above).
+  (frame screws, the camera's lens and screw holes); the solid-looking blocks (they print at infill anyway, see above).
 - Stiffness: the back wall still ties both side walls up to z 135.54 and is closed under pile H; the rims are ≥ 6 mm.
 
 ## Cables (#113)
