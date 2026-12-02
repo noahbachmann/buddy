@@ -24,6 +24,12 @@ LINKS = Path(__file__).with_name("bases.json")
 MAX_PIECES = 8      # tray buildings placed per apply
 MAX_MOVES = 4       # spots tried per piece
 EDIT_RING = (0, 10_000)   # edit mode opens panned: the start view's ring doesn't apply, any footprint of grass
+# grass windows tried, widest first: 120 px found gaps between buildings (12-02: the Hero Hall red on every one),
+# 200 px only open grass
+EDIT_WINDOWS = (200, 160, 120)
+# a tray card lands up and right of the finger (12-02: +60/−30 and +50/−50 px): the finger goes this much off the spot
+# so the piece's centre is on it. A held piece follows the finger 1:1 and is grabbed at its centre (off it: the map pans)
+DROP_OFFSET = (55, -40)
 PLACED = ("new", "wall_rows")   # events of pieces put where the game wanted: off the layout
 
 
@@ -109,18 +115,28 @@ class Bases:
                 return e
             at, frm = None, TRAY_FIRST
             for _ in range(MAX_MOVES):
-                spots = [p for p in colours.grass_spots(s._frame, ring=EDIT_RING) if edit_ground(*p)
-                         and all(abs(p[0] - a) + abs(p[1] - b) > 160 for a, b in used)]
+                spots = self._spots(used)
                 if not spots:
                     return e
-                at = spots[0]
+                at = next((p for p in spots if edit_ground(*_finger(p, frm))), None)
+                if at is None:
+                    return e
                 used.append(at)
-                s.move_piece(e, frm, at)
+                s.move_piece(e, frm, _finger(at, frm))
                 e = s.look()
                 if e.kind != Kind.EDIT_MODE or _green(s._frame, e, None, EDIT_SAVE):
                     break   # placed without overlap (Save or Finish later green)
                 frm = at   # red footprint: the piece is still held there, on to the next spot
         return e
+
+    def _spots(self, used: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        """Open grass in edit mode, away from the spots already used; the widest window that has any."""
+        for win in EDIT_WINDOWS:
+            spots = [p for p in colours.grass_spots(self.s._frame, win=win, ring=EDIT_RING) if edit_ground(*p)
+                     and all(abs(p[0] - a) + abs(p[1] - b) > 160 for a, b in used)]
+            if spots:
+                return spots
+        return []
 
     def _button(self, e, name: str) -> bool:
         return e.kind == Kind.EDIT_MODE and f"edit_{name}" in e.hits and _green(self.s._frame, e, name)
@@ -144,6 +160,13 @@ class Bases:
         s = self.s
         s.store.add_event(s.sid, "layout", f"TH{th} link {i}: {what}", ts=s.clock())
         return False
+
+
+def _finger(spot: tuple[int, int], frm: tuple[int, int]) -> tuple[int, int]:
+    """Where the finger lets go for the piece to sit on `spot`: off it by the drop offset from the tray."""
+    if frm != TRAY_FIRST:
+        return spot
+    return spot[0] - DROP_OFFSET[0], spot[1] - DROP_OFFSET[1]
 
 
 def _green(frame, screen, action: str | None, box=None) -> bool:

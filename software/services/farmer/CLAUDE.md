@@ -132,6 +132,11 @@ deploy, `--cmd template <mark> <png>`, then `fixture` it. New digits: `glyphs <n
   layout lacks or obstacles block go to the bottom tray. Decorations may stay there: the button reads "Finish later"
   while a building is left (grey when a held piece overlaps), "Save" once all are placed. After Save the editor
   has the slot selected: Set as active is green. TH7 (2026-11-30): the link predates the Hero Hall.
+  Edit mode (12-02, walked): opens with the side panel out (Erase, Remove All, Move All, …) and keeps the last
+  session's pan, so the start view's playfield doesn't hold. A tray card lands ~(+55, −40) px from the finger; a
+  held (red) piece follows the finger 1:1 and must be grabbed on itself (beside it the drag pans the map). A 120 px
+  grass window found gaps between grouped buildings (red every time); 200 px finds open grass only. TH8's link lacks
+  the Hero Hall, the Blacksmith and the Dark Elixir Drill: they come from the tray.
 - Opening a builder menu row zooms in and pans to the piece (before Confirm); the menu stays open after Confirm.
   A building's "New" row does the same: its ghost's ✗/✓ show 2.4× their full-zoom-out size (a wall's ghost
   doesn't zoom). Matched at 1× only, the ghost read as the village and no TH8 piece went down (12-01, `new_skip:

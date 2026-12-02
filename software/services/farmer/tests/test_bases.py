@@ -109,3 +109,18 @@ def test_pieces_placed_after_the_layout_make_it_due_again(tpl, tmp_path, green):
     assert b.apply(8)
     assert p.trail.count(("home", "link")) == 2 and p.trail[-6] == ("copy", "slot2")   # the other slot again
     assert not b.due(8)
+
+
+def test_a_tray_card_is_let_go_off_the_spot_and_a_held_piece_grabbed_on_it(tpl, tmp_path, green,  # noqa: F811
+                                                                             monkeypatch):
+    # 12-02: a card lands up and right of the finger; a red piece is grabbed where it sits
+    from buddy_farmer.bases import DROP_OFFSET
+    monkeypatch.setattr("buddy_farmer.bases._green", lambda *a: False)   # every drop red
+    p = phone(tpl)
+    s = session(tpl, tmp_path, p)
+    drags = []
+    s.move_piece = lambda e, frm, to: drags.append((frm, to))
+    Bases(s, tmp_path / "state.json").apply(7)
+    (f0, t0), (f1, t1) = drags[:2]
+    assert t0 == (600 - DROP_OFFSET[0], 500 - DROP_OFFSET[1])   # the first grass spot, the finger off it
+    assert f1 == (600, 500) and t1 == (1500, 640)                # the piece from its spot to the next, 1:1
