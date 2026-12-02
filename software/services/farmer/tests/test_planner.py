@@ -40,15 +40,14 @@ def test_a_hero_the_th_allows_is_unlocked_first(gd):  # noqa: F811
     assert names(p.builder) == [("Archer Queen", 1)]
 
 
-def test_a_step_too_dear_is_passed_over_and_walls_leave_its_cost(gd):  # noqa: F811
-    p = run(gd, {"gold": 10_000, "elixir": 10**6, "dark": 0},
+def test_a_step_too_dear_is_passed_over_and_walls_get_what_the_found_steps_leave(gd):  # noqa: F811
+    p = run(gd, {"gold": 10_000, "elixir": 50_000, "dark": 0},
             {1000007: [(2, 1)], 1000008: [(3, 1), (4, 1)], 12000000: [(1, 2)], 1000010: [(1, 2)]})
-    # the Laboratory (50,000 elixir) starts; the Cannon (16,000 gold) can't: the second builder goes on to a Bomb
+    # the Laboratory (50,000 elixir) is found; the Cannon (16,000 gold) can't be paid: the second builder goes on to
+    # a Bomb (1,000 gold). Both reserved; the Cannon reserves nothing (Dev 12-02): the walls take from the other 9,000
     assert names(p.builder) == [("Laboratory", 3), ("Bomb", 2)]
-    assert p.waiting["gold"].item.name == "Cannon" and p.short({"gold": 10_000}) == {"gold": 6_000}
-    assert all(w.resource == "elixir" for w in p.walls)   # 9,000 gold left, under the Cannon's 16,000
-    assert p.need.gold == 1 and p.need.elixir == 0
-
+    assert [(w.to, w.resource) for w in p.walls] == [(2, "gold"), (2, "gold")]   # both 1 → 2 (one level a round)
+    assert p.waiting["gold"].item.name == "Cannon" and p.need.gold == 1
 
 def test_two_builders_one_hero_upgrade_the_second_takes_a_storage(gd):  # noqa: F811
     # Dev's example (#112): two builders free, dark for one hero upgrade (King 5,500, Queen 10,000 of 12,000): the

@@ -10,12 +10,14 @@ A round (at session start, then while a builder is free, at most every `every_s`
 3. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
    The lab's step goes first (`lab.start`, while the HUD's lab counter reads 1/1: research competes with builders
    for elixir). Then the builders' list (Dev, #112): Laboratory, new walls, new storages, new buildings, heroes,
-   storages, the rest; a step too dear or not there is passed over. One step at a time, the plan made again after
-   each (loot, builders, the started piece). A new piece (`pieces.buy` by its name) that didn't place is skipped
-   for the session.
-4. **Walls** (`walls.raise_level`): the excess, a level at a time, after a Laboratory/TH step and the new walls,
-   before the rest takes the last free builder (instant, but one must be free).
-5. **Back to the view**: opening a builder row zooms in and pans to the piece, and a pinch from there ends further
+   storages, the rest; per free builder the first step it can pay, its loot reserved (too dear or not there → the
+   next).
+4. **Walls** (`walls.raise_level`): what the found steps leave, a level at a time (instant, but one builder must
+   be free: before the steps take them).
+5. **Steps**, in the list's order, the plan made again after each (loot, builders, the started piece): a
+   Laboratory/TH step, the new walls, then the rest. A new piece (`pieces.buy` by its name) that didn't place is
+   skipped for the session.
+6. **Back to the view**: opening a builder row zooms in and pans to the piece, and a pinch from there ends further
    out than the game's start view: the game is closed and opened again (its start view is the session's view).
 
 Prices: the planner reserves the game data's price; a sale (seen: 50 % off) only leaves more.
@@ -138,9 +140,10 @@ class Upgrades:
         return moved
 
     def _steps(self, inv: Inventory) -> bool:
-        """The plan's builder steps in Dev's order (#112), each round planned again (loot, builders, the started
-        piece): a Laboratory/TH step first, then the new walls and the excess into walls, then the rest of the
-        list (new pieces via `pieces.buy`, upgrades via `builder.start`)."""
+        """Dev, 2026-12-02 (#112): the plan finds a step per free builder down the list (their loot reserved), the
+        walls take the excess, then the steps start in the list's order: a Laboratory/TH step, the new walls, the
+        rest (`pieces.buy` for a new piece, `builder.start` for an upgrade). Planned again after each (loot,
+        builders, the started piece)."""
         s = self.s
         moved = False
         walled = self._no_new_walls   # new walls placed this round (or none left this session)
@@ -149,6 +152,11 @@ class Upgrades:
             if p is None:
                 break
             step = p.builder[0] if p.builder else None
+            # the excess first: instant, but one builder must be free, and the steps take them
+            if not self._raised and p.walls and self._free > 0:
+                self._raised = True
+                moved = self._walls(inv) or moved
+                continue
             lab_now = step is not None and step.item.name in FIRST
             # new walls right after the Laboratory: free and the layout needs them (Dev, 2026-12-01). Instant, but
             # the ✓ still needs a free builder ("All builders are busy!", seen 12-01)
@@ -157,12 +165,6 @@ class Upgrades:
                 n, left = pieces.buy(s, MAX_NEW, walls=p.place["Wall"])
                 self._no_new_walls = not left
                 moved = moved or n > 0
-                continue
-            # walls take a free builder only for a moment: the excess goes in before a piece or a step takes the last
-            # one, else full storages wait for an idle builder that rarely comes (seen 12-01: 0/4 for hours, 5.4M gold)
-            if not self._raised and not lab_now and p.walls and self._free > 0:
-                self._raised = True
-                moved = self._walls(inv) or moved
                 continue
             if step is None:
                 break

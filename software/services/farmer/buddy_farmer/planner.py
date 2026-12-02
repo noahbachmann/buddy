@@ -13,10 +13,11 @@ builders, loot for one hero upgrade → the second takes a storage, or the next 
 6. storages
 7. the rest: army buildings, defences, resource buildings, traps
 
-New pieces are steps (`who="new"`, `to=1`, level 1's price): each takes a builder and its loot. Walls from the
-excess (instant, one free builder for a moment) get only what's above the first step per resource that didn't
-start (too dear, or no builder left), so the storages never sit full and that step still gets its loot. The lab
-researches on its own (no builder): the farming army's troops, then its spells, then the rest.
+New pieces are steps (`who="new"`, `to=1`, level 1's price): each takes a builder and its loot. The steps found
+for the free builders reserve their loot; the walls get the rest (Dev, 2026-12-02: find the upgrades, walls with
+the excess, then start them), instant, one free builder for a moment. A step passed over (too dear, no builder
+left) reserves nothing: it's only what the farm loop farms for (`waiting`). The lab researches on its own (no
+builder): the farming army's troops, then its spells, then the rest.
 """
 
 from dataclasses import dataclass, field
@@ -104,8 +105,8 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     avail = {r: have.get(r, 0) for r in ("gold", "elixir", "dark")}
 
     def take(step: Step) -> bool:
-        """Starts `step` if it's affordable; else it's passed over (Dev, #112) and the first per resource is
-        what walls leave alone."""
+        """Takes `step` if it's affordable (its loot reserved); else it's passed over (Dev, #112): the first per
+        resource is what the farm loop farms for."""
         r = step.resource
         if not r or not step.cost:
             return True   # free (an unlock the data doesn't price)
@@ -168,16 +169,16 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     for s in queue:
         if free <= 0:
             if s.resource and s.cost:
-                p.waiting.setdefault(s.resource, s)   # it starts when a builder is free: walls leave its cost
+                p.waiting.setdefault(s.resource, s)   # next once a builder is free: farmed for, not reserved
         elif take(s):
             p.builder.append(s)
             free -= 1
 
-    # walls from the excess (instant: one free builder now is enough), lowest pieces first, from the resource with
-    # more excess
+    # walls from what the found steps leave (instant: one free builder now is enough), lowest pieces first, from the
+    # resource with more left
     if builders_free > 0:
         def excess(r: str) -> int:
-            return avail[r] - (p.waiting[r].cost if r in p.waiting else 0)
+            return avail[r]
         for s in sorted(_steps(inv, gd, "building", "Wall", 2), key=lambda s: s.to):
             lv = s.item.level(s.to)
             options = [r for r in (lv.resource, lv.alt) if r and excess(r) >= s.cost]
