@@ -317,3 +317,33 @@ bpin_depth  = 6;             // shank in the border (beyond the case's wall or f
 // from the divider pulls the head against the counterbore's step. Border B: nothing at the divider.
 hplug_yz = [[-148, 73], [-148, 87]];    // (y, z): in front of the right gate's front face, in the divider block (z 66..96)
 hplug_cb = [bpin_head[0] + 2 * 0.2, bpin_head[1] + 0.2];   // counterbore: d, depth (head 0.2 under the face)
+
+// --- Cables (#113): SKR Pico on a sled under the floor, pulled out through the right rail; lane along the left rail;
+// Pi 5 in a bay between this dispenser's front and the deck dispenser. Table at table_z, the rails stand on it.
+table_z    = lift_face - feet_h;   // -40
+board      = [85, 56, 1.6];   // SKR Pico V1.0 and Pi 5: same outline (BTT: 85 x 56, holes as a Pi) ⚠️ BTT's SIZE pdf
+board_hole = [3.5, [58, 49], 2.7];   // first hole's centre from the corner, pattern, hole d (Pi 4/5 mechanical drawing)
+m25_pilot  = 2.2;             // M2.5 threads itself into PETG: the M3 pilot test's 2.7/3.0, scaled ⚠️ untested
+standoff   = [6, 5];          // d, height under the board
+skr_parts  = 13;              // tallest part with its plug in, above the PCB ⚠️ Dev measures
+cable_bend = 10;              // a cable leaving a plug upward bends this much more
+sled_t     = 2.5;
+sled_xy    = [[30, right_wall[0] - 0.5], [-130, -62]];   // plate; right end catches behind the rail's bottom chord
+sled_board = [55, -128];      // board's corner (x, y) on the sled: motor sockets to the back, terminals to the right
+sled_tab   = [2, 12, 3];      // finger tab: wall t, height above the PCB top, lip thickness
+sled_tooth = 2;               // outside the rail, standing on the table: chord between it and the plate's end
+win_play   = 1;               // rail window around the sled, per side (Y)
+win_chord  = [1.5, 4];        // rail kept under (table) and over the window (floor) in the window's length
+dc_socket  = [14, 32, 12];    // DC socket with screw terminals (x, y, z), plug end to the front (-Y) ⚠️ measure
+dc_xy      = [34, -128];      // its corner on the sled
+tie_slot   = [4.2, 1.8];      // zip tie (≤ 3.6 × 1.2) through the sled plate
+lane_ties  = [-45, -100, -140];   // zip tie pairs through the left rail (front one behind the bay's pocket): bundle against its inner face
+tie_z      = [table_z + 6, table_z + 24];   // the pair's holes; the ribbon stands between them on edge
+tie_hole   = 4;
+ribbon_slit = [[3.4, 6.4], [-84, -64]];   // camera ribbon down through the floor beside the left rail (x, y)
+pu_ties    = [[-112, 20], [-112, 60]];   // (y, z): zip tie blocks on the right wall's outer face, pusher cable
+tie_block  = [5, 10, 6];      // out of the wall, along Y (45° on the +Y side: prints on its back), along Z
+bay_gap    = 75;              // Pi bay: between this dispenser's rail ends and the deck's (Pi 56 + power plug) ⚠️
+bay_t      = 2.5;
+bay_slot   = [3 + 2 * 0.3, 8, 12];   // rail end pockets: width (rail + play), depth under the dispenser, height
+bay_pi     = [58, 9.5];       // Pi corner in the bay (x; y from the hand dispenser's rail ends): USB ports to +X

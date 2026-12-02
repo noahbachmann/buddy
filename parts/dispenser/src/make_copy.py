@@ -26,7 +26,7 @@ SRC = HERE / "dispenser.stl"
 OUT = HERE / "dispenser-roller.stl"
 PIECES = ["case", "border-h", "border-b", "frame", "back-plate", "drive-drum", "idler-drum", "motor-gear", "gate-left", "motor",
           "pins", "belts", "pusher", "pusher-motor", "pusher-coupling", "pusher-screw", "pusher-nut",
-          "lift", "lift-nut", "lift-motor", "lift-coupling", "lift-screw"]
+          "lift", "lift-nut", "lift-motor", "lift-coupling", "lift-screw", "sled", "skr", "pi-bay", "pi"]
 
 # Bodies of dispenser.stl, found by their bounding boxes (mm, min corner, max corner).
 REF = {

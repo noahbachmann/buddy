@@ -5,6 +5,8 @@ include <lib.scad>
 part = "all";
 push = 0;
 lift_top = lift_min;
+sled_out = 0;   // sled pulled out to the right by this much (mm)
+sled_up = 0;    // and lifted (over the rail window's chord)
 
 module piece(name) {
   if (name == "frame")           frame();
@@ -31,6 +33,10 @@ module piece(name) {
   else if (name == "lift")       lift_part(lift_top);
   else if (name == "lift-nut")   lift_nut(lift_top);
   else if (name == "lift-switch") lift_switch(lever = false);   // board + body: the lift must pass them
+  else if (name == "sled")       translate([sled_out, 0, sled_up]) sled();
+  else if (name == "skr")        translate([sled_out, 0, sled_up]) board_dummy(sled_board[0], sled_board[1], sled_top, skr_parts);
+  else if (name == "pi-bay")     pi_bay();
+  else if (name == "pi")         board_dummy(pi_xy[0], pi_xy[1], table_z + bay_t, 20);   // Pi 5 + Active Cooler ⚠️
 }
 
 if (part != "all") piece(part);
@@ -52,6 +58,8 @@ else {
   color("silver") { piece("pusher-screw"); piece("pusher-coupling"); piece("lift-screw"); piece("lift-coupling"); }
   color("dimgray") piece("lift-motor");
   color("goldenrod") piece("pusher-nut");
+  color("palegreen") { piece("sled"); piece("pi-bay"); }
+  piece("skr"); piece("pi");
   // card on the belts, centred between the gates
   color("white", 0.6) translate([card_x0, card_yc - card[1] / 2, belt_top]) cube([card[0], card[1], card_t]);
   // pile B on the lift, squared against the right wall, full height

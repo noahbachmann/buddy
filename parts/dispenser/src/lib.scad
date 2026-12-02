@@ -368,6 +368,7 @@ module case_add() difference() {   // additions to Dev's box: wall extension, sl
     h_back_border();
     right_gate();
     feet();
+    for (t = pu_ties) pu_tie_block(t[0], t[1]);
     guide_ridge(divider_x + 0.1, slit_x1 - 0.1, 1.2);   // on the divider's top, between the borders' ridges
   }
   wall_holes();
@@ -534,6 +535,8 @@ module box_cuts() {
     hole_x(s[0], s[1], hplug_cb[0], slit_x1 - hplug_cb[1], slit_x1 + 1, front = true);
   }
   switch_cuts();
+  rail_window();
+  box(ribbon_slit[0], ribbon_slit[1], [floor_bot - 1, floor_top + 1]);
 }
 
 // --- Lift home switch (#100) -------------------------------------------------------------------------------------
@@ -577,11 +580,16 @@ module lift_switch(lever = true) {
   }
 }
 // The printed case: Dev's box with every change, as it sits (case.scad turns it onto its back)
-module case() difference() { union() { box_trimmed(); case_add(); switch_pad(); } box_cuts(); }
+// ties: the lane's tie holes through the left rail. case-spares leaves them out: its truss windows take the ties.
+module case(ties = true) difference() {
+  union() { box_trimmed(); case_add(); switch_pad(); }
+  box_cuts();
+  if (ties) lane_tie_holes();
+}
 
 // Case spares: the same case minus what carries nothing (case-spares.scad). Still on its back, still no supports:
 // back-wall windows lie on the bed; every other cut's roof (its -Y side) is 45° or vertical in print.
-module case_spares() difference() { case(); spare_cuts(); }
+module case_spares() difference() { case(ties = false); spare_cuts(); }
 module spare_cuts() {
   // rear top: behind the pusher motor nothing needs the walls above spare_top (cards end at push_lift + pile_max)
   translate([left_wall[0] - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(m44_face + 2 - (left_wall[0] - 1))
@@ -608,7 +616,8 @@ module spare_cuts() {
   translate([0, 0, floor_bot - 1]) linear_extrude(wall_t + 2)
     polygon([[fx[0], fy[1]], [fx[0], fy[0] + w2], [fx[0] + w2, fy[0]], [fx[1], fy[0] + w2], [fx[1], fy[1]]]);
   // feet: Warren truss, 45° diagonals, whole triangles only, centred
-  for (x = [0, right_wall[0]]) translate([x - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(feet_t + 2) foot_windows();
+  // feet: left rail only, the right one has the sled's window (#113)
+  translate([-1, 0, 0]) rotate([90, 0, 90]) linear_extrude(feet_t + 2) foot_windows();
 }
 // 2D: stacked X-braces over the rectangle xr × zr, cells about square, ties between them, struts s wide
 module x_lattice(xr, zr, s) let(w = xr[1] - xr[0], n = max(1, round((zr[1] - zr[0]) / w)), h = (zr[1] - zr[0]) / n)
@@ -827,4 +836,88 @@ module thread_test() {
     union() { cylinder(d = 11, h = 6, $fn = 48); ribs(i + 1, 5.5, 6); }
     d_bore(6, bore_steps[i]);
   }
+}
+
+// === Cables (#113) ===============================================================================================
+// SKR Pico on a sled in the tunnel under the floor, pulled out to the right through a window in the right rail. The
+// window keeps a low chord (the sled's plate catches behind it, its tooth outside: lift the tab to pull) and its front
+// edge is a 45° point (the case prints on its back, -Y up: a square front edge would be a 36 mm bridge).
+win_y = [sled_xy[1][0] - win_play, sled_xy[1][1] + win_play];
+win_z = [table_z + win_chord[0], floor_bot - win_chord[1]];
+assert(win_y[0] - (win_z[1] - win_z[0]) / 2 - box_front >= 4, "rail window: front post too thin");
+assert(win_y[1] < lift_axis[1] - m44_sq / 2 - 10, "rail window reaches the lift motor");
+module rail_window() let(h = win_z[1] - win_z[0])
+  translate([right_wall[0] - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(feet_t + 2)
+    polygon([[win_y[1], win_z[0]], [win_y[1], win_z[1]], [win_y[0], win_z[1]], [win_y[0] - h / 2, win_z[0] + h / 2],
+             [win_y[0], win_z[0]]]);
+// Lane: zip tie pairs through the left rail hold the bundle (USB, 12 V, ribbon on edge) against its inner face.
+module lane_tie_holes() for (y = lane_ties, z = tie_z) hole_x(y, z, tie_hole, -1, feet_t + 1, front = true);
+// Pusher cable down the right wall's outer face: blocks with a tie slot along Y (vertical in print), 45° on +Y.
+module pu_tie_block(y, z) let(x0 = right_wall[0] + wall_t, o = tie_block[0], w = tie_block[1] / 2)
+  difference() {
+    translate([0, 0, z - tie_block[2] / 2]) linear_extrude(tie_block[2])
+      polygon([[x0 - 0.5, y - w], [x0 + o, y - w], [x0 + o, y + w - o], [x0, y + w], [x0 - 0.5, y + w]]);
+    box([x0 + 1.5, x0 + 1.5 + tie_slot[1]], [y - w - 1, y + w + 1], [z - tie_slot[0] / 2, z + tie_slot[0] / 2]);
+  }
+
+// Board (SKR Pico or Pi 5) on 4 standoffs, its corner at (x, y), plate top at z: holes, standoffs, dummy.
+function board_holes(x, y) = [for (i = [0, 1], j = [0, 1]) [x + board_hole[0] + i * board_hole[1][0],
+                                                          y + board_hole[0] + j * board_hole[1][1]]];
+module standoffs(x, y, z, t) for (p = board_holes(x, y)) translate([p[0], p[1], z - eps]) difference() {
+  cylinder(d = standoff[0], h = standoff[1] + eps);
+  translate([0, 0, -t + 0.6]) cylinder(d = m25_pilot, h = standoff[1] + t);   // blind: 0.6 left under it
+}
+module board_dummy(x, y, z, parts) translate([x, y, z + standoff[1]]) {
+  color("seagreen") cube(board);
+  color("gray", 0.35) translate([0, 0, board[2]]) cube([board[0], board[1], parts]);
+}
+
+// --- Sled: prints flat, plate down ----------------------------------------------------------------------------------
+sled_top  = table_z + sled_t;
+pcb_top   = sled_top + standoff[1] + board[2];
+tab_y     = [-100, -80];                     // finger tab: beside the board's heater terminals (unused) ⚠️
+tab_top   = pcb_top + sled_tab[1];
+tooth_x   = right_wall[0] + feet_t + 0.3;    // tooth's inner face: 0.3 off the rail's outer face
+assert(pcb_top + skr_parts + cable_bend <= win_z[1] - 2, "board, plugs and cables don't pass the rail window");
+assert(sled_board[0] + board[0] <= sled_xy[0][1] - sled_tab[0] - 0.5, "board runs into the finger tab");
+assert(sled_board[1] >= sled_xy[1][0] && sled_board[1] + board[1] <= sled_xy[1][1] - 6, "board off the sled");
+assert(tab_y[0] >= win_y[0] && tab_y[1] <= win_y[1], "tab outside the rail window");
+module sled() {
+  x1 = sled_xy[0][1];
+  difference() {
+    union() {
+      box(sled_xy[0], sled_xy[1], [table_z, sled_top]);
+      standoffs(sled_board[0], sled_board[1], sled_top, sled_t);
+      // DC socket cradle: 2 side walls, a low stop at the terminal end (wires over it)
+      for (x = [dc_xy[0] - 2, dc_xy[0] + dc_socket[0]]) box([x, x + 2], [dc_xy[1], dc_xy[1] + dc_socket[1]], [sled_top - eps, sled_top + 8]);
+      box([dc_xy[0] - 2, dc_xy[0] + dc_socket[0] + 2], [0, 2] + [1, 1] * (dc_xy[1] + dc_socket[1]), [sled_top - eps, sled_top + 3]);
+      // finger tab: wall, lip over the rail's chord, tooth outside standing on the table
+      box([x1 - sled_tab[0], x1], tab_y, [sled_top - eps, tab_top]);
+      box([x1 - sled_tab[0], tooth_x + sled_tooth], tab_y, [tab_top - sled_tab[2], tab_top]);
+      box([tooth_x, tooth_x + sled_tooth], tab_y, [table_z, tab_top]);
+    }
+    // tie slots: a row along the back strip (USB strain relief, cable loops), 2 straps over the DC socket
+    for (x = [36 : 11 : x1 - 6]) box([x, x + tie_slot[1]], [-1, 1] * tie_slot[0] / 2 + [1, 1] * (sled_xy[1][1] - 4), [table_z - 1, sled_top + 1]);
+    for (x = [dc_xy[0] - 2 - 1.5 - tie_slot[1], dc_xy[0] + dc_socket[0] + 2 + 1.5], y = [8, 24] + [1, 1] * dc_xy[1])
+      box([x, x + tie_slot[1]], [y - tie_slot[0] / 2, y + tie_slot[0] / 2], [table_z - 1, sled_top + 1]);
+  }
+}
+
+// --- Pi bay: between this dispenser's front and the deck dispenser, prints flat ------------------------------------
+// Plate on the table between the two; prongs either side of each rail end (no floor under a rail: the dispensers stand
+// on the table) fix both in X and the gap in Y. The deck's rails assumed where this one's are ⚠️ (Phase 4).
+bay_y = [box_front - bay_gap, box_front];
+bay_rails = [0, right_wall[0]];
+pi_xy = [bay_pi[0], box_front - bay_pi[1] - board[1]];
+module pi_bay() difference() {
+  union() {
+    box([-feet_t, right_wall[0] + 2 * feet_t], bay_y, [table_z, table_z + bay_t]);
+    for (x = bay_rails, end = [0, 1]) let(y = end == 0 ? [bay_y[1] - eps, bay_y[1] + bay_slot[1]] : [bay_y[0] - bay_slot[1], bay_y[0] + eps],
+                                          w = (bay_slot[0] - feet_t) / 2)
+      for (px = [x - w - 3, x + feet_t + w]) box([px, px + 3], y, [table_z, table_z + bay_slot[2]]);
+    standoffs(pi_xy[0], pi_xy[1], table_z + bay_t, bay_t);
+  }
+  // tie slots at both ends of the lane's side (ribbons, USB, 12 V come in there)
+  for (y = [bay_y[1] - 6, bay_y[0] + 6], x = [8, 20, 32])
+    box([x, x + tie_slot[1]], [y - tie_slot[0] / 2, y + tie_slot[0] / 2], [table_z - 1, table_z + bay_t + 1]);
 }
