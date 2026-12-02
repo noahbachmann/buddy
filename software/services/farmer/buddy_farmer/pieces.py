@@ -11,7 +11,7 @@ and a few drags instead of a ✓ per wall (~30 s each).
 import math
 
 from . import builder, colours, hub
-from .layout import BASE_CENTRE, GHOST_BELOW, NEW_NAME_DY, on_playfield
+from .layout import BASE_CENTRE, GHOST_BELOW, MARKS, NEW_NAME_DY, new_mark, on_playfield
 from .screens import Kind, Screen
 
 MOVES = 4
@@ -31,27 +31,42 @@ def new_row(s, m: Screen) -> tuple[int, int] | None:
     return None
 
 
-def new_wall_row(s, m: Screen) -> tuple[int, int] | None:
-    """The new walls' "New" (under "Wall x N"): free, no builder, the TH's layout needs them (Dev, 2026-12-01)."""
-    walls = [h.box.center[1] for h in s.tpl.find_all("row_wall_new", s._frame)]
+def named_row(s, mark: str) -> tuple[int, int] | None:
+    """The "New" under a name matched by `mark` (green, 34 px above it)."""
+    names = [h.box.center[1] for h in s.tpl.find_all(mark, s._frame)]
     for h in s.tpl.find_all("row_new", s._frame):
         c = h.box.center
-        if any(abs(c[1] - NEW_NAME_DY - y) < 20 for y in walls):
+        if any(abs(c[1] - NEW_NAME_DY - y) < 20 for y in names):
             return c
     return None
 
 
-def buy(s, limit: int, walls: int = 0) -> tuple[int, bool]:
-    """Up to `limit` new pieces placed by ✓ (`walls`: only new walls, about that many left: the rows' lengths);
-    (how many by ✓, whether such a "New" row was left)."""
+def new_wall_row(s, m: Screen) -> tuple[int, int] | None:
+    """The new walls' "New" (under "Wall x N"): free, no builder, the TH's layout needs them (Dev, 2026-12-01)."""
+    return named_row(s, "row_wall_new")
+
+
+def buy(s, limit: int, walls: int = 0, name: str | None = None) -> tuple[int, bool]:
+    """Up to `limit` new pieces placed by ✓ (`walls`: only new walls, about that many left: the rows' lengths;
+    `name`: that piece's row, by its green name once its template is cut, else the first "New" row); (how many by
+    ✓, whether such a "New" row was left: a named row not found says nothing about the others)."""
     from .session import HOLD, End
     n, left = 0, True
     dragged = 0
-    find = new_wall_row if walls else new_row
+    named = name is not None and new_mark(name) in MARKS and new_mark(name) in s.tpl.known()
+    if walls:
+        find = new_wall_row
+    elif named:
+        find = lambda s, m: named_row(s, new_mark(name))  # noqa: E731
+    else:
+        find = new_row
     while n < limit:
         got = builder.open_row(s, lambda m: find(s, m), only_new=True)
         if got is None:
-            left = False   # none to buy (the planner also counts event traps the shop doesn't sell)
+            if named:
+                s.store.add_event(s.sid, "new_skip", f"no {name} row", ts=s.clock())
+            else:
+                left = False   # none to buy (the planner also counts event traps the shop doesn't sell)
             break
         m, at = got
         s.tap(m, "new", at=at, spend=True)

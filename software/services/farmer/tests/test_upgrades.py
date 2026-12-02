@@ -29,6 +29,8 @@ FILTER = ["filter_heading", "filter_sorting"]
 LAB_MENU = ["lab_menu_title", "builder_close"]
 WINDOW = ["upgrade_time", "upgrade_confirm", "popup_close"]
 NEW_AT = {"row_new": Box(1712, 500, 46, 22)}
+NEW_BOMB_AT = {**NEW_AT, "new_bomb": Box(1712, 463, 120, 28)}   # its green name 34 px above the "New"
+NEW_BOMB = ["row_new", "new_bomb"]
 PLACE_OK = ["place_cancel", "place_ok"]
 PLACE_GREY = ["place_cancel", "place_grey"]
 
@@ -111,6 +113,7 @@ def events(s, kind):
 
 
 BOMBS = {12000000: [(1, 1), (2, 1)]}
+BOMB_SHORT = {12000000: [(2, 1)]}   # TH3 allows 2: a new Bomb is the plan's step
 
 
 def test_a_round_reads_the_export_and_starts_the_planned_steps(tpl, tmp_path, gd):  # noqa: F811
@@ -160,12 +163,31 @@ def _sold_out(n):
 
 def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)   # synthetic marks aren't green
-    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 3)]}, at={"menu": NEW_AT},   # a wall short
-                      screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},
+    s, phone, _ = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_BOMB_AT},
+                      screens={"menu": MENU + NEW_BOMB, "ghost": PLACE_OK},
                       edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"},
                       effects={("ghost", "ok"): _sold_out(2)})
     assert phone.trail.count(("ghost", "ok")) == 2
-    assert s.village.upgrades._no_new and events(s, "new") == ["2 new pieces placed"]
+    assert "new:Bomb" in s.village.upgrades._skip and events(s, "new") == ["1 new pieces placed"] * 2
+
+
+def test_a_new_piece_without_its_name_template_takes_the_first_new_row(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    monkeypatch.setattr(tpl, "known", lambda: set(MARKS) - {"new_bomb"})   # not cut yet (#112)
+    s, phone, _ = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_AT},
+                      screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},
+                      edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"},
+                      effects={("ghost", "ok"): _sold_out(1)})
+    assert phone.trail.count(("ghost", "ok")) == 1 and s.village.upgrades._no_new
+
+
+def test_a_new_piece_whose_row_is_not_there_is_passed_over(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    s, phone, _ = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_AT},   # a New row, not the Bomb's
+                      screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},
+                      edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"})
+    assert ("ghost", "ok") not in phone.trail and "new:Bomb" in s.village.upgrades._skip
+    assert not s.village.upgrades._no_new and events(s, "new_skip") == ["no Bomb row"]
 
 
 def test_an_upgrade_takes_the_row_without_new_under_its_name(tpl, tmp_path, gd):  # noqa: F811
@@ -175,19 +197,18 @@ def test_an_upgrade_takes_the_row_without_new_under_its_name(tpl, tmp_path, gd):
     assert ("menu", bomb) not in phone.trail   # the only Bomb row is a New one: not taken for the upgrade
 
 
-def test_new_pieces_wait_while_the_laboratory_could_not_start(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+def test_a_laboratory_that_can_t_start_no_longer_holds_back_new_pieces(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
-    s, phone, _ = run(tpl, tmp_path, gd, {1000007: [(2, 1)], 1000010: [(3, 3)]}, at={"menu": NEW_AT},   # Lab 2 → 3
-                      screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},     # no Laboratory row in the menu
+    s, phone, _ = run(tpl, tmp_path, gd, {1000007: [(2, 1)], **BOMB_SHORT}, at={"menu": NEW_BOMB_AT},   # Lab 2 → 3
+                      screens={"menu": MENU + NEW_BOMB, "ghost": PLACE_OK},     # no Laboratory row in the menu
                       edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"})
     assert "Laboratory" in s.village.upgrades._skip
-    assert ("ghost", "ok") not in phone.trail and events(s, "new") == []
-
+    assert ("ghost", "ok") in phone.trail   # the list goes on (Dev, #112; before: new pieces waited for it)
 
 def test_busy_builders_end_the_buying_without_gems(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
-    s, phone, reason = run(tpl, tmp_path, gd, {1000010: [(3, 3)]}, at={"menu": NEW_AT},
-                           screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK,
+    s, phone, reason = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_BOMB_AT},
+                           screens={"menu": MENU + NEW_BOMB, "ghost": PLACE_OK,
                                     "busy": ["busy_title", "busy_close"]},
                            edges={("menu", "tap"): "ghost", ("ghost", "ok"): "busy", ("busy", "close"): "ghost",
                                   ("ghost", "cancel"): "home"})
@@ -234,9 +255,9 @@ def test_no_new_piece_is_bought_without_a_free_builder(tpl, tmp_path, gd):  # no
 def test_a_blocked_ghost_is_dragged_to_grass_then_placed(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [(700, 600), (1500, 650)])
-    _, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 3)]},
-                      at={"menu": NEW_AT, "grey": {"place_cancel": Box(1082, 436, 26, 26)}},
-                      screens={"menu": MENU + ["row_new"], "grey": PLACE_GREY, "ghost": PLACE_OK},
+    _, phone, _ = run(tpl, tmp_path, gd, BOMB_SHORT,
+                      at={"menu": NEW_BOMB_AT, "grey": {"place_cancel": Box(1082, 436, 26, 26)}},
+                      screens={"menu": MENU + NEW_BOMB, "grey": PLACE_GREY, "ghost": PLACE_OK},
                       edges={("menu", "tap"): "grey", ("grey", "drag"): "ghost", ("ghost", "ok"): "home"},
                       effects={("ghost", "ok"): _sold_out(1)})
     assert ("grey", "drag") in phone.trail and phone.trail.count(("ghost", "ok")) == 1
@@ -533,8 +554,8 @@ def test_walls_with_every_builder_busy_count_nothing(tpl, tmp_path, gd, monkeypa
 
 def test_new_pieces_are_bought_with_the_new_filter_on(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
-    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 3)]}, at={"menu": NEW_AT},
-                      screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},
+    s, phone, _ = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_BOMB_AT},
+                      screens={"menu": MENU + NEW_BOMB, "ghost": PLACE_OK},
                       edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"},
                       effects={("ghost", "ok"): _sold_out(1)})
     assert phone.trail.index(("filter", "filter_new")) < phone.trail.index(("menu", "tap"))

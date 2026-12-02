@@ -9,11 +9,12 @@ A round (at session start, then while a builder is free, at most every `every_s`
    2026-12-02: obstacles, layout, walls, then a new piece).
 3. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
    The lab's step goes first (`lab.start`, while the HUD's lab counter reads 1/1: research competes with builders
-   for elixir, Dev's rule 1). Then the first builder step is tried (`builder.start`), then the plan is made again
-   (loot, builders, the started piece).
-   New pieces (`pieces.buy`) come right after the Laboratory and the Town Hall (Dev, #108).
-4. **Walls** (`walls.raise_level`): the excess, a level at a time, before the builder steps after the Laboratory/TH
-   and the new walls take the last free builder (instant, but one must be free).
+   for elixir). Then the builders' list (Dev, #112): Laboratory, new walls, new storages, new buildings, heroes,
+   storages, the rest; a step too dear or not there is passed over. One step at a time, the plan made again after
+   each (loot, builders, the started piece). A new piece (`pieces.buy` by its name) that didn't place is skipped
+   for the session.
+4. **Walls** (`walls.raise_level`): the excess, a level at a time, after a Laboratory/TH step and the new walls,
+   before the rest takes the last free builder (instant, but one must be free).
 5. **Back to the view**: opening a builder row zooms in and pans to the piece, and a pinch from there ends further
    out than the game's start view: the game is closed and opened again (its start view is the session's view).
 
@@ -26,15 +27,15 @@ from pathlib import Path
 from . import builder, export, lab, pieces, walls
 from .gamedata import GameData
 from .inventory import Inventory
-from .planner import Plan, plan
+from .planner import NEW, Plan, plan
 from .questions import Question
 
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
 MAX_RESEARCH = 3          # lab steps tried in one round (one starts; skipped ones make way for the next)
 MAX_WALL_LEVELS = 8       # wall levels raised per round
-MAX_NEW = 60              # new pieces placed in one round (50 walls at TH7 → 8)
+MAX_NEW = 60              # new walls placed in one round (50 at TH7 → 8)
 EXPORT_MAX_AGE_S = 3600   # the export read again at least this often
-FIRST = ("Laboratory", "Town Hall")   # before new pieces (Dev, #108)
+FIRST = ("Laboratory", "Town Hall")   # before the new walls (Dev, #108, #112)
 
 
 @dataclass
@@ -117,7 +118,7 @@ class Upgrades:
             return None
         self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=s.lab_free() == 1,
                          th_yes=inv.th + 1 <= self.th_yes(),
-                         skip=frozenset(self._skip))
+                         skip=frozenset(self._skip), new=not self._no_new)
         self._free = free
         return self.plan
 
@@ -137,44 +138,44 @@ class Upgrades:
         return moved
 
     def _steps(self, inv: Inventory) -> bool:
-        """Builder steps in the planner's order, new pieces after the Laboratory and the Town Hall."""
+        """The plan's builder steps in Dev's order (#112), each round planned again (loot, builders, the started
+        piece): a Laboratory/TH step first, then the new walls and the excess into walls, then the rest of the
+        list (new pieces via `pieces.buy`, upgrades via `builder.start`)."""
         s = self.s
-        moved = bought = False
+        moved = False
         walled = self._no_new_walls   # new walls placed this round (or none left this session)
         for _ in range(MAX_STEPS):
             p = self._plan(inv)
             if p is None:
                 break
             step = p.builder[0] if p.builder else None
-            # a Laboratory/TH step that didn't start this session (no row template, …) still comes first: new pieces
-            # would take its builder (Dev, 2026-12-01)
-            first_waits = bool(self._skip & set(FIRST)) or (step is not None and step.item.name in FIRST)
-            # new walls right after the Laboratory, before anything else: free and the layout needs them (Dev,
-            # 2026-12-01). Instant, but the ✓ still needs a free builder ("All builders are busy!", seen 12-01)
             lab_now = step is not None and step.item.name in FIRST
+            # new walls right after the Laboratory: free and the layout needs them (Dev, 2026-12-01). Instant, but
+            # the ✓ still needs a free builder ("All builders are busy!", seen 12-01)
             if not walled and p.place.get("Wall") and not lab_now and self._free > 0:
                 walled = True
                 n, left = pieces.buy(s, MAX_NEW, walls=p.place["Wall"])
                 self._no_new_walls = not left
                 moved = moved or n > 0
                 continue
-            # walls take a free builder only for a moment: the excess goes in before a piece or a step takes the last one, else
-            # full storages wait for an idle builder that rarely comes (rule 2; seen 12-01: 0/4 for hours, 5.4M gold)
+            # walls take a free builder only for a moment: the excess goes in before a piece or a step takes the last
+            # one, else full storages wait for an idle builder that rarely comes (seen 12-01: 0/4 for hours, 5.4M gold)
             if not self._raised and not lab_now and p.walls and self._free > 0:
                 self._raised = True
                 moved = self._walls(inv) or moved
-                continue
-            if not bought and not first_waits and p.place and not self._no_new and self._free > 0:   # a piece builds
-                bought = True
-                n, left = pieces.buy(s, MAX_NEW)
-                self._no_new = not left
-                moved = moved or n > 0
                 continue
             if step is None:
                 break
             s.log(f"upgrades: {self._free} free, next {step}; waiting { {r: str(x) for r, x in p.waiting.items()} }"
                   + (f", to place {p.place}" if p.place else ""))
             moved = True
+            if step.who == "new":
+                n, left = pieces.buy(s, 1, name=step.item.name)
+                if not left:
+                    self._no_new = True      # no "New" row in the menu: none planned again this session
+                elif n == 0:
+                    self._skip.add(NEW + step.item.name)   # too dear, busy, no spot: the list goes on (#112)
+                continue
             got = builder.start(s, step, self._skip)
             if got == builder.STARTED:
                 inv.started(step.item, step.to - 1)

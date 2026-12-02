@@ -6,7 +6,8 @@ from buddy_farmer.planner import plan
 
 def village(extra=None):
     """TH3, maxed except what `extra` changes: GlobalIDs → [(level, count)]."""
-    base = {1000001: [(3, 1)], 1000007: [(3, 1)], 1000008: [(4, 2)], 1000010: [(3, 4)], 12000000: [(2, 2)],
+    base = {1000001: [(3, 1)], 1000002: [(3, 1)], 1000007: [(3, 1)], 1000008: [(4, 2)], 1000010: [(3, 4)],
+            12000000: [(2, 2)],
             4000000: [(3, 1)], 26000002: [(2, 1)], 28000000: [(3, 1)], 28000001: [(2, 1)]}
     base.update(extra or {})
     kinds = {1: "buildings", 12: "traps", 4: "units", 26: "spells", 28: "heroes"}
@@ -39,13 +40,42 @@ def test_a_hero_the_th_allows_is_unlocked_first(gd):  # noqa: F811
     assert names(p.builder) == [("Archer Queen", 1)]
 
 
-def test_a_step_too_dear_reserves_its_resource_for_everything_below(gd):  # noqa: F811
+def test_a_step_too_dear_is_passed_over_and_walls_leave_its_cost(gd):  # noqa: F811
     p = run(gd, {"gold": 10_000, "elixir": 10**6, "dark": 0},
-            {1000007: [(2, 1)], 1000008: [(3, 1), (4, 1)], 12000000: [(1, 2)]})
-    # the Laboratory (rule 1, 50,000 elixir) starts; the Cannon (16,000 gold) can't: the Bombs wait behind it
-    assert names(p.builder) == [("Laboratory", 3)]
+            {1000007: [(2, 1)], 1000008: [(3, 1), (4, 1)], 12000000: [(1, 2)], 1000010: [(1, 2)]})
+    # the Laboratory (50,000 elixir) starts; the Cannon (16,000 gold) can't: the second builder goes on to a Bomb
+    assert names(p.builder) == [("Laboratory", 3), ("Bomb", 2)]
     assert p.waiting["gold"].item.name == "Cannon" and p.short({"gold": 10_000}) == {"gold": 6_000}
+    assert all(w.resource == "elixir" for w in p.walls)   # 9,000 gold left, under the Cannon's 16,000
     assert p.need.gold == 1 and p.need.elixir == 0
+
+
+def test_two_builders_one_hero_upgrade_the_second_takes_a_storage(gd):  # noqa: F811
+    # Dev's example (#112): two builders free, dark for one hero upgrade (King 5,500, Queen 10,000 of 12,000): the
+    # second builder passes the Queen over and takes the storage
+    p = run(gd, {"gold": 0, "elixir": 10**6, "dark": 12_000},
+            {28000000: [(2, 1)], 28000001: [(1, 1)], 1000002: [(2, 1)]})
+    assert names(p.builder) == [("Barbarian King", 3), ("Gold Storage", 3)]
+    assert p.waiting["dark"].item.name == "Archer Queen"
+
+
+def test_the_builders_list_in_dev_s_order(gd):  # noqa: F811
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+    extra = {1000007: [(2, 1)], 1000002: [], 1000008: [(3, 1), (4, 1)], 12000000: [(2, 1)], 28000000: [(2, 1)]}
+    v = village(extra)
+    v["buildings"].append({"data": 1000002, "lvl": 2, "cnt": 1})   # a storage to upgrade …
+    inv = from_export(v, gd)
+    inv_new = from_export(village({**extra, 1000002: []}), gd)       # … or one to buy
+    p = plan(inv, gd, have, 6)
+    assert names(p.builder) == [("Laboratory", 3), ("Bomb", 1), ("Barbarian King", 3), ("Gold Storage", 3),
+                                ("Cannon", 4)]
+    assert [s.who for s in p.builder][:2] == ["builder", "new"]
+    p = plan(inv_new, gd, have, 6)
+    assert names(p.builder)[:3] == [("Laboratory", 3), ("Gold Storage", 1), ("Bomb", 1)]   # new storage first
+    p = plan(inv_new, gd, have, 6, skip=frozenset({"new:Gold Storage"}), new=True)
+    assert ("Gold Storage", 1) not in names(p.builder)
+    p = plan(inv_new, gd, have, 6, new=False)
+    assert all(s.who != "new" for s in p.builder)
 
 
 def test_walls_get_only_the_excess_from_the_richer_resource(gd):  # noqa: F811
@@ -66,10 +96,10 @@ def test_the_next_town_hall_is_asked_once_rule_1_is_done(gd):  # noqa: F811
     assert names(p.builder) == [("Town Hall", 3)] and p.th_question is None
 
 
-def test_new_pieces_are_dev_s_to_place(gd):  # noqa: F811
+def test_new_pieces_are_planned_but_new_walls_are_the_flow_s(gd):  # noqa: F811
     p = run(gd, {"gold": 10**6, "elixir": 10**6, "dark": 0}, {1000010: [(3, 3)], 12000000: [(2, 1)]})
     assert p.place == {"Wall": 1, "Bomb": 1}
-    assert all(s.to > 1 or s.item.kind == "hero" for s in p.builder + p.walls)
+    assert [(s.who, s.item.name, s.to, s.cost) for s in p.builder] == [("new", "Bomb", 1, 400)]
 
 
 def test_a_skipped_item_frees_its_builder_and_its_loot(gd):  # noqa: F811

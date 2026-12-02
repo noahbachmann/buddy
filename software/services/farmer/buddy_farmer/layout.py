@@ -225,6 +225,16 @@ MARKS["new_builders_hut"] = Mark(Box(1712, 354, 184, 28), search=ROW_SEARCH, mar
                                  column=True)
 NEW_NAME_DY = 34   # the name sits this far above its "New"
 
+
+def new_mark(name: str) -> str:
+    """A new piece's name over its "New" (green: white row templates score ~0.81 on it), cut per name as it first
+    shows (#112): `--cmd template new_<name> <png> 1712 <y> <w> 28`."""
+    return "new_" + row_mark(name)[4:]
+
+
+for _n in ROW_NAMES:
+    MARKS[new_mark(_n)] = Mark(Box(1712, 400, 120, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
+
 # A list scrolled down by one stroke (start, end), on row text, never a button.
 SCROLL_SETTINGS = ((900, 880), (900, 260))
 SCROLL_BUILDERS = ((1760, 860), (1760, 420))
