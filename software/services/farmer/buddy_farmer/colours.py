@@ -22,6 +22,16 @@ def is_green(frame, box) -> bool:
     return float(((hsv[..., 0] > 35) & (hsv[..., 0] < 85) & (hsv[..., 1] > 100)).mean()) > 0.3
 
 
+def is_yellow(frame, box) -> bool:
+    """A toggle that's on (the builder menu's filter and its button): yellow fills 0.68–0.80 of the box, a brown one
+    that's off ≤ 0.10 (2026-12-02)."""
+    if frame is None:
+        return False
+    hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)
+    lit = (hsv[..., 0] >= 18) & (hsv[..., 0] <= 32) & (hsv[..., 1] > 140) & (hsv[..., 2] > 180)
+    return float(lit.mean()) > 0.4
+
+
 def coin(frame, box) -> str | None:
     """The resource of the coin in `box`: gold (yellow, hue ~25) or elixir (pink, ~147; measured 2026-12-01 on the
     walls' two Upgrades: the coin filled 0.45 of the box, the smaller drop 0.30, neither any of the other's

@@ -1,13 +1,15 @@
 """The builder menu (Buildings & Heroes, #105/#108): open it, scroll to a row, and an upgrade step through it.
 
-Every flow that starts in the menu (an upgrade step, new pieces, walls) goes through `open_row`: the menu opened
-from the village, scrolled (one stroke at a time, row text to row text) until `find` sees its row in the frame.
+Every flow that starts in the menu (an upgrade step, new pieces, walls) goes through `open_row`: the menu
+opened from the village, its filter set, scrolled (one stroke at a time, row text to row text) until `find` sees its
+row in the frame. The filter outlives the menu (Dev's own taps, a flow cut short): every opening sets it, New for
+new pieces (all of them at the list's top, Dev 2026-12-02), off for everything else.
 """
 
 from collections.abc import Callable
 
-from . import hub
-from .layout import MARKS, NEW_NAME_DY, row_mark
+from . import colours, hub
+from .layout import FILTER_BUTTON, FILTERS, MARKS, NEW_NAME_DY, row_mark
 from .planner import Step
 from .screens import Kind, Screen
 
@@ -15,9 +17,9 @@ SCROLLS = 12   # strokes down the menu; TH8 lists ~10 views, the walls at the bo
 STARTED, SKIPPED, STOP = "started", "skipped", "stop"
 
 
-def open_row(s, find: Callable[[Screen], object]) -> tuple[Screen, object] | None:
+def open_row(s, find: Callable[[Screen], object], only_new: bool = False) -> tuple[Screen, object] | None:
     """The menu with the row `find` returns (anything not None) on screen; None (back in the village) if the menu
-    didn't open or the row never showed."""
+    didn't open or the row never showed. `only_new`: the New filter on."""
     v = s.look()
     if v.kind != Kind.VILLAGE:
         return None
@@ -26,6 +28,10 @@ def open_row(s, find: Callable[[Screen], object]) -> tuple[Screen, object] | Non
     if m.kind != Kind.BUILDER_MENU:
         s.back(m)
         return None
+    m = set_filter(s, m, {"filter_new"} if only_new else set())
+    if m is None:
+        return None
+    want = Kind.BUILDER_MENU
     for i in range(SCROLLS + 1):
         got = find(m)
         if got is not None:
@@ -33,9 +39,35 @@ def open_row(s, find: Callable[[Screen], object]) -> tuple[Screen, object] | Non
         if i < SCROLLS:
             s.scroll(m)
             m = s.look()
-            if m.kind != Kind.BUILDER_MENU:
+            if m.kind != want:
                 break
     s.back(m)
+    return None
+
+
+def set_filter(s, m: Screen, want: set[str]) -> Screen | None:
+    """The menu's filter set to exactly the toggles in `want`, read off their colours (yellow = on); the menu again,
+    or None (back in the village) if the popup didn't behave."""
+    if not want and not colours.is_yellow(s._frame, FILTER_BUTTON):
+        return m
+    s.tap(m, "filter")
+    f = s.look()
+    for _ in range(len(FILTERS) + 1):
+        if f.kind != Kind.MENU_FILTER:
+            break
+        wrong = [n for n, box in FILTERS.items() if colours.is_yellow(s._frame, box) != (n in want)]
+        if not wrong:
+            s.tap(f, "close")
+            m = s.look()
+            if m.kind == Kind.BUILDER_MENU:
+                return m
+            f = m
+            break
+        s.tap(f, wrong[0], wait="tap")
+        f = s.look()
+    s._save_frame("filter")
+    s.store.add_event(s.sid, "filter", f"not set to {sorted(want)}: {f.kind.value}", ts=s.clock())
+    s.back(f)
     return None
 
 
@@ -64,19 +96,19 @@ def start(s, step: Step, skip: set[str]) -> str:
         return STOP
     row = row_mark(step.item.name)
     if row not in MARKS or row not in s.tpl.known():
-        return _skipped(s, step, skip, None, "no row template")
+        return skipped(s, step, skip, None, "no row template")
     got = open_row(s, lambda m: upgrade_row(s, row))
     if got is None:
-        return _skipped(s, step, skip, None, "row not found")
+        return skipped(s, step, skip, None, "row not found")
     m, hit = got
     m.hits[row] = hit   # that row, not the name's best match (it may be a "New" one to buy)
     s.tap(m, row, spend=True)
     w = s.look()
     if w.kind != Kind.UPGRADE:   # Upgrade Locked (a TH before its buildings), or a hero's own window
         s._save_frame("upgrade")
-        return _skipped(s, step, skip, w, f"opened {w.kind.value}")
+        return skipped(s, step, skip, w, f"opened {w.kind.value}")
     if f"coin_{step.resource}" not in w.hits:
-        return _skipped(s, step, skip, w, f"no {step.resource} price")
+        return skipped(s, step, skip, w, f"no {step.resource} price")
     s.sleep(s.human.delay("read"))
     s.tap(w, "confirm", spend=True)
     after = s.look()
@@ -98,7 +130,7 @@ def start(s, step: Step, skip: set[str]) -> str:
     return STARTED if ok else STOP
 
 
-def _skipped(s, step: Step, skip: set[str], screen: Screen | None, why: str) -> str:
+def skipped(s, step: Step, skip: set[str], screen: Screen | None, why: str) -> str:
     skip.add(step.item.name)
     s.store.add_event(s.sid, "upgrade_skip", f"{step.item.name}: {why}", ts=s.clock())
     if screen is not None:

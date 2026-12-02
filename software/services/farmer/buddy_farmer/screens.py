@@ -17,7 +17,7 @@ import numpy as np
 
 from .layout import (WALL_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
-                     NEW_NAME_DY, ROW_SEARCH)
+                     NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS)
 from . import colours
 from .phone import Box, Dialog
 from .templates import Hit, Templates
@@ -58,6 +58,7 @@ class Kind(StrEnum):
     TH_UPGRADED = "th_upgraded"       # "Town Hall Upgraded!": the boosts it gives, X
     LEAGUE = "league"                 # "You've been placed in a League!": X
     LAB = "lab"                       # the Laboratory's "Choose what to upgrade" (a tap on the Lab): X
+    MENU_FILTER = "menu_filter"       # the builder menu's filter popup: toggles, closed by its button
     BUSY = "busy"                     # "All builders are busy!" (finish one for gems): X
     PASS_AD = "pass_ad"               # a new season's Gold Pass ad (CHF button): X only
     CHOOSE = "choose"                 # a season tile's "Choose your reward!": the side with room, else X
@@ -119,6 +120,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.MORE_SETTINGS, ("profile_inbox", "settings_back")),
     (Kind.SETTINGS, ("profile_inbox", "settings_more")),
     (Kind.PROFILE, ("profile_inbox",)),
+    (Kind.MENU_FILTER, ("filter_heading", "filter_sorting")),   # over the builder menu: first
     (Kind.BUILDER_MENU, ("builder_title",)),
     (Kind.BATTLE_MENU, ("battle_find",)),
     (Kind.SCOUT, ("scout_next", "scout_end")),
@@ -197,7 +199,9 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.TRAIN: {"dragon": "train_dragon", "close": TRAIN_CLOSE},
     Kind.SPELLS: {"rage": "spell_rage", "poison": "spell_poison", "close": SPELL_CLOSE},
     Kind.BUILDER_MENU: {"close": "builder_close", "hut": "new_builders_hut", "row_wall": "row_wall",
+                        "filter": FILTER_BUTTON,
                         **{row_mark(n): row_mark(n) for n in ROW_NAMES}},
+    Kind.MENU_FILTER: {"close": FILTER_BUTTON, **FILTERS},   # toggles: free, they only sort the list
     Kind.POPUP: {"close": "popup_close"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage",
                 "poison": "slot_poison"},
@@ -232,7 +236,8 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.OBSTACLE: (("grass",), "read", None),
     **{k: (("close",), "read", None) for k in (
         Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE, Kind.SETTINGS, Kind.MORE_SETTINGS,
-        Kind.UPGRADE, Kind.LOCKED, Kind.TH_WARNING, Kind.WALL_BAR, Kind.WALL_MULTI, Kind.LAYOUT_COPY, Kind.EDITOR)},
+        Kind.UPGRADE, Kind.LOCKED, Kind.TH_WARNING, Kind.WALL_BAR, Kind.WALL_MULTI, Kind.LAYOUT_COPY, Kind.EDITOR,
+        Kind.MENU_FILTER)},
     # the Layout Editor: out without saving, never a slot made active
     Kind.EDIT_NOTICE: (("okay",), "read", None),
     Kind.EDIT_MODE: (("cancel",), "read", None),

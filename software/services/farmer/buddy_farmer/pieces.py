@@ -49,7 +49,7 @@ def buy(s, limit: int, walls: int = 0) -> tuple[int, bool]:
     dragged = 0
     find = new_wall_row if walls else new_row
     while n < limit:
-        got = builder.open_row(s, lambda m: find(s, m))
+        got = builder.open_row(s, lambda m: find(s, m), only_new=True)
         if got is None:
             left = False   # none to buy (the planner also counts event traps the shop doesn't sell)
             break

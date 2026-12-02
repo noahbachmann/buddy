@@ -186,6 +186,21 @@ ROW_NAMES = ["Barbarian King", "Archer Queen", "Grand Warden", "Minion Prince", 
              "Blacksmith"]
 for _n in ROW_NAMES:
     MARKS[row_mark(_n)] = Mark(Box(1712, 400, 120, 36), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
+# The builder menu's filter (its top-left button, walked 2026-12-02): a popup of toggles, Resource (gold, elixir, dark),
+# Type (Army, Defense, Hero, Resource, New, Permanent), Sorting. A toggle that's on is yellow, and so is the button
+# while any is on (yellow fill on 0.68–0.80, off ≤ 0.10). The filter stays set when the menu closes. New lists only
+# the pieces to buy, under a "Filtered" bar at the list's top. The popup closes by the button again. Toggles are
+# named `filter_<name>` ("new" alone is a new piece's row in `screens.target`).
+FILTER_BUTTON = Box(1616, 12, 116, 60)
+MARKS["filter_heading"] = Mark(Box(894, 164, 196, 36))    # "Resource", the first heading
+MARKS["filter_sorting"] = Mark(Box(894, 608, 156, 36))    # "Sorting"
+FILTERS = {"filter_gold": Box(894, 222, 250, 88), "filter_elixir": Box(1170, 222, 248, 88),
+           "filter_dark": Box(1444, 222, 250, 88), "filter_army": Box(894, 392, 250, 88),
+           "filter_defense": Box(1170, 392, 248, 88), "filter_hero": Box(1444, 392, 250, 88),
+           "filter_resource": Box(894, 498, 250, 88), "filter_new": Box(1170, 498, 248, 88),
+           "filter_permanent": Box(1444, 498, 250, 88), "filter_cost_max": Box(894, 664, 250, 88),
+           "filter_cost_min": Box(1170, 664, 248, 88)}
+
 # A new piece's row (Wall x 50, later new defences): its green "New" under the name; the Builder's Hut's (gems) is
 # known by its name 34 px above and never tapped.
 MARKS["row_new"] = Mark(Box(1712, 286, 46, 22), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)

@@ -12,7 +12,7 @@ from test_session import VILLAGE, Clock, FakeHub, tpl  # noqa: F401  (fixture)
 from buddy_farmer import pieces
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
-from buddy_farmer.layout import GHOST_BELOW, GHOST_ZOOM, MARKS, WALL_PRICE, row_mark
+from buddy_farmer.layout import FILTER_BUTTON, FILTERS, GHOST_BELOW, GHOST_ZOOM, MARKS, WALL_PRICE, row_mark
 from buddy_farmer.phone import Box, parse_clip_parcel
 from buddy_farmer.screens import Forbidden, Kind, classify, stroke, target
 from buddy_farmer.session import Limits, Session
@@ -25,6 +25,7 @@ PROFILE = ["profile_inbox", "profile_close"]
 SETTINGS = PROFILE + ["settings_more"]
 MORE = PROFILE + ["settings_back"]
 MENU = ["builder_title", "builder_close"]
+FILTER = ["filter_heading", "filter_sorting"]
 WINDOW = ["upgrade_time", "upgrade_confirm", "popup_close"]
 NEW_AT = {"row_new": Box(1712, 500, 46, 22)}
 PLACE_OK = ["place_cancel", "place_ok"]
@@ -34,28 +35,47 @@ PLACE_GREY = ["place_cancel", "place_grey"]
 # Export, Copy) and the builder menu with a Bomb row whose window takes gold.
 SCREENS = {
     "home": HOME, "profile": PROFILE, "settings": SETTINGS, "more": MORE, "more_export": MORE + ["export_row"],
-    "menu": MENU + [row_mark("Bomb")], "window": WINDOW + ["coin_gold"],
+    "menu": MENU + [row_mark("Bomb")], "window": WINDOW + ["coin_gold"], "filter": FILTER,
 }
 EDGES = {
     ("home", "profile"): "profile", ("profile", "settings"): "settings", ("settings", "more"): "more",
     ("more", "drag"): "more_export", ("more_export", "close"): "home",
     ("home", "builders"): "menu", ("menu", "close"): "home",
     ("menu", row_mark("Bomb")): "window", ("window", "confirm"): "menu", ("window", "close"): "menu",
+    ("menu", "filter"): "filter", ("filter", "close"): "menu",
 }
 
 
 class Game(FlowPhone):
     """The flow phone plus the game's state: the export the clipboard gets on Copy (stamped now), the free
-    builders (one taken per Confirm)."""
+    builders (one taken per Confirm), the builder menu's filter (its toggles that are on)."""
+    last = None   # the game of the running test: the patched colour check reads its filter
 
     def __init__(self, tpl, export, clock, screens=None, edges=None, effects=None, at=None, free=2,  # noqa: F811
-                 wall_price=1000):
+                 wall_price=1000, filters=()):
         fx = {("more_export", "copy"): lambda p: setattr(p, "clip", json.dumps({**export, "timestamp": int(clock())})),
-              ("window", "confirm"): lambda p: setattr(p, "free", p.free - 1)}
+              ("window", "confirm"): lambda p: setattr(p, "free", p.free - 1),
+              **{("filter", n): (lambda p, n=n: p.filters.symmetric_difference_update({n})) for n in FILTERS}}
         super().__init__(tpl, {**SCREENS, **(screens or {})}, {**EDGES, **(edges or {})}, "home",
                          {**fx, **(effects or {})}, at)
-        self.free = free
+        self.free, self.filters = free, set(filters)
         self.wall_price = wall_price   # one "Wall x N" row's price (synthetic data: level 1 → 2 costs 1000)
+        Game.last = self
+
+
+@pytest.fixture(autouse=True)
+def filter_colours(monkeypatch):
+    """Synthetic frames have no yellow: a toggle reads as on while the game has it on, the button while any is."""
+    def yellow(frame, box):
+        g = Game.last
+        if g is None:
+            return False
+        if box == FILTER_BUTTON:
+            return bool(g.filters) and g.name == "menu"
+        return g.name == "filter" and any(FILTERS[n] == box for n in g.filters)
+    monkeypatch.setattr("buddy_farmer.colours.is_yellow", yellow)
+    yield
+    Game.last = None
 
 
 class Reader:
@@ -503,3 +523,26 @@ def test_walls_with_every_builder_busy_count_nothing(tpl, tmp_path, gd, monkeypa
                       edges={**WALL_EDGES, ("question", "okay"): "busy", ("busy", "close"): "multi"}, at=WALL_AT)
     assert ("busy", "close") in phone.trail
     assert events(s, "walls") == [] and events(s, "walls_skip") == ["level 1: all builders busy"]
+
+
+# --- the builder menu's filter (#108), walked 2026-12-02 ---
+
+def test_new_pieces_are_bought_with_the_new_filter_on(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 3)]}, at={"menu": NEW_AT},
+                      screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},
+                      edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"},
+                      effects={("ghost", "ok"): _sold_out(1)})
+    assert phone.trail.index(("filter", "filter_new")) < phone.trail.index(("menu", "tap"))
+    assert events(s, "new") == ["1 new pieces placed"]
+
+
+def test_any_other_flow_clears_a_filter_left_on(tpl, tmp_path, gd):  # noqa: F811
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, filters={"filter_new", "filter_gold"})   # Dev's taps, or a buying cut short
+    assert ("filter", "filter_new") in phone.trail and ("filter", "filter_gold") in phone.trail and phone.filters == set()
+    assert events(s, "upgrade")[0] == "Bomb → 2, 1,000 gold (data price)"
+
+
+def test_a_filter_popup_that_never_opens_leaves_the_menu_untouched(tpl, tmp_path, gd):  # noqa: F811
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, filters={"filter_new"}, edges={("menu", "filter"): "menu"})
+    assert ("window", "confirm") not in phone.trail and events(s, "filter")
