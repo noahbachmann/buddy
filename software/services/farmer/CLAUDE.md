@@ -91,7 +91,8 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   every input. A hold leaves the phone as it is.
 - Never while `buddy@screener` is active (same phone).
 - Battery ≤ `BATTERY_MIN` or ≥ `TEMP_PAUSE_C` ends the session; the next waits for `BATTERY_RESUME` /
-  `TEMP_RESUME_C`.
+  `TEMP_RESUME_C`. The floor is a safety net: on the Pi's USB (500 mA) the phone's smart charging holds ~80 %
+  (`dumpsys battery` status 4 = *not charging* there, normal); no session has ended on it (#102).
 
 ## Gotchas (measured)
 

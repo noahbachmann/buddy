@@ -24,7 +24,7 @@ class Config:
     sleep: str = "22:00-06:00"   # night, each end shifted by up to JITTER_MIN
     jitter_min: float = 90
     yield_min: float = 30        # "another device" → back off this long (Dev plays himself)
-    battery_min: int = 30        # % → end the session (the Pi's USB can't keep up, #102)
+    battery_min: int = 30        # % → end the session (safety net: smart charging holds ~80 %, #102)
     battery_resume: int = 60     # % → sessions may start again after a low-battery end
     temp_pause_c: float = 41     # battery °C → pause (#102)
     temp_resume_c: float = 36

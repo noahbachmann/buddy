@@ -70,8 +70,7 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 
 1. **Dispenser prints and assembly**: the checkboxes in #93.
 2. **Live check** for #12: "Hey Jarvis, play Spotify" ducks, plays, and Buddy answers without delay (idle loops changed).
-3. Farmer: the charging hub (BC1.2 CDP) and the game's graphics setting, both in #102; #106's two decisions
-   (the shop's Welcome Back Bundle: open it?).
+3. Farmer: #106's two decisions (the shop's Welcome Back Bundle: open it?).
 4. Side projects when wanted: screener to-dos in #66; motion controller wiring (`docs/motion-controller/pico.md` steps
    1–3, 9, then `service.md` Verify).
 
