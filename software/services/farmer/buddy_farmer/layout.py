@@ -174,10 +174,15 @@ OBSTACLES = {
     # cut from `shots/now-0140.png` (2026-12-02): a small green plant with a red dot (the red "mushrooms" beside the
     # TH there are air bombs, Dev: no template)
     "obs_plant": Box(1090, 38, 48, 54),
+    # cut from `shots/village-obs.png` (2026-12-02 23:50, TH8): 9 obstacles + 16 graves in the export, 1 found
+    "obs_event": Box(482, 272, 48, 40),      # obstacle_april25 (×3, an event's): each a little different, 0.73–0.76
+    "obs_grave2": Box(988, 692, 32, 32),     # TH8's darker tombstone (old grave template 0.75)
+    "obs_gembox2": Box(1480, 818, 48, 46),   # the Gem Box under TH8's light (old template 0.72)
 }
-GRAVES = {"obs_grave"}
+GRAVES = {"obs_grave", "obs_grave2"}
+_THRESHOLD = {"obs_event": 0.7}   # its three variants 0.73–0.76 on each other, anything else ≤ 0.5
 for _n, _b in OBSTACLES.items():
-    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=0.8)
+    MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=_THRESHOLD.get(_n, 0.8))
 # an obstacle's bar: one button, Remove (its price above); it turns into Cancel while the obstacle goes
 MARKS["bar_remove"] = Mark(Box(1076, 874, 132, 36), search=Box(200, 400, 1900, 680))
 

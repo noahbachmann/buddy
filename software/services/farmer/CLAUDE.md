@@ -125,6 +125,10 @@ first shows under the New filter (#112; until then that piece takes the first Ne
 - Obstacle removal: Remove turns into Cancel in place; no builder shown as busy (seconds); a bush gave +3 gems.
   The Gem Box (a crate under a green light beam, `obs_gembox`): Remove for 1000 elixir, +25 gems a reading later.
   Obstacles are tiny (~20 px in the stream): one template per look, cut from the pinched start view.
+  TH8 (12-02, export 9 obstacles + 16 graves, 1 found): its tombstones are darker (`obs_grave2`; the old grave 0.75),
+  the Gem Box's light differs (`obs_gembox2`; old 0.72), an event's obstacles (`obstacle_april25`, colourful, ×3,
+  each a little different: `obs_event` at 0.7). One sat under the Shop button's HUD box: unreachable from the start
+  view; the pine, square tree, a bush and the mushrooms didn't show at all ⚠️ (under the HUD too?).
 - A new wall: "Wall x 50 / New / FREE" row → ghost near the TH → ✓ (level 1, instant). The placed wall stays
   selected (its bar, BUILDING) with a pale green arrow per free direction (~20 × 14 px, ~25 × 19 frame px off it
   diagonally); dragging one out lays a wall per tile until the first obstacle (12-01: 6 in one drag; one by one
