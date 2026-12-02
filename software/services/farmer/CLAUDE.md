@@ -132,6 +132,10 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   beside the TH is crowded: rows from there were 1–2 walls long. The ✓ needs a free builder all the same ("All
   builders are busy!" otherwise, 2026-12-01). The shop has no Defenses tab on 19.32 (Decorations, gems, Shields,
   skins, items, Offers): the builder menu is the only way.
+  Traps (12-02, Spring Trap): the ghost comes at full zoom-out like a wall's; a ✓ pays and places it, and while
+  more of that trap are to place the game puts the next one's ghost up at once (✗/✓ again, no village between).
+  `pieces.buy` counts it as placed and cancels the next ghost unless its `limit` wants it; a ghost met outside the
+  flow (after a hold) is left by ✗ (`LEAVE`), never ✓.
   The Hero Banner: Hero Hall → banner button → Place Hero Banner → ghost (red on the TH: drag it) → ✓.
 - A copy link as an intent opens the Layout Editor's copy dialog (3 home slots) → Village Edit Mode; buildings the
   layout lacks or obstacles block go to the bottom tray. Decorations may stay there: the button reads "Finish later"

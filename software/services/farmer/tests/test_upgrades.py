@@ -171,6 +171,27 @@ def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monke
     assert "new:Bomb" in s.village.upgrades._skip and events(s, "new") == ["1 new pieces placed"] * 2
 
 
+def test_a_trap_s_next_ghost_after_its_check_is_cancelled_and_planned_again(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    # 12-02: a Spring Trap's ✓ paid and placed it, then the game put the second one's ghost up at once (held as
+    # "after placing a new piece: place"). The bot cancels it: the next plan buys it with its loot reserved.
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    s, phone, reason = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_BOMB_AT},
+                           screens={"menu": MENU + NEW_BOMB, "ghost": PLACE_OK, "next": PLACE_OK},
+                           edges={("menu", "tap"): "ghost", ("ghost", "ok"): "next", ("next", "cancel"): "home"},
+                           effects={("ghost", "ok"): _sold_out(1)})
+    assert reason != sess.HOLD and phone.trail.count(("ghost", "ok")) == 1 and ("next", "cancel") in phone.trail
+    assert events(s, "new") == ["1 new pieces placed"]
+
+
+def test_a_chained_ghost_is_placed_while_more_are_wanted(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    _, phone, _ = run(tpl, tmp_path, gd, {1000010: [(3, 3)]}, at={"menu": WALL_NEW_AT}, free=1,
+                      screens={"menu": MENU + ["row_new", "row_wall_new"], "ghost": PLACE_OK, "next": PLACE_OK},
+                      edges={("menu", "tap"): "ghost", ("ghost", "ok"): "next", ("next", "ok"): "home"},
+                      effects={("next", "ok"): _sold_out(1)})
+    assert ("next", "ok") in phone.trail and phone.trail.count(("menu", "tap")) == 1   # no second trip to the menu
+
+
 def test_a_new_piece_without_its_name_template_takes_the_first_new_row(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     monkeypatch.setattr(tpl, "known", lambda: set(MARKS) - {"new_bomb"})   # not cut yet (#112)

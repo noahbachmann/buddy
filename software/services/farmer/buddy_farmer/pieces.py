@@ -6,6 +6,9 @@ open grass near the base until ✓ turns green; then ✓. Where the pieces stand
 New walls go in rows (Dev, 2026-12-01): the placed wall stays selected with an arrow per free direction; dragging
 one out lays a wall per tile up to the first obstacle, and the row's end is selected with its own arrows. One ✓
 and a few drags instead of a ✓ per wall (~30 s each).
+
+Traps (12-02): after a ✓ the game puts the next ghost of the same trap up at once while more are to place. It counts
+as placed; its ghost is placed too while `limit` allows, else cancelled (✗).
 """
 
 import math
@@ -60,22 +63,26 @@ def buy(s, limit: int, walls: int = 0, name: str | None = None) -> tuple[int, bo
         find = lambda s, m: named_row(s, new_mark(name))  # noqa: E731
     else:
         find = new_row
+    chained: Screen | None = None
     while n < limit:
-        got = builder.open_row(s, lambda m: find(s, m), only_new=True)
-        if got is None:
-            if named:
-                s.store.add_event(s.sid, "new_skip", f"no {name} row", ts=s.clock())
-            else:
-                left = False   # none to buy (the planner also counts event traps the shop doesn't sell)
-            break
-        m, at = got
-        s.tap(m, "new", at=at, spend=True)
-        g = s.look()
-        if g.kind != Kind.PLACE:
-            s._save_frame("new")
-            s.store.add_event(s.sid, "new_skip", f"the row opened {g.kind.value}", ts=s.clock())
-            s.back(g)
-            break
+        if chained is not None:   # the game's next ghost of the same piece, right after a ✓
+            g, chained = chained, None
+        else:
+            got = builder.open_row(s, lambda m: find(s, m), only_new=True)
+            if got is None:
+                if named:
+                    s.store.add_event(s.sid, "new_skip", f"no {name} row", ts=s.clock())
+                else:
+                    left = False   # none to buy (the planner also counts event traps the shop doesn't sell)
+                break
+            m, at = got
+            s.tap(m, "new", at=at, spend=True)
+            g = s.look()
+            if g.kind != Kind.PLACE:
+                s._save_frame("new")
+                s.store.add_event(s.sid, "new_skip", f"the row opened {g.kind.value}", ts=s.clock())
+                s.back(g)
+                break
         if walls - n - dragged > 1:   # a row needs room: the game's spot is beside the TH, between buildings
             g = _to_grass(s, g)
         g = _free_spot(s, g)
@@ -97,6 +104,16 @@ def buy(s, limit: int, walls: int = 0, name: str | None = None) -> tuple[int, bo
                 g = s.look()
             s.store.add_event(s.sid, "new_skip", "all builders busy", ts=s.clock())
             s.back(g)
+            break
+        if after.kind == Kind.PLACE:
+            # placed and paid (12-02: Spring Trap, 2,000 gold gone): the game puts the next one's ghost up at once
+            n += 1
+            if n < limit:
+                chained = after
+                continue
+            s.sleep(s.human.delay("read"))
+            s.tap(after, "cancel")   # the planner plans the next one itself: its loot reserved
+            s.back(s.look())
             break
         if after.kind not in (Kind.VILLAGE, Kind.BUILDING):
             s._save_frame("new")
