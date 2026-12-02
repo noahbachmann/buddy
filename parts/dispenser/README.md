@@ -18,7 +18,8 @@ change listed under "Changes to Dev's box", plus feet. Two borders slide in from
 The pusher moves **all of B** back: **stack(B onto H)** (−X): the lift raises B to the pusher, which pushes the pile
 over the divider into H's chute, where it drops onto H.
 
-Wiring (SKR Pico, motors, lift switch, 12 V, USB): `docs/03-hand-dispenser/wiring.html`.
+Wiring (SKR Pico, motors, lift switch, 12 V, USB): `docs/03-hand-dispenser/wiring.html`. Where the board and the
+cables go (sled under the floor, lane, Pi bay between the dispensers, #113): "Cables" below.
 
 `dispenser.stl` stays untouched. `dispenser-roller.stl` is the copy with the printed case, the roller, the pusher and
 the lift in place and the 4023 turned. It also holds bought parts as stand-ins (motors, pins, screw, nut, O-rings).
@@ -248,6 +249,52 @@ which prints solid). Same print: on its back, no supports. `case.scad` stays as 
   (frame screws, camera mount to come); the solid-looking blocks (they print at infill anyway, see above).
 - Stiffness: the back wall still ties both side walls up to z 135.54 and is closed under pile H; the rims are ≥ 6 mm.
 
+## Cables (#113)
+
+Each dispenser carries its own SKR Pico; motor and switch cables never leave it. The Pi 5 sits in a **bay between this
+dispenser and the deck dispenser** (Phase 4): this dispenser's **front** faces it (with its open left side to the mat,
+a dispenser always has its back to the far end of the column). From the front end the bay gets one USB, one camera
+ribbon (≤ 300 mm, Pi 5 CAM0) and gives 12 V. Plan with drawings: https://claude.ai/artifact/4obbKhQHWFeeNmg4jt2TnW.
+
+```
+       back wall                                       seen from above through the floor
+ ┌──┬─────────────────[4023 drop]────────[lift motor]──┬──┐
+ │L │ lane                                             │R │
+ │  │ (ties)       ribbon slit                         │  │   L, R: rails (42 mm, the table under them)
+ │r │ USB 12V              ┌─────────── sled ───────┐  │r ├─▶ window: the sled comes out to the right
+ │a │ ribbon               │ SKR Pico, sockets back │  │a │
+ │i │                      │ DC socket   Z-STOP     │  │i │
+ │l │                      └────────────────────────┘  │l │
+ └──┴──────────────────────── front ───────────────────┴──┘
+                       ▼ Pi bay (pi-bay.scad) ▼
+```
+
+- **Sled (`sled.scad`):** the SKR Pico on 4 standoffs (Pi hole pattern, 58 × 49, M2.5 into Ø2.2 pilots), motor
+  sockets to the back, a cradle for the DC socket (plug from the front, 2 tie slots to strap it), a row of tie slots
+  along the back strip (USB strain relief, coiled cable). It lies on the table in front of the lift motor
+  (x 30…142.5, y −130…−62) and comes out to the right through a **window in the right rail**. The window keeps a
+  1.5 mm chord at the bottom: the plate's right end sits behind it, the finger tab's tooth outside it, so the sled
+  can't slide on its own. Lift the tab ~2 mm and pull. The window's front edge is a 45° point (the case prints on its
+  back: a square edge would be a 36 mm bridge); top at z −2, 4 mm of rail left under the floor.
+- **Height:** table z −40, floor underside z 2. Sled 2.5 + standoffs 5 + PCB 1.6 + parts with plugs 13 (⚠️) +
+  cables bending up 10 = z −7.9, under the window's top (z −2) with the sled lifted (asserted in `lib.scad`).
+- **Lane:** along the left rail's inner face. 3 zip tie pairs through the rail (y −45, −100, −140; holes at z −34
+  and −16) hold the bundle against it: USB, 12 V, and the camera ribbon standing on edge between the holes. The ribbon
+  comes down from the camera through a **slit in the floor** (x 3.4…6.4, y −84…−64) right beside the rail.
+  `case-spares` has no tie holes: its truss windows take the ties. Keep the ribbon ≥ 10 mm from the roller's cable
+  (it comes down the 4023's channel at x 40…60) and cross motor cables only at right angles.
+- **Pusher cable:** down the right wall's outer face, tied to 2 blocks (y −112, z 20 and 60; tie slot along Y, 45°
+  on their back), into the rail window over the sled.
+- **Lift switch:** out of its back-wall slot, 15 mm down outside the wall, into the tunnel between the lift motor and
+  the right rail, forward over the board to Z-STOP. No tie needed.
+- **Pi bay (`pi-bay.scad`):** a 2.5 mm plate on the table, 75 mm between this dispenser's rail ends and the deck's;
+  prongs either side of each rail end (no floor under a rail: the dispensers stand on the table) fix both in X and
+  the gap in Y, so the hand (Phase 5) finds them in the same place. Pi 5 on 4 standoffs, USB ports to the right
+  (the hub, 12 V supplies and power strip stand there), open on top for the Active Cooler. Its power socket faces a
+  dispenser: 9.5 mm free, an angled USB-C adapter (5 A) ⚠️. The deck's rails are assumed where this one's are.
+- `check_cables.py`: the sled with a block for the board, its parts and plugs, seated and pulled out 2…95 mm (lifted 2),
+  and the bay with the Pi, against the case, motors, switch and roller. Self-test: pulled without lifting, it hits the chord.
+
 ## Files
 
 The folder holds the print plates ("Print"), `stl/` the single parts and `src/` everything below. All dimensions are in
@@ -258,7 +305,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 |---|---|---|
 | `params.scad` | Box measurements, card, belts, drums, gears, layout | |
 | `lib.scad` | Geometry of every piece, placed in the box frame | |
-| `assembly.scad` | Preview in the box (cut box, lift, turned 4023, card, pile B); `part=` exports one placed piece; poses `-D push=0…1 -D lift_top=97.04` | – |
+| `assembly.scad` | Preview in the box (cut box, lift, turned 4023, card, pile B); `part=` exports one placed piece; poses `-D push=0…1 -D lift_top=97.04 -D sled_out=0…95 -D sled_up=2` | – |
 | `roller-frame.scad` | Frame: front plate (front pins, access holes for the motor screws), bed, 3 ribs (3 mm; ribs 0 and 1 with tongues into the back plate), slot for the left gate's front peg | bed down (upside down) |
 | `back-plate.scad` | Back plate: holds the 4023, back pins (blind), pockets for the rib tongues | top edge down (upside down), brim |
 | `drive-drum.scad` | 16T gear + 3 grooves, 2 bearing seats, solid between the pin pockets | standing, gear down |
@@ -278,11 +325,15 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `fit-test.scad` | Fit test for the printed joints: peg holes (vertical, horizontal), steel pin holes | as in the file |
 | `pilot-test.scad` | Pilot test: M3 pilot holes 2.6…3.0 in a 6 mm wall, as in the roller plates' feet | as in the file |
 | `make_copy.py` | `ref/` (box, lift, 4023 from `dispenser.stl`) + `dispenser-roller.stl` (case, roller, pusher, lift, lift motor under the floor) | – |
+| `sled.scad` | Sled for the SKR Pico: standoffs, DC socket cradle, tie slots, finger tab ("Cables") | plate down, no supports |
+| `pi-bay.scad` | Pi bay between the dispensers: plate, rail-end prongs, Pi standoffs, tie slots | plate down, no supports |
+| `check_cables.py` | Collisions of the sled (seated, pulled out) and the Pi bay with the case and the motors ("Cables") | – |
 | `check_pusher.py` | Collisions over the pusher's stroke with the lift at push height and a full pile, and of the lift with its nut (lowest, 2 between, push height) with the box, the pusher at home and its own motor and coupling | – |
 
 ```bash
 cd parts/tools && uv run python ../dispenser/src/make_copy.py # after any change, also regenerates ref/
 cd parts/tools && uv run python ../dispenser/src/check_pusher.py # after a pusher, lift or box change: must print 0 overlapping
+cd parts/tools && uv run python ../dispenser/src/check_cables.py # after a sled, bay or box change: must print 0 overlapping
 ```
 
 ## Parts
@@ -308,6 +359,15 @@ cd parts/tools && uv run python ../dispenser/src/check_pusher.py # after a pushe
 pusher's then sticks out of the left wall by 75 mm (x −78…−3, at y −145.9, z 155.69), the lift's 47 mm above the box
 top (z 178.8…226, at x 109.8, y −16.9). ⚠️ Both turn while the dispenser runs: keep cables, hair and fingers away from
 the ends; nothing may be mounted there.
+
+**Cables (#113)**
+
+| Qty | Part | Note |
+|---|---|---|
+| 8 | M2.5×6 pan or socket head | SKR Pico and Pi 5 onto their standoffs, self-tapping into Ø2.2 pilots ⚠️ not in the M3 assortment |
+| ~12 | Zip tie ≤ 3.6 × 1.2 mm | Lane (3), pusher cable (2), DC socket (2), sled and bay (USB, coils) |
+| 1 | Pi 5 camera cable 300 mm (22-pin 0.5 mm → 15-pin 1 mm) | Camera under pile H → CAM0 |
+| 1 | Angled USB-C adapter, 5 A ⚠️ | Pi 5 power in the bay (9.5 mm free), or the bay grows for a straight plug |
 
 Screws into printed parts go into pilot holes (`screw_pilot`, from the pilot test): only the 4 frame screws are left (#63).
 
@@ -432,7 +492,8 @@ parts (for reprints, e.g. only the left gate). `parts/cad plate dispenser` rebui
 | `2e-switch-pins.stl` | 2 border pins for the lift's home switch (#100) | PETG | as plate 2 |
 | `3-pla.stl` | pusher, lift: **after the fit test** | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
 | `3b-pusher.stl` | pusher with 4 nut peg holes and the tighter guide groove (2026-11-27), replaces plate 3's | PLA | 0.20 mm, 4 walls, 15 %, no supports |
-| `stl/case.stl` | case (a plate of its own). Since #99 with the slit profile in the right gate and divider, since #100 with the home switch's pocket, pad and cable slot: a case printed before needs a reprint for them | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
+| `4-cables.stl` | sled (SKR Pico), Pi bay (#113) | PETG | 0.20 mm, 4 walls, 15 %, no supports |
+| `stl/case.stl` | case (a plate of its own). Since #99 with the slit profile in the right gate and divider, since #100 with the home switch's pocket, pad and cable slot, since #113 with the sled's rail window, lane tie holes, ribbon slit and the pusher cable's tie blocks: a case printed before needs a reprint for them | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
 Why these settings:
@@ -533,6 +594,22 @@ coupling's thread, turn it in until it jams, tighten.
    the screw to bring the carriage home into the notch.
 5. **Check:** turn the screw by hand with the lift at push height. The plate must slide on the lift, step down onto the
    divider, and come back over the lift's edge and into the notch without catching.
+
+**Cables (#113)**, after the case is assembled:
+
+1. **SKR Pico onto the sled:** motor sockets to the back (+Y, the long strip with the tie slots), 4× M2.5×6. Jump cap
+   and jumpers as the wiring sheet. DC socket in its cradle, plug end to the front, strapped with 2 ties; its wires
+   to POWER.
+2. **Lane first:** USB-C cable, 12 V lead and the camera ribbon (Pi end down through the floor slit, contacts as the
+   Pi wants them) along the left rail, loosely tied at the 3 tie pairs, ends out of the front.
+3. **Sled in:** through the right rail's window, lift its tab over the chord, set it down: the tooth outside. Plug
+   the 4 cables (pusher through the window over the sled, roller from the 4023's channel, lift, switch from the back)
+   and USB; leave each a loop of ~100 mm so the sled comes out without unplugging; coil the rest on the sled's tie
+   slots. Tie the USB cable 15 mm from its plug (the board's USB-C socket takes no pull).
+4. **Pusher cable:** tied to the 2 blocks on the right wall, away from the pusher screw's end (it turns).
+5. **Pi bay:** in front of the dispenser, prongs around both rail ends, Pi on its standoffs (4× M2.5×6), ribbon to
+   CAM0, USB to the hub on the right. Check: pull the sled out with everything plugged; nothing tight, nothing near
+   a turning screw end.
 
 ## Tuning the gap
 
@@ -637,6 +714,11 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
    behind the cards (y −27.5…−34.5, 5.9 mm behind them). It would have to get out of the way when the lift pushes B back over to the left.
 
 ## ⚠️ Untested assumptions
+
+- Cables (#113): the SKR Pico's holes are taken as a Pi's (BTT: "same holes as a Pi"; check against BTT's SIZE pdf),
+  its tallest part with a plug in as 13 mm (Dev measures: the window has ~6 mm left above it), the DC socket as
+  14 × 32 × 12, M2.5 pilots Ø2.2 scaled from the M3 pilot test. The finger tab sits beside the heater terminals
+  (y −100…−80): check it blocks no plug. Pi bay: 75 mm gap with an angled power plug.
 
 - `card_t` = 0.5 mm is Dev's upper bound for a sleeved card pressed flat (< 0.5); loose it's > 1 mm (bow, air in the
   sleeve). The gates rely on the pile and the bar flattening it, a single card on the lead-in (#99). Exact value: "Tuning the gap".

@@ -290,6 +290,25 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     </div>
   </section>
 
+  <section aria-labelledby="where">
+    <h2 id="where">Where it sits</h2>
+    <p>The board lies on a printed sled under the dispenser's floor (table to floor: 42 mm), motor sockets to the back, and comes out to the right through a window in the right rail: lift the sled's tab over the window's low chord and pull. The Pi 5 sits in a bay between this dispenser's front and the deck dispenser (#113). Every cable on the board keeps a ~100 mm loop so the sled comes out plugged. Mechanics and assembly: <code>parts/dispenser/README.md</code> → Cables.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Cable</th><th>Route</th><th>Held by</th></tr></thead>
+        <tbody>
+          <tr><td>Pusher → X</td><td>Down the right wall's outer face, into the rail window over the sled</td><td>2 tie blocks on the wall</td></tr>
+          <tr><td>Roller → Y</td><td>Down the 4023's channel through the floor, forward under the floor</td><td>its plug</td></tr>
+          <tr><td>Lift → Z1</td><td>Starts under the floor, in front of it</td><td>its plug</td></tr>
+          <tr><td>Lift switch → Z-STOP</td><td>Out of the back-wall slot, down outside, in beside the lift motor, over the board</td><td>its plug</td></tr>
+          <tr><td>USB-C → Pi</td><td>Lane along the left rail, out of the front into the Pi bay</td><td>tie on the sled 15 mm from the plug, lane ties</td></tr>
+          <tr><td>12 V</td><td>Supply on the right of the column → bay → lane → DC socket on the sled → POWER</td><td>cradle, 2 ties</td></tr>
+          <tr><td>Camera → Pi CAM0</td><td>Through the floor slit beside the left rail, on edge along the lane, into the bay. Pi 5 cable, 300 mm</td><td>lane ties, ≥ 10 mm from motor cables</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <section aria-labelledby="rules">
     <h2 id="rules">Electrical rules</h2>
     <div class="rules">
