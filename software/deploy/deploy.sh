@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Deploy Buddy to the Pi: sync sources, Release build on the Pi, install, (re)start services.
 #
-# Usage: deploy/deploy.sh [--setup] [--firmware] [service ...]
+# Usage: deploy/deploy.sh [--setup] [--firmware[=board,…]] [service ...]
 #   --setup     run deploy/pi/setup.sh on the Pi first (asks for your sudo password)
-#   --firmware  build firmware/pico-motion on the Pi and flash the Pico (D17); alone: no services
+#   --firmware  build the Pico firmware on the Pi and flash the boards; alone: no services. Boards: motion
+#               (firmware/pico-motion, D17), hand, deck (firmware/pico-dispenser per role, D24). Bare: every board
+#               that's connected (its /dev/buddy-* link). A board in BOOTSEL or with other firmware has no link yet:
+#               name it, alone (picotool then flashes the only Pico it finds).
 #   service     e.g. "ears"; default: all services in SERVICES (off ones like screener only when named)
 #
 # Env: BUDDY_HOST (default "buddy", the alias from ~/.ssh/config)
@@ -17,10 +20,18 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"   # project root = parent of deploy/
 
 setup=false
 firmware=false
+boards=""
 while [[ "${1:-}" == --* ]]; do
     case "$1" in
         --setup) setup=true ;;
         --firmware) firmware=true ;;
+        --firmware=*)
+            firmware=true
+            boards="${1#--firmware=}"
+            for b in ${boards//,/ }; do
+                [[ "$b" =~ ^(motion|hand|deck)$ ]] || { echo "unknown board $b (motion, hand, deck)" >&2; exit 2; }
+            done
+            ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
     shift
@@ -37,15 +48,38 @@ fi
 if $firmware; then
     echo "→ firmware: build, flash"
     # -f: reboots a running firmware into the bootloader (USB reset interface); a Pico already in BOOTSEL works too.
-    # -x: start the new firmware. First configure downloads the SDK + TinyUSB into build-pico.
-    ssh "$HOST" bash -s <<'REMOTE'
+    # -x: start the new firmware. --ser: the board behind the link when several Picos are plugged in. First configure
+    # downloads the SDK + TinyUSB into each build dir.
+    ssh "$HOST" bash -s -- "$boards" <<'REMOTE'
 set -euo pipefail
 cd ~/buddy
-cmake -S src/firmware/pico-motion -B build-pico -G Ninja -DCMAKE_BUILD_TYPE=Release > /dev/null
-cmake --build build-pico
-/opt/picotool/bin/picotool load -x -f build-pico/buddy-motion.uf2
+named="${1//,/ }"
+flashed=0
+for b in ${named:-motion hand deck}; do
+    if [[ "$b" == motion ]]; then
+        src=src/firmware/pico-motion; build=build-pico; uf2=buddy-motion.uf2; dev=/dev/buddy-pico; role=()
+    else
+        src=src/firmware/pico-dispenser; build="build-dispenser-$b"; uf2="buddy-dispenser-$b.uf2"; dev="/dev/buddy-$b"
+        role=(-DROLE="$b")
+    fi
+    if [[ -z "$named" && ! -e "$dev" ]]; then
+        echo "  $b: $dev not there, skipped"
+        continue
+    fi
+    cmake -S "$src" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release "${role[@]}" > /dev/null
+    cmake --build "$build"
+    select=()
+    if [[ -e "$dev" ]]; then
+        ser="$(udevadm info -q property -n "$dev" | sed -n 's/^ID_SERIAL_SHORT=//p')"
+        [[ -n "$ser" ]] && select=(--ser "$ser")
+    fi
+    /opt/picotool/bin/picotool load -x -f "${select[@]}" "$build/$uf2"
+    echo "  ✓ $b flashed"
+    flashed=$((flashed + 1))
+done
+[[ $flashed -gt 0 ]] || { echo "no board connected: name one (--firmware=hand) to flash a Pico in BOOTSEL"; exit 1; }
 REMOTE
-    [[ ${#services[@]} -gt 0 ]] || { echo "✓ firmware flashed. Check: ssh buddy ls -l /dev/buddy-pico"; exit 0; }
+    [[ ${#services[@]} -gt 0 ]] || { echo "✓ firmware flashed. Check: ssh buddy ls -l /dev/buddy-*"; exit 0; }
 fi
 
 echo "→ build, install, restart: ${services[*]}"

@@ -1,3 +1,6 @@
-# Motion controller (D17): stable /dev/buddy-pico, whatever ttyACM number the boot order gives it.
-# "Buddy motion" = USBD_PRODUCT of firmware/pico. Installed by `setup.sh pico`.
+# Buddy's Picos: stable names, whatever ttyACM number the boot order gives them. Installed by `setup.sh pico`.
+# Motion controller (D17): "Buddy motion" = USBD_PRODUCT of firmware/pico-motion.
 SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", ATTRS{product}=="Buddy motion", SYMLINK+="buddy-pico"
+# Dispensers' SKR Picos (D24): "Buddy <role> dispenser" = USBD_PRODUCT of firmware/pico-dispenser built per role.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", ATTRS{product}=="Buddy hand dispenser", SYMLINK+="buddy-hand"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", ATTRS{product}=="Buddy deck dispenser", SYMLINK+="buddy-deck"
