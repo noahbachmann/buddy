@@ -1,17 +1,19 @@
 """Spending the loot (#105, #108): the round's order. The flows live in their own modules.
 
-A round (at session start, then while a builder is free, at most every `every_s`):
+A round (at session start, then while a builder is free, at most every `every_s`; the obstacles went before it,
+`village.clean()`):
 
 1. **Inventory** from the game (`export`): at the session's first round; later ones reuse it (kept current by our
    own steps) until a running upgrade finishes or an hour has passed.
-2. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
+2. **Layout** (`bases`): the TH's, once per TH and again after pieces were placed since; before any spending (Dev,
+   2026-12-02: obstacles, layout, walls, then a new piece).
+3. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
    The lab's step goes first (`lab.start`, while the HUD's lab counter reads 1/1: research competes with builders
    for elixir, Dev's rule 1). Then the first builder step is tried (`builder.start`), then the plan is made again
    (loot, builders, the started piece).
    New pieces (`pieces.buy`) come right after the Laboratory and the Town Hall (Dev, #108).
-3. **Walls** (`walls.raise_level`): the excess, a level at a time, before the builder steps after the Laboratory/TH
+4. **Walls** (`walls.raise_level`): the excess, a level at a time, before the builder steps after the Laboratory/TH
    and the new walls take the last free builder (instant, but one must be free).
-4. **Layout** (`bases`): the TH's, once per TH.
 5. **Back to the view**: opening a builder row zooms in and pans to the piece, and a pinch from there ends further
    out than the game's start view: the game is closed and opened again (its start view is the session's view).
 
@@ -70,17 +72,14 @@ class Upgrades:
         inv = self._inventory()
         if inv is None:
             return
+        if self.bases is not None and self.bases.due(inv.th):
+            self.bases.apply(inv.th)   # the export left the village in front: the copy link needs it
         self._raised = False   # the excess into walls this round: before the steps if a builder was free
         moved = self._research(inv)
         moved = self._steps(inv) or moved
         if not self._raised:
             moved = self._walls(inv) or moved
         self._ask_th()
-        if self.bases is not None and self.bases.due(inv.th):
-            if moved:
-                s.reopen()
-                moved = False
-            self.bases.apply(inv.th)
         if moved:
             s.reopen()
 

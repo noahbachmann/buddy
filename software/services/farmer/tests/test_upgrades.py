@@ -96,12 +96,13 @@ class Reader:
         return (self.phone.free, 4)
 
 
-def run(tpl, tmp_path, gd, extra=None, th_yes=0, minutes=3, **game):  # noqa: F811
+def run(tpl, tmp_path, gd, extra=None, th_yes=0, minutes=3, bases=None, **game):  # noqa: F811
     clock = Clock()
     phone = Game(tpl, village(extra), clock, **game)
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
-    s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json", th_yes)))
+    s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json", th_yes),
+                                          bases(phone) if bases else None))
     return s, phone, s.run(clock() + minutes * 60)
 
 
@@ -588,3 +589,28 @@ def test_anything_but_the_running_research_after_confirm_holds(tpl, tmp_path, gd
                            screens={**LAB_SCREENS, "question": ["confirm_yes", "confirm_no"]},
                            edges={**LAB_EDGES, ("rwindow", "confirm"): "question"})
     assert reason == sess.HOLD and phone.trail[-1] == ("rwindow", "confirm")
+
+
+class LayoutAt:
+    """A layout that is due once; `at` = the phone's trail length when it was applied."""
+    def __init__(self, phone):
+        self.phone, self.at = phone, None
+
+    def due(self, th):
+        return self.at is None
+
+    def apply(self, th):
+        self.at = len(self.phone.trail)
+        return True
+
+
+def test_the_layout_goes_in_before_the_walls(tpl, tmp_path, gd, monkeypatch, both_coins):  # noqa: F811
+    # Dev 12-02: obstacles, the layout, walls, then a new piece
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
+    layouts = []
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 14)]}, free=1,
+                      bases=lambda p: layouts.append(LayoutAt(p)) or layouts[-1],
+                      screens={"menu": MENU + ["row_wall"], **WALL_SCREENS}, edges=WALL_EDGES, at=WALL_AT)
+    at = layouts[0].at
+    assert at is not None and at <= phone.trail.index(("home", "builders"))
+    assert ("question", "okay") in phone.trail[at:]

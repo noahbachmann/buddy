@@ -96,3 +96,16 @@ def test_every_link_is_a_home_village_layout_of_its_th():
             continue
         for u in ls:
             assert u.startswith("https://link.clashofclans.com/") and f"id=TH{th}%3AHV%3A" in u
+
+
+def test_pieces_placed_after_the_layout_make_it_due_again(tpl, tmp_path, green):  # noqa: F811
+    p = phone(tpl)
+    s = session(tpl, tmp_path, p)
+    b = Bases(s, tmp_path / "state.json")
+    assert b.apply(8) and not b.due(8)
+    s.clock.t += 60
+    s.store.add_event(s.sid, "new", "1 new pieces placed", ts=s.clock())
+    assert b.due(8)
+    assert b.apply(8)
+    assert p.trail.count(("home", "link")) == 2 and p.trail[-6] == ("copy", "slot2")   # the other slot again
+    assert not b.due(8)

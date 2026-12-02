@@ -8,7 +8,9 @@ the game's button reads "Finish later" while one is left and "Save" once all are
 TH7 link predates the Hero Hall). So tray cards (buildings first) are dragged onto open grass until "Save" shows,
 a grey button (overlap) moves the piece on to the next spot. Save → the editor → Set as active → closed.
 
-Applied once per TH (`<data>/bases-state.json`: TH, slot, link). Remove All / Move All are never tapped.
+Applied once per TH (`<data>/bases-state.json`: TH, slot, link, when), and again whenever pieces were placed since
+(`new`, `wall_rows` events after it): the game puts them anywhere, the layout moves them to their spots (Dev,
+2026-12-02: the layout before the walls and a new piece). Remove All / Move All are never tapped.
 """
 
 import json
@@ -22,6 +24,7 @@ LINKS = Path(__file__).with_name("bases.json")
 MAX_PIECES = 8      # tray buildings placed per apply
 MAX_MOVES = 4       # spots tried per piece
 EDIT_RING = (0, 10_000)   # edit mode opens panned: the start view's ring doesn't apply, any footprint of grass
+PLACED = ("new", "wall_rows")   # events of pieces put where the game wanted: off the layout
 
 
 def links(th: int, path: Path = LINKS) -> list[str]:
@@ -31,7 +34,7 @@ def links(th: int, path: Path = LINKS) -> list[str]:
 class Bases:
     def __init__(self, session, state: Path, path: Path = LINKS):
         self.s, self.state_file, self.path = session, state, path
-        self.tried: dict[int, int] = {}   # TH → links tried this session
+        self.tried: dict[int, int] = {}   # TH → links failed this session
 
     def state(self) -> dict:
         try:
@@ -40,17 +43,26 @@ class Bases:
             return {}
 
     def due(self, th: int) -> bool:
-        return th >= 7 and self.state().get("th") != th and self.tried.get(th, 0) < len(links(th, self.path))
+        if th < 7 or self.tried.get(th, 0) >= len(links(th, self.path)):
+            return False
+        st = self.state()
+        return st.get("th") != th or self.placed_since(st.get("ts", 0.0))
+
+    def placed_since(self, ts: float) -> bool:
+        """Pieces placed after the layout went active: they sit where the game put them."""
+        return any(self.s.store.events(ts, k) for k in PLACED)
 
     def apply(self, th: int) -> bool:
         """TH's next link into the inactive slot, its buildings placed, saved and set active. True when active."""
         s = self.s
-        ls = links(th, self.path)
-        i = self.tried.get(th, 0)
-        if i >= len(ls):
+        ls, st = links(th, self.path), self.state()
+        n = self.tried.get(th, 0)
+        if n >= len(ls):
             return False
-        self.tried[th] = i + 1
-        slot = 2 if self.state().get("slot") == 3 else 3
+        self.tried[th] = n + 1
+        k = st.get("link", 0) if st.get("th") == th else 0   # again: the link that went active last time first
+        i = (k + n) % len(ls)
+        slot = 2 if st.get("slot") == 3 else 3
         v = s.look()
         if v.kind != Kind.VILLAGE:
             return False
@@ -83,6 +95,7 @@ class Bases:
         ed = s.look()
         self._close(ed)
         self.state_file.write_text(json.dumps({"th": th, "slot": slot, "link": i, "ts": s.clock()}))
+        self.tried[th] = 0   # pieces placed later this session: due again
         self._event(th, i, f"active in slot {slot}")
         s.log(f"layout: TH{th} link {i} active in slot {slot}")
         return True
