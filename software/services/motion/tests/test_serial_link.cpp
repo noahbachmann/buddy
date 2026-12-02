@@ -2,17 +2,9 @@
 // the fake answers on the master side with the shared protocol code (the same calls the firmware makes).
 #include <gtest/gtest.h>
 
-#include <atomic>
-#include <functional>
-#include <mutex>
-#include <pty.h>
 #include <string>
-#include <thread>
-#include <unistd.h>
-#include <vector>
 
-#include <poll.h>
-
+#include "pty_peer.hpp"
 #include "serial_link.hpp"
 
 using namespace buddy::motion;
@@ -20,37 +12,11 @@ using namespace std::chrono_literals;
 
 namespace {
 
-class FakePico {
+class FakePico : public PtyPeer {
 public:
-    // answer(request line) → reply line ("" = stay silent); default: what the firmware answers
-    std::function<std::string(const std::string&)> answer = [this](const std::string& line) { return firmware(line); };
+    FakePico() : PtyPeer([this](const std::string& line) { return firmware(line); }) {}
 
-    FakePico() {
-        char name[256];
-        if (openpty(&master_, &slave_, name, nullptr, nullptr) != 0) throw std::runtime_error("openpty");
-        path_ = name;
-        thread_ = std::thread([this] { run(); });
-    }
-    ~FakePico() {
-        stop_ = true;
-        if (thread_.joinable()) thread_.join();
-        if (master_ >= 0) ::close(master_);
-        ::close(slave_);
-    }
-
-    const std::string& path() const { return path_; }
-    void send(const std::string& line) { (void)!::write(master_, line.data(), line.size()); }
-    void unplug() {  // the slave side sees EIO/HUP like a vanished USB device
-        stop_ = true;
-        thread_.join();
-        ::close(master_);
-        master_ = -1;
-    }
-    std::vector<std::string> received() {
-        std::lock_guard lock(mutex_);
-        return received_;
-    }
-
+    // what the firmware answers
     std::string firmware(const std::string& line) {
         Line out;
         const auto parsed = parse_request(line);
@@ -59,35 +25,6 @@ public:
         if (r.op == Op::hello) return std::string(format_hello(r.id, "test", out));
         return std::string(format_ok(r.id, out));
     }
-
-private:
-    void run() {
-        std::string pending;
-        char buf[256];
-        while (!stop_) {
-            pollfd p{.fd = master_, .events = POLLIN, .revents = 0};
-            if (poll(&p, 1, 20) <= 0) continue;
-            const ssize_t n = ::read(master_, buf, sizeof buf);
-            if (n <= 0) continue;
-            pending.append(buf, static_cast<std::size_t>(n));
-            for (auto at = pending.find('\n'); at != std::string::npos; at = pending.find('\n')) {
-                const std::string line = pending.substr(0, at);
-                pending.erase(0, at + 1);
-                {
-                    std::lock_guard lock(mutex_);
-                    received_.push_back(line);
-                }
-                if (const auto reply = answer(line); !reply.empty()) send(reply);
-            }
-        }
-    }
-
-    int master_ = -1, slave_ = -1;  // slave_ stays open: otherwise the master reads EIO between link sessions
-    std::string path_;
-    std::thread thread_;
-    std::atomic<bool> stop_{false};
-    std::mutex mutex_;
-    std::vector<std::string> received_;
 };
 
 // "17 LIMIT 0 700 2300" → "LIMIT 0 700 2300"
