@@ -489,7 +489,10 @@ class Session:
             self._ledger(vals["gems"])
         if vals:
             self.store.add_reading(self.sid, vals, ts=self.clock())
-            self.status.reading = {k: (list(v) if isinstance(v, tuple) else v) for k, v in vals.items()}
+            # merged: a number the two frames disagree on keeps its last value (12-02 10:31: gold unread → the
+            # room check saw "unknown", assumed room and raided with 120k left)
+            self.status.reading = {**self.status.reading,
+                                   **{k: (list(v) if isinstance(v, tuple) else v) for k, v in vals.items()}}
             self.on_status()
 
     def note_gems(self, source: str) -> None:
@@ -528,8 +531,9 @@ class Session:
                 and self.store.searches_since(now - 86400) < lim.search_day_max)
 
     def _space(self) -> dict[str, int] | None:
-        """Room per resource in the storages (the export's caps − the HUD, never below 0); None while either is
-        unknown. Rewards can overfill a storage (12-01: 4.75M gold of 4.5M): room 0, not negative."""
+        """Room per resource in the storages (the export's caps − the HUD's last agreed reading, never below 0);
+        None while either is unknown. Rewards can overfill a storage (12-01: 4.75M gold of 4.5M): room 0, not
+        negative."""
         inv = self.village.upgrades.inv if self.village is not None and self.village.upgrades is not None else None
         r = self.status.reading
         if inv is None or r.get("gold") is None or r.get("elixir") is None:
@@ -539,7 +543,7 @@ class Session:
 
     def _room(self) -> bool:
         """Gold and elixir room in the storages for a raid's loot (Dev, 2026-12-01: no raids into full storages).
-        Unknown caps (no export yet) or unread HUD: room assumed."""
+        Unknown caps (no export yet) or a HUD not read yet this session: room assumed."""
         space = self._space()
         if space is None:
             return True

@@ -512,6 +512,21 @@ def test_no_raid_into_full_storages(tpl, tmp_path):
     assert s._room() and s._space() is None          # no export yet: room assumed
 
 
+def test_a_number_read_differently_twice_keeps_its_last_value_for_the_room_check(tpl, tmp_path):
+    # 12-02 10:31: gold unread → room assumed → a raid with 120k room
+    from types import SimpleNamespace
+    from buddy_farmer.gamedata import Item, Level
+    from buddy_farmer.inventory import Inventory, Piece
+    s, _, _, _ = run(tpl, tmp_path, FakePhone(["loading", VILLAGE, VILLAGE]), minutes=1)
+    th = Item("building", "Town Hall", 1, [Level(1, stores=(1_000_000, 1_000_000, 0))])
+    s.village = SimpleNamespace(upgrades=SimpleNamespace(inv=Inventory([Piece(th, 1)])))
+    s.status.reading = {"gold": 900_000, "elixir": 950_000}
+    reads = iter([{"gold": 910_000, "elixir": 950_000}, {"gold": 920_000, "elixir": 950_000}])
+    s._numbers = lambda f: next(reads)
+    s._read_numbers()
+    assert s.status.reading == {"gold": 900_000, "elixir": 950_000} and not s._room()
+
+
 def test_the_hud_is_read_again_while_it_counts_down_after_a_spend():
     from types import SimpleNamespace
     frames = iter([0, 1, 2, 2, 2, 2])                  # the gold counts 5.40M → 5.39M → settles
