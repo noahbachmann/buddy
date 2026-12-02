@@ -260,7 +260,7 @@ ribbon (≤ 300 mm, Pi 5 CAM0) and gives 12 V. Plan with drawings: https://claud
        back wall                                       seen from above through the floor
  ┌──┬─────────────────[4023 drop]────────[lift motor]──┬──┐
  │L │ lane                                             │R │
- │  │ (ties)       ribbon slit                         │  │   L, R: rails (42 mm, the table under them)
+ │  │ (ties)    [camera]                               │  │   L, R: rails (42 mm, the table under them)
  │r │ USB 12V              ┌─────────── sled ───────┐  │r ├─▶ window: the sled comes out to the right
  │a │ ribbon               │ SKR Pico, sockets back │  │a │
  │i │                      │ DC socket   Z-STOP     │  │i │
@@ -280,9 +280,18 @@ ribbon (≤ 300 mm, Pi 5 CAM0) and gives 12 V. Plan with drawings: https://claud
   cables bending up 10 = z −7.9, under the window's top (z −2) with the sled lifted (asserted in `lib.scad`).
 - **Lane:** along the left rail's inner face. 3 zip tie pairs through the rail (y −45, −100, −140; holes at z −34
   and −16) hold the bundle against it: USB, 12 V, and the camera ribbon standing on edge between the holes. The ribbon
-  comes down from the camera through a **slit in the floor** (x 3.4…6.4, y −84…−64) right beside the rail.
+  comes from the camera's connector, which faces the rail.
   `case-spares` has no tie holes: its truss windows take the ties. Keep the ribbon ≥ 10 mm from the roller's cable
   (it comes down the 4023's channel at x 40…60) and cross motor cables only at right angles.
+- **Camera (`camera-mount.scad`):** Camera Module 3 **Wide** (focus 5 cm…∞). On the case floor its lens would be
+  ~48 mm from the card, too close. So it hangs **under the floor**, lens up through a Ø13 hole (teardrop) centred
+  under the bed's window (28, −52.9): PCB at z −5…−4, lens front z 7.4, card at z 65.5, **58 mm** (asserted ≥ focus + 5).
+  The mount is a plate under the board with 4 standoffs (2 mm, the board's back parts; M2 into Ø1.7 pilots) and 2
+  posts up to the floor, held by 2 M3×10 from inside the box into the posts' pilots. The board's connector faces the
+  left rail (−X), so the ribbon goes straight into the lane. Board, holes and lens position as Camera Module 2
+  (Raspberry Pi: identical) ⚠️. Autofocus does the rest: set the lens once (`LensPosition` ≈ 1 / 0.058 m ≈ 17
+  dioptres) and keep it fixed while scanning. **Light:** the box is dark under pile H. No light yet: take test shots
+  first (sleeve glare decides where LEDs go).
 - **Pusher cable:** down the right wall's outer face, tied to 2 blocks (y −112, z 20 and 60; tie slot along Y, 45°
   on their back), into the rail window over the sled.
 - **Lift switch:** out of its back-wall slot, 15 mm down outside the wall, into the tunnel between the lift motor and
@@ -327,6 +336,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `make_copy.py` | `ref/` (box, lift, 4023 from `dispenser.stl`) + `dispenser-roller.stl` (case, roller, pusher, lift, lift motor under the floor) | – |
 | `sled.scad` | Sled for the SKR Pico: standoffs, DC socket cradle, tie slots, finger tab ("Cables") | plate down, no supports |
 | `pi-bay.scad` | Pi bay between the dispensers: plate, rail-end prongs, Pi standoffs, tie slots | plate down, no supports |
+| `camera-mount.scad` | Camera Module 3 Wide under the floor: plate, 4 standoffs, 2 posts to the floor ("Cables") | plate down, no supports |
 | `check_cables.py` | Collisions of the sled (seated, pulled out) and the Pi bay with the case and the motors ("Cables") | – |
 | `check_pusher.py` | Collisions over the pusher's stroke with the lift at push height and a full pile, and of the lift with its nut (lowest, 2 between, push height) with the box, the pusher at home and its own motor and coupling | – |
 
@@ -367,6 +377,8 @@ the ends; nothing may be mounted there.
 | 8 | M2.5×6 pan or socket head | SKR Pico and Pi 5 onto their standoffs, self-tapping into Ø2.2 pilots ⚠️ not in the M3 assortment |
 | ~12 | Zip tie ≤ 3.6 × 1.2 mm | Lane (3), pusher cable (2), DC socket (2), sled and bay (USB, coils) |
 | 1 | Pi 5 camera cable 300 mm (22-pin 0.5 mm → 15-pin 1 mm) | Camera under pile H → CAM0 |
+| 4 | M2×5 pan head | Camera onto its mount, self-tapping into Ø1.7 pilots ⚠️ not in the M3 assortment |
+| 2 | M3×10 | Camera mount: from inside the box into the posts |
 | 1 | Angled USB-C adapter, 5 A ⚠️ | Pi 5 power in the bay (9.5 mm free), or the bay grows for a straight plug |
 
 Screws into printed parts go into pilot holes (`screw_pilot`, from the pilot test): only the 4 frame screws are left (#63).
@@ -492,8 +504,8 @@ parts (for reprints, e.g. only the left gate). `parts/cad plate dispenser` rebui
 | `2e-switch-pins.stl` | 2 border pins for the lift's home switch (#100) | PETG | as plate 2 |
 | `3-pla.stl` | pusher, lift: **after the fit test** | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
 | `3b-pusher.stl` | pusher with 4 nut peg holes and the tighter guide groove (2026-11-27), replaces plate 3's | PLA | 0.20 mm, 4 walls, 15 %, no supports |
-| `4-cables.stl` | sled (SKR Pico), Pi bay (#113) | PETG | 0.20 mm, 4 walls, 15 %, no supports |
-| `stl/case.stl` | case (a plate of its own). Since #99 with the slit profile in the right gate and divider, since #100 with the home switch's pocket, pad and cable slot, since #113 with the sled's rail window, lane tie holes, ribbon slit and the pusher cable's tie blocks: a case printed before needs a reprint for them | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
+| `4-cables.stl` | sled (SKR Pico), Pi bay, camera mount (#113) | PETG | 0.20 mm, 4 walls, 15 %, no supports |
+| `stl/case.stl` | case (a plate of its own). Since #99 with the slit profile in the right gate and divider, since #100 with the home switch's pocket, pad and cable slot, since #113 with the sled's rail window, lane tie holes, the camera's lens and screw holes and the pusher cable's tie blocks: a case printed before needs a reprint for them | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
 Why these settings:
@@ -595,13 +607,18 @@ coupling's thread, turn it in until it jams, tighten.
 5. **Check:** turn the screw by hand with the lift at push height. The plate must slide on the lift, step down onto the
    divider, and come back over the lift's edge and into the notch without catching.
 
+**Camera (#113), before the roller** (its 2 screws go in from inside the box, under the bed): camera onto the
+mount, lens up, connector towards the posts' open side (−X), 4× M2×5; ribbon plugged. Mount under the floor, lens up
+through the floor's hole, 2× M3×10 from inside the box down into the posts. To swap the camera later: its 4 M2 screws
+come out from below, the mount stays.
+
 **Cables (#113)**, after the case is assembled:
 
 1. **SKR Pico onto the sled:** motor sockets to the back (+Y, the long strip with the tie slots), 4× M2.5×6. Jump cap
    and jumpers as the wiring sheet. DC socket in its cradle, plug end to the front, strapped with 2 ties; its wires
    to POWER.
-2. **Lane first:** USB-C cable, 12 V lead and the camera ribbon (Pi end down through the floor slit, contacts as the
-   Pi wants them) along the left rail, loosely tied at the 3 tie pairs, ends out of the front.
+2. **Lane first:** USB-C cable, 12 V lead and the camera ribbon (camera end at the camera, contacts as the camera
+   wants them) along the left rail, loosely tied at the 3 tie pairs, ends out of the front.
 3. **Sled in:** through the right rail's window, lift its tab over the chord, set it down: the tooth outside. Plug
    the 4 cables (pusher through the window over the sled, roller from the 4023's channel, lift, switch from the back)
    and USB; leave each a loop of ~100 mm so the sled comes out without unplugging; coil the rest on the sled's tie
@@ -718,7 +735,8 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
 - Cables (#113): the SKR Pico's holes are taken as a Pi's (BTT: "same holes as a Pi"; check against BTT's SIZE pdf),
   its tallest part with a plug in as 13 mm (Dev measures: the window has ~6 mm left above it), the DC socket as
   14 × 32 × 12, M2.5 pilots Ø2.2 scaled from the M3 pilot test. The finger tab sits beside the heater terminals
-  (y −100…−80): check it blocks no plug. Pi bay: 75 mm gap with an angled power plug.
+  (y −100…−80): check it blocks no plug. Pi bay: 75 mm gap with an angled power plug. Camera: CM3 Wide's holes and
+  lens centre as Camera Module 2, housing 8.5 mm square, 2 mm of back parts; M2 pilots Ø1.7 scaled ⚠️; no light yet.
 
 - `card_t` = 0.5 mm is Dev's upper bound for a sleeved card pressed flat (< 0.5); loose it's > 1 mm (bow, air in the
   sleeve). The gates rely on the pile and the bar flattening it, a single card on the lead-in (#99). Exact value: "Tuning the gap".
