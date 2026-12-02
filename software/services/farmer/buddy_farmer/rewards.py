@@ -8,7 +8,7 @@ at a session's start and again after every upgrade round (spending makes room).
 view it opens on (the current progress), then stroke by stroke back to the track's start. An item claims in place;
 a chest opens in its room (the session's chest steps: Tap!, Continue, Skip); (found by colour: green; claimed is grey, not reached light blue) a resource that doesn't fit shows
 "Storage Full … Sell the extra for gems?" (all or nothing): with `BUDDY_FARMER_SELL_FULL` on sold (Dev 2026-12-03:
-what fits goes in, the rest for gems), else closed with its X and the tile left. "Choose your reward!" (gold or
+what fits goes in, the rest for gems; only a resource read off the popup, never an item), else closed with its X and the tile left. "Choose your reward!" (gold or
 elixir): the side with room; none: with selling on the side the HUD holds less of, else closed. Left tiles: after
 an upgrade round spent loot the track is visited again (at most hourly) for what was left, once the storages have
 room for it: Storage Full names
@@ -193,9 +193,10 @@ class Rewards:
                 s.tap(w, side)
                 w = s.look()
                 continue
-            if w.kind == Kind.STORAGE_FULL and s.lim.sell_full and "storage_sell" in w.hits and not selling:
+            if (w.kind == Kind.STORAGE_FULL and s.lim.sell_full and "storage_sell" in w.hits and not selling
+                    and _resource(what := self._full_left())):   # never an item (books, hammers: Dev 12-03)
                 selling = True
-                sold.append(self._full_left())
+                sold.append(what)
                 s.sleep(s.human.delay("read"))
                 s.tap(w, "sell", gems=True)
                 s.note_gems("season")
@@ -277,6 +278,17 @@ def _left(detail: str) -> bool:
         return int(detail.split(", ")[1].split()[0]) > 0
     except (IndexError, ValueError):
         return False
+
+
+SELL_MIN = 1000   # a resource reward is thousands; an item reads "1x …"
+
+
+def _resource(what: str) -> bool:
+    """`_full_left()`'s reading is a resource reward that may be sold: its icon gold, elixir or dark elixir and its
+    amount at least `SELL_MIN`. Anything unread or smaller (an item's popup, unseen) is never sold."""
+    parts = what.split()
+    return (len(parts) == 2 and parts[0] in ("gold", "elixir", "dark") and parts[1].isdigit()
+            and int(parts[1]) >= SELL_MIN)
 
 
 def _fits(detail: str, space: dict[str, int] | None) -> bool:

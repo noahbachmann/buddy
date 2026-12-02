@@ -189,7 +189,7 @@ first shows under the New filter (#112; until then that piece takes the first Ne
 - The season window: the free row's claimable tiles are green (claimed grey with ✓, not reached light blue); "Claim!"
   as a template scored 0.4–0.7 over the tiles' art, the colour finds them all. An item claims in place; a chest
   opens in a room (torch, window: `room_tap`, `room_continue`), not the kitchen. A resource that doesn't fit: Storage
-  Full, "Sell the extra for 5 Gems?" (X: all or nothing, the tile stays; `BUDDY_FARMER_SELL_FULL=on`: Sell, Dev 12-03 ⚠️ the screen after it unseen). Unsold: an upgrade round
+  Full, "Sell the extra for 5 Gems?" (X: all or nothing, the tile stays; `BUDDY_FARMER_SELL_FULL=on`: Sell, Dev 12-03, only when the popup reads as a resource: gold/elixir/dark icon and ≥ 1,000, never an item ⚠️ the screen after it unseen). Unsold: an upgrade round
   that spent loot sends the bot back to the track (at most hourly) for what was left. "Choose your reward!": gold
   card left, elixir right, a red "Storage full!" over a card that doesn't fit. A stroke at the track's start changes ~3 % of the row (tile shine), a real
   one ~35 %. The window's first open in a season shows the Task Cards over it, with the girl's tutorial bubble ⚠️.

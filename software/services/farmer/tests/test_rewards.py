@@ -261,6 +261,25 @@ def test_a_reward_that_does_not_fit_is_sold_only_when_switched_on(tpl, tmp_path,
     assert events(s, "season") == [detail]
 
 
+@pytest.mark.parametrize("icon,amount", [(None, 1), ("elixir", 1), ("elixir", None), (None, 150_000)])
+def test_only_a_resource_is_ever_sold(tpl, tmp_path, monkeypatch, icon, amount):
+    # an item's full popup is unseen: a book (1x, no resource colour) or anything unread is closed, never sold
+    phones = []
+    monkeypatch.setattr("buddy_farmer.colours.green_tiles",
+                        lambda f, band: [CLAIM_AT.center] if phones and phones[0].name in TILES else [])
+    monkeypatch.setattr("buddy_farmer.colours.reward", lambda f, box: icon)
+    orig = FlowPhone.__init__
+
+    def init(self, *a, **k):
+        orig(self, *a, **k)
+        self.full_amount = amount
+        phones.append(self)
+    monkeypatch.setattr(FlowPhone, "__init__", init)
+    screens = {**SEASON, "full": ["storage_title", "storage_close", "storage_sell"], "track4": TRACK}
+    s, phone, _ = run(tpl, tmp_path, screens, {**SEASON_EDGES, ("full", "sell"): "track4"}, sell=True)
+    assert ("full", "sell") not in phone.trail and ("full", "close") in phone.trail
+
+
 def test_a_sale_that_does_not_go_is_closed_not_repeated(tpl, tmp_path, monkeypatch):
     phones = []
     monkeypatch.setattr("buddy_farmer.colours.green_tiles",
