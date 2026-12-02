@@ -160,8 +160,8 @@ OBSTACLES = {
     "obs_bush3": Box(780, 802, 44, 38),
     "obs_trunk2": Box(882, 12, 34, 48),
     "obs_trunk3": Box(970, 28, 36, 42),
-    # cut from `shots/now-0140.png` (2026-12-02): red mushrooms beside the TH, a small green plant with a red dot
-    "obs_mushroom": Box(1146, 516, 56, 60),
+    # cut from `shots/now-0140.png` (2026-12-02): a small green plant with a red dot (the red "mushrooms" beside the
+    # TH there are air bombs, Dev: no template)
     "obs_plant": Box(1090, 38, 48, 54),
 }
 GRAVES = {"obs_grave"}
