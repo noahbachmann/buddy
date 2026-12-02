@@ -145,10 +145,14 @@ class FakeHub:
     def __init__(self):
         self.holds = []
         self.images = []
+        self.notices = []
 
     def hold(self, kind, why="", image=None):
         self.holds.append(kind)
         self.images.append(image)
+
+    def notify(self, text):
+        self.notices.append(text)
 
 
 def run(tpl, tmp_path, phone, minutes=10, mode="idle", log=None, **lim):
@@ -362,6 +366,17 @@ def test_a_battle_that_started_by_itself_is_ended(tpl, tmp_path):
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
     assert reason == sess.PLANNED and hub.holds == []
     assert ("battle", "end") in acts(s) and ("results", "home") in acts(s)
+
+
+def test_an_attack_on_us_is_logged_told_and_left(tpl, tmp_path):
+    phone = FakePhone(["loading", Scout(["defense_home", "defense_loot"], lost_gold=547_565, lost_elixir=467_063,
+                                        lost_dark=1_800), VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    assert reason == sess.PLANNED and hub.holds == []
+    assert ("defense", "home") in acts(s)
+    ev = [d for _, k, d in s.store.events(0) if k == "defense"]
+    assert ev == ["0 stars, lost 547,565 gold, 467,063 elixir, 1,800 dark"]   # synthetic frames: no stars drawn
+    assert hub.notices == ["we were raided: 0 stars, they took 547,565 gold, 467,063 elixir, 1,800 dark."]
 
 
 def test_a_search_whose_gold_did_not_read_shares_the_next_cost(tpl, tmp_path):

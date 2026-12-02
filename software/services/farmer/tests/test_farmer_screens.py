@@ -29,6 +29,8 @@ def test_templates_survive_a_reload_and_match_any_frame_size(tpl):
     (["battle_damage", "scout_end"], Kind.BATTLE),
     (["battle_damage", "battle_surrender"], Kind.BATTLE),
     (["results_home"], Kind.RESULTS),
+    (["defense_home", "defense_loot"], Kind.DEFENSE),
+    (["defense_home"], Kind.UNKNOWN),
     (["popup_close", "village_battle", "village_build"], Kind.POPUP),
     (["village_build"], Kind.UNKNOWN),
     ([], Kind.UNKNOWN),

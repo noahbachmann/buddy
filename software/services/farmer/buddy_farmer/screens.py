@@ -69,6 +69,7 @@ class Kind(StrEnum):
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     BATTLE = "battle"                 # the battle running (no Next any more)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
+    DEFENSE = "defense"               # an attack on us, watched to its end: its stars, the loot it took, Return Home
     INACTIVITY = "inactivity"         # dialogs (#102)
     CONNECTION_LOST = "connection_lost"
     ANOTHER_DEVICE = "another_device"
@@ -132,6 +133,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE, ("battle_damage", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
+    (Kind.DEFENSE, ("defense_home", "defense_loot")),
     *((k, marks) for k, (marks, _) in CLOSED_BY_X.items()),   # popups with their own X: before POPUP
     (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),
@@ -215,6 +217,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage",
                 "poison": "slot_poison"},
     Kind.RESULTS: {"home": "results_home"},
+    Kind.DEFENSE: {"home": "defense_home"},
     Kind.BATTLE: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage", "poison": "slot_poison"},   # never Surrender
 }
 FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
@@ -263,6 +266,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.STAR_BONUS: (("claim",), "read", "rewards"),
     Kind.CONFIRM: (("yes", "end_okay", "cancel", "no"), "read", None),   # Yes/Okay only under their titles (UNDER)
     Kind.RESULTS: (("home",), "read", None),                   # a raid's own results are read in its flow
+    Kind.DEFENSE: (("home",), "read", None),                   # `_step` reads it first (`Session._defense`)
     Kind.SCOUT: (("end",), "read", None),                      # a scout outside a sitting, a battle that started
     Kind.BATTLE: (("end",), "read", None),                     # by itself: left (troops down: see session)
 }

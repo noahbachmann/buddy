@@ -24,7 +24,7 @@ from . import hub as hubmod
 from . import deploy
 from .digits import Reader
 from .human import Human
-from .layout import COLOURED, NUMBERS, STAR_BRIGHT, STARS
+from .layout import COLOURED, DEFENSE_STARS, NUMBERS, STAR_BRIGHT, STARS
 from .loot import Need, Offer, best_threshold
 from .screens import LEAVE, Forbidden, Kind, Screen, actions, classify, stroke, target
 from .rewards import Rewards
@@ -69,6 +69,10 @@ class Limits:
     min_offer: int = 350_000      # the threshold until enough is scouted to compute one
     stall_s: float = 30           # loot unchanged this long after a star → End Battle (Dev, 2026-11-30)
     battle_s: float = 200         # first drop → results at most (the battle clock is 3 min)
+
+
+def _n(v: int | None) -> str:
+    return "?" if v is None else f"{v:,}"
 
 
 def _readable(offer: dict) -> bool:
@@ -389,6 +393,8 @@ class Session:
             self._village(s, until)
         elif k == Kind.BATTLE and "battle_surrender" in s.hits:
             self.sleep(5)   # troops down (Dev's raid by hand): never touched, its results come
+        elif k == Kind.DEFENSE:
+            self._defense(s)
         elif k in LEAVE:
             self._leave(s)
         elif k in (Kind.INACTIVITY, Kind.CONNECTION_LOST):
@@ -420,6 +426,24 @@ class Session:
             raise End(HOLD, s.kind.value)
         self.sleep(self.human.delay(delay))
         self.tap(s, way)
+
+    def _defense(self, s: Screen) -> None:
+        """We were attacked (shown at a game start): stars and the loot the attacker took, read twice the same
+        (they may still count up) → a `defense` event and a notice to Dev; Return Home."""
+        prev = got = None
+        for _ in range(4):
+            f = self.phone.frame()
+            got = {k: self.reader.read_int(f, NUMBERS[f"lost_{k}"]) for k in ("gold", "elixir", "dark")}
+            got["stars"] = sum(1 for b in DEFENSE_STARS if float(b.crop(f).mean()) > STAR_BRIGHT)
+            if got == prev:
+                break
+            prev = got
+            self.sleep(0.8)
+        lost = ", ".join(f"{_n(got[k])} {k}" for k in ("gold", "elixir", "dark"))
+        self.store.add_event(self.sid, "defense", f"{got['stars']} stars, lost {lost}", ts=self.clock())
+        self.hub.notify(f"we were raided: {got['stars']} stars, they took {lost}.")
+        self.log(f"defense: {got['stars']} stars, lost {lost}")
+        self._leave(s)
 
     def _reconnect(self, s: Screen) -> None:
         now = self.clock()

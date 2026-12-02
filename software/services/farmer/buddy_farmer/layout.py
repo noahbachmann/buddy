@@ -58,6 +58,10 @@ MARKS: dict[str, Mark] = {
     "battle_surrender": Mark(Box(90, 770, 220, 66)),       # End Battle's place once troops are down, before a star
     # after a battle: the results (stars, loot gained) with Return Home
     "results_home": Mark(Box(1020, 888, 246, 92)),
+    # an attack on our village, watched to its end at a game start (12-02): the attacker's stars and loot, Return
+    # Home bottom left (its label: the button is a face)
+    "defense_home": Mark(Box(116, 970, 150, 64)),
+    "defense_loot": Mark(Box(1310, 208, 146, 28)),         # "Loot gained:" over the attacker's loot
     # the battle bar: the farming army's slots before the first drop (the count on the card changes after it)
     "slot_dragon": Mark(Box(340, 890, 128, 172)),
     # the spells' cards anywhere on the bar, their icons without the count ("x3" → "x2" after a drop; since the
@@ -372,6 +376,8 @@ SPELLS_EDIT = Box(1100, 570, 500, 120)
 # the "Total damage" label: its top tip instead.
 STARS = (Box(944, 204, 32, 32), Box(1128, 70, 24, 24), Box(1304, 204, 32, 32))
 STAR_BRIGHT = 140
+# An attack on us: three small stars in a row under "Total damage" (all three won on 12-02; a missing one ⚠️ unseen)
+DEFENSE_STARS = (Box(1080, 400, 20, 20), Box(1132, 400, 20, 20), Box(1184, 400, 20, 20))
 
 # The map at full zoom-out in a scout or battle view (measured on two bases, 2026-11-30): its diamond's corners
 # left, top, right, bottom. Drops go just outside a side's middle stretch (where today's 10 Dragons all went in).
@@ -394,6 +400,9 @@ NUMBERS: dict[str, Box] = {
     "won_gold": Box(990, 474, 200, 42),       # results: You got
     "won_elixir": Box(990, 546, 200, 42),
     "won_dark": Box(990, 618, 200, 42),
+    "lost_gold": Box(1362, 252, 200, 42),     # an attack on us: the attacker's Loot gained (white on the map)
+    "lost_elixir": Box(1362, 316, 200, 42),
+    "lost_dark": Box(1362, 380, 200, 42),
 }
 # Read as white or yellow text (a 2x loot event, 2026-12-01: yellow digits, the event's icon (a cupcake) and "2x"
 # after them)
