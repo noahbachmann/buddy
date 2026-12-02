@@ -118,6 +118,8 @@ gates and 100 session soak games: ~160 s under ASan), skipped by default; only t
 | `services/screener/tests/` | pytest on sanitized real dumps; `fake_phone.py` replays them as a phone |
 | `services/farmer/tests/` | pytest on synthetic frames (`synth.py`: marks as noise patches, digits in an OpenCV font); flows on `flowphone.FlowPhone` (named screens + edges `(screen, action) → next`, the action read off the gesture; new tests use it), older session tests on a scripted fake phone; real screenshots only on the host (`BUDDY_FARMER_DATA`, skipped without) |
 
+- pytest runs on 6 workers (pytest-xdist, `addopts` in `pyproject.toml`; Dev: 6 of the VM's 8 cores): the farmer's
+  flow tests match templates for real, 11:19 serial → 3:34. `-n 0` for a serial run (pdb, one test).
 - `buddy_add_tests(<name> <files…> LIBS … [LABELS …])` (root CMakeLists): every TEST is its own ctest entry (and in
   CLion), with the ctest labels.
   `BUDDY_SOURCE_DIR` points at `software/` for data files. deploy.sh builds with `BUDDY_TESTS=OFF`.
