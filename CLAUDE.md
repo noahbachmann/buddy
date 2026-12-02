@@ -83,7 +83,7 @@ What's left right now, in order. Update it with the progress table; GitHub issue
    season ledger, the missing row templates, the Lab's first start); live checks of the 12-02 fixes: the TH8 pieces
    placed (#108: zoomed ghost), the first raid with Rage + Poison and offers valued by storage room (#104);
    `--cmd day 2026-12-02` clean → close #103; then #105's
-   rest: the lab research flow, the Treasury, the timing rule (long upgrades at the day's last session; the Town Hall question on Telegram is in); #106: a
+   rest: the first bot-started research live (Rage 5 or Poison 2 after Dragon 3, ~12-02 19:00), the Treasury, the timing rule (long upgrades at the day's last session; the Town Hall question on Telegram is in); #106: a
    week of sessions against its done-when (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000.
 
 Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice session, custom "Hey buddy", LLM brain).
