@@ -60,6 +60,18 @@ def test_the_loot_cart_is_collected_once_and_its_gain_stored(tpl, tmp_path):
     assert events(s, "cart") == ["gold +1,000,000"]
 
 
+def test_a_cart_reading_that_dropped_is_a_misread_not_a_gain(tpl, tmp_path):
+    # 12-02 06:12: elixir read 12.4M before Collect → "elixir +-8,230,179"
+    s, phone, reason = run(tpl, tmp_path, {"home": VILLAGE + ["cart"], "bar": VILLAGE + ["cart_title", "cart_collect"],
+                                           "after": VILLAGE},
+                           {("home", "cart"): "bar", ("bar", "grass"): "after"},
+                           effects={("bar", "collect"): lambda p: p.hud.update(gold=4_000_000, elixir=400_000)})
+    assert reason == sess.PLANNED
+    assert events(s, "cart") == ["gold +1,000,000"]
+    assert events(s, "cart_misread") == ["elixir 4,000,000 → 400,000"]
+    assert list((tmp_path / "unknown").glob("*-cart.png"))
+
+
 def test_the_cart_is_tried_again_after_a_spend_round(tpl, tmp_path):
     s, phone, _ = run(tpl, tmp_path, {"home": VILLAGE + ["cart"], "bar": VILLAGE + ["cart_title", "cart_collect"]},
                       {("home", "cart"): "bar", ("bar", "grass"): "home"}, minutes=30)

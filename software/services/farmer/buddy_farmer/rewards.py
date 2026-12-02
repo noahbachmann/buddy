@@ -84,7 +84,13 @@ class Rewards:
         s.tap(b, "collect")
         after = s.look()
         got = s._hud()
-        gain = {k: got[k] - before[k] for k in got if k in before and got[k] != before[k]}
+        delta = {k: got[k] - before[k] for k in got if k in before and got[k] != before[k]}
+        # Collect only adds: a drop is a misread (12-02 06:12: elixir read 12.4M before, "+-8,230,179")
+        gain = {k: v for k, v in delta.items() if v > 0}
+        if len(gain) < len(delta):
+            s._save_frame("cart")
+            s.store.add_event(s.sid, "cart_misread", " ".join(f"{k} {before[k]:,} → {got[k]:,}"
+                                                              for k in delta if k not in gain), ts=s.clock())
         s.store.add_event(s.sid, "cart", " ".join(f"{k} +{v:,}" for k, v in gain.items()) or "nothing fitted",
                           ts=s.clock())
         s.log(f"loot cart: {gain or 'nothing fitted'}")
