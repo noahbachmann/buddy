@@ -16,7 +16,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (WALL_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB)
 from . import colours
@@ -104,6 +104,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.WALL_MULTI, ("wall_add", "wall_upgrade")),
     (Kind.WALL_MULTI, ("wall_remove", "wall_upgrade")),
     (Kind.WALL_BAR, ("wall_more",)),
+    (Kind.WALL_BAR, ("wall_more_off",)),   # the level's only wall: nothing more to select (12-02)
     (Kind.TH_WARNING, ("th_warning",)),
     (Kind.DAILY, ("daily_title",)),
     (Kind.CONFIRM, ("confirm_okay", "confirm_cancel")),   # over My Army: first
@@ -179,7 +180,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SETTINGS: {"more": "settings_more", "close": "profile_close", "mine": MY_PROFILE_TAB},
     Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close", "mine": MY_PROFILE_TAB},
     Kind.LOCKED: {"close": LOCKED_OKAY},
-    Kind.WALL_BAR: {"more": "wall_more", "close": "builder_close"},
+    Kind.WALL_BAR: {"more": "wall_more", "upgrade_gold": "wall_upgrade_gold", "upgrade_elixir": "wall_upgrade_elixir",
+                    "close": "builder_close"},   # the Upgrades derived: `_wall_upgrades`
     Kind.WALL_MULTI: {"add10": "wall_add10", "add1": "wall_add1", "upgrade_gold": "wall_upgrade_gold",
                       "upgrade_elixir": "wall_upgrade_elixir", "close": "builder_close"},   # derived: `_wall_multi`
     Kind.WALL_CONFIRM: {"okay": WALLS_OKAY, "cancel": WALLS_CANCEL},
@@ -226,7 +228,9 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.SCOUT, "poison"), (Kind.BATTLE, "dragons"),
         (Kind.BATTLE, "rage"), (Kind.BATTLE, "poison")}
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
-SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.WALL_MULTI, "upgrade_elixir"), (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
+SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.WALL_MULTI, "upgrade_elixir"),
+         (Kind.WALL_BAR, "upgrade_gold"), (Kind.WALL_BAR, "upgrade_elixir"),
+         (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
 LOOKS = {"village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
@@ -316,8 +320,12 @@ def _wall_multi(screen: Screen, frame: np.ndarray, tpl: Templates) -> None:
         screen.hits["wall_add1"] = adds[-1]
     if len(adds) >= 2 and abs(adds[-2].box.y - adds[-1].box.y) < 20:
         screen.hits["wall_add10"] = adds[-2]
-    for h in tpl.find_all("wall_upgrade", frame):
-        c = WALL_COIN
+    _wall_upgrades(screen, frame, tpl, "wall_upgrade", WALL_COIN)
+
+
+def _wall_upgrades(screen: Screen, frame: np.ndarray, tpl: Templates, mark: str, c: Box) -> None:
+    """A wall bar's Upgrades, each by its coin `c` (relative to the mark; from level 4 one per resource)."""
+    for h in tpl.find_all(mark, frame):
         r = colours.coin(frame, Box(h.box.x + c.x, h.box.y + c.y, c.w, c.h))
         if r is not None and f"wall_upgrade_{r}" not in screen.hits:
             screen.hits[f"wall_upgrade_{r}"] = h
@@ -350,6 +358,8 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
             screen = Screen(kind, {k: v for k, v in hits.items() if k in marks or k in taps}, scores=scores)
             if kind == Kind.WALL_MULTI:
                 _wall_multi(screen, frame, tpl)
+            elif kind == Kind.WALL_BAR:   # the level's only wall: one hammer each (two on the multi bar's)
+                _wall_upgrades(screen, frame, tpl, "wall_upgrade_one", WALL_ONE_COIN)
             return screen
     return Screen(Kind.UNKNOWN, scores=scores)
 

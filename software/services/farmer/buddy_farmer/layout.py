@@ -267,11 +267,15 @@ MARKS["row_wall_new"] = Mark(Box(1712, 542, 96, 28), search=ROW_SEARCH, margin=1
 # The buttons' pictures are the selected wall's level (a level-1 cut scored 0.79 on level 4, 2026-12-01): their labels
 # only. +10 and +1 share "Add Wall" (+1 alone scored 0.79 on −1 and inside +10): left of the two is +10 (`screens`)
 MARKS["wall_more"] = Mark(Box(932, 768, 152, 68), search=_BAR)   # "Upgrade More"
+MARKS["wall_more_off"] = Mark(Box(932, 768, 152, 68), search=_BAR)   # "Upgrade More" red: the level's only wall
 MARKS["wall_add"] = Mark(Box(728, 784, 148, 44), search=_BAR)    # "Add Wall" (under +10 and +1)
 MARKS["wall_upgrade"] = Mark(Box(1030, 812, 164, 116), search=_BAR)  # the hammers and "Upgrade", not the price
 MARKS["wall_remove"] = Mark(Box(528, 862, 124, 64), search=_BAR)   # "Remove Wall", white (> 1 selected)
 # From level 4 two Upgrades, gold and elixir: each one's coin sits at its top right, here from the hammers' top-left
 WALL_COIN = Box(136, -38, 28, 28)
+# the level's only wall (12-02): its bar's Upgrades show one hammer, the price's coin above it
+MARKS["wall_upgrade_one"] = Mark(Box(626, 906, 146, 104), search=_BAR)
+WALL_ONE_COIN = Box(121, -31, 28, 28)
 MARKS["walls_title"] = Mark(Box(900, 290, 480, 70))
 WALLS_OKAY, WALLS_CANCEL = MARKS["confirm_okay"].box, MARKS["confirm_cancel"].box   # CONFIRM's places
 

@@ -7,6 +7,8 @@ walls went up instead of the level-3 ones). So all wall rows' prices decide toge
 the levels the village has; prices that fit both readings select nothing. The row → Upgrade More → +10 / +1 until n are selected (one comes preselected; with fewer than 10
 left the +10 turns red or is gone: +1 only, at most 9) → the Upgrade of the step's resource (from level 4 one each
 for gold and elixir, told apart by their coin) → "Upgrade Walls … for N Gold/Elixir" → Okay. A free builder is needed, none is taken.
+The level's only wall (walked 12-02: its row reads "Wall", no "x 1"): "Upgrade More" is red, the bar's own Upgrade
+of the resource opens the ordinary upgrade window → Confirm when its coin is the resource (`_single`).
 """
 
 from . import builder, hub
@@ -56,6 +58,8 @@ def raise_level(s, level: int, n: int, resource: str, cost: int, costs: set[int]
     b = s.look()
     if b.kind != Kind.WALL_BAR:
         return _left(s, b)
+    if "wall_more" not in b.hits:   # red: the level's only wall (an export can be stale: never more than the bar takes)
+        return _single(s, b, level, resource)
     s.tap(b, "more")
     w = s.look()
     if w.kind != Kind.WALL_MULTI:
@@ -80,7 +84,31 @@ def raise_level(s, level: int, n: int, resource: str, cost: int, costs: set[int]
         s._hold(hub.UNKNOWN, f"after the walls' Upgrade: {c.kind.value}")
         raise End(HOLD, "walls")
     s.tap(c, "okay", spend=True)
+    return _done(s, s.look(), n, level, resource)
+
+
+def _single(s, b: Screen, level: int, resource: str) -> int:
+    """The level's only wall: the bar's Upgrade of `resource` → upgrade window → Confirm (its coin checked)."""
+    from .session import HOLD, End
+    up = f"upgrade_{resource}"
+    if f"wall_{up}" not in b.hits:
+        return _left(s, b)
+    s.tap(b, up, spend=True)
+    w = s.look()
+    if w.kind != Kind.UPGRADE or f"coin_{resource}" not in w.hits:
+        return _left(s, w)
+    s.sleep(s.human.delay("read"))
+    s.tap(w, "confirm", spend=True)
     after = s.look()
+    # ⚠️ unseen after a paid one: the builder menu like other upgrades, or the wall's own bar
+    if after.kind not in (Kind.BUSY, Kind.BUILDER_MENU, Kind.VILLAGE, Kind.BUILDING, Kind.WALL_BAR):
+        s._save_frame("walls")
+        s._hold(hub.UNKNOWN, f"after the wall's Confirm: {after.kind.value}")
+        raise End(HOLD, "walls")
+    return _done(s, after, 1, level, resource)
+
+
+def _done(s, after: Screen, n: int, level: int, resource: str) -> int:
     if after.kind == Kind.BUSY:   # no free builder after all (12-01: 0/4): its gem offer is closed, nothing went up
         s.sleep(s.human.delay("read"))
         s.tap(after, "close")

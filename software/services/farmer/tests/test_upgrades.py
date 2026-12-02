@@ -339,6 +339,34 @@ def test_the_bar_stays_the_wall_bar_once_the_level_s_last_wall_is_selected(tpl):
     assert full.kind == Kind.WALL_MULTI and "wall_add1" not in full.hits
 
 
+# the level's only wall (12-02, walked): "Upgrade More" red, the bar's own Upgrades → the ordinary upgrade window
+ONE_WALL_SCREENS = {"bar": ["wall_more_off", "wall_upgrade_one", "wall_upgrade_one#2", "builder_close"],
+                    "window": WINDOW + ["coin_gold"]}
+ONE_WALL_AT = {"bar": {"wall_upgrade_one": Box(626, 906, 146, 104), "wall_upgrade_one#2": Box(836, 906, 146, 104)}}
+ONE_WALL_EDGES = {("menu", "row_wall"): "bar", ("bar", "upgrade_gold"): "window", ("bar", "upgrade_elixir"): "window",
+                  ("window", "confirm"): "menu", ("window", "close"): "menu", ("bar", "close"): "home"}
+
+
+def test_the_level_s_only_wall_goes_up_through_the_upgrade_window(tpl, tmp_path, gd, monkeypatch,  # noqa: F811
+                                                                  gold_coin):
+    # 12-02: 1 wall left at level 7, every round since 11:43 left the bar unread (Upgrade More red)
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 1)]},
+                      screens={"menu": MENU + ["row_wall"], **ONE_WALL_SCREENS}, edges=ONE_WALL_EDGES, at=ONE_WALL_AT)
+    assert ("bar", "upgrade_gold") in phone.trail and ("window", "confirm") in phone.trail
+    assert events(s, "walls") == ["1 from level 1 to 2, gold"]
+
+
+def test_the_only_wall_is_left_when_the_window_asks_another_resource(tpl, tmp_path, gd, monkeypatch,  # noqa: F811
+                                                                    gold_coin):
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
+    screens = {**ONE_WALL_SCREENS, "window": WINDOW + ["coin_elixir"]}
+    s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 1)]},
+                      screens={"menu": MENU + ["row_wall"], **screens}, edges=ONE_WALL_EDGES, at=ONE_WALL_AT)
+    assert ("bar", "upgrade_gold") in phone.trail and ("window", "confirm") not in phone.trail
+    assert events(s, "walls") == []
+
+
 def test_a_wall_row_of_another_level_is_never_taken(tpl, tmp_path, gd, monkeypatch, gold_coin):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.upgrades.MAX_WALL_LEVELS", 1)
     s, phone, _ = run(tpl, tmp_path, gd, {1000010: [(1, 14)]}, wall_price=5000,   # level 2 → 3's price
