@@ -280,11 +280,14 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
         have, free = {k: int(r.get(k) or 0) for k in ("gold", "elixir", "dark")}, int(r.get("builders_free") or 0)
     from .questions import TOWN_HALL, Question
     th_yes = max(cfg.th_yes, Question.of(cfg.data_dir, TOWN_HALL).yes())
-    p = plan(inv, gd, have, free, lab_free=False, th_yes=inv.th + 1 <= th_yes)
+    researching = any(x.item.kind in ("unit", "spell") for x in inv.running())   # the export's view of the lab
+    p = plan(inv, gd, have, free, lab_free=not researching, th_yes=inv.th + 1 <= th_yes)
     age = (time.time() - inv.ts) / 3600 if inv.ts else float("nan")
     print(f"TH{inv.th}, export {age:.1f} h old; {have}, {free} free builders")
     for x in inv.running():
         print(f"  running: {x.item.name} {x.level} ({x.timer / 3600:.1f} h left)")
+    if p.lab:
+        print(f"  research: {p.lab}")
     for st in p.builder:
         print(f"  start: {st}")
     for r_, st in p.waiting.items():

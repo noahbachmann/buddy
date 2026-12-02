@@ -39,8 +39,8 @@ class Village:
         """The next Builder's Hut: asked, or bought after Dev's yes (#106)."""
         return self.huts is not None and self.huts.due(gems, builders)
 
-    def spend_due(self, builders: tuple[int, int] | None) -> bool:
-        return self.upgrades is not None and self.upgrades.due(builders)
+    def spend_due(self, builders: tuple[int, int] | None, lab: tuple[int, int] | None = None) -> bool:
+        return self.upgrades is not None and self.upgrades.due(builders, lab)
 
     def spend(self) -> None:
         if self.upgrades is not None:

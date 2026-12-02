@@ -128,6 +128,7 @@ class Session:
         self._full_noted = False        # "storages full" stored once a session
         self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
         self._builders: tuple[int, int] | None = None   # free/total, last reading
+        self._lab: tuple[int, int] | None = None        # the lab's free/1, last reading
         self._gems: int | None = None   # last reading
         self.village = None             # `village.Village` when BUDDY_FARMER_UPGRADES is on (#105, #108)
         self._gem_sources: dict[str, float] = {}   # what could change the gems, when (#106)
@@ -237,6 +238,13 @@ class Session:
         a = self.reader.read_ratio(self.phone.frame(), NUMBERS["builders"])
         self.sleep(0.3)
         b = self.reader.read_ratio(self.phone.frame(), NUMBERS["builders"])
+        return a[0] if a is not None and a == b else None
+
+    def lab_free(self) -> int | None:
+        """The HUD's lab counter: 1 free, 0 researching; read the same from two frames."""
+        a = self.reader.read_ratio(self.phone.frame(), NUMBERS["lab"])
+        self.sleep(0.3)
+        b = self.reader.read_ratio(self.phone.frame(), NUMBERS["lab"])
         return a[0] if a is not None and a == b else None
 
     def reopen(self) -> None:
@@ -447,7 +455,7 @@ class Session:
             return
         # spending before the rewards: full storages take nothing, the round makes room (seen 2026-12-01: the
         # track ate a short session, 23 tiles didn't fit, TH8's round never came)
-        if self.village is not None and self.village.spend_due(self._builders):
+        if self.village is not None and self.village.spend_due(self._builders, self._lab):
             self.village.spend()
             self.rewards.after_spend()   # spending made room: the cart, the season's resource tiles
             self._next_reading = 0.0   # loot and builders changed
@@ -474,6 +482,8 @@ class Session:
             self._gold = vals["gold"]
         if vals.get("builders") is not None:
             self._builders = vals["builders"]
+        if vals.get("lab") is not None:
+            self._lab = vals["lab"]
         if vals.get("gems") is not None:
             self._gems = vals["gems"]
             self._ledger(vals["gems"])
@@ -854,6 +864,7 @@ class Session:
     def _numbers(self, frame) -> dict:
         out: dict = {k: self.reader.read_int(frame, NUMBERS[k]) for k in ("gold", "elixir", "dark", "gems")}
         out["builders"] = self.reader.read_ratio(frame, NUMBERS["builders"])
+        out["lab"] = self.reader.read_ratio(frame, NUMBERS["lab"])
         return out
 
     def _idle(self, s: Screen, until: float) -> None:

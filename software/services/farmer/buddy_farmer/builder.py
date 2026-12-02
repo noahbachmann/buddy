@@ -1,6 +1,6 @@
 """The builder menu (Buildings & Heroes, #105/#108): open it, scroll to a row, and an upgrade step through it.
 
-Every flow that starts in the menu (an upgrade step, new pieces, walls) goes through `open_row`: the menu
+Every flow that starts in the menu (an upgrade step, new pieces, walls, research) goes through `open_row`: the menu
 opened from the village, its filter set, scrolled (one stroke at a time, row text to row text) until `find` sees its
 row in the frame. The filter outlives the menu (Dev's own taps, a flow cut short): every opening sets it, New for
 new pieces (all of them at the list's top, Dev 2026-12-02), off for everything else.
@@ -17,9 +17,10 @@ SCROLLS = 12   # strokes down the menu; TH8 lists ~10 views, the walls at the bo
 STARTED, SKIPPED, STOP = "started", "skipped", "stop"
 
 
-def open_row(s, find: Callable[[Screen], object], only_new: bool = False) -> tuple[Screen, object] | None:
+def open_row(s, find: Callable[[Screen], object], only_new: bool = False,
+             lab: bool = False) -> tuple[Screen, object] | None:
     """The menu with the row `find` returns (anything not None) on screen; None (back in the village) if the menu
-    didn't open or the row never showed. `only_new`: the New filter on."""
+    didn't open or the row never showed. `only_new`: the New filter on; `lab`: the Army Upgrades tab."""
     v = s.look()
     if v.kind != Kind.VILLAGE:
         return None
@@ -32,6 +33,12 @@ def open_row(s, find: Callable[[Screen], object], only_new: bool = False) -> tup
     if m is None:
         return None
     want = Kind.BUILDER_MENU
+    if lab:
+        s.tap(m, "tab_lab")
+        m, want = s.look(), Kind.LAB_MENU
+        if m.kind != want:
+            s.back(m)
+            return None
     for i in range(SCROLLS + 1):
         got = find(m)
         if got is not None:

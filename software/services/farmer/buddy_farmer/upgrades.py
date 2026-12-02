@@ -5,7 +5,9 @@ A round (at session start, then while a builder is free, at most every `every_s`
 1. **Inventory** from the game (`export`): at the session's first round; later ones reuse it (kept current by our
    own steps) until a running upgrade finishes or an hour has passed.
 2. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
-   The first step is tried (`builder.start`), then the plan is made again (loot, builders, the started piece).
+   The lab's step goes first (`lab.start`, while the HUD's lab counter reads 1/1: research competes with builders
+   for elixir, Dev's rule 1). Then the first builder step is tried (`builder.start`), then the plan is made again
+   (loot, builders, the started piece).
    New pieces (`pieces.buy`) come right after the Laboratory and the Town Hall (Dev, #108).
 3. **Walls** (`walls.raise_level`): the excess, a level at a time, before the builder steps after the Laboratory/TH
    and the new walls take the last free builder (instant, but one must be free).
@@ -19,13 +21,14 @@ Prices: the planner reserves the game data's price; a sale (seen: 50 % off) only
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import builder, export, pieces, walls
+from . import builder, export, lab, pieces, walls
 from .gamedata import GameData
 from .inventory import Inventory
 from .planner import Plan, plan
 from .questions import Question
 
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
+MAX_RESEARCH = 3          # lab steps tried in one round (one starts; skipped ones make way for the next)
 MAX_WALL_LEVELS = 8       # wall levels raised per round
 MAX_NEW = 60              # new pieces placed in one round (50 walls at TH7 → 8)
 EXPORT_MAX_AGE_S = 3600   # the export read again at least this often
@@ -53,11 +56,13 @@ class Upgrades:
         self._inv_at = 0.0
         self._raised = False
 
-    def due(self, builders: tuple[int, int] | None) -> bool:
-        """The first round of a session always (the inventory is read), later ones while a builder is free."""
+    def due(self, builders: tuple[int, int] | None, lab: tuple[int, int] | None = None) -> bool:
+        """The first round of a session always (the inventory is read), later ones while a builder or the lab is
+        free."""
         if self.s.clock() < self._next:
             return False
-        return self.plan is None or (builders is not None and builders[0] > 0)
+        return (self.plan is None or (builders is not None and builders[0] > 0)
+                or (lab is not None and lab[0] > 0))
 
     def run(self) -> None:
         s = self.s
@@ -66,7 +71,8 @@ class Upgrades:
         if inv is None:
             return
         self._raised = False   # the excess into walls this round: before the steps if a builder was free
-        moved = self._steps(inv)
+        moved = self._research(inv)
+        moved = self._steps(inv) or moved
         if not self._raised:
             moved = self._walls(inv) or moved
         self._ask_th()
@@ -110,10 +116,26 @@ class Upgrades:
             s._save_frame("hud")   # 12-01 18:26: unread after the walls left a zoomed view; what was in front?
             s.store.add_event(s.sid, "upgrade", "HUD unread: round ends", ts=s.clock())
             return None
-        self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=False, th_yes=inv.th + 1 <= self.th_yes(),
+        self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=s.lab_free() == 1,
+                         th_yes=inv.th + 1 <= self.th_yes(),
                          skip=frozenset(self._skip))
         self._free = free
         return self.plan
+
+    def _research(self, inv: Inventory) -> bool:
+        """The lab's step (the plan has one only while the HUD reads the lab free); True if a menu was opened."""
+        moved = False
+        for _ in range(MAX_RESEARCH):
+            p = self._plan(inv)
+            if p is None or p.lab is None:
+                break
+            moved = True
+            got = lab.start(self.s, p.lab, self._skip)
+            if got == builder.STARTED:
+                inv.started(p.lab.item, p.lab.to - 1)
+            if got != builder.SKIPPED:
+                break
+        return moved
 
     def _steps(self, inv: Inventory) -> bool:
         """Builder steps in the planner's order, new pieces after the Laboratory and the Town Hall."""

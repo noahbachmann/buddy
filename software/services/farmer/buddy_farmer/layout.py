@@ -201,6 +201,19 @@ FILTERS = {"filter_gold": Box(894, 222, 250, 88), "filter_elixir": Box(1170, 222
            "filter_permanent": Box(1444, 498, 250, 88), "filter_cost_max": Box(894, 664, 250, 88),
            "filter_cost_min": Box(1170, 664, 248, 88)}
 
+# The menu's second tab: Army Upgrades, the Laboratory's research as rows like the builder menu's (the running one on
+# top, further left; "Suggested upgrades": the army's spells; then the rest). A row opens the research window (the
+# upgrade window's layout: its left Confirm spends a Hammer item, never tapped). After Confirm the window stays,
+# "Upgrading … to Level N" with Time Left and Finish Now (gems) where Confirm was: left by its X. Walked 2026-12-02.
+TAB_LAB = Box(1772, 960, 126, 96)
+MARKS["lab_menu_title"] = Mark(Box(1794, 24, 232, 32))   # "Army Upgrades"
+MARKS["research_left"] = Mark(Box(1736, 900, 144, 28))   # "Time Left:" on a running research's window
+# A spell's row reads "<name> Spell" ("Rage Spell"); the game data says "Rage" (`lab.row_name`)
+LAB_ROWS = ["Barbarian", "Archer", "Giant", "Goblin", "Wall Breaker", "Balloon", "Wizard", "Healer", "Dragon",
+            "Baby Dragon", "Minion", "Hog Rider", "Valkyrie", "Lightning Spell", "Healing Spell", "Rage Spell",
+            "Jump Spell", "Freeze Spell", "Poison Spell", "Earthquake Spell", "Haste Spell"]
+for _n in LAB_ROWS:
+    MARKS[row_mark(_n)] = Mark(Box(1712, 400, 120, 36), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
 # A new piece's row (Wall x 50, later new defences): its green "New" under the name; the Builder's Hut's (gems) is
 # known by its name 34 px above and never tapped.
 MARKS["row_new"] = Mark(Box(1712, 286, 46, 22), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
@@ -351,6 +364,7 @@ NUMBERS: dict[str, Box] = {
     "dark": Box(1930, 186, 200, 42),
     "gems": Box(1960, 262, 170, 42),
     "builders": Box(2000, 808, 94, 44),       # free/total
+    "lab": Box(2096, 808, 90, 44),            # the Laboratory: 1/1 free, 0/1 researching
     "loot_gold": Box(156, 130, 194, 42),      # scout view: Available Loot
     "loot_elixir": Box(156, 190, 194, 42),
     "loot_dark": Box(156, 250, 194, 42),      # read right on the first base with dark (813, 2026-11-30)

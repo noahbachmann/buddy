@@ -12,7 +12,7 @@ from test_session import VILLAGE, Clock, FakeHub, tpl  # noqa: F401  (fixture)
 from buddy_farmer import pieces
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
-from buddy_farmer.layout import FILTER_BUTTON, FILTERS, GHOST_BELOW, GHOST_ZOOM, MARKS, WALL_PRICE, row_mark
+from buddy_farmer.layout import FILTER_BUTTON, FILTERS, GHOST_BELOW, GHOST_ZOOM, MARKS, NUMBERS, WALL_PRICE, row_mark
 from buddy_farmer.phone import Box, parse_clip_parcel
 from buddy_farmer.screens import Forbidden, Kind, classify, stroke, target
 from buddy_farmer.session import Limits, Session
@@ -26,6 +26,7 @@ SETTINGS = PROFILE + ["settings_more"]
 MORE = PROFILE + ["settings_back"]
 MENU = ["builder_title", "builder_close"]
 FILTER = ["filter_heading", "filter_sorting"]
+LAB_MENU = ["lab_menu_title", "builder_close"]
 WINDOW = ["upgrade_time", "upgrade_confirm", "popup_close"]
 NEW_AT = {"row_new": Box(1712, 500, 46, 22)}
 PLACE_OK = ["place_cancel", "place_ok"]
@@ -48,17 +49,17 @@ EDGES = {
 
 class Game(FlowPhone):
     """The flow phone plus the game's state: the export the clipboard gets on Copy (stamped now), the free
-    builders (one taken per Confirm), the builder menu's filter (its toggles that are on)."""
+    builders (one taken per Confirm), the lab's counter, the builder menu's filter (its toggles that are on)."""
     last = None   # the game of the running test: the patched colour check reads its filter
 
     def __init__(self, tpl, export, clock, screens=None, edges=None, effects=None, at=None, free=2,  # noqa: F811
-                 wall_price=1000, filters=()):
+                 wall_price=1000, lab=0, filters=()):
         fx = {("more_export", "copy"): lambda p: setattr(p, "clip", json.dumps({**export, "timestamp": int(clock())})),
               ("window", "confirm"): lambda p: setattr(p, "free", p.free - 1),
               **{("filter", n): (lambda p, n=n: p.filters.symmetric_difference_update({n})) for n in FILTERS}}
         super().__init__(tpl, {**SCREENS, **(screens or {})}, {**EDGES, **(edges or {})}, "home",
                          {**fx, **(effects or {})}, at)
-        self.free, self.filters = free, set(filters)
+        self.free, self.lab, self.filters = free, lab, set(filters)
         self.wall_price = wall_price   # one "Wall x N" row's price (synthetic data: level 1 → 2 costs 1000)
         Game.last = self
 
@@ -90,6 +91,8 @@ class Reader:
         return 10**6
 
     def read_ratio(self, frame, box):
+        if box == NUMBERS["lab"]:
+            return (self.phone.lab, 1)
         return (self.phone.free, 4)
 
 
@@ -525,7 +528,7 @@ def test_walls_with_every_builder_busy_count_nothing(tpl, tmp_path, gd, monkeypa
     assert events(s, "walls") == [] and events(s, "walls_skip") == ["level 1: all builders busy"]
 
 
-# --- the builder menu's filter (#108), walked 2026-12-02 ---
+# --- the builder menu's filter (#108) and the lab's research (#105), walked 2026-12-02 ---
 
 def test_new_pieces_are_bought_with_the_new_filter_on(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
@@ -546,3 +549,42 @@ def test_any_other_flow_clears_a_filter_left_on(tpl, tmp_path, gd):  # noqa: F81
 def test_a_filter_popup_that_never_opens_leaves_the_menu_untouched(tpl, tmp_path, gd):  # noqa: F811
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS, filters={"filter_new"}, edges={("menu", "filter"): "menu"})
     assert ("window", "confirm") not in phone.trail and events(s, "filter")
+
+
+BARBARIAN = {4000000: [(1, 1)]}   # 1 → 2: 10,000 elixir in the synthetic data
+LAB_SCREENS = {"lab": LAB_MENU + [row_mark("Barbarian")], "rwindow": WINDOW + ["coin_elixir"],
+               "running": ["research_left", "popup_close"]}
+LAB_EDGES = {("menu", "tab_lab"): "lab", ("lab", row_mark("Barbarian")): "rwindow", ("rwindow", "confirm"): "running",
+             ("rwindow", "close"): "lab", ("running", "close"): "lab", ("lab", "close"): "home"}
+
+
+def _researched(p):
+    p.lab = 0
+
+
+def test_a_free_lab_researches_through_army_upgrades(tpl, tmp_path, gd):  # noqa: F811
+    s, phone, reason = run(tpl, tmp_path, gd, BARBARIAN, lab=1, screens=LAB_SCREENS, edges=LAB_EDGES,
+                           effects={("rwindow", "confirm"): _researched})
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert phone.trail.index(("rwindow", "confirm")) < phone.trail.index(("running", "close"))
+    assert events(s, "research") == ["Barbarian → 2, 10,000 elixir (data price)"]
+    assert phone.trail.count(("rwindow", "confirm")) == 1   # never a second tap: Finish Now (gems) is there now
+
+
+def test_a_busy_lab_is_left_alone(tpl, tmp_path, gd):  # noqa: F811
+    s, phone, _ = run(tpl, tmp_path, gd, BARBARIAN, lab=0, screens=LAB_SCREENS, edges=LAB_EDGES)
+    assert ("menu", "tab_lab") not in phone.trail and events(s, "research") == []
+
+
+def test_a_research_priced_in_another_resource_is_closed_unpaid(tpl, tmp_path, gd):  # noqa: F811
+    s, phone, _ = run(tpl, tmp_path, gd, BARBARIAN, lab=1, screens={**LAB_SCREENS, "rwindow": WINDOW + ["coin_dark"]},
+                      edges=LAB_EDGES)
+    assert ("rwindow", "confirm") not in phone.trail and ("rwindow", "close") in phone.trail
+    assert "Barbarian" in s.village.upgrades._skip
+
+
+def test_anything_but_the_running_research_after_confirm_holds(tpl, tmp_path, gd):  # noqa: F811
+    s, phone, reason = run(tpl, tmp_path, gd, BARBARIAN, lab=1,
+                           screens={**LAB_SCREENS, "question": ["confirm_yes", "confirm_no"]},
+                           edges={**LAB_EDGES, ("rwindow", "confirm"): "question"})
+    assert reason == sess.HOLD and phone.trail[-1] == ("rwindow", "confirm")

@@ -30,7 +30,9 @@ RULE4 = ["Gold Storage", "Elixir Storage", "Dark Elixir Storage", "Air Defense",
          "Archer Tower", "Cannon", "Air Sweeper", "Mortar", "Gold Mine", "Elixir Collector", "Dark Elixir Drill"]
 TRAPS = ["Bomb", "Spring Trap", "Giant Bomb", "Air Bomb", "Seeking Air Mine"]
 NOT_PLACED = {"Builders Hut", "BOBs Hut"}   # gems (#106) and the Builder Base (#107), not a place on the map
-FARM_ARMY = ["Dragon", "Rage"]   # #104: researched first while they are the farming army
+# #104: the farming army's troops researched first, then its spells (Dev, 2026-12-02), then the rest
+FARM_TROOPS = ["Dragon"]
+FARM_SPELLS = ["Rage", "Poison"]
 
 
 @dataclass(frozen=True)
@@ -111,11 +113,15 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
         if step.resource and step.cost:
             p.waiting.setdefault(step.resource, step)
 
-    # rule 1: the lab first (it competes with builders for elixir), the farming army's troops before the rest
-    lab_queue = [s for n in FARM_ARMY for k in ("unit", "spell") for s in _steps(inv, gd, k, n, 1, "lab")]
-    lab_queue += [s for it in gd.items.values() if it.kind in ("unit", "spell") and it.name not in FARM_ARMY
+    # rule 1: the lab first (it competes with builders for elixir): the farming army's troops, then its spells, then
+    # the rest
+    farm = FARM_TROOPS + FARM_SPELLS
+    lab_queue = [s for n in FARM_TROOPS for s in _steps(inv, gd, "unit", n, 1, "lab")]
+    lab_queue += [s for n in FARM_SPELLS for s in _steps(inv, gd, "spell", n, 1, "lab")]
+    lab_queue += [s for it in gd.items.values() if it.kind in ("unit", "spell") and it.name not in farm
                   and not it.deprecated and inv.levels(it.kind, it.name)
                   for s in _steps(inv, gd, it.kind, it.name, 1, "lab")]
+    lab_queue = [s for s in lab_queue if s.item.name not in skip]   # no row yet, …: the next one researches
     if lab_free:
         for s in lab_queue:
             if take(s):

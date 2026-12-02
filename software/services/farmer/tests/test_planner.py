@@ -79,3 +79,20 @@ def test_a_skipped_item_frees_its_builder_and_its_loot(gd):  # noqa: F811
     p = plan(from_export(village(extra), gd), gd, have, 1, skip=frozenset({"Barbarian King"}))
     assert names(p.builder) == [("Cannon", 4)]
 
+
+
+def test_the_lab_takes_the_farming_army_s_troops_then_its_spells_then_the_rest(gd, monkeypatch):  # noqa: F811
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+    low = {4000000: [(1, 1)], 26000002: [(1, 1)]}   # Barbarian 1, Rage 1: both below the lab's cap
+    assert run(gd, have, low).lab.item.name == "Rage"        # the army's spell before a troop outside it
+    monkeypatch.setattr("buddy_farmer.planner.FARM_TROOPS", ["Barbarian"])
+    assert run(gd, have, low).lab.item.name == "Barbarian"   # the army's troops before its spells
+    monkeypatch.setattr("buddy_farmer.planner.FARM_TROOPS", [])
+    monkeypatch.setattr("buddy_farmer.planner.FARM_SPELLS", [])
+    assert run(gd, have, low).lab.item.name == "Barbarian"   # outside the army: the data's order
+
+
+def test_a_skipped_lab_item_makes_way_for_the_next(gd):  # noqa: F811
+    p = plan(from_export(village({4000000: [(1, 1)], 26000002: [(1, 1)]}), gd), gd,
+             {"gold": 10**6, "elixir": 10**6, "dark": 10**5}, 2, skip=frozenset({"Barbarian"}))
+    assert p.lab.item.name == "Rage"
