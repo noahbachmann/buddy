@@ -255,6 +255,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.EDIT_MODE: (("cancel",), "read", None),
     Kind.EDIT_DISCARD: (("okay",), "read", None),
     Kind.WALL_CONFIRM: (("cancel",), "read", None),            # never paid outside the wall flow
+    Kind.PLACE: (("cancel",), "read", None),                   # a ghost left over (a hold): ✗, never ✓ (it pays)
     # rewards: claimed, Skip (keeps the reward: the game says so) or the chest tapped open, Continue
     Kind.DAILY: (("claim", "close"), "read", "rewards"),
     Kind.CHEST: (("skip", "open"), "tap", "rewards"),

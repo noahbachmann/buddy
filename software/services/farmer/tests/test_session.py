@@ -535,3 +535,11 @@ def test_the_hud_is_read_again_while_it_counts_down_after_a_spend():
                            reader=SimpleNamespace(read_int=lambda f, box, coloured=False:
                                                   gold[f] if box == NUMBERS["gold"] else 1000))
     assert Session._hud(fake) == {"gold": 5_395_850, "elixir": 1000, "dark": 1000}
+
+
+def test_a_ghost_left_by_a_hold_is_cancelled_never_placed(tpl, tmp_path):
+    """Seen live 2026-12-02: a trap's next ghost stayed up after a hold; ✓ would pay for it."""
+    phone = FakePhone([VILLAGE, ["place_cancel", "place_ok"], VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    taps = s.store.db.execute("SELECT kind, action FROM actions").fetchall()
+    assert reason == sess.PLANNED and hub.holds == [] and ("tap", "cancel") in taps and ("tap", "ok") not in taps
