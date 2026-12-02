@@ -89,7 +89,7 @@ bool Sim::chance(double p) {
 void Sim::begin_command() {
     placed_.clear();
     // between commands the hand is the one tray that holds cards
-    for (const Pile p : {Pile::TrayA, Pile::TrayB}) {
+    for (const Pile p : {Pile::H, Pile::B}) {
         auto& hand = at(p);
         if (hand.size() < 2 || !chance(rates_.disturbed)) continue;
         const auto i = static_cast<std::size_t>(rng_() % hand.size());
@@ -185,7 +185,7 @@ void Sim::place(Pile to, End end) {
     if (spot.empty()) throw std::logic_error("place: the scan spot is empty");
     Phys card = spot.front();
     spot.erase(spot.begin());
-    if (to != Pile::TrayA && to != Pile::TrayB) placed_.push_back(card.code);
+    if (to != Pile::H && to != Pile::B) placed_.push_back(card.code);
     card.id = 0;
     card.exhausted = false;
     auto& dst = at(to);
@@ -274,7 +274,7 @@ void Sim::token(Place to, int id, const std::string& code) { at(to).push_back({+
 void Sim::remove(int id) { take_id(id); }
 
 std::string Sim::compare(const Belief& b, Pile hand, bool hand_only) const {
-    const Pile other = hand == Pile::TrayA ? Pile::TrayB : Pile::TrayA;
+    const Pile other = hand == Pile::H ? Pile::B : Pile::H;
     std::vector<std::string> truth, believed;
     for (const Phys& c : pile(hand)) truth.push_back(c.code);
     for (const Known& k : b.hand) believed.push_back(k.code);

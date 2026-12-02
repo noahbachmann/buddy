@@ -267,6 +267,7 @@ private:
     void bind_line(ObjId obj, const riftbound::Card* card);
     void send(table::Command c, Kind kind, int attempt = 0);
     void send_step_command();
+    void played(int id, const table::Event& e);
     void done(const Inflight& f, const table::Event& e);
     void failed(const Inflight& f, const table::Event& e);
     void correction(const table::Event& e);

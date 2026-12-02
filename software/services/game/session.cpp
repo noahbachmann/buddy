@@ -761,6 +761,16 @@ void Session::send_step_command() {
     send(std::move(c), Kind::Step, attempt_);
 }
 
+// The table's hand after a play: the order its done reports (the dispenser rotates the pile, #114), else minus the card.
+void Session::played(int id, const table::Event& e) {
+    if (e.hand.empty()) {
+        std::erase(table_hand_, id);
+        return;
+    }
+    table_hand_.clear();
+    for (const auto& c : e.hand) table_hand_.push_back(c.id);
+}
+
 void Session::done(const Inflight& f, const table::Event& e) {
     switch (f.kind) {
         case Kind::Setup:
@@ -777,7 +787,7 @@ void Session::done(const Inflight& f, const table::Event& e) {
             return;
         case Kind::Fix:
             fixes_.pop_front();
-            std::erase(table_hand_, f.cmd.id);
+            played(f.cmd.id, e);
             ++stats_.extras;
             return;
         case Kind::Rescan:
@@ -805,7 +815,7 @@ void Session::done(const Inflight& f, const table::Event& e) {
             if (c.kind == CommandKind::Peek) peeking_ = m.objs.at(0);
             break;
         case CommandKind::Play:
-            std::erase(table_hand_, f.cmd.id);
+            played(f.cmd.id, e);
             if (into_a_deck(c.to)) forget(m.objs[0]);
             break;
         case CommandKind::Move:

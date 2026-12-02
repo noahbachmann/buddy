@@ -198,9 +198,20 @@ private:
             problem = "turn " + std::to_string(s.turn) + " (" + what + "): " + u.front();
             return;
         }
+        adopt_hand_order();
         if (auto diff = compare(s, seat_, *stand_in_); !diff.empty()) {
             problem = "turn " + std::to_string(s.turn) + " (" + what + "): " + diff;
         }
+    }
+    // The dispenser rotates the hand pile on every play (#114): the engine takes the table's order, as the session does.
+    void adopt_hand_order() {
+        const auto& hand = s.player(seat_).hand;
+        std::vector<ObjId> want;
+        for (const auto& k : stand_in_->table().tracker().belief().hand) {
+            for (const ObjId o : hand)
+                if (stand_in_->id_of(o) == k.id) want.push_back(o);
+        }
+        if (want.size() == hand.size() && want != hand) riftbound::set_hand_order(s, seat_, want);
     }
     // Vision (2.6): a peek ends its step (only exhaust/ready after it) with the seat's keep-or-recycle decision open on
     // the known top card; the next step starts with peek_done.

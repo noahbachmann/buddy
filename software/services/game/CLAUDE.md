@@ -96,7 +96,9 @@ input that can't be: `Refused` (the reason), nothing changes.
   hand object not dealt yet swaps from there (`bind` during Setup, #50; `BindMemory` keeps dealt hand cards).
 - **Ids:** `id_`/`obj_` engine object ⇄ table id (deal/peek/token give them; into a deck, `remove`, `peek_done` forget);
   `table_hand_` = the belief's hand as the session saw it (deals, plays, returns, `hand_corrected`). At every commit
-  `reconcile_hand()`: a different order → `set_hand_order` + an `order` line; not a permutation → desync.
+  `reconcile_hand()`: a different order → `set_hand_order` + an `order` line; not a permutation → desync. A play's
+  `done` carries the table's hand after it (the dispenser rotates the pile, #114): `table_hand_` takes it, so every
+  play that fed cards ends with an `order` line (`reorders` counts them too).
 - **Failures:** `not_in_hand` on the first command of Buddy's chosen play → step dropped, AI asked again (twice at
   most, then pause); `unreadable` on a step command → once more, then pause; anything else → pause (`Pause` says why);
   `resume` = `rescan_hand`, then the step's next command again (setup failed: the setup again). `hand_corrected`:
@@ -260,7 +262,7 @@ seat) swaps `Object::card` with the first object (by id) of the same owner that 
 the owner's main and rune deck unknown to the knower, plus the hand if the owner isn't the knower. `obj` must not be
 public; it may be the knower's own hand card (a misread at draw: same call). Runes only with runes. Zones, `gen`,
 `known` unchanged, so views, determinizations and per-owner card counts stay valid; binding the knower's own cards
-changes neither player's view (`binds_along_a_game`). `set_hand_order` = the table's order after a disturbed pile.
+changes neither player's view (`binds_along_a_game`). `set_hand_order` = the table's order (after a play's rotation or a disturbed pile).
 `keep`: objects bound earlier that must keep their card. `BindMemory` (#49) tracks them: an object stays kept while
 it sits where it was bound (same `gen`) and the knower doesn't know it, or it's in the knower's own hand. During Setup
 a card of the knower's own hand also swaps with another of its hand objects the opponent doesn't know and `keep`

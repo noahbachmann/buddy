@@ -70,7 +70,7 @@ public:
     std::vector<Event> take_corrections();
 
     const Belief& belief() const { return belief_; }
-    Pile hand_pile() const { return h_; }
+    Pile hand_pile() const { return Pile::H; }  // always: the camera is under H
     const OpCounts& counts() const { return counts_; }
     const TrackerConfig& config() const { return cfg_; }
 
@@ -78,8 +78,10 @@ private:
     Scan scan(Pile p);
     Scan read(Pile p);  // until one code has confirm_reads votes
     void place_held(Place to, const Known& card);
-    void return_extras(Pile to);  // post-check: cards left on the spot go onto `to`
-    void merge();                 // stack H onto B, B becomes H
+    int return_extras(Pile to);  // post-check: cards left on the spot go onto `to`; how many
+    // stack B onto H (the hardware's only direction, #93): H's rest, then B's cards. on_b = how many hand cards (the
+    // belief's first ones) lie on B: the belief rotates by that much.
+    void merge(std::size_t on_b);
     bool recover();               // full scan passes; false: the hand was as believed
     std::optional<std::vector<std::string>> pass();  // every card H → spot → B, read; nullopt: one unreadable
     // Hand index and code of `id`. Not in the hand: Invalid, or NotInHand after a recovery.
@@ -91,7 +93,6 @@ private:
     Backend& backend_;
     TrackerConfig cfg_;
     Belief belief_;
-    Pile h_ = Pile::TrayA, b_ = Pile::TrayB;
     int next_id_ = 1;
     OpCounts counts_;
     std::vector<Event> corrections_;

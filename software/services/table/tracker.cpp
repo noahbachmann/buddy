@@ -51,7 +51,7 @@ Scan Tracker::read(Pile p) {
 void Tracker::place_held(Place to, const Known& card) {
     switch (to) {
         case Place::Hand:
-            backend_.place(h_, End::Top);
+            backend_.place(Pile::H, End::Top);
             belief_.hand.push_back({card.id, card.code, false});
             return;
         case Place::DeckTop:
@@ -69,24 +69,23 @@ void Tracker::place_held(Place to, const Known& card) {
     }
 }
 
-void Tracker::return_extras(Pile to) {
-    if (!cfg_.post_check) return;
+int Tracker::return_extras(Pile to) {
+    if (!cfg_.post_check) return 0;
     for (int i = 0; i < max_extras; ++i) {
-        if (scan(Pile::Spot).kind == Scan::Kind::Empty) return;
+        if (scan(Pile::Spot).kind == Scan::Kind::Empty) return i;
         backend_.place(to, End::Top);
     }
     throw Failure(FailReason::Hardware, "the scan spot doesn't empty");
 }
 
-void Tracker::merge() {
-    backend_.stack(h_, b_);
-    std::swap(h_, b_);
+void Tracker::merge(std::size_t on_b) {
+    backend_.stack(Pile::B, Pile::H);
+    auto& hand = belief_.hand;
+    std::rotate(hand.begin(), hand.begin() + static_cast<std::ptrdiff_t>(std::min(on_b, hand.size())), hand.end());
 }
 
 std::vector<CardRef> Tracker::setup(const std::string& legend, const std::string& champion, int deck, int runes) {
     belief_ = {};
-    h_ = Pile::TrayA;
-    b_ = Pile::TrayB;
     next_id_ = 1;
     corrections_.clear();
     const int legend_id = next_id_++, champion_id = next_id_++;
@@ -177,21 +176,22 @@ CardRef Tracker::play(int id, Place to) {
     if (belief_.held) throw Failure(FailReason::Invalid, "a peeked card is still on the scan spot");
     auto [j, code] = locate(id, false);
     for (std::size_t i = 0; i < j; ++i) {
-        backend_.feed(h_, b_);
+        backend_.feed(Pile::H, Pile::B);
         ++counts_.feeds;
     }
-    const Scan s = read(h_);
+    const Scan s = read(Pile::H);
     if (s.kind == Scan::Kind::Code && s.code == code) {
-        backend_.take(h_);
+        backend_.take(Pile::H);
         ++counts_.takes;
         belief_.hand.erase(belief_.hand.begin() + static_cast<std::ptrdiff_t>(j));
         place_held(to, {id, code, false});
-        return_extras(b_);  // a double take: the card above X, whose place in the merged pile is B's top
-        merge();
+        // a double take: the card above X goes onto B's top, after the fed ones
+        const int extras = return_extras(Pile::B);
+        merge(j + static_cast<std::size_t>(extras));
         return {id, code};
     }
     // Mismatch: one pile again, recover, then look for the card the slow way (every card read on the spot).
-    merge();
+    merge(j);
     recover();
     const std::string asked = code;
     std::tie(j, code) = locate(id, true);
@@ -207,8 +207,9 @@ bool Tracker::search(std::size_t j, int id, const std::string& code, Place to) {
     // exactly the asked copy: same-code copies below it stay
     auto skip = std::count_if(belief_.hand.begin(), belief_.hand.begin() + static_cast<std::ptrdiff_t>(j),
                               [&](const Known& k) { return k.code == code; });
+    std::size_t on_b = 0;
     for (int i = 0; i < max_hand && !found; ++i) {
-        backend_.take(h_);
+        backend_.take(Pile::H);
         ++counts_.takes;
         int on_spot = 0;
         for (Scan s = read(Pile::Spot); s.kind != Scan::Kind::Empty; s = read(Pile::Spot)) {
@@ -218,12 +219,13 @@ bool Tracker::search(std::size_t j, int id, const std::string& code, Place to) {
                 belief_.hand.erase(belief_.hand.begin() + static_cast<std::ptrdiff_t>(j));
                 place_held(to, {id, code, false});
             } else {
-                backend_.place(b_, End::Top);
+                backend_.place(Pile::B, End::Top);
+                ++on_b;
             }
         }
         if (on_spot == 0) break;  // H ran out
     }
-    merge();
+    merge(on_b);
     return found;
 }
 
@@ -237,7 +239,7 @@ void Tracker::move(int id, Place to) {
     list.erase(list.begin() + static_cast<std::ptrdiff_t>(i));
     switch (to) {
         case Place::Hand:
-            backend_.put(id, h_, End::Top);
+            backend_.put(id, Pile::H, End::Top);
             belief_.hand.push_back({id, card.code, false});
             return;
         case Place::DeckTop:
@@ -317,18 +319,18 @@ std::optional<std::vector<std::string>> Tracker::pass() {
     bool readable = true;
     // through the spot, not blind feeds: every card gets read, also the second of a double take
     for (int i = 0; i < max_hand; ++i) {
-        backend_.take(h_);
+        backend_.take(Pile::H);
         ++counts_.takes;
         int on_spot = 0;
         for (Scan s = read(Pile::Spot); s.kind != Scan::Kind::Empty; s = read(Pile::Spot)) {
             if (++on_spot > max_extras) throw Failure(FailReason::Hardware, "the scan spot doesn't empty");
             if (s.kind == Scan::Kind::Unreadable) readable = false;
             else codes.push_back(s.code);
-            backend_.place(b_, End::Top);
+            backend_.place(Pile::B, End::Top);
         }
         if (on_spot == 0) break;  // H ran out
     }
-    std::swap(h_, b_);  // B is the pile now, H empty
+    backend_.stack(Pile::B, Pile::H);  // H is empty: the order stays
     if (!readable) return std::nullopt;
     return codes;
 }

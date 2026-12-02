@@ -94,7 +94,8 @@ struct Event {
     FailReason reason = FailReason::Hardware;  // Failed
     std::string message{};                     // Failed: for logs
     // HandCorrected: the hand after the correction (bottom → top), cards whose code was wrong (now right), cards
-    // nobody knew of (new ids), ids that aren't there.
+    // nobody knew of (new ids), ids that aren't there. Done of a play: `hand` = the hand after it, bottom → top (the
+    // dispenser stacks B onto H, so the cards fed past the played one end up on top, #114); empty = no hand left.
     std::vector<CardRef> hand{}, replaced{}, extra{};
     std::vector<int> missing{};
     bool operator==(const Event&) const = default;

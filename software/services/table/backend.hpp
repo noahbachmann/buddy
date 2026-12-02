@@ -2,8 +2,8 @@
 // The physical table as the tracker drives it (2.5): primitive ops on Buddy's cards, the same for the sim now and the
 // hardware later (Phase 3). Design: docs/02-riftbound/design.md → "2.5 design".
 //
-// Piles are hidden and ordered bottom → top: the decks, two hand trays (the hand and its buffer; which is which is
-// the tracker's business) and the scan spot, where dealt and taken cards land and from where the hand (Phase 5) places them.
+// Piles are hidden and ordered bottom → top: the decks, the hand pile H (on the hand dispenser's roller, over its
+// camera), its buffer B (on the lift: fed cards wait there, `stack(B, H)` puts them back on H's top) and the scan spot, where dealt and taken cards land and from where the hand (Phase 5) places them.
 // Spots (table::Place::Base …) hold cards by the id the tracker gave them.
 
 #include <string>
@@ -13,7 +13,7 @@
 
 namespace buddy::table {
 
-enum class Pile : std::uint8_t { Deck, Runes, TrayA, TrayB, Spot };
+enum class Pile : std::uint8_t { Deck, Runes, H, B, Spot };
 enum class End : std::uint8_t { Top, Bottom };
 
 struct Scan {
@@ -33,7 +33,7 @@ public:
     virtual void feed(Pile from, Pile to) = 0;    // bottom card of `from` onto the top of `to`
     virtual void take(Pile from) = 0;             // bottom card of `from` onto the spot
     virtual void deal(Pile from) = 0;             // top card of `from` onto the spot
-    virtual void stack(Pile from, Pile onto) = 0; // all of `from` onto the top of `onto`, order kept
+    virtual void stack(Pile from, Pile onto) = 0; // all of `from` onto the top of `onto`, order kept (hardware: B onto H)
     virtual void place(Pile to, End end) = 0;     // the spot's bottom card onto a pile
     virtual void place(Place spot, int id) = 0;   // the spot's bottom card onto a spot, as `id`
     virtual void put(int id, Pile to, End end) = 0;  // a card on a spot onto a pile

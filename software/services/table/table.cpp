@@ -23,7 +23,10 @@ std::vector<Event> Table::execute(const Command& c) {
             case CommandKind::Deal: result.cards = tracker_.deal(c.from, c.to, c.n); break;
             case CommandKind::Peek: result.cards = {tracker_.peek()}; break;
             case CommandKind::PeekDone: tracker_.peek_done(c.to); break;
-            case CommandKind::Play: result.cards = {tracker_.play(c.id, c.to)}; break;
+            case CommandKind::Play:
+                result.cards = {tracker_.play(c.id, c.to)};
+                for (const Known& k : tracker_.belief().hand) result.hand.push_back({k.id, k.code});
+                break;
             case CommandKind::Move: tracker_.move(c.id, c.to); break;
             case CommandKind::Exhaust: tracker_.exhaust(c.ids, c.exhausted); break;
             case CommandKind::ShuffleTrashIntoDeck: tracker_.shuffle_trash_into_deck(c.order); break;

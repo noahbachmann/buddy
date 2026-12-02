@@ -221,6 +221,7 @@ json to_json(const Event& e) {
         case EventKind::Done:
             j["seq"] = e.seq;
             j["cards"] = cards_json(e.cards);
+            if (!e.hand.empty()) j["hand"] = cards_json(e.hand);
             break;
         case EventKind::Failed:
             j["seq"] = e.seq;
@@ -250,6 +251,7 @@ Event parse_event(const json& j) {
     switch (e.kind) {
         case EventKind::Done:
             e.cards = cards_field(j, "cards");
+            if (j.contains("hand")) e.hand = cards_field(j, "hand");
             break;
         case EventKind::Failed: {
             const int r = find(kReasons, string_field(j, "reason"));

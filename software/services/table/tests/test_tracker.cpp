@@ -1,5 +1,5 @@
 // Tracker and command layer against the fault-free sim: every command works, plays cost exactly k feeds, the hand
-// order after plays and returns is the engine's (original order minus the card, returns on top).
+// order after plays (rotated: the fed cards end up on top, #114) and returns (on top).
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
 
@@ -88,29 +88,39 @@ TEST(TableTracker, PlayCostsExactlyItsIndexInFeeds) {
     long feeds = f.counts().feeds;
     EXPECT_EQ(f.play(cards[3].id).code, "D");
     EXPECT_EQ(f.counts().feeds - feeds, 3);
-    EXPECT_EQ(f.hand(), (std::vector<std::string>{"A", "B", "C", "E", "F"}));
+    // B (A B C) stacked onto H's rest (E F): the pile rotates
+    EXPECT_EQ(f.hand(), (std::vector<std::string>{"E", "F", "A", "B", "C"}));
     feeds = f.counts().feeds;
-    EXPECT_EQ(f.play(cards[0].id, Place::Trash).code, "A");
+    EXPECT_EQ(f.play(cards[4].id, Place::Trash).code, "E");
     EXPECT_EQ(f.counts().feeds - feeds, 0);
+    EXPECT_EQ(f.hand(), (std::vector<std::string>{"F", "A", "B", "C"}));
     feeds = f.counts().feeds;
-    f.play(cards[5].id, Place::Chain);
+    f.play(cards[2].id, Place::Chain);
     EXPECT_EQ(f.counts().feeds - feeds, 3);
-    EXPECT_EQ(f.hand(), (std::vector<std::string>{"B", "C", "E"}));
+    EXPECT_EQ(f.hand(), (std::vector<std::string>{"F", "A", "B"}));
     EXPECT_EQ(f.counts().recoveries, 0);
     EXPECT_EQ(f.counts().scans, 6 * 4 + 3 * 4);  // per deal and play: 3 confirming reads + the post-check
 }
 
-TEST(TableTracker, ReturnsGoOnTopAndKeepTheOrder) {
+TEST(TableTracker, ReturnsGoOnTopAndPlaysRotate) {
     Fixture f(setup_of({"D", "C", "B", "A"}));
     const auto cards = f.draw(3);  // A B C
-    f.play(cards[1].id);           // B to base
-    EXPECT_EQ(f.hand(), (std::vector<std::string>{"A", "C"}));
+    f.play(cards[1].id);           // B to base: A fed onto B, then B stacked onto C
+    EXPECT_EQ(f.hand(), (std::vector<std::string>{"C", "A"}));
     f.run({.kind = CommandKind::Move, .to = Place::Hand, .id = cards[1].id});
-    EXPECT_EQ(f.hand(), (std::vector<std::string>{"A", "C", "B"}));
+    EXPECT_EQ(f.hand(), (std::vector<std::string>{"C", "A", "B"}));
     f.draw(1);
-    EXPECT_EQ(f.hand(), (std::vector<std::string>{"A", "C", "B", "D"}));
+    EXPECT_EQ(f.hand(), (std::vector<std::string>{"C", "A", "B", "D"}));
     f.play(cards[1].id);  // B again, now at index 2
-    EXPECT_EQ(f.hand(), (std::vector<std::string>{"A", "C", "D"}));
+    EXPECT_EQ(f.hand(), (std::vector<std::string>{"D", "C", "A"}));
+}
+
+TEST(TableTracker, PlayDoneReportsTheHandOrder) {
+    Fixture f(setup_of({"C", "B", "A"}));
+    const auto cards = f.draw(3);  // A B C
+    const auto events = f.table.execute({.kind = CommandKind::Play, .seq = 100, .to = Place::Base, .id = cards[1].id});
+    ASSERT_EQ(events.back().kind, EventKind::Done);
+    EXPECT_EQ(events.back().hand, (std::vector<CardRef>{cards[2], cards[0]}));
 }
 
 TEST(TableTracker, SameCodeCopiesPlayExactlyTheAskedOne) {

@@ -49,10 +49,11 @@ hardware:
 | `take_bottom(P) → zone` | bottom card of P onto the board |
 | `stack(P onto Q)` | whole pile P onto the top of Q |
 
-Playing X at index k: k × `feed(H → B)`, `scan_bottom(H)`, `take_bottom(H)`, `stack(H onto B)`. B gets the fed cards
-in their original bottom → top order, so stacking H onto B leaves **the original order minus X**. Cost = k feeds. The
-tracker also supports `stack(B onto H)` in case the mechanism only allows that direction (the result is a rotation:
-still fully predictable).
+Playing X at index k: k × `feed(H → B)`, `scan_bottom(H)`, `take_bottom(H)`, `stack(B onto H)`. B gets the fed cards
+in their original bottom → top order; the dispenser can only stack B onto H (H stays on the roller over the camera,
+#93), so the pile ends up **rotated**: the cards above X, then the fed ones. Cost = k feeds. Keeping the original
+order would cost a feed of every card above X too (n − 1 per play instead of k), so the table reports the order in the
+play's `done` (`hand`) and game takes it (`set_hand_order` + an `order` line in the replay, #114).
 
 **Recovery:** the confirm scan shows the wrong card → feed and scan every card H → B, rebuild the order, check the count
 (catches two cards fed at once), stack back. If the scanned set of cards differs from the hand the rules engine
