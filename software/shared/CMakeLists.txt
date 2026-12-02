@@ -73,8 +73,8 @@ target_include_directories(buddy_http PUBLIC include)
 add_library(buddy_curl_http STATIC src/curl_http.cpp)
 target_link_libraries(buddy_curl_http PUBLIC buddy_http CURL::libcurl)
 
-buddy_add_tests(shared tests/test_config.cpp tests/test_motion_protocol.cpp tests/test_mqtt.cpp tests/test_names.cpp
-    tests/test_queue.cpp tests/test_table_protocol.cpp tests/test_topics.cpp
+buddy_add_tests(shared tests/test_config.cpp tests/test_dispenser_protocol.cpp tests/test_motion_protocol.cpp tests/test_mqtt.cpp tests/test_names.cpp
+    tests/test_queue.cpp tests/test_stepper.cpp tests/test_table_protocol.cpp tests/test_topics.cpp
     LIBS buddy_shared buddy_names buddy_table_protocol)
 # Own process: systemd.cpp reads WATCHDOG_USEC once, and Mqtt::start() would read it first.
 buddy_add_tests(systemd tests/test_systemd.cpp LIBS buddy_shared)
