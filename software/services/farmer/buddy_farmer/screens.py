@@ -16,7 +16,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (WALL_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (WALL_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB)
 from . import colours
@@ -45,7 +45,7 @@ class Kind(StrEnum):
     CHEST = "chest"                   # a reward chest opening: Skip (the reward is kept), else tapped open
     REWARD = "reward"                 # an item out of a chest: Continue
     STAR_BONUS = "star_bonus"         # Star Bonus received!: Claim
-    PROFILE = "profile"               # the profile window (#105: the way to Settings)
+    PROFILE = "profile"               # the profile window (#105: the way to Settings; #106: achievements)
     SETTINGS = "settings"             # its Settings tab: More Settings
     MORE_SETTINGS = "more_settings"   # More Settings: Data Export's Copy (and Delete Account: never)
     UPGRADE = "upgrade"               # an upgrade window: Upgrade time, the resource Confirm
@@ -171,9 +171,11 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
     **{k: {"close": x} for k, (_, x) in CLOSED_BY_X.items()},
     Kind.CHOOSE: {"close": "choose_close", "gold": CHOICE_PICK["gold"], "elixir": CHOICE_PICK["elixir"]},
-    Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close"},
-    Kind.SETTINGS: {"more": "settings_more", "close": "profile_close"},
-    Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close"},
+    # achievements (#106): My Profile's tab, its Home Village list (looked for, never tapped), Claim Reward
+    Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close", "mine": MY_PROFILE_TAB,
+                   "village": "profile_village", "claim": "ach_claim"},
+    Kind.SETTINGS: {"more": "settings_more", "close": "profile_close", "mine": MY_PROFILE_TAB},
+    Kind.MORE_SETTINGS: {"copy": "export_row", "close": "profile_close", "mine": MY_PROFILE_TAB},
     Kind.LOCKED: {"close": LOCKED_OKAY},
     Kind.WALL_BAR: {"more": "wall_more", "close": "builder_close"},
     Kind.WALL_MULTI: {"add10": "wall_add10", "add1": "wall_add1", "upgrade_gold": "wall_upgrade_gold",
@@ -223,7 +225,7 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
 SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.WALL_MULTI, "upgrade_elixir"), (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
-LOOKS = {"dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
+LOOKS = {"village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
            Kind.SEASON: SCROLL_SEASON}

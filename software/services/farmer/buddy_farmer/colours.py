@@ -98,6 +98,16 @@ def green_tiles(frame, band, min_w: int = 120, min_area: int = 4800) -> list[tup
     return out
 
 
+def has_badge(frame, box) -> bool:
+    """A red count badge in `box` (the Town Hall icon's: achievements to claim). Measured 2026-12-02: 0.17–0.22 of
+    the box saturated red with one, 0.0 on 7 village frames without; dimmed behind a window it reads 0 too."""
+    if frame is None:
+        return False
+    hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)
+    red = ((hsv[..., 0] < 8) | (hsv[..., 0] > 172)) & (hsv[..., 1] > 150) & (hsv[..., 2] > 150)
+    return float(red.mean()) > 0.08
+
+
 def is_red_text(frame, box) -> bool:
     """Red lettering in `box` (a reward card's "Storage full!")."""
     if frame is None:

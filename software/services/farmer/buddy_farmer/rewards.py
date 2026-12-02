@@ -12,13 +12,18 @@ reward!" (gold or elixir): the side with room, else closed. Never sold (Dev): af
 track is visited again (at most hourly) for what was left. Nothing else in the
 window is ever tapped (the paid row, the pass offer with its CHF button, the Hoggy Bank, perks): `screens.target`
 allows a claim only inside the free row's band. At most every 6 h, counted across sessions (events); 24 h after a visit that claimed nothing.
+
+**Achievements** (the profile's My Profile tab): a red count on the Town Hall icon says some are claimable. The tab
+scrolls to the first claimable one when it opens (seen 2026-12-02, Dev's way): Claim Reward (gems and XP, in place),
+the window closed, opened again for the next, until the badge is gone or the tab shows no Claim Reward. A visit
+that found none (the badge counts other tabs' news too) isn't repeated in that session.
 """
 
 import cv2
 import numpy as np
 
 from . import colours
-from .layout import CHOICE_FULL, CLAIM_BAND
+from .layout import CHOICE_FULL, CLAIM_BAND, PROFILE_BADGE
 from .screens import Kind
 
 SEASON_EVERY_S = 6 * 3600
@@ -30,6 +35,7 @@ MAX_STROKES = 16     # a season's track: ~10 views (seen 2026-11-30: 12 didn't r
 SAME_SHARE = 0.05    # share of the free row's pixels changed (blurred grey, by > 30) under which a stroke moved
                      # nothing (measured: the same view 0.03 with its tiles' shine, a stroke 0.34–0.39)
 CHEST_STEPS = 30     # chest taps, items and Continues for one claim
+MAX_ACHIEVEMENTS = 12   # claims in one go (one per opening of the window)
 
 
 class Rewards:
@@ -39,6 +45,7 @@ class Rewards:
         self._cart_after = 0.0         # ... but at most every CART_EVERY_S
         self._season_checked = False   # this session looked (or found no button): not again
         self._season_retry = False     # an upgrade round made room for tiles left last time (Dev: never sold)
+        self._ach_checked = False      # achievements looked at this session: not again
 
     def after_spend(self) -> None:
         """An upgrade round spent loot: the cart may fit more now, and so may the season's resource tiles that
@@ -53,14 +60,19 @@ class Rewards:
     def _cart_due(self) -> bool:
         return self._cart_pending and self.s.clock() >= self._cart_after
 
+    def _ach_due(self) -> bool:
+        return not self._ach_checked and colours.has_badge(self.s._frame, PROFILE_BADGE)
+
     def due(self) -> bool:
-        return self._cart_due() or self._season_due()
+        return self._cart_due() or self._ach_due() or self._season_due()
 
     def run(self) -> bool:
         """Whatever is due; True if anything was tapped."""
         did = False
         if self._cart_due():
             did = self.cart() or did
+        if self._ach_due():
+            did = self.achievements() or did
         if self._season_due():
             did = self.season() or did
         return did
@@ -95,6 +107,40 @@ class Rewards:
                           ts=s.clock())
         s.log(f"loot cart: {gain or 'nothing fitted'}")
         s.back(after)
+        return True
+
+    # --- achievements ---
+
+    def achievements(self) -> bool:
+        """One claim per opening of the profile: the tab scrolls to the first claimable achievement by itself."""
+        s = self.s
+        self._ach_checked = True
+        claimed, why = 0, f"stopped at {MAX_ACHIEVEMENTS}"
+        while claimed < MAX_ACHIEVEMENTS:
+            v = s.look()
+            if v.kind != Kind.VILLAGE:
+                why = f"left on {v.kind.value}"
+                break
+            if not colours.has_badge(s._frame, PROFILE_BADGE):
+                why = "badge gone"
+                break
+            s.sleep(s.human.delay("tap"))
+            s.tap(v, "profile")
+            w = s.look()
+            if w.kind in (Kind.PROFILE, Kind.SETTINGS, Kind.MORE_SETTINGS) and "profile_village" not in w.hits:
+                s.tap(w, "mine")   # the window opens on the tab it was left on (the export's Settings)
+                w = s.look()
+            if w.kind != Kind.PROFILE or "ach_claim" not in w.hits:
+                why = "none to claim" if w.kind == Kind.PROFILE else f"no profile ({w.kind.value})"
+                s.back(w)
+                break
+            s.sleep(s.human.delay("read"))
+            s.tap(w, "claim")
+            s.note_gems("achievement")
+            claimed += 1
+            s.back(s.look())
+        s.store.add_event(s.sid, "achievements", f"{claimed} claimed, {why}", ts=s.clock())
+        s.log(f"achievements: {claimed} claimed, {why}")
         return True
 
     # --- the season track ---

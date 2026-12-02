@@ -199,3 +199,54 @@ def test_green_tiles_are_claimable_ones_whole_and_left_to_right():
     pts = green_tiles(img, CLAIM_BAND)
     assert pts == [(823, 661), (1241, 661)]
     assert green_tiles(None, CLAIM_BAND) == []
+
+
+# Achievements: a red badge on the Town Hall icon (synthetic frames carry no colour: patched by screen name). The
+# window opens on Settings once (the export left it there): My Profile's tab, then each opening shows one claim.
+PROF = ["profile_inbox", "profile_close"]
+ACH = {"home": VILLAGE, "settings": PROF + ["settings_more"], "mine": PROF + ["profile_village", "ach_claim"],
+       "claimed": PROF + ["profile_village"], "mine2": PROF + ["profile_village", "ach_claim"],
+       "claimed2": PROF + ["profile_village"], "done": VILLAGE, "empty": PROF + ["profile_village"]}
+ACH_EDGES = {("home", "profile"): "settings", ("settings", "mine"): "mine", ("mine", "claim"): "claimed",
+             ("claimed", "close"): "home2", ("home2", "profile"): "mine2", ("mine2", "claim"): "claimed2",
+             ("claimed2", "close"): "done"}
+
+
+def badge_on(monkeypatch, names):
+    phones = []
+    monkeypatch.setattr("buddy_farmer.colours.has_badge", lambda f, box: bool(phones) and phones[0].name in names)
+    orig = FlowPhone.__init__
+    monkeypatch.setattr(FlowPhone, "__init__", lambda self, *a, **k: (orig(self, *a, **k), phones.append(self))[0])
+
+
+def test_achievements_are_claimed_one_per_opening_until_the_badge_is_gone(tpl, tmp_path, monkeypatch):
+    badge_on(monkeypatch, {"home", "home2"})
+    s, phone, reason = run(tpl, tmp_path, {**ACH, "home2": VILLAGE}, ACH_EDGES)
+    assert reason == sess.PLANNED and s.hub.holds == []
+    t = phone.trail
+    assert [x for x in t if x[1] in ("profile", "mine", "claim", "close")] == [
+        ("home", "profile"), ("settings", "mine"), ("mine", "claim"), ("claimed", "close"),
+        ("home2", "profile"), ("mine2", "claim"), ("claimed2", "close")]
+    assert events(s, "achievements") == ["2 claimed, badge gone"]
+
+
+def test_a_badge_without_a_claim_is_looked_at_once_a_session(tpl, tmp_path, monkeypatch):
+    badge_on(monkeypatch, {"home"})
+    s, phone, reason = run(tpl, tmp_path, ACH, {("home", "profile"): "empty", ("empty", "close"): "home"},
+                           minutes=20)
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert phone.trail.count(("home", "profile")) == 1 and ("empty", "claim") not in phone.trail
+    assert events(s, "achievements") == ["0 claimed, none to claim"]
+
+
+def test_no_badge_no_profile(tpl, tmp_path, monkeypatch):
+    badge_on(monkeypatch, set())
+    s, phone, _ = run(tpl, tmp_path, ACH, {("home", "profile"): "mine"})
+    assert ("home", "profile") not in phone.trail and events(s, "achievements") == []
+
+
+def test_claim_reward_only_in_the_profile(tpl):
+    w = classify(frame(PROF + ["profile_village", "ach_claim"]), tpl)
+    assert w.kind == Kind.PROFILE and "claim" in actions(w) and "village" not in actions(w, farm=True, spend=True)
+    with pytest.raises(Forbidden):
+        target(classify(frame(PROF), tpl), "claim")

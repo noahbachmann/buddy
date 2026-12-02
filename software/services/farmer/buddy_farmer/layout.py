@@ -100,6 +100,10 @@ MARKS: dict[str, Mark] = {
     # the profile window (the Town Hall icon top-left): its tabs; Settings → More Settings → Data Export (#105)
     "profile_inbox": Mark(Box(1380, 60, 170, 60)),         # the Inbox tab: there with any tab open
     "profile_close": Mark(Box(1824, 52, 72, 72)),          # its own red X (popup_close: 0.53 on it)
+    # My Profile's Home Village button (that tab open) and an achievement's Claim Reward (label; the button tapped),
+    # wherever the list stands: the tab scrolls to the first claimable one on opening (2026-12-02)
+    "profile_village": Mark(Box(536, 176, 228, 40)),
+    "ach_claim": Mark(Box(1624, 680, 204, 36), search=Box(1600, 250, 260, 790), tap=Box(-54, -14, 266, 66)),
     "settings_more": Mark(Box(1004, 922, 286, 66)),        # Settings tab: More Settings
     "settings_back": Mark(Box(300, 56, 60, 84)),           # More Settings: the green < (Delete Account is on it!)
     # the Data Export row, wherever the list is scrolled: tapped at its Copy button (the row's text is no button)
@@ -130,6 +134,8 @@ def on_playfield(x: int, y: int) -> bool:
 
 PROFILE = Box(96, 50, 144, 144)            # the Town Hall icon top-left: the profile window
 SETTINGS_TAB = Box(1600, 56, 200, 68)       # the profile window's Settings tab
+MY_PROFILE_TAB = Box(420, 56, 190, 68)      # its leftmost tab: achievements
+PROFILE_BADGE = Box(190, 36, 64, 64)        # the red count on the Town Hall icon: achievements to claim (#106)
 
 # Plain places to tap that carry no meaning in the village (deselects a building, closes a menu's side).
 VILLAGE_GRASS = Box(1700, 760, 160, 120)
