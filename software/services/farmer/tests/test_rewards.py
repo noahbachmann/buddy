@@ -112,6 +112,20 @@ def test_the_season_is_visited_again_only_when_a_left_tile_fits(tpl, tmp_path, m
     assert s.rewards._season_due() == retry
 
 
+@pytest.mark.parametrize("since_h,on_its_own", [(7, True), (2, False)])
+def test_with_selling_on_a_left_tile_is_fetched_after_six_hours_or_a_spend(tpl, tmp_path, monkeypatch, since_h,
+                                                                           on_its_own):
+    store = Store(tmp_path / "f.db")
+    store.add_event(1, "season", "0 claimed, 1 didn't fit, scrolled 5×, left elixir 150000",
+                    ts=Clock()() - since_h * 3600)
+    s, _, _ = run(tpl, tmp_path, {"home": VILLAGE}, {}, store=store, minutes=1, sell=True)
+    monkeypatch.setattr(s, "_space", lambda: {"gold": 0, "elixir": 0})
+    s.rewards._season_checked = False   # the run looked once already (no season button in this village)
+    assert s.rewards._season_due() == on_its_own   # the 24 h wait after a visit that claimed nothing: not now
+    s.rewards.after_spend()
+    assert s.rewards._season_due()                 # full storages: sold, so no room needed
+
+
 @pytest.mark.parametrize("full,reading,pick", [({"gold"}, {}, "elixir"), ({"elixir"}, {}, "gold"),
                                                (set(), {"gold": 4_000_000, "elixir": 2_000_000}, "elixir"),
                                                ({"gold", "elixir"}, {}, None)])

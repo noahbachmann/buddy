@@ -58,7 +58,8 @@ class Rewards:
         s = self.s
         self._cart_pending = True
         last = s.store.events(s.clock() - SEASON_EMPTY_S, "season")
-        if last and _left(last[-1][2]) and s.clock() - last[-1][0] >= RETRY_S and _fits(last[-1][2], s._space()):
+        if (last and _left(last[-1][2]) and s.clock() - last[-1][0] >= RETRY_S
+                and (s.lim.sell_full or _fits(last[-1][2], s._space()))):   # sold now if it still doesn't fit
             self._season_retry = True
 
     def _cart_due(self) -> bool:
@@ -159,7 +160,8 @@ class Rewards:
         if not recent:
             return True
         ts, _, detail = recent[-1]
-        return s.clock() - ts >= SEASON_EVERY_S and not detail.startswith("0 claimed")
+        sells = s.lim.sell_full and _left(detail)   # a tile left before selling was on: it goes now
+        return s.clock() - ts >= SEASON_EVERY_S and (sells or not detail.startswith("0 claimed"))
 
     def season(self) -> bool:
         s = self.s
