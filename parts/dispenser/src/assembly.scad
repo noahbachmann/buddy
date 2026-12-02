@@ -36,6 +36,8 @@ module piece(name) {
   else if (name == "sled")       translate([sled_out, 0, sled_up]) sled();
   else if (name == "skr")        translate([sled_out, 0, sled_up]) board_dummy(sled_board[0], sled_board[1], sled_top, skr_parts);
   else if (name == "pi-bay")     pi_bay();
+  else if (name == "camera-mount") camera_mount();
+  else if (name == "camera")     camera_dummy();
   else if (name == "pi")         board_dummy(pi_xy[0], pi_xy[1], table_z + bay_t, 20);   // Pi 5 + Active Cooler ⚠️
 }
 
@@ -60,6 +62,7 @@ else {
   color("goldenrod") piece("pusher-nut");
   color("palegreen") { piece("sled"); piece("pi-bay"); }
   piece("skr"); piece("pi");
+  color("palegreen") piece("camera-mount"); piece("camera");
   // card on the belts, centred between the gates
   color("white", 0.6) translate([card_x0, card_yc - card[1] / 2, belt_top]) cube([card[0], card[1], card_t]);
   // pile B on the lift, squared against the right wall, full height

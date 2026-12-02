@@ -23,6 +23,7 @@ assembly = "assembly.scad"
 [parts.plug-coupling]
 [parts.sled]
 [parts.pi-bay]
+[parts.camera-mount]
 
 # Print plates (`parts/cad plate dispenser` → plates/): one STL per print job, drag into Bambu Studio and print.
 # The case prints alone from stl/case.stl (or stl/case-spares.stl, less filament). Settings per plate: dispenser README → Print.
@@ -80,5 +81,5 @@ note = "PLA · 0.20 mm · 4 walls · 15 % · no supports · pusher: 4 nut pegs, 
 parts = ["pusher"]
 
 [plates.4-cables]
-note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · sled (SKR Pico) and Pi bay (#113)"
-parts = ["sled", "pi-bay"]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · sled (SKR Pico), Pi bay, camera mount (#113)"
+parts = ["sled", "pi-bay", "camera-mount"]

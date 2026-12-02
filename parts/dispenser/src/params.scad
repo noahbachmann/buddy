@@ -340,10 +340,25 @@ tie_slot   = [4.2, 1.8];      // zip tie (≤ 3.6 × 1.2) through the sled plate
 lane_ties  = [-45, -100, -140];   // zip tie pairs through the left rail (front one behind the bay's pocket): bundle against its inner face
 tie_z      = [table_z + 6, table_z + 24];   // the pair's holes; the ribbon stands between them on edge
 tie_hole   = 4;
-ribbon_slit = [[3.4, 6.4], [-84, -64]];   // camera ribbon down through the floor beside the left rail (x, y)
 pu_ties    = [[-112, 20], [-112, 60]];   // (y, z): zip tie blocks on the right wall's outer face, pusher cable
 tie_block  = [5, 10, 6];      // out of the wall, along Y (45° on the +Y side: prints on its back), along Z
 bay_gap    = 75;              // Pi bay: between this dispenser's rail ends and the deck's (Pi 56 + power plug) ⚠️
 bay_t      = 2.5;
 bay_slot   = [3 + 2 * 0.3, 8, 12];   // rail end pockets: width (rail + play), depth under the dispenser, height
 bay_pi     = [58, 9.5];       // Pi corner in the bay (x; y from the hand dispenser's rail ends): USB ports to +X
+
+// Camera (#113): Camera Module 3 Wide (focus 5 cm..inf) under the floor, lens up through a hole in it, centred under
+// the bed's window. On the case floor its lens would be ~48 mm from the card: too close. Same board and holes as
+// Camera Module 2 (Raspberry Pi docs) ⚠️ check against the CM3 Wide mechanical drawing.
+cam_board  = [25, 24, 1];     // x along the 25 side, y along the 24 side (from the edge opposite the cable connector)
+cam_holes  = [[2, 2], [23, 2], [2, 14.5], [23, 14.5]];   // Ø2.2, from the top-left corner (connector edge at the bottom)
+cam_lens_at = [12.5, 9.5];    // lens centre, same frame ⚠️
+cam_lens   = [8.5, 11.4];     // lens housing: side, height above the PCB (Wide: 12.4 overall) ⚠️
+cam_focus  = 50;              // closest focus (Wide)
+cam_pcb_z  = -5;              // PCB's underside: lens front at z 7.4, ~58 mm from the card
+cam_back   = 2;               // standoffs: room for the parts on the board's back
+m2_pilot   = 1.7;             // M2 threads itself into PETG, scaled from the M3 pilot test ⚠️ untested
+cam_hole   = 13;              // lens hole through the floor (housing diagonal 12 + play)
+cam_plate  = 3;
+cam_posts  = [[24, -70], [24, -36]];   // posts up to the floor, M3 from inside the box into their pilots
+cam_post   = 7;               // post side

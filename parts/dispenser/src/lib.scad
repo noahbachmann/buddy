@@ -536,7 +536,7 @@ module box_cuts() {
   }
   switch_cuts();
   rail_window();
-  box(ribbon_slit[0], ribbon_slit[1], [floor_bot - 1, floor_top + 1]);
+  cam_floor_holes();
 }
 
 // --- Lift home switch (#100) -------------------------------------------------------------------------------------
@@ -920,4 +920,39 @@ module pi_bay() difference() {
   // tie slots at both ends of the lane's side (ribbons, USB, 12 V come in there)
   for (y = [bay_y[1] - 6, bay_y[0] + 6], x = [8, 20, 32])
     box([x, x + tie_slot[1]], [y - tie_slot[0] / 2, y + tie_slot[0] / 2], [table_z - 1, table_z + bay_t + 1]);
+}
+
+// --- Camera mount: plate under the floor, the camera on standoffs lens up, 2 posts up to the floor. Prints plate down.
+// Lens centre under the bed window's centre; the cable connector faces the left rail (the lane).
+cam_c = [(cam_window[0][0] + cam_window[0][1]) / 2, (cam_window[1][0] + cam_window[1][1]) / 2];
+// board frame (u along the 25 side, v from the top edge) -> box: v runs -X from the top edge, u runs +Y
+cam_top_x = cam_c[0] + cam_lens_at[1];
+cam_y0    = cam_c[1] - cam_lens_at[0];
+function cam_pt(p) = [cam_top_x - p[1], cam_y0 + p[0]];
+cam_lens_top = cam_pcb_z + cam_board[2] + cam_lens[1];
+cam_plate_z  = cam_pcb_z - cam_back - cam_plate;
+assert(belt_top - cam_lens_top >= cam_focus + 5, "camera: card closer than its focus range + 5 mm");
+assert(cam_pcb_z + cam_board[2] <= floor_bot - 3, "camera: no room for the lens housing's base under the floor");
+assert(cam_lens[0] * sqrt(2) + 0.5 <= cam_hole, "camera: lens housing doesn't pass the floor hole");
+module cam_floor_holes() {
+  hole_z(cam_c[0], cam_c[1], cam_hole, floor_bot - 1, floor_top + 1);
+  for (p = cam_posts) hole_z(p[0], p[1], screw_clear, floor_bot - 1, floor_top + 1);
+}
+module camera_mount() let(bx = [cam_top_x - cam_board[1], cam_top_x], by = [cam_y0, cam_y0 + cam_board[0]],
+                          px = [for (p = cam_posts) p[0]], py = [for (p = cam_posts) p[1]], h = cam_post / 2)
+  difference() {
+    union() {
+      // plate under the board and the posts; open under the connector edge (the cable leaves there)
+      box([bx[0] + 3, max(bx[1], max(px) + h) + 1], [min(py) - h, max(py) + h], [cam_plate_z, cam_plate_z + cam_plate]);
+      for (p = cam_posts) box([p[0] - h, p[0] + h], [p[1] - h, p[1] + h], [cam_plate_z, floor_bot]);
+      for (p = cam_holes) let(q = cam_pt(p)) translate([q[0], q[1], cam_plate_z + cam_plate - eps])
+        cylinder(d = 4.5, h = cam_back + eps);
+    }
+    for (p = cam_holes) let(q = cam_pt(p)) translate([q[0], q[1], cam_plate_z + 0.6]) cylinder(d = m2_pilot, h = 20);
+    for (p = cam_posts) translate([p[0], p[1], floor_bot - 9]) cylinder(d = screw_pilot, h = 10);
+  }
+module camera_dummy() {
+  color("darkgreen") translate([cam_top_x - cam_board[1], cam_y0, cam_pcb_z]) cube([cam_board[1], cam_board[0], cam_board[2]]);
+  color("black") translate([cam_c[0] - cam_lens[0] / 2, cam_c[1] - cam_lens[0] / 2, cam_pcb_z + cam_board[2] - eps])
+    cube([cam_lens[0], cam_lens[0], cam_lens[1] + eps]);
 }

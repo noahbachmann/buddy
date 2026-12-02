@@ -1,5 +1,5 @@
 """Collision check of the cable parts (#113): the sled with the SKR Pico (parts + plugs as a block) seated and pulled
-out through the right rail's window, and the Pi bay with the Pi, against the case and the motors.
+out through the right rail's window, the Pi bay with the Pi, and the camera on its mount, against the case and the motors.
 
     cd parts/tools && uv run python ../dispenser/src/check_cables.py
 
@@ -21,7 +21,7 @@ import trimesh
 from cad import scad
 
 HERE = Path(__file__).resolve().parent
-FIXED = ["case", "border-h", "border-b", "lift-motor", "lift-coupling", "lift-switch", "pusher-motor", "frame", "back-plate"]
+FIXED = ["case", "border-h", "border-b", "lift-motor", "lift-coupling", "lift-switch", "pusher-motor", "frame", "back-plate", "camera-mount", "camera"]
 OUTS = [0, 2, 10, 30, 60, 95]   # mm pulled out; 0 = seated
 
 
@@ -53,6 +53,9 @@ def main() -> int:
         for (a, ma), (b, mb) in itertools.product(bay.items(), fixed.items()):
             hits.append((f"{a} x {b}", (ma ^ mb).volume()))
         hits.append(("pi-bay x sled", (bay["pi-bay"] ^ piece("sled")).volume()))
+        cam = fixed["camera-mount"] + fixed["camera"]
+        for n in ["case", "border-h", "border-b", "frame", "back-plate", "lift-motor"]:
+            hits.append((f"camera x {n}", (cam ^ fixed[n]).volume()))
         canary = (piece("sled", sled_out=10) ^ fixed["case"]).volume()
     bad = [(n, v) for n, v in hits if v > 1e-3]
     for n, v in bad:
