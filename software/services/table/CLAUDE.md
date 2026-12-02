@@ -1,6 +1,7 @@
 # services/table – Buddy's physical Riftbound cards (2.5)
 
-What table does **now** (after #45: sim backend, soak gate passed). Why it's built this way and the soak numbers:
+What table does **now** (after #45: sim backend, soak gate passed; #114: the dispensers' hardware backend, not run on
+hardware yet). Why it's built this way and the soak numbers:
 `docs/02-riftbound/design.md` → "2.5 design", "2.5 as built". Protocol: `shared/include/buddy/table_protocol.hpp`.
 The engine side (which commands a game step needs): `services/game/table_moves.*`.
 
@@ -13,7 +14,12 @@ The engine side (which commands a game step needs): `services/game/table_moves.*
 | `table` | `Command` → tracker → events: `hand_corrected` first (seq filled in), then exactly one `done`/`failed` (a play's `done` carries the hand after it); any backend exception = `failed hardware`; before any setup every command fails `no_game` (#52: a table that restarted lost its piles). The last command is idempotent (#52): the same command with the same seq gets its stored events again without running (game resends its command in flight after a restart or a timeout); setup always runs. `state()` = the belief as JSON (`buddy/table/debug`) |
 | `sim` | `Sim`: true piles (`Phys` with a serial) and spots, seeded faults per op (`SimFaults`, `parse_faults`: `stress` = the 2.5 rates), `placed()` (cards the spot gave away this command, not onto the trays: in a play the first is the card that left the hand), `compare(belief, hand_pile, hand_only)` = "" if the belief is the truth. `configure()` per setup (the service: decks from the command or `SIM-n` placeholders, shuffled) |
 | `soak` | `StandIn` plays one workload game for game: engine objects → table ids (`deal`/`token`/`peek` map them in order), extra cards back on the deck top, a failed play or deal retried once; counts unrecovered (wrong card played per the engine's code, `failed`, belief ≠ truth after a recovery or after the final rescan). `soak()` reads JSON lines, `print_report()` |
-| `main.cpp` | Service (`BUDDY_TABLE_*`, sim only), `--cmd '<json>'…` (fresh sim, seq optional), `--soak <file\|->` |
+| `board.hpp` | `Board`: one dispenser board's primitives, blocking until they end (driver, limit, move → position, home, status, off, ping); `epoch()` bumps when settings/homes may be gone; `HardwareError` |
+| `dispenser_link` | `DispenserLink : Board` over `LineLink` and `dispenser_protocol.hpp`: opens on first use (HELLO: version and role checked), a move waits for DONE/HOMED with a timeout from its length; STALL/FAULT/OFF/BOOT → `HardwareError`; OFF/BOOT/reconnect bump the epoch |
+| `dispensers` | `HandDispenser` (`ready()`: drivers, limits, lift home → up → pusher home → down, once per epoch; `feed` roller +, `take` roller −, `stack` lift up, pusher out and back, lift down; `scan_bottom` = hand camera), `DeckDispenser` (⚠️ #94: roller deal, lift home); `HandConfig`/`DeckConfig` in mm/mA (⚠️ guesses), `AxisConfig::steps()` |
+| `scanner.hpp` | `Scanner::read(Camera::Hand\|Spot)`; `NoScanner` throws until the reader exists (#113, `vision` service, D24) |
+| `hardware` | `HardwareBackend : Backend`: H ops → hand dispenser, deck deals → deck dispenser, scans → Scanner; placing/moving/turning/tokens/runes/trash shuffle virtual (logged once per kind) until #95; what the mechanism can't do (stack H onto B, scan B, …) throws; `ping()`, `status()` per dispenser (ready, last error) |
+| `main.cpp` | Service (`BUDDY_TABLE_*`: `BACKEND` sim\|hardware, devices, `HOLD_S`, calibration keys), `--cmd '<json>'…` (fresh sim, seq optional), `--soak <file\|->`, `--hw <op>` (bench: one dispenser op, no MQTT) |
 
 ## Tests
 
@@ -22,6 +28,11 @@ The engine side (which commands a game step needs): `services/game/table_moves.*
 - `tests/test_faults.cpp`: random command sequences, each fault alone and all together (fixed seeds): what leaves the
   hand is what was reported, the hand is true after every recovery, everything after a final rescan, one end per seq,
   no unasked recovery without faults. `TABLE_DEBUG=1` prints failures and corrections.
+- `tests/test_dispenser_link.cpp`: `DispenserLink` against `FakeFirmware` on a pty (`shared/tests/pty_peer.hpp`):
+  handshake, wrong role, refusals, stall, timeout, OFF/BOOT → epoch, unplugged mid-move.
+- `tests/test_hardware.cpp`: a recording `FakeBoard` + `CannedScanner`: steps from mm, homing once per epoch and again
+  after a failure, what the backend refuses, a `Table` dealing and playing through the dispensers (rotated hand in
+  the done), a pusher jam → `failed hardware` with the error in `status()`.
 - `services/game/tests/test_table_moves.cpp` (label `riftbound`): engine games replayed on the sim after every action,
   and `SoakUnderStress` (200 random-player games).
 
@@ -38,3 +49,9 @@ The engine side (which commands a game step needs): `services/game/table_moves.*
   nobody chose to play the other card; game rebinds it and decides again.
 - `Sim::compare` needs the hand pile: `tracker().hand_pile()` (always `H`).
 - A recovery pass ends with `stack(B, H)` (H is empty then, the order stays): one pusher stroke per pass.
+- Hardware: every dispenser op first calls `ready()`, which asks the board's epoch (one serial round trip); a board
+  that reset or timed out its drivers is configured and homed again inside the next op (seconds of homing).
+- Hardware: the spot (where dealt and taken cards land) has no camera yet, so deals and the post-check fail
+  `hardware` until #94/#95 add one; plays work with `BUDDY_TABLE_POST_CHECK=0`. The hand camera has no reader yet
+  (#113): every read fails until then.
+- `--hw` and the service both open the ports (flock): stop `buddy@table` before a bench run.

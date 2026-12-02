@@ -55,7 +55,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | 1 – Voice (extra) | 1.16 messenger: Buddy's notices and questions in Dev's Telegram chat (D22, #68): done 2026-11-15: paired, verified on the Pi (notice, button answer across a restart, offline → back online alert) | ✅ |
 | 1 – Voice (extra) | 1.17 system monitor: host metrics (CPU, RAM, disk, temp, fan, net, throttle flags) as per-host cards on the panel (D23, #70): done 2026-11-16 | ✅ |
 | 2 – Riftbound | Software against a simulated table (#18, design: `docs/02-riftbound/design.md`): 2.1 card data & decks, 2.2 rules engine, 2.3 cards of both decks, 2.4 AI (greedy + ISMCTS, 2 s on 3 threads on the Pi), 2.5 `table` + sim (soak: 0 unrecovered), 2.6 `game` service + panel page (#46). Done 2026-11-28: Dev played a full live game with real cards on the panel (#53, Dev won 8–4 in 13 turns) | ✅ |
-| 3 – Hand dispenser | Hand pile + graveyard on one dispenser, a hold on top swaps the stacks (#93). `parts/dispenser`: roller, lift, pusher designed; plates being printed | 🟨 |
+| 3 – Hand dispenser | Hand pile + graveyard on one dispenser, a hold on top swaps the stacks (#93). `parts/dispenser`: roller, lift, pusher designed; plates being printed. Software skeleton (#114, D24): `firmware/pico-dispenser`, dispenser protocol, `table`'s hardware backend, tested on the VM; nothing run on the hardware yet | 🟨 |
 | 4 – Deck dispenser | Draw pile, inserts on top and bottom for recycled cards (#94) | ⬜ |
 | 5 – Playfield & hand | A machine that moves over the mat and docks onto the dispensers; runes in it or in a small dispenser (#95) | ⬜ |
 | Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101; spike #102 done, #104 farming runs in mode farm since 2026-11-30: mass Dragons (+ 3 Rage, 1 Poison since TH8), first raids 3 stars; #105 upgrades in every session since 2026-11-30; #108 done: obstacles and graves first in every session, new pieces and TH layouts placed by the bot (TH8 layout active since 2026-12-01); walls from the excess; TH8 since 2026-12-01 06:00, its follow-ups in #110; #109 cleanup done; #106 since 2026-11-30: Loot Cart and season free track collected every session, gem ledger, builder huts asked on Telegram) | 🟨 |
@@ -68,14 +68,17 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 
 **Dev** (needs the hardware, the voice or the room):
 
-1. **Dispenser prints and assembly**: the checkboxes in #93.
+1. **Dispenser prints and assembly**: the checkboxes in #93. Once the SKR Pico is on the Pi: `setup.sh pico` (udev
+   links), `deploy/deploy.sh --firmware=hand`, then `buddy-table --hw …` on the bench (#93 → Electronics).
 2. **Live check** for #12: "Hey Jarvis, play Spotify" ducks, plays, and Buddy answers without delay (idle loops changed).
 3. Side projects when wanted: screener to-dos in #66; motion controller wiring (`docs/motion-controller/pico.md` steps
    1–3, 9, then `service.md` Verify).
 
 **Claude** (code and guides):
 
-1. Phase 3 (#93): dispenser changes from Dev's prints; then the electronics and the `table` hardware backend.
+1. Phase 3 (#93): dispenser changes from Dev's prints; the dispenser software (D24) against the real board once
+   it's wired (directions, currents, StallGuard, travel: #93 → Electronics); the card reader (`vision`, D24) from the
+   test shots (#113).
 2. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes").
 3. Farmer (#101): #110 first (TH8's follow-ups: the season ledger, the missing row templates, a clean day); live checks of the 12-02 fixes: the layout re-applied by the bot after its next new piece (#111: tray drop offset, walked by hand once), the TH8 pieces
    placed (#108: zoomed ghost), the first raid with Rage + Poison and offers valued by storage room (#104);
@@ -116,6 +119,7 @@ Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice se
 | D22 | Reaching Dev | Service `messenger` (C++, Telegram Bot API over libcurl): notices and questions from any service go to Dev's private **Telegram** chat with Buddy's own bot, answers come back on the bus (`buddy/messenger/cmd` → `buddy/messenger/event`). Named after the job: askers never see the vendor. Outbound HTTPS only (long poll; no open port, no webhook). Only the paired account's private chat is heard, everyone else gets no answer. Bot chats are **not end-to-end encrypted**: a service sends only what may sit on Telegram's servers. `cmd` is `"web": false` and `state` carries counts only (the panel has no login, D19); message texts never reach the journal. Pictures (2026-11-30, Dev): a notice or question may carry a PNG/JPG from `~/buddy/data` (farmer's holds send the screen they stopped on; it shows player names, which Dev accepts on Telegram's servers). Bot token + chat from `buddy-messenger --pair` in `~/buddy/config/messenger.json`. A built-in watcher reports services that stay offline or keep restarting. Email dropped: replies need IMAP + quote parsing, Proton has IMAP only through its Bridge and SMTP tokens only for custom domains. "What's the status" / `/status` in the chat answers with one line per host (from `buddy/system*/state`, D23) plus the service watcher summary; other commands to Buddy from the chat ("lights off"): later. | ✅ |
 
 | D23 | Host monitoring | Own service `system` (C++, /proc + /sys + `vcgencmd get_throttled`), no node_exporter/Prometheus/Grafana: retained `buddy/system/state` every 5 s (published only on change), card per host on the panel, live values only. Extra hosts set `BUDDY_SYSTEM_NAME` → service `system-<name>` with its own client id and `buddy/system-<name>/{state,status}`, so everything (web's `buddy/+/state`, status, last will, messenger watcher) works unchanged. Dashboard-only; metric alerting (temp, disk) deliberately left to a later watcher. | ✅ |
+| D24 | Dispenser control | Each dispenser has its own BTT SKR Pico (RP2040, 4 × TMC2209, 12 V) on the Pi's USB. **One firmware** `firmware/pico-dispenser` (Pico SDK 2.3.1, C++), built per role (`-DROLE=hand\|deck`): the role sets the USB product string (udev → `/dev/buddy-hand`, `/dev/buddy-deck`) and which motor sits on which socket and how it homes (switch, StallGuard, none). The firmware does **primitives only** (DRIVER, LIMIT, MOVE, HOME, STOP, OFF, STATUS; protocol v1 `shared/dispenser_protocol.hpp`, text lines with ids like D17) and keeps the safety: no move without current set, homed axes only once homed and inside their soft limits, drivers off 2 s after the last line or move, hardware watchdog. **Sequences live on the Pi** in `table` (`HandDispenser`: feed, take, stack(B onto H), homing; `DeckDispenser`), where they are tested; calibration in mm/mA from `BUDDY_TABLE_*`. The hand pile rotates after each play (stack B onto H is the only direction); the table reports the order and game takes it. **Card reading** behind a `Scanner` interface; the reader will be a Python `vision` service (picamera2 + OpenCV/OCR, D5) that table asks over MQTT, built once the test shots and lighting exist (#113). Playfield ops stay virtual until the playfield machine (#95). (#114) | ✅ |
 
 Update this table when a decision is made or changed.
 
@@ -250,6 +254,7 @@ buddy/
 │   │   └── game/            ← Riftbound: riftbound/ lib (cards, decks, rules, AI), table moves, decks/ (Phase 2)
 │   ├── tools/voice/         ← commands.tsv (corpus) + buddy_voice (record/train/eval, runs on the PC)
 │   ├── firmware/pico-motion/ ← Pico 2 firmware: all servos (separate CMake project, D17)
+│   ├── firmware/pico-dispenser/ ← SKR Pico firmware for the dispensers, built per role (D24)
 │   ├── android/screener-ime/ ← keyboard on the screener phone: types and reads back text (Gradle project, Kotlin, #66)
 │   └── deploy/              ← PC scripts; pi/ = scripts that run on the Pi; config/ = units, env example, PipeWire
 └── parts/                   ← printable parts: one folder per module (dispenser/, pc-case/, hex-driver/): print plates at its
@@ -265,7 +270,7 @@ buddy/
 | Inner (try things) | CLion Full Remote Mode → Run/Debug. Syncs to `~/buddy/dev` on the Pi, builds Debug there, runs/debugs there. Stop the deployed unit first (same MQTT client id). |
 | Test | `deploy/test.sh` (gtest under ASan/UBSan, pytest, shellcheck); `deploy/test.sh --pi` runs the C++ tests on the Pi |
 | Keep | `git commit && git push` (GitHub, public: no secrets, no voice data) |
-| Firmware | `deploy/deploy.sh --firmware`: build `firmware/pico-motion` on the Pi, flash the Pico (`picotool load -x -f`) |
+| Firmware | `deploy/deploy.sh --firmware[=motion,hand,deck]`: build `firmware/pico-motion` / `pico-dispenser` on the Pi, flash the boards (`picotool load -x -f`) |
 | Deploy | `deploy/deploy.sh [service…]` → rsync to `~/buddy/src`, Release build (C++) or uv sync (Python), install to `~/buddy/bin`, restart `buddy@<service>` |
 | Check | `deploy/logs.sh <service>`, `deploy/status.sh [-l]`, `ssh buddy "mosquitto_sub -v -t 'buddy/#'"`, panel `http://buddy.local:8080` |
 | Try one command | `deploy/run.sh <service> <flags>`: the service's offline mode on the Pi with `buddy.env` loaded (`hue --cmd list`, `brain --test "…"`; examples in `README.md`) |
