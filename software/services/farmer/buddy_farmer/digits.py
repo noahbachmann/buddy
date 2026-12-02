@@ -131,13 +131,33 @@ class Reader:
             return None
         out = []
         for _, _, _, _, c in blobs:
-            dists = sorted((float(np.abs(c - g.mask).mean()), g.char) for g in self.glyphs)
-            dist, char = dists[0]
-            other = next((d for d, ch in dists if ch != char), 1.0)
-            if dist > MAX_DIST or other - dist < MIN_MARGIN:
+            char = self._char(c)
+            if char is None:
                 return None
             out.append(char)
         return "".join(out)
+
+    def _char(self, c: np.ndarray) -> str | None:
+        """The nearest glyph's character; None when too far or another character is about as near."""
+        dists = sorted((float(np.abs(c - g.mask).mean()), g.char) for g in self.glyphs)
+        dist, char = dists[0]
+        other = next((d for d, ch in dists if ch != char), 1.0)
+        return None if dist > MAX_DIST or other - dist < MIN_MARGIN else char
+
+    def read_amount(self, frame: np.ndarray, box: Box) -> int | None:
+        """"<n>x <name>" (Storage Full's line, 2026-12-03): the digits before the first 'x', the name after it never
+        read; None unless every blob before it reads as a digit and the 'x' follows."""
+        if not self.glyphs:
+            return None
+        digits = ""
+        for _, _, _, _, c in components(box.crop(frame)):
+            char = self._char(c)
+            if char == "x" and digits:
+                return int(digits)
+            if char is None or not char.isdigit():
+                return None
+            digits += char
+        return None
 
     def read_int(self, frame: np.ndarray, box: Box, coloured: bool = False) -> int | None:
         text = self.read(frame, box, coloured)

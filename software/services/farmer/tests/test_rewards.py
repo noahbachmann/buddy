@@ -36,6 +36,9 @@ class Reader:
     def read_ratio(self, f, box):
         return (0, 4)
 
+    def read_amount(self, f, box):
+        return getattr(self.phone, "full_amount", None)   # Storage Full's "<n>x"
+
 
 def run(tpl, tmp_path, screens, edges, effects=None, at=None, start="home", minutes=3, store=None):
     clock = Clock()
@@ -92,6 +95,23 @@ def test_an_upgrade_round_sends_the_season_back_for_what_was_left(tpl, tmp_path,
     assert s.rewards._season_due() == retry
 
 
+@pytest.mark.parametrize("detail,space,retry", [
+    ("0 claimed, 1 didn't fit, scrolled 5×, left elixir 150000", {"gold": 0, "elixir": 100_000}, False),
+    ("0 claimed, 1 didn't fit, scrolled 5×, left elixir 150000", {"gold": 0, "elixir": 150_000}, True),
+    ("0 claimed, 2 didn't fit, scrolled 5×, left elixir 150000, left gold 5000", {"gold": 9000, "elixir": 0}, True),
+    ("0 claimed, 2 didn't fit, scrolled 5×, left elixir 150000, left ?", {"gold": 0, "elixir": 0}, True),
+    ("0 claimed, 1 didn't fit, scrolled 5×, left elixir 150000", None, True),        # room unknown: tried
+    ("0 claimed, 1 didn't fit, scrolled 5×", {"gold": 0, "elixir": 0}, True)])     # before the ledger
+def test_the_season_is_visited_again_only_when_a_left_tile_fits(tpl, tmp_path, monkeypatch, detail, space, retry):
+    # 12-02: from 16:47 every upgrade round reopened the track for a 150,000 elixir tile, into full storages
+    store = Store(tmp_path / "f.db")
+    store.add_event(1, "season", detail, ts=Clock()() - 2 * 3600)
+    s, _, _ = run(tpl, tmp_path, {"home": HOME}, {}, store=store, minutes=1)
+    monkeypatch.setattr(s, "_space", lambda: space)
+    s.rewards.after_spend()
+    assert s.rewards._season_due() == retry
+
+
 @pytest.mark.parametrize("full,reading,pick", [({"gold"}, {}, "elixir"), ({"elixir"}, {}, "gold"),
                                                (set(), {"gold": 4_000_000, "elixir": 2_000_000}, "elixir"),
                                                ({"gold", "elixir"}, {}, None)])
@@ -129,10 +149,26 @@ def test_the_season_claims_every_free_reward_and_leaves_what_does_not_fit(tpl, t
     assert [x for x in t if x[1] == "tap"] == [("track", "tap"), ("track2", "tap"), ("track3", "tap")]
     assert ("chest", "open") in t and ("item", "continue_room") in t and ("full", "close") in t
     assert ("start", "close") in t and t.count(("home", "season")) == 1
-    assert events(s, "season") == ["2 claimed, 1 didn't fit, scrolled 1×"]   # the start view looked the same
+    assert events(s, "season") == ["2 claimed, 1 didn't fit, scrolled 1×, left ?"]   # the start view looked the same
     taps = s.store.db.execute("SELECT x, y FROM actions WHERE action = 'claim_tile'").fetchall()
     c = CLAIM_AT.center
     assert all(abs(x - c[0]) < 45 and abs(y - c[1]) < 20 for x, y in taps)
+
+
+def test_a_tile_that_does_not_fit_is_kept_with_its_amount(tpl, tmp_path, monkeypatch):
+    phones = []
+    monkeypatch.setattr("buddy_farmer.colours.green_tiles",
+                        lambda f, band: [CLAIM_AT.center] if phones and phones[0].name in TILES else [])
+    monkeypatch.setattr("buddy_farmer.colours.reward", lambda f, box: "elixir")
+    orig = FlowPhone.__init__
+
+    def init(self, *a, **k):
+        orig(self, *a, **k)
+        self.full_amount = 150_000
+        phones.append(self)
+    monkeypatch.setattr(FlowPhone, "__init__", init)
+    s, _, _ = run(tpl, tmp_path, SEASON, SEASON_EDGES)
+    assert events(s, "season") == ["2 claimed, 1 didn't fit, scrolled 1×, left elixir 150000"]
 
 
 def test_the_season_waits_six_hours_across_sessions(tpl, tmp_path):

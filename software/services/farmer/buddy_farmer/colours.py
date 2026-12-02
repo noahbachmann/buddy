@@ -46,6 +46,19 @@ def coin(frame, box) -> str | None:
     return None
 
 
+def reward(frame, box) -> str | None:
+    """A reward's resource by its picture (Storage Full's icon): gold or elixir as `coin`, dark elixir by its
+    dark purple bottles (measured 2026-12-03: 0.43 of the box, the elixir popup 0.02); None otherwise."""
+    if frame is None:
+        return None
+    if (r := coin(frame, box)) is not None:
+        return r
+    hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    dark = (h >= 110) & (h <= 170) & (s > 40) & (v > 15) & (v < 90)
+    return "dark" if float(dark.mean()) > 0.2 else None
+
+
 # A building's footprint of plain grass (full px): a 3×3 at full zoom-out is ~85 wide. A tile-sized window (44) found
 # the gaps between buildings inside the walls first: nothing fitted there (2026-12-01, TH8's Barracks and new pieces)
 FOOTPRINT = 120

@@ -96,6 +96,16 @@ def test_a_coloured_number_must_be_grouped_by_threes(tmp_path):
     assert r.read_int(yellow_offer("255 602", snow_at=3 + 33 + 2), NUMBERS["loot_gold"], coloured=True) is None
 
 
+def test_an_amount_is_the_digits_before_the_x(tmp_path):
+    # Storage Full: "150000x Elixir"; what follows the x is never read
+    r = learned(tmp_path)
+    r.learn(frame(numbers={"elixir": "8x"}), NUMBERS["elixir"], "8x")
+    assert r.read_amount(frame(numbers={"gold": "2500xA"}), NUMBERS["gold"]) == 2500
+    assert r.read_amount(frame(numbers={"gold": "2500"}), NUMBERS["gold"]) is None    # no x: not an amount
+    assert r.read_amount(frame(numbers={"gold": "x25"}), NUMBERS["gold"]) is None     # nothing before it
+    assert r.read_amount(frame(numbers={"gold": "2A5x"}), NUMBERS["gold"]) is None    # unreadable before it
+
+
 def test_learning_needs_one_blob_per_character(tmp_path):
     with pytest.raises(ValueError):
         Reader(tmp_path).learn(frame(numbers={"gold": "123"}), NUMBERS["gold"], "1234")
@@ -111,3 +121,14 @@ def test_real_screenshots():
     from buddy_farmer.fixtures import check
     n, wrong = check(DATA / "fixtures", DATA / "templates")
     assert not wrong, f"{len(wrong)} of {n}:\n" + "\n".join(wrong)
+
+
+@pytest.mark.skipif(not (DATA / "fixtures/storage-full.png").exists(), reason="no host fixtures")
+@pytest.mark.parametrize("name,resource,amount", [("storage-full", "elixir", 150000),
+                                                  ("storage-full-dim", "dark", 2500)])
+def test_storage_full_names_its_reward(name, resource, amount):
+    from buddy_farmer import colours
+    from buddy_farmer.layout import FULL_AMOUNT, FULL_ICON
+    img = cv2.imread(str(DATA / f"fixtures/{name}.png"))
+    assert Reader(DATA / "templates/glyphs").read_amount(img, FULL_AMOUNT) == amount
+    assert colours.reward(img, FULL_ICON) == resource

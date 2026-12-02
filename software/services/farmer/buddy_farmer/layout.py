@@ -348,6 +348,9 @@ MARKS["choose_close"] = Mark(Box(1640, 122, 56, 58))
 # its two cards (gold left, elixir right, seen once ⚠️): the red "Storage full!" over a card that doesn't fit
 CHOICE_FULL = {"gold": Box(794, 342, 198, 28), "elixir": Box(1284, 342, 198, 28)}
 CHOICE_PICK = {"gold": Box(800, 830, 184, 70), "elixir": Box(1290, 830, 186, 70)}   # their Choose! buttons
+# Storage Full's line "<n>x <resource>" (centred over the icon: the box spans the popup) and the icon below it
+FULL_AMOUNT = Box(580, 366, 1130, 56)
+FULL_ICON = Box(680, 500, 380, 220)
 MARKS["storage_close"] = Mark(Box(1640, 136, 76, 74))   # its own X: popup_close scored 0.45 over the season
 # "Town Hall Upgraded!" (boosts for 4 days, seen 2026-12-01 at TH8): its own X (popup_close 0.17 on it)
 MARKS["thup_title"] = Mark(Box(870, 360, 544, 60))

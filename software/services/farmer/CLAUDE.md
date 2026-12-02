@@ -45,7 +45,7 @@ rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 | `loot.py` | Target rule (pure): `Need` weights → an offer's value, each resource capped at the storages' room (`session._space()`: caps − HUD; the threshold is redone per raid sitting with it); `best_threshold` = the scouted value that maximises net loot per hour (search cost and time against raid time and win share) |
 | `dayplan.py` | The day's plan (pure): night shifted, play time Beta over `DAY_H` capped by what fits, sessions/breaks/meals/away, the 2 h rule |
 | `day.py` | Today's plan (stored, `plan-secret` seeds it) and every reason to wait between sessions; runs one session per step |
-| `rewards.py` | Free rewards (#106), any active mode: the Loot Cart (tap → bar → Collect; at the session's start and after every upgrade round), achievements (the Town Hall icon's red badge → profile → My Profile → Claim Reward → close, again until the badge is gone; once a session when none showed) and the season track's free row (every 6 h across sessions: green tiles by colour, `colours.green_tiles`, left to right, then strokes back to the start; chests via the session's chest steps, Storage Full closed and the tile left). Reward rooms (chests, the Hoggy Bank) are known by their background: tapped through |
+| `rewards.py` | Free rewards (#106), any active mode: the Loot Cart (tap → bar → Collect; at the session's start and after every upgrade round), achievements (the Town Hall icon's red badge → profile → My Profile → Claim Reward → close, again until the badge is gone; once a session when none showed) and the season track's free row (every 6 h across sessions: green tiles by colour, `colours.green_tiles`, left to right, then strokes back to the start; chests via the session's chest steps, Storage Full closed and the tile left, its amount and resource kept in the event: an upgrade round sends the bot back only once the room holds one). Reward rooms (chests, the Hoggy Bank) are known by their background: tapped through |
 | `huts.py` | Builder's huts (#106): gems ≥ the next price (game data `WORKER_COST_*`) → `Hub.ask_hut` (Buy / Not now) → `huts.json`; on Buy: the hut row (`buy_hut`, `gems=True`) → ghost → ✓ → the HUD's total checked; screens after the row unseen ⚠️: anything else holds |
 | `gems.py` | The gem ledger read back (pure): income by source, per day, the next hut's price and ETA (`--cmd gems`) |
 | `store.py` | SQLite `farmer.db`: sessions, actions, events, readings, searches, raids, gems (schema 4) |
@@ -118,6 +118,9 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   "2x" after each number: `layout.COLOURED` boxes are read with `coloured=True` (min of red and green, blobs touching
   the box's top/bottom dropped, cut at the first wide gap, groups of three checked: snow through the band adds a
   "1", the icon swallows a last digit; either reads as None). 17 of 28 2x offers read both, 0 wrong.
+- Storage Full's "150000x Elixir" reads with the HUD's digit glyphs plus an `x` (`read_amount`: the digits before
+  it). Learning the whole "150000x" saved 10 new digit glyphs too and broke `scout.png`'s gold: learn only what's
+  missing (the glyph files can be copied in by hand), then `--cmd fixtures`.
 - The digits are ~9 × 11 px in the half-size stream: readable, but every new digit needs a glyph first (an unknown
   one reads as None, never a guess).
 - A pinch from the game's start view changes nothing; from a builder row's zoomed-in view it ends further out than

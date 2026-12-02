@@ -9,7 +9,9 @@ view it opens on (the current progress), then stroke by stroke back to the track
 a chest opens in its room (the session's chest steps: Tap!, Continue, Skip); (found by colour: green; claimed is grey, not reached light blue) a resource that doesn't fit shows
 "Storage Full … Sell the extra for gems?" (all or nothing): closed with its X, the tile left. "Choose your
 reward!" (gold or elixir): the side with room, else closed. Never sold (Dev): after an upgrade round spent loot the
-track is visited again (at most hourly) for what was left. Nothing else in the
+track is visited again (at most hourly) for what was left, once the storages have room for it: Storage Full names
+the amount ("150000x Elixir") and its icon the resource, both kept in the visit's event (`left`; unread → retried
+as before). Nothing else in the
 window is ever tapped (the paid row, the pass offer with its CHF button, the Hoggy Bank, perks): `screens.target`
 allows a claim only inside the free row's band. At most every 6 h, counted across sessions (events); 24 h after a visit that claimed nothing.
 
@@ -23,7 +25,7 @@ import cv2
 import numpy as np
 
 from . import colours
-from .layout import CHOICE_FULL, CLAIM_BAND, PROFILE_BADGE
+from .layout import CHOICE_FULL, CLAIM_BAND, FULL_AMOUNT, FULL_ICON, PROFILE_BADGE
 from .screens import Kind
 
 SEASON_EVERY_S = 6 * 3600
@@ -54,7 +56,7 @@ class Rewards:
         s = self.s
         self._cart_pending = True
         last = s.store.events(s.clock() - SEASON_EMPTY_S, "season")
-        if last and _left(last[-1][2]) and s.clock() - last[-1][0] >= RETRY_S:
+        if last and _left(last[-1][2]) and s.clock() - last[-1][0] >= RETRY_S and _fits(last[-1][2], s._space()):
             self._season_retry = True
 
     def _cart_due(self) -> bool:
@@ -168,6 +170,7 @@ class Rewards:
         s.tap(v, "season")
         w = s.look()
         claimed, strokes, chests, full = 0, 0, 0, 0
+        left: list[str] = []                 # what each Storage Full asked: "elixir 150000", "?" unread
         tried: list[tuple[int, int]] = []    # claims in this view that didn't go (Storage Full)
         last: tuple[int, int] | None = None
         while claimed < MAX_CLAIMS:
@@ -186,6 +189,7 @@ class Rewards:
                 continue
             if w.kind in (Kind.STORAGE_FULL, Kind.CHOOSE):   # doesn't fit (all or nothing) / no side fits: left
                 full += 1
+                left.append(self._full_left() if w.kind == Kind.STORAGE_FULL else "?")
                 if last is not None:
                     tried.append(last)
                 s.sleep(s.human.delay("read"))
@@ -216,8 +220,8 @@ class Rewards:
             w = s.look()
             if w.kind == Kind.SEASON and _same(before, s._frame):
                 break   # the track's start
-        s.store.add_event(s.sid, "season", f"{claimed - full} claimed, {full} didn't fit, scrolled {strokes}×",
-                          ts=s.clock())
+        s.store.add_event(s.sid, "season", f"{claimed - full} claimed, {full} didn't fit, scrolled {strokes}×"
+                          + "".join(f", left {x}" for x in left), ts=s.clock())
         s.log(f"season: {claimed - full} claimed, {full} didn't fit")
         if w.kind == Kind.SEASON:
             s.sleep(s.human.delay("read"))
@@ -235,6 +239,12 @@ class Rewards:
         r = s.status.reading
         return min(free, key=lambda side: r.get(side) or 0)
 
+    def _full_left(self) -> str:
+        """Storage Full's reward as "<resource> <amount>"; "?" when either doesn't read."""
+        f = self.s._frame
+        r, n = colours.reward(f, FULL_ICON), self.s.reader.read_amount(f, FULL_AMOUNT)
+        return f"{r} {n}" if r is not None and n is not None else "?"
+
     def _claims(self) -> list[tuple[int, int]]:
         """The free row's claimable tiles (green; full px), left to right. By colour: the Claim! text over each
         tile's own art matched 0.4–0.7 as a template (2026-11-30)."""
@@ -247,6 +257,19 @@ def _left(detail: str) -> bool:
         return int(detail.split(", ")[1].split()[0]) > 0
     except (IndexError, ValueError):
         return False
+
+
+def _fits(detail: str, space: dict[str, int] | None) -> bool:
+    """Whether a tile the visit left fits now: one unread or no known room → True (tried); else one whose amount the
+    storages' room holds (all or nothing)."""
+    left = [x.removeprefix("left ") for x in detail.split(", ") if x.startswith("left ")]
+    if not left or space is None or "?" in left:
+        return True
+    for x in left:
+        r, n = x.split()
+        if space.get(r, 0) >= int(n):
+            return True
+    return False
 
 
 def _same(a, b) -> bool:
