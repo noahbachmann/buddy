@@ -7,9 +7,11 @@ at a session's start and again after every upgrade round (spending makes room).
 **Season track** (the pass's button bottom left): every claimable tile in the free row, left to right, first in the
 view it opens on (the current progress), then stroke by stroke back to the track's start. An item claims in place;
 a chest opens in its room (the session's chest steps: Tap!, Continue, Skip); (found by colour: green; claimed is grey, not reached light blue) a resource that doesn't fit shows
-"Storage Full … Sell the extra for gems?" (all or nothing): closed with its X, the tile left. "Choose your
-reward!" (gold or elixir): the side with room, else closed. Never sold (Dev): after an upgrade round spent loot the
-track is visited again (at most hourly) for what was left, once the storages have room for it: Storage Full names
+"Storage Full … Sell the extra for gems?" (all or nothing): with `BUDDY_FARMER_SELL_FULL` on sold (Dev 2026-12-03:
+what fits goes in, the rest for gems), else closed with its X and the tile left. "Choose your reward!" (gold or
+elixir): the side with room; none: with selling on the side the HUD holds less of, else closed. Left tiles: after
+an upgrade round spent loot the track is visited again (at most hourly) for what was left, once the storages have
+room for it: Storage Full names
 the amount ("150000x Elixir") and its icon the resource, both kept in the visit's event (`left`; unread → retried
 as before). Nothing else in the
 window is ever tapped (the paid row, the pass offer with its CHF button, the Hoggy Bank, perks): `screens.target`
@@ -46,12 +48,12 @@ class Rewards:
         self._cart_pending = True      # at the session's start, then after every spend round
         self._cart_after = 0.0         # ... but at most every CART_EVERY_S
         self._season_checked = False   # this session looked (or found no button): not again
-        self._season_retry = False     # an upgrade round made room for tiles left last time (Dev: never sold)
+        self._season_retry = False     # an upgrade round made room for tiles left last time (unsold)
         self._ach_checked = False      # achievements looked at this session: not again
 
     def after_spend(self) -> None:
         """An upgrade round spent loot: the cart may fit more now, and so may the season's resource tiles that
-        didn't (Dev, 2026-11-30: collect them after upgrades, never sell them for gems). The track again at most
+        didn't (Dev, 2026-11-30: collect them after upgrades; with selling on none are left). The track again at most
         every `RETRY_S`, only when the last visit left something."""
         s = self.s
         self._cart_pending = True
@@ -171,6 +173,8 @@ class Rewards:
         w = s.look()
         claimed, strokes, chests, full = 0, 0, 0, 0
         left: list[str] = []                 # what each Storage Full asked: "elixir 150000", "?" unread
+        sold: list[str] = []                 # the same, sold for gems (BUDDY_FARMER_SELL_FULL)
+        selling = False                      # the last tap was Sell: Storage Full again means it didn't go
         tried: list[tuple[int, int]] = []    # claims in this view that didn't go (Storage Full)
         last: tuple[int, int] | None = None
         while claimed < MAX_CLAIMS:
@@ -187,7 +191,18 @@ class Rewards:
                 s.tap(w, side)
                 w = s.look()
                 continue
+            if w.kind == Kind.STORAGE_FULL and s.lim.sell_full and "storage_sell" in w.hits and not selling:
+                selling = True
+                sold.append(self._full_left())
+                s.sleep(s.human.delay("read"))
+                s.tap(w, "sell", gems=True)
+                s.note_gems("season")
+                w = s.look()   # ⚠️ unseen (12-03): the track again, the tile claimed
+                continue
             if w.kind in (Kind.STORAGE_FULL, Kind.CHOOSE):   # doesn't fit (all or nothing) / no side fits: left
+                if selling:
+                    sold.pop()   # still there after Sell: not sold
+                selling = False
                 full += 1
                 left.append(self._full_left() if w.kind == Kind.STORAGE_FULL else "?")
                 if last is not None:
@@ -202,6 +217,7 @@ class Rewards:
                     continue
                 break   # anything else: `_step` deals with it
             s._loops["rewards"] = 0
+            selling = False
             pts = [p for p in self._claims() if all(abs(p[0] - a) > 30 or abs(p[1] - b) > 30 for a, b in tried)]
             if pts:
                 last = pts[0]
@@ -221,7 +237,7 @@ class Rewards:
             if w.kind == Kind.SEASON and _same(before, s._frame):
                 break   # the track's start
         s.store.add_event(s.sid, "season", f"{claimed - full} claimed, {full} didn't fit, scrolled {strokes}×"
-                          + "".join(f", left {x}" for x in left), ts=s.clock())
+                          + "".join(f", left {x}" for x in left) + "".join(f", sold {x}" for x in sold), ts=s.clock())
         s.log(f"season: {claimed - full} claimed, {full} didn't fit")
         if w.kind == Kind.SEASON:
             s.sleep(s.human.delay("read"))
@@ -231,9 +247,11 @@ class Rewards:
 
     def _choice(self) -> str | None:
         """"Choose your reward!": the side whose card doesn't say "Storage full!"; both free → the resource the HUD
-        holds less of; both full → None."""
+        holds less of; both full → that one too when selling is on (its Storage Full sells it), else None."""
         s = self.s
         free = [side for side, box in CHOICE_FULL.items() if not colours.is_red_text(s._frame, box)]
+        if not free and s.lim.sell_full:
+            free = list(CHOICE_FULL)
         if len(free) < 2:
             return free[0] if free else None
         r = s.status.reading

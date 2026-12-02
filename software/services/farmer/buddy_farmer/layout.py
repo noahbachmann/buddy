@@ -351,6 +351,8 @@ CHOICE_PICK = {"gold": Box(800, 830, 184, 70), "elixir": Box(1290, 830, 186, 70)
 # Storage Full's line "<n>x <resource>" (centred over the icon: the box spans the popup) and the icon below it
 FULL_AMOUNT = Box(580, 366, 1130, 56)
 FULL_ICON = Box(680, 500, 380, 220)
+# its "Sell for N Gems" (the label's first words: N changes): tapped only with BUDDY_FARMER_SELL_FULL on
+MARKS["storage_sell"] = Mark(Box(1060, 784, 136, 32), search=Box(900, 700, 500, 200), tap=Box(-40, -12, 216, 80))
 MARKS["storage_close"] = Mark(Box(1640, 136, 76, 74))   # its own X: popup_close scored 0.45 over the season
 # "Town Hall Upgraded!" (boosts for 4 days, seen 2026-12-01 at TH8): its own X (popup_close 0.17 on it)
 MARKS["thup_title"] = Mark(Box(870, 360, 544, 60))

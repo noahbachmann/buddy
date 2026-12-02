@@ -38,6 +38,7 @@ class Config:
     min_offer: int = 350_000     # attack threshold (gold + elixir offered) until enough is scouted to compute it
     upgrades: str = "off"        # on: sessions spend the loot by Dev's rules (#105: builder menu, the Data Export)
     th_yes: int = 0              # the highest Town Hall Dev said yes to (#105: rule 3 asks per TH)
+    sell_full: str = "off"       # on: a resource reward that doesn't fit is sold for gems (Dev 2026-12-03, #106)
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -66,6 +67,7 @@ class Config:
             min_offer=env_int("BUDDY_FARMER_MIN_OFFER", d.min_offer),
             upgrades=env_string("BUDDY_FARMER_UPGRADES", d.upgrades),
             th_yes=env_int("BUDDY_FARMER_TH_YES", d.th_yes),
+            sell_full=env_string("BUDDY_FARMER_SELL_FULL", d.sell_full),
         )
         c.validate()
         return c
@@ -73,6 +75,8 @@ class Config:
     def validate(self) -> None:
         if self.upgrades not in ("on", "off") or not 0 <= self.th_yes <= 20:
             raise ValueError("BUDDY_FARMER_UPGRADES on|off, BUDDY_FARMER_TH_YES 0..20")
+        if self.sell_full not in ("on", "off"):
+            raise ValueError(f"BUDDY_FARMER_SELL_FULL={self.sell_full!r}: on|off")
         from .dayplan import parse_clock_range, parse_hours
         if self.mode not in MODES:
             raise ValueError(f"BUDDY_FARMER_MODE={self.mode!r}: {'|'.join(MODES)}")

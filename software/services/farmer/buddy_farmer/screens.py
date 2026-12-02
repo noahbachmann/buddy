@@ -81,8 +81,8 @@ class Kind(StrEnum):
 
 
 # Popups left only by their own X (each draws its own: popup_close scores low on it), known by their marks. Their
-# rule (before POPUP), tap and way out come from here. Nothing else on them is ever tapped (Sell for gems, gems,
-# CHF).
+# rule (before POPUP), tap and way out come from here. Nothing else on them is ever tapped (gems, CHF), but Storage
+# Full's Sell for gems with `gems=True` (`GEMS`: the season flow, BUDDY_FARMER_SELL_FULL on).
 CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
     Kind.STORAGE_FULL: (("storage_title",), "storage_close"),
     Kind.TH_UPGRADED: (("thup_title",), "thup_close"),
@@ -173,6 +173,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
     **{k: {"close": x} for k, (_, x) in CLOSED_BY_X.items()},
+    Kind.STORAGE_FULL: {"close": "storage_close", "sell": "storage_sell"},
     Kind.CHOOSE: {"close": "choose_close", "gold": CHOICE_PICK["gold"], "elixir": CHOICE_PICK["elixir"]},
     # achievements (#106): My Profile's tab, its Home Village list (looked for, never tapped), Claim Reward
     Kind.PROFILE: {"settings": SETTINGS_TAB, "close": "profile_close", "mine": MY_PROFILE_TAB,
@@ -232,6 +233,8 @@ SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.W
          (Kind.WALL_BAR, "upgrade_gold"), (Kind.WALL_BAR, "upgrade_elixir"),
          (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
+# Gems in or out: refused unless the caller passes `gems=True` (a reward sold, Dev 2026-12-03)
+GEMS = {(Kind.STORAGE_FULL, "sell")}
 LOOKS = {"village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
@@ -415,7 +418,7 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         return Box(at[0] - 6, at[1] - 6, 13, 13)
     spec = TAPS.get(screen.kind, {}).get(action)
     if (spec is None or action in LOOKS or ((screen.kind, action) in FARM and not farm)
-            or ((screen.kind, action) in SPEND and not spend)):
+            or ((screen.kind, action) in SPEND and not spend) or ((screen.kind, action) in GEMS and not gems)):
         raise Forbidden(f"{screen.kind}: {action!r} isn't allowed")
     if screen.kind == Kind.CONFIRM and action in UNDER and not any(m in screen.hits for m in UNDER[action]):
         raise Forbidden(f"confirm: {action!r} under an unknown question")

@@ -13,7 +13,8 @@ search until an offer clears the threshold, ≤ `RAID_DAY` a day; the farming ar
 a session at its first battle and fixed in My Army; results in `raids`; no raid without 300k gold + elixir room by
 the storages' caps; after 3 unreadable offers in a row no more searching that session: each Next costs gold).
 `BUDDY_FARMER_UPGRADES=on` (any active mode): each session spends the loot by Dev's rules (#105, `upgrades.py`),
-before the rewards (full storages take nothing); the Town Hall only with Dev's yes: asked on Telegram per TH once
+before the rewards (full storages take nothing); `BUDDY_FARMER_SELL_FULL=on`: a season resource that doesn't fit is
+sold for gems (Dev 2026-12-03), off: left for later; the Town Hall only with Dev's yes: asked on Telegram per TH once
 rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 
 ## Modules (`buddy_farmer/`)
@@ -76,7 +77,7 @@ first shows under the New filter (#112; until then that piece takes the first Ne
 - Act only on a screen read the same twice; unknown → hold for Dev (frame saved), never a blind tap.
 - Taps only via `screens.target()`; nothing in the shop, no gem button (but `buy_hut`, `gems=True`, after Dev's
   Buy on Telegram: `huts.py`), never Boost Army or Surrender. A season claim only inside the free row's band (right
-  of the pass offer's CHF button, below the paid row); Storage Full's "Sell for gems" never (Dev, 2026-11-30). Find a Match,
+  of the pass offer's CHF button, below the paid row); Storage Full's "Sell for gems" only with `BUDDY_FARMER_SELL_FULL=on` (Dev, 2026-12-03; never before), `gems=True`, from the season flow. Find a Match,
   Next (gold), the army edit and every drop are `FARM` actions: refused unless the session farms
   (`target(…, farm=True)`); a builder menu row and the upgrade window's Confirm are `SPEND` actions (`spend=True`,
   only `upgrades.py`). A drop's point is checked against the HUD's buttons. Okay answers only "Remove troops /
@@ -188,7 +189,7 @@ first shows under the New filter (#112; until then that piece takes the first Ne
 - The season window: the free row's claimable tiles are green (claimed grey with ✓, not reached light blue); "Claim!"
   as a template scored 0.4–0.7 over the tiles' art, the colour finds them all. An item claims in place; a chest
   opens in a room (torch, window: `room_tap`, `room_continue`), not the kitchen. A resource that doesn't fit: Storage
-  Full, "Sell the extra for 5 Gems?" (X: all or nothing, the tile stays). Never sold (Dev): an upgrade round
+  Full, "Sell the extra for 5 Gems?" (X: all or nothing, the tile stays; `BUDDY_FARMER_SELL_FULL=on`: Sell, Dev 12-03 ⚠️ the screen after it unseen). Unsold: an upgrade round
   that spent loot sends the bot back to the track (at most hourly) for what was left. "Choose your reward!": gold
   card left, elixir right, a red "Storage full!" over a card that doesn't fit. A stroke at the track's start changes ~3 % of the row (tile shine), a real
   one ~35 %. The window's first open in a season shows the Task Cards over it, with the girl's tutorial bubble ⚠️.

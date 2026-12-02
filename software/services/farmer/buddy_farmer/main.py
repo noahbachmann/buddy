@@ -78,7 +78,8 @@ def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, o
     s = Session(phone, Templates(cfg.templates_dir), Reader(cfg.templates_dir / "glyphs"),
                 Human(random.Random()), store, hub,
                 Limits(battery_min=cfg.battery_min, temp_pause_c=cfg.temp_pause_c, scout_day=cfg.scout_day,
-                       scout_gold_min=cfg.scout_gold_min, raid_day=cfg.raid_day, min_offer=cfg.min_offer),
+                       scout_gold_min=cfg.scout_gold_min, raid_day=cfg.raid_day, min_offer=cfg.min_offer,
+                       sell_full=cfg.sell_full == "on"),
                 cfg.data_dir / "unknown", log=log, on_status=on_status, mode=mode or cfg.mode)
     s.village = Village.from_config(s, cfg, log)
     return s

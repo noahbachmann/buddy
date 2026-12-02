@@ -99,7 +99,7 @@ class FlowPhone:
         s = classify(self.frame(), self.tpl)
         for action in TAPS.get(s.kind, {}):
             try:
-                b = target(s, action, farm=True, spend=True)
+                b = target(s, action, farm=True, spend=True, gems=True)
             except Forbidden:
                 continue
             if b.x <= x < b.x + b.w and b.y <= y < b.y + b.h:

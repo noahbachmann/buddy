@@ -40,12 +40,12 @@ class Reader:
         return getattr(self.phone, "full_amount", None)   # Storage Full's "<n>x"
 
 
-def run(tpl, tmp_path, screens, edges, effects=None, at=None, start="home", minutes=3, store=None):
+def run(tpl, tmp_path, screens, edges, effects=None, at=None, start="home", minutes=3, store=None, sell=False):
     clock = Clock()
     phone = FlowPhone(tpl, screens, edges, start, effects, at)
     phone.hud = {"gold": 3_000_000, "elixir": 4_000_000, "dark": 20_000, "gems": 312}
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), store or Store(tmp_path / "f.db"), FakeHub(),
-                Limits(), tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+                Limits(sell_full=sell), tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
     return s, phone, s.run(clock() + minutes * 60)
 
 
@@ -116,10 +116,20 @@ def test_the_season_is_visited_again_only_when_a_left_tile_fits(tpl, tmp_path, m
                                                (set(), {"gold": 4_000_000, "elixir": 2_000_000}, "elixir"),
                                                ({"gold", "elixir"}, {}, None)])
 def test_a_choice_takes_the_side_with_room_never_a_full_one(tpl, tmp_path, monkeypatch, full, reading, pick):
+    _choice(tpl, tmp_path, monkeypatch, full, reading, pick, sell=False)
+
+
+def test_a_choice_with_both_full_is_taken_when_selling(tpl, tmp_path, monkeypatch):
+    # Dev 2026-12-03: resource rewards may be sold; the side the HUD holds less of, its Storage Full sells it
+    _choice(tpl, tmp_path, monkeypatch, {"gold", "elixir"}, {"gold": 4_000_000, "elixir": 3_000_000}, "elixir",
+            sell=True)
+
+
+def _choice(tpl, tmp_path, monkeypatch, full, reading, pick, sell):
     from buddy_farmer.layout import CHOICE_FULL
     monkeypatch.setattr("buddy_farmer.colours.is_red_text",
                         lambda f, box: any(box == CHOICE_FULL[k] for k in full))
-    s, _, _ = run(tpl, tmp_path, {"home": VILLAGE}, {}, minutes=1)
+    s, _, _ = run(tpl, tmp_path, {"home": VILLAGE}, {}, minutes=1, sell=sell)
     s.status.reading = reading
     s._frame = frame([])
     assert s.rewards._choice() == pick
@@ -203,6 +213,56 @@ def test_a_claim_is_allowed_only_in_the_free_row(tpl):
         target(classify(frame(VILLAGE), tpl), "claim_tile", at=CLAIM_AT.center)
     full = classify(frame(["storage_title", "storage_close"]), tpl)
     assert full.kind == Kind.STORAGE_FULL and actions(full, farm=True, spend=True) == ["close"]
+
+
+def test_selling_a_reward_needs_the_gems_flag(tpl):
+    full = classify(frame(["storage_title", "storage_close", "storage_sell"]), tpl)
+    assert full.kind == Kind.STORAGE_FULL and "storage_sell" in full.hits
+    assert actions(full, farm=True, spend=True) == ["close"]   # never by a way out (`_leave`)
+    with pytest.raises(Forbidden):
+        target(full, "sell", spend=True)
+    target(full, "sell", gems=True)
+
+
+@pytest.mark.parametrize("sell,detail,tapped", [
+    (True, "3 claimed, 0 didn't fit, scrolled 1×, sold elixir 150000", ("full", "sell")),
+    (False, "2 claimed, 1 didn't fit, scrolled 1×, left elixir 150000", ("full", "close"))])
+def test_a_reward_that_does_not_fit_is_sold_only_when_switched_on(tpl, tmp_path, monkeypatch, sell, detail, tapped):
+    phones = []
+    monkeypatch.setattr("buddy_farmer.colours.green_tiles",
+                        lambda f, band: [CLAIM_AT.center] if phones and phones[0].name in TILES - {"track4"} else [])
+    monkeypatch.setattr("buddy_farmer.colours.reward", lambda f, box: "elixir")
+    orig = FlowPhone.__init__
+
+    def init(self, *a, **k):
+        orig(self, *a, **k)
+        self.full_amount = 150_000
+        phones.append(self)
+    monkeypatch.setattr(FlowPhone, "__init__", init)
+    screens = {**SEASON, "full": ["storage_title", "storage_close", "storage_sell"], "track4": TRACK}
+    edges = {**SEASON_EDGES, ("full", "sell"): "track4", ("track4", "drag"): "start"}
+    s, phone, reason = run(tpl, tmp_path, screens, edges, sell=sell)
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert tapped in phone.trail and ("full", "close" if sell else "sell") not in phone.trail
+    assert events(s, "season") == [detail]
+
+
+def test_a_sale_that_does_not_go_is_closed_not_repeated(tpl, tmp_path, monkeypatch):
+    phones = []
+    monkeypatch.setattr("buddy_farmer.colours.green_tiles",
+                        lambda f, band: [CLAIM_AT.center] if phones and phones[0].name in TILES else [])
+    monkeypatch.setattr("buddy_farmer.colours.reward", lambda f, box: "elixir")
+    orig = FlowPhone.__init__
+
+    def init(self, *a, **k):
+        orig(self, *a, **k)
+        self.full_amount = 150_000
+        phones.append(self)
+    monkeypatch.setattr(FlowPhone, "__init__", init)
+    screens = {**SEASON, "full": ["storage_title", "storage_close", "storage_sell"]}
+    s, phone, reason = run(tpl, tmp_path, screens, {**SEASON_EDGES, ("full", "sell"): "full"}, sell=True)
+    assert reason == sess.PLANNED and phone.trail.count(("full", "sell")) == 1 and ("full", "close") in phone.trail
+    assert events(s, "season") == ["2 claimed, 1 didn't fit, scrolled 1×, left elixir 150000"]
 
 
 def test_the_new_marks_sit_off_each_other(tpl):
