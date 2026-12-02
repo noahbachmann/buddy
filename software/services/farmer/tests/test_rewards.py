@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from flowphone import FlowPhone
 from synth import frame
-from test_session import VILLAGE, Clock, FakeHub, tpl  # noqa: F401  (fixture)
+from test_session import VILLAGE, Clock, FakeHub
 
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
@@ -37,7 +37,7 @@ class Reader:
         return (0, 4)
 
 
-def run(tpl, tmp_path, screens, edges, effects=None, at=None, start="home", minutes=3, store=None):  # noqa: F811
+def run(tpl, tmp_path, screens, edges, effects=None, at=None, start="home", minutes=3, store=None):
     clock = Clock()
     phone = FlowPhone(tpl, screens, edges, start, effects, at)
     phone.hud = {"gold": 3_000_000, "elixir": 4_000_000, "dark": 20_000, "gems": 312}
@@ -50,7 +50,7 @@ def events(s, kind):
     return [r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = ?", (kind,))]
 
 
-def test_the_loot_cart_is_collected_once_and_its_gain_stored(tpl, tmp_path):  # noqa: F811
+def test_the_loot_cart_is_collected_once_and_its_gain_stored(tpl, tmp_path):
     s, phone, reason = run(tpl, tmp_path, {"home": VILLAGE + ["cart"], "bar": VILLAGE + ["cart_title", "cart_collect"],
                                            "after": VILLAGE},
                            {("home", "cart"): "bar", ("bar", "grass"): "after"},
@@ -60,7 +60,7 @@ def test_the_loot_cart_is_collected_once_and_its_gain_stored(tpl, tmp_path):  # 
     assert events(s, "cart") == ["gold +1,000,000"]
 
 
-def test_the_cart_is_tried_again_after_a_spend_round(tpl, tmp_path):  # noqa: F811
+def test_the_cart_is_tried_again_after_a_spend_round(tpl, tmp_path):
     s, phone, _ = run(tpl, tmp_path, {"home": VILLAGE + ["cart"], "bar": VILLAGE + ["cart_title", "cart_collect"]},
                       {("home", "cart"): "bar", ("bar", "grass"): "home"}, minutes=30)
     assert phone.trail.count(("home", "cart")) == 1   # not every look: once a session
@@ -71,7 +71,7 @@ def test_the_cart_is_tried_again_after_a_spend_round(tpl, tmp_path):  # noqa: F8
 @pytest.mark.parametrize("detail,age_h,retry", [("2 claimed, 25 didn't fit, scrolled 16×", 2, True),
                                                 ("2 claimed, 25 didn't fit, scrolled 16×", 0.5, False),
                                                 ("7 claimed, 0 didn't fit, scrolled 9×", 2, False)])
-def test_an_upgrade_round_sends_the_season_back_for_what_was_left(tpl, tmp_path, detail, age_h, retry):  # noqa: F811
+def test_an_upgrade_round_sends_the_season_back_for_what_was_left(tpl, tmp_path, detail, age_h, retry):
     store = Store(tmp_path / "f.db")
     store.add_event(1, "season", detail, ts=Clock()() - age_h * 3600)
     s, phone, _ = run(tpl, tmp_path, {"home": HOME}, {}, store=store, minutes=1)
@@ -83,7 +83,7 @@ def test_an_upgrade_round_sends_the_season_back_for_what_was_left(tpl, tmp_path,
 @pytest.mark.parametrize("full,reading,pick", [({"gold"}, {}, "elixir"), ({"elixir"}, {}, "gold"),
                                                (set(), {"gold": 4_000_000, "elixir": 2_000_000}, "elixir"),
                                                ({"gold", "elixir"}, {}, None)])
-def test_a_choice_takes_the_side_with_room_never_a_full_one(tpl, tmp_path, monkeypatch, full, reading, pick):  # noqa: F811
+def test_a_choice_takes_the_side_with_room_never_a_full_one(tpl, tmp_path, monkeypatch, full, reading, pick):
     from buddy_farmer.layout import CHOICE_FULL
     monkeypatch.setattr("buddy_farmer.colours.is_red_text",
                         lambda f, box: any(box == CHOICE_FULL[k] for k in full))
@@ -105,7 +105,7 @@ SEASON_EDGES = {("home", "season"): "track", ("track", "tap"): "track2", ("track
                 ("start", "close"): "home"}
 
 
-def test_the_season_claims_every_free_reward_and_leaves_what_does_not_fit(tpl, tmp_path, monkeypatch):  # noqa: F811
+def test_the_season_claims_every_free_reward_and_leaves_what_does_not_fit(tpl, tmp_path, monkeypatch):
     phones = []
     monkeypatch.setattr("buddy_farmer.colours.green_tiles",
                         lambda f, band: [CLAIM_AT.center] if phones and phones[0].name in TILES else [])
@@ -123,14 +123,14 @@ def test_the_season_claims_every_free_reward_and_leaves_what_does_not_fit(tpl, t
     assert all(abs(x - c[0]) < 45 and abs(y - c[1]) < 20 for x, y in taps)
 
 
-def test_the_season_waits_six_hours_across_sessions(tpl, tmp_path):  # noqa: F811
+def test_the_season_waits_six_hours_across_sessions(tpl, tmp_path):
     store = Store(tmp_path / "f.db")
     store.add_event(1, "season", "earlier", ts=Clock()() - 3600)
     _, phone, _ = run(tpl, tmp_path, {"home": HOME}, {}, store=store)
     assert ("home", "season") not in phone.trail
 
 
-def test_a_visit_that_claimed_nothing_waits_a_day(tpl, tmp_path):  # noqa: F811
+def test_a_visit_that_claimed_nothing_waits_a_day(tpl, tmp_path):
     for age_h, detail, opened in ((7, "0 claimed, 9 didn't fit, scrolled 3×", False), (25, "0 claimed", True),
                                   (7, "2 claimed, 0 didn't fit, scrolled 1×", True)):
         store = Store(tmp_path / f"{age_h}{detail[0]}.db")
@@ -139,12 +139,12 @@ def test_a_visit_that_claimed_nothing_waits_a_day(tpl, tmp_path):  # noqa: F811
         assert (("home", "season") in phone.trail) == opened, (age_h, detail)
 
 
-def test_no_season_button_is_no_tap(tpl, tmp_path):  # noqa: F811
+def test_no_season_button_is_no_tap(tpl, tmp_path):
     s, phone, reason = run(tpl, tmp_path, {"home": VILLAGE}, {})
     assert reason == sess.PLANNED and not [x for x in phone.trail if x[1] in ("season", "claim_tile")]
 
 
-def test_a_claim_is_allowed_only_in_the_free_row(tpl):  # noqa: F811
+def test_a_claim_is_allowed_only_in_the_free_row(tpl):
     w = classify(frame(TRACK), tpl)
     assert w.kind == Kind.SEASON
     target(w, "claim_tile", at=CLAIM_AT.center)
@@ -157,7 +157,7 @@ def test_a_claim_is_allowed_only_in_the_free_row(tpl):  # noqa: F811
     assert full.kind == Kind.STORAGE_FULL and actions(full, farm=True, spend=True) == ["close"]
 
 
-def test_the_new_marks_sit_off_each_other(tpl):  # noqa: F811
+def test_the_new_marks_sit_off_each_other(tpl):
     assert classify(frame(VILLAGE + ["cart_title", "cart_collect"]), tpl).kind == Kind.CART
     assert classify(frame(["room_tap"]), tpl).kind == Kind.CHEST
     assert classify(frame(["room_continue"]), tpl).kind == Kind.REWARD

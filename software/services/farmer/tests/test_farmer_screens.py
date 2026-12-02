@@ -7,16 +7,8 @@ from buddy_farmer.screens import Forbidden, Kind, Screen, actions, classify, cla
 from buddy_farmer.templates import Templates
 
 
-@pytest.fixture
-def tpl(tmp_path):
-    t = Templates(tmp_path)
-    for name in MARKS:   # one frame per mark: some share a place (End Battle / Surrender)
-        t.cut(name, frame([name]))
-    return t
-
-
-def test_templates_survive_a_reload_and_match_any_frame_size(tmp_path, tpl):
-    t = Templates(tmp_path)
+def test_templates_survive_a_reload_and_match_any_frame_size(tpl):
+    t = Templates(tpl.dir)
     assert t.known() == set(MARKS) and t.missing() == []
     import cv2
     import numpy as np

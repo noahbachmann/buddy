@@ -1,4 +1,4 @@
-from test_session import VILLAGE, Clock, FakePhone, run, tpl  # noqa: F401  (fixture)
+from test_session import VILLAGE, Clock, FakePhone, run
 
 from buddy_farmer.gems import summarize
 from buddy_farmer.store import Store
@@ -27,7 +27,7 @@ def test_the_ledger_stores_changes_only_with_their_source(tmp_path):
     assert st.last_gems() == 335
 
 
-def test_a_session_puts_its_gem_reading_into_the_ledger(tpl, tmp_path):  # noqa: F811
+def test_a_session_puts_its_gem_reading_into_the_ledger(tpl, tmp_path):
     s, _, _, _ = run(tpl, tmp_path, FakePhone(["loading", VILLAGE]))
     assert [r[1:] for r in s.store.gems()] == [(1000, None, "unknown")]
 

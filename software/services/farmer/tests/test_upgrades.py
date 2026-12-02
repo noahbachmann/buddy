@@ -7,7 +7,7 @@ from flowphone import FlowPhone
 from synth import frame
 from test_gamedata import gd  # noqa: F401  (fixture: the synthetic game data)
 from test_planner import village
-from test_session import VILLAGE, Clock, FakeHub, tpl  # noqa: F401  (fixture)
+from test_session import VILLAGE, Clock, FakeHub
 
 from buddy_farmer import pieces
 from buddy_farmer import session as sess

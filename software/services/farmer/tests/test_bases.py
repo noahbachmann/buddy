@@ -3,7 +3,7 @@ import random
 
 import pytest
 from flowphone import FlowPhone
-from test_session import VILLAGE, Clock, FakeHub, _Reader, tpl  # noqa: F401  (fixture)
+from test_session import VILLAGE, Clock, FakeHub, _Reader
 
 from buddy_farmer.bases import Bases, links
 from buddy_farmer.human import Human
@@ -26,7 +26,7 @@ EDGES = {("home", "link"): "copy", ("copy", "slot3"): "notice", ("copy", "slot2"
          ("editor", "close"): "home", ("later", "cancel"): "discard", ("discard", "okay"): "editor"}
 
 
-def phone(tpl):  # noqa: F811
+def phone(tpl):
     return FlowPhone(tpl, SCREENS, dict(EDGES), "home", loading_reads=0)
 
 
@@ -36,7 +36,7 @@ def green(monkeypatch):
     monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [(600, 500), (1500, 640), (700, 800)])
 
 
-def session(tpl, tmp_path, phone):  # noqa: F811
+def session(tpl, tmp_path, phone):
     clock = Clock()
     s = Session(phone, tpl, _Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
@@ -44,7 +44,7 @@ def session(tpl, tmp_path, phone):  # noqa: F811
     return s
 
 
-def test_a_layout_is_placed_saved_and_set_active(tpl, tmp_path, green):  # noqa: F811
+def test_a_layout_is_placed_saved_and_set_active(tpl, tmp_path, green):
     p = phone(tpl)
     s = session(tpl, tmp_path, p)
     b = Bases(s, tmp_path / "state.json")
@@ -56,7 +56,7 @@ def test_a_layout_is_placed_saved_and_set_active(tpl, tmp_path, green):  # noqa:
     assert b.due(8)
 
 
-def test_the_next_layout_goes_into_the_other_slot(tpl, tmp_path, green):  # noqa: F811
+def test_the_next_layout_goes_into_the_other_slot(tpl, tmp_path, green):
     (tmp_path / "state.json").write_text(json.dumps({"th": 7, "slot": 3}))
     p = phone(tpl)
     s = session(tpl, tmp_path, p)
@@ -64,7 +64,7 @@ def test_the_next_layout_goes_into_the_other_slot(tpl, tmp_path, green):  # noqa
     assert p.trail[1] == ("copy", "slot2")
 
 
-def test_buildings_that_never_fit_discard_the_edit(tpl, tmp_path, green):  # noqa: F811
+def test_buildings_that_never_fit_discard_the_edit(tpl, tmp_path, green):
     p = phone(tpl)
     del p.edges[("later", "drag")]   # the held building never fits
     s = session(tpl, tmp_path, p)
@@ -76,7 +76,7 @@ def test_buildings_that_never_fit_discard_the_edit(tpl, tmp_path, green):  # noq
     assert not b.due(7)   # one link for TH7, tried this session
 
 
-def test_a_piece_moves_only_in_edit_mode_onto_the_playfield(tpl, tmp_path):  # noqa: F811
+def test_a_piece_moves_only_in_edit_mode_onto_the_playfield(tpl, tmp_path):
     from synth import frame
     from buddy_farmer.screens import classify
     s = session(tpl, tmp_path, phone(tpl))
@@ -98,7 +98,7 @@ def test_every_link_is_a_home_village_layout_of_its_th():
             assert u.startswith("https://link.clashofclans.com/") and f"id=TH{th}%3AHV%3A" in u
 
 
-def test_pieces_placed_after_the_layout_make_it_due_again(tpl, tmp_path, green):  # noqa: F811
+def test_pieces_placed_after_the_layout_make_it_due_again(tpl, tmp_path, green):
     p = phone(tpl)
     s = session(tpl, tmp_path, p)
     b = Bases(s, tmp_path / "state.json")
@@ -111,7 +111,7 @@ def test_pieces_placed_after_the_layout_make_it_due_again(tpl, tmp_path, green):
     assert not b.due(8)
 
 
-def test_a_tray_card_is_let_go_off_the_spot_and_a_held_piece_grabbed_on_it(tpl, tmp_path, green,  # noqa: F811
+def test_a_tray_card_is_let_go_off_the_spot_and_a_held_piece_grabbed_on_it(tpl, tmp_path, green,
                                                                              monkeypatch):
     # 12-02: a card lands up and right of the finger; a red piece is grabbed where it sits
     from buddy_farmer.bases import DROP_OFFSET

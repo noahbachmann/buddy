@@ -5,11 +5,10 @@ from synth import frame
 
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
-from buddy_farmer.layout import MARKS, NUMBERS
+from buddy_farmer.layout import NUMBERS
 from buddy_farmer.phone import Battery, Box, Dialog
 from buddy_farmer.session import Limits, Session
 from buddy_farmer.store import Store
-from buddy_farmer.templates import Templates
 from buddy_shared.android import Stopped
 
 VILLAGE = ["village_battle", "village_build"]
@@ -152,14 +151,6 @@ class FakeHub:
         self.images.append(image)
 
 
-@pytest.fixture
-def tpl(tmp_path):
-    t = Templates(tmp_path / "tpl")
-    for name in MARKS:   # one frame per mark: some share a place (End Battle / Surrender)
-        t.cut(name, frame([name]))
-    return t
-
-
 def run(tpl, tmp_path, phone, minutes=10, mode="idle", log=None, **lim):
     clock = Clock()
     hub = FakeHub()
@@ -237,7 +228,7 @@ def test_another_device_and_maintenance_end_the_session(tpl, tmp_path, title, re
     assert ("tap", "OK") not in s.store.db.execute("SELECT kind, action FROM actions").fetchall()
 
 
-def test_another_app_in_front_holds_with_its_name_and_no_picture(tpl, tmp_path):  # noqa: F811
+def test_another_app_in_front_holds_with_its_name_and_no_picture(tpl, tmp_path):
     phone = FakePhone([VILLAGE, "away"])
     s, reason, hub, _ = run(tpl, tmp_path, phone)
     assert reason == sess.HOLD and hub.holds == ["unknown"] and hub.images == [None]

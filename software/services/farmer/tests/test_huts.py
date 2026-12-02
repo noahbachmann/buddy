@@ -4,7 +4,7 @@ import random
 import pytest
 from flowphone import FlowPhone
 from synth import frame
-from test_session import VILLAGE, Clock, FakeHub, tpl  # noqa: F401  (fixture)
+from test_session import VILLAGE, Clock, FakeHub
 
 from buddy_farmer import session as sess
 from buddy_farmer.config import Config
@@ -45,7 +45,7 @@ class Reader:
         return (1, self.phone.total)
 
 
-def run(tpl, tmp_path, gems=2100, total=4, state=None, screens=None, edges=None, effects=None):  # noqa: F811
+def run(tpl, tmp_path, gems=2100, total=4, state=None, screens=None, edges=None, effects=None):
     path = tmp_path / "huts.json"
     if state is not None:
         path.write_text(json.dumps(state))
@@ -66,7 +66,7 @@ def events(s, kind):
     return [r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = ?", (kind,))]
 
 
-def test_enough_gems_asks_dev_once_and_buys_nothing(tpl, tmp_path):  # noqa: F811
+def test_enough_gems_asks_dev_once_and_buys_nothing(tpl, tmp_path):
     s, phone, reason, path = run(tpl, tmp_path)
     assert reason == sess.PLANNED and s.hub.asks == [(5, 2100, 2000)]
     assert json.loads(path.read_text())["asked"]["builder"] == 5
@@ -74,12 +74,12 @@ def test_enough_gems_asks_dev_once_and_buys_nothing(tpl, tmp_path):  # noqa: F81
 
 
 @pytest.mark.parametrize("gems,total", [(1999, 4), (5000, 5), (None, 4)])
-def test_no_question_below_the_price_at_five_builders_or_unread(tpl, tmp_path, gems, total):  # noqa: F811
+def test_no_question_below_the_price_at_five_builders_or_unread(tpl, tmp_path, gems, total):
     s, _, _, _ = run(tpl, tmp_path, gems=gems, total=total)
     assert s.hub.asks == []
 
 
-def test_a_yes_buys_the_hut_places_it_and_checks_the_builders(tpl, tmp_path, monkeypatch):  # noqa: F811
+def test_a_yes_buys_the_hut_places_it_and_checks_the_builders(tpl, tmp_path, monkeypatch):
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     s, phone, reason, path = run(tpl, tmp_path, state={"yes": 5})
     assert reason == sess.PLANNED and s.hub.holds == [] and s.hub.asks == []
@@ -88,14 +88,14 @@ def test_a_yes_buys_the_hut_places_it_and_checks_the_builders(tpl, tmp_path, mon
     assert "yes" not in json.loads(path.read_text())
 
 
-def test_a_hut_row_that_opens_anything_else_holds(tpl, tmp_path):  # noqa: F811
+def test_a_hut_row_that_opens_anything_else_holds(tpl, tmp_path):
     s, phone, reason, _ = run(tpl, tmp_path, state={"yes": 5}, screens={"offer": ["confirm_okay", "confirm_cancel"]},
                               edges={("menu", "tap"): "offer"})
     assert reason == sess.HOLD and s.hub.holds == ["unknown"]
     assert ("offer", "okay") not in phone.trail
 
 
-def test_not_now_waits_a_week_and_an_unanswered_question_three_days(tpl, tmp_path):  # noqa: F811
+def test_not_now_waits_a_week_and_an_unanswered_question_three_days(tpl, tmp_path):
     now = Clock()()
     s, _, _, _ = run(tpl, tmp_path, state={"no": {"builder": 5, "ts": now - 86400}})
     assert s.hub.asks == []
@@ -117,7 +117,7 @@ def test_the_answer_lands_in_the_state_file(tmp_path):
     assert json.loads(path.read_text()) == {"no": {"builder": 5, "ts": 100.0}}
 
 
-def test_buy_hut_needs_the_gems_flag_and_the_hut_row(tpl):  # noqa: F811
+def test_buy_hut_needs_the_gems_flag_and_the_hut_row(tpl):
     m = classify(frame(MENU), tpl)
     c = m.hits["new_builders_hut"].box.center
     at = (c[0], c[1] + NEW_NAME_DY // 2)
