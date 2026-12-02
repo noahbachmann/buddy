@@ -7,7 +7,7 @@ add_library(motion_core STATIC
     serial_link.cpp
 )
 target_include_directories(motion_core PUBLIC . ${PROJECT_SOURCE_DIR}/shared/include)
-target_link_libraries(motion_core PUBLIC nlohmann_json::nlohmann_json)
+target_link_libraries(motion_core PUBLIC nlohmann_json::nlohmann_json buddy_line_link)
 
 add_executable(buddy-motion main.cpp)
 target_link_libraries(buddy-motion PRIVATE motion_core buddy_shared)

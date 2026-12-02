@@ -61,6 +61,12 @@ add_library(buddy_table_protocol STATIC src/table_protocol.cpp)
 target_include_directories(buddy_table_protocol PUBLIC include)
 target_link_libraries(buddy_table_protocol PUBLIC nlohmann_json::nlohmann_json)
 
+# A Pico's USB serial port for the line protocols with request ids (motion, dispensers): no MQTT.
+find_package(Threads REQUIRED)
+add_library(buddy_line_link STATIC src/line_link.cpp)
+target_include_directories(buddy_line_link PUBLIC include)
+target_link_libraries(buddy_line_link PUBLIC Threads::Threads)
+
 # HTTP: the Http interface for logic and tests (no libcurl), CurlHttp for the services' main.
 add_library(buddy_http STATIC src/http.cpp)
 target_include_directories(buddy_http PUBLIC include)
