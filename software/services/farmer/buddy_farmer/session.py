@@ -36,6 +36,8 @@ RAID_ROOM = 300_000  # gold + elixir room a raid needs (offers ~530k, ~half won)
 HUD_SETTLE = 10      # HUD read pairs tried until the numbers stop counting (0.3 s apart)
 ARMY = ("army_dragons10", "army_rage3", "army_poison1")   # My Army holding the farming army (#104)
 UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
+ATTACK_WAIT_S = 360  # an attack on us watched live (≤ 3 min of battle + its scouting) until its results, at most
+ATTACK_POLL_S = 5
 BUBBLE_TAPS = 6      # collector bubbles of one resource tapped a session at most (one tap takes them all)
 
 # why a session ended
@@ -397,6 +399,8 @@ class Session:
             self._village(s, until)
         elif k == Kind.BATTLE and "battle_surrender" in s.hits:
             self.sleep(5)   # troops down (Dev's raid by hand): never touched, its results come
+        elif k == Kind.ATTACKED:
+            self._attacked()
         elif k == Kind.DEFENSE:
             self._defense(s)
         elif k in LEAVE:
@@ -430,6 +434,20 @@ class Session:
             raise End(HOLD, s.kind.value)
         self.sleep(self.human.delay(delay))
         self.tap(s, way)
+
+    def _attacked(self) -> None:
+        """Our village is under attack right now (a game start shows it live, 12-03 13:08: held as unknown). Nothing
+        to tap: watched until its results (DEFENSE: read, Return Home) or anything else shows; still running after
+        `ATTACK_WAIT_S` → a hold."""
+        self.store.add_event(self.sid, "attacked", "watched live", ts=self.clock())
+        self.log("our village is under attack: waiting for its end")
+        end = self.clock() + ATTACK_WAIT_S
+        while self.clock() < end:
+            self.sleep(ATTACK_POLL_S)
+            if self.look().kind != Kind.ATTACKED:
+                return   # its results, or whatever came: the next step takes it
+        self._hold(hubmod.UNKNOWN, "an attack on our village that doesn't end")
+        raise End(HOLD, "attacked")
 
     def _defense(self, s: Screen) -> None:
         """We were attacked (shown at a game start): stars and the loot the attacker took, read twice the same

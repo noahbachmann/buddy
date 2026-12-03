@@ -64,6 +64,8 @@ MARKS: dict[str, Mark] = {
     # Home bottom left (its label: the button is a face)
     "defense_home": Mark(Box(116, 970, 150, 64)),
     "defense_loot": Mark(Box(1310, 208, 146, 28)),         # "Loot gained:" over the attacker's loot
+    # an attack on us still running (a game start shows it live, 12-03 13:08): the banner over the girl, right
+    "attack_banner": Mark(Box(1888, 376, 300, 32)),        # "is attacking your Village!"
     # the battle bar: the farming army's slots before the first drop (the count on the card changes after it)
     "slot_dragon": Mark(Box(340, 890, 128, 172)),
     # the spells' cards anywhere on the bar, their icons without the count ("x3" → "x2" after a drop; since the

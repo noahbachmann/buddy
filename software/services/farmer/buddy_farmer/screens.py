@@ -72,6 +72,7 @@ class Kind(StrEnum):
     BATTLE = "battle"                 # the battle running (no Next any more)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
     DEFENSE = "defense"               # an attack on us, watched to its end: its stars, the loot it took, Return Home
+    ATTACKED = "attacked"             # an attack on us still running: nothing to tap, its results come
     INACTIVITY = "inactivity"         # dialogs (#102)
     CONNECTION_LOST = "connection_lost"
     ANOTHER_DEVICE = "another_device"
@@ -138,6 +139,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
     (Kind.RESULTS, ("results_home",)),
     (Kind.DEFENSE, ("defense_home", "defense_loot")),
+    (Kind.ATTACKED, ("attack_banner",)),   # after DEFENSE: the results win if both show
     *((k, marks) for k, (marks, _) in CLOSED_BY_X.items()),   # popups with their own X: before POPUP
     (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),

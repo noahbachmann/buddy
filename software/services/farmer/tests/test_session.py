@@ -1,6 +1,7 @@
 import random
 
 import pytest
+from flowphone import FlowPhone
 from synth import frame
 
 from buddy_farmer import session as sess
@@ -568,3 +569,36 @@ def test_the_drill_s_bubble_is_collected_only_with_room(tpl, tmp_path, monkeypat
     phone = FakePhone(["loading", VILLAGE, VILLAGE + ["bubble_dark"], VILLAGE + ["bubble_dark"], VILLAGE])
     s, _, _, _ = run(tpl, tmp_path / "full", phone, minutes=3)
     assert ("tap", "collect_dark") not in s.store.db.execute("SELECT kind, action FROM actions").fetchall()
+
+
+class Attacked(FlowPhone):
+    """A game start into an attack on us (12-03 13:08): the live view for `reads` frames, then its results."""
+
+    def __init__(self, tpl, reads):
+        super().__init__(tpl, {"attack": ["attack_banner", "defense_loot"], "results": ["defense_home", "defense_loot"],
+                               "home": VILLAGE}, {("results", "home"): "home"}, "attack", loading_reads=0)
+        self.left = reads
+
+    def frame(self, fresh_after=None):
+        if self.name == "attack":
+            self.left -= 1
+            if self.left < 0:
+                self.name = "results"
+        return super().frame(fresh_after)
+
+    def current(self):   # `_Reader`: no scout numbers here
+        return None
+
+
+def test_an_attack_still_running_is_watched_untouched_then_left_by_its_results(tpl, tmp_path):
+    phone = Attacked(tpl, reads=30)
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=5)
+    assert reason == sess.PLANNED and hub.holds == []
+    assert phone.trail[0] == ("results", "home")   # not a single input before its results
+    assert [k for _, k, _ in s.store.events(0) if k in ("attacked", "defense")] == ["attacked", "defense"]
+
+
+def test_an_attack_that_never_ends_holds(tpl, tmp_path):
+    phone = Attacked(tpl, reads=10**6)
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15)
+    assert reason == sess.HOLD and len(hub.holds) == 1 and phone.trail == []
