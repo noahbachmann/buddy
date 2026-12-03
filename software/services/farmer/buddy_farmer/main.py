@@ -197,7 +197,8 @@ def cmd_plan(cfg: Config, args: list[str]) -> None:
     f = lambda t: time.strftime("%H:%M", time.localtime(t))   # noqa: E731
     print(f"{p.day}: awake {f(p.wake)}–{f(p.bed)}, drawn {p.play_h:.1f} h, planned {p.planned_min / 60:.1f} h "
           f"in {len(p.sessions)} sessions")
-    print("  " + "  ".join(f"{f(s.start)}–{f(s.end)}" for s in p.sessions))
+    print("  " + "  ".join(f"{f(s.start)}–{f(s.end)}" + (f" (from {f(s.moved)})" if s.moved else "")
+                           for s in p.sessions))
 
 
 def cmd_day(cfg: Config, args: list[str]) -> int:
