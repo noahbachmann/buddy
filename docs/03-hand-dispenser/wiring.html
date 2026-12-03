@@ -293,7 +293,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
 
   <section aria-labelledby="where">
     <h2 id="where">Where it sits</h2>
-    <p>The board lies on a printed sled under the dispenser's floor (table to floor: 42 mm), motor sockets to the back, and comes out to the right through a window in the right rail: lift the sled's tab over the window's low chord and pull. The Pi 5 sits in a bay between this dispenser's front and the deck dispenser (#113). Every cable on the board keeps a ~100 mm loop so the sled comes out plugged. Mechanics and assembly: <code>parts/dispenser/README.md</code> → Cables.</p>
+    <p>The board lies on a printed sled under the dispenser's floor (table to floor: 42 mm), motor sockets to the back, and comes out to the right through a window in the right rail: lift the sled's tab over the window's low chord and pull. The Pi 5 sits in a bay behind this dispenser, between it and the deck dispenser (#113). Every cable on the board keeps a ~100 mm loop so the sled comes out plugged. Mechanics and assembly: <code>parts/dispenser/README.md</code> → Cables.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Cable</th><th>Route</th><th>Held by</th></tr></thead>
@@ -302,9 +302,11 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
           <tr><td>Roller → Y</td><td>Down the 4023's channel through the floor, forward under the floor</td><td>its plug</td></tr>
           <tr><td>Lift → Z1</td><td>Starts under the floor, in front of it</td><td>its plug</td></tr>
           <tr><td>Lift switch → Z-STOP</td><td>Out of the back-wall slot, down outside, in beside the lift motor, over the board</td><td>its plug</td></tr>
-          <tr><td>USB-C → Pi</td><td>Lane along the left rail, out of the front into the Pi bay</td><td>tie on the sled 15 mm from the plug, lane ties</td></tr>
-          <tr><td>12 V</td><td>Supply on the right of the column → bay → lane → DC socket on the sled → POWER</td><td>cradle, 2 ties</td></tr>
-          <tr><td>Camera → Pi CAM0</td><td>Camera Module 3 Wide hangs under the floor (lens up through it), connector to the left rail; on edge along the lane, into the bay. Pi 5 cable, 300 mm</td><td>lane ties, ≥ 10 mm from motor cables</td></tr>
+          <tr><td>Hold tray (4023) → E</td><td>Connector to the box's back; drops behind the back-left corner, along the bay's front strip (crosses the ribbon at a right angle), in under the floor at x ~40 beside the roller's cable</td><td>ties to the roller's and the servo's cable</td></tr>
+          <tr><td>Hold stop (MG90S) → SERVOS</td><td>Out of the back-wall slot over H's back border (x 20…25), down the back wall, in under the floor beside the roller's cable. 15 cm extension</td><td>ties to the roller's cable</td></tr>
+          <tr><td>USB-C → Pi</td><td>In from the bay at the back (x 65…85, between the roller's cable and the lift motor) to the sled</td><td>tie on the sled 15 mm from the plug, sled tie slots</td></tr>
+          <tr><td>12 V</td><td>Supply on the right of the column → bay → in at the back beside the USB → DC socket on the sled (plug from the back) → POWER</td><td>cradle, 2 ties</td></tr>
+          <tr><td>Camera → Pi CAM0</td><td>Camera Module 3 Wide hangs under the floor (lens up through it), connector to the left rail; on edge back along the rail, out of the back into the bay. Pi 5 cable, 300 mm</td><td>lane ties, ≥ 10 mm from motor cables</td></tr>
         </tbody>
       </table>
     </div>

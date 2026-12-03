@@ -22,7 +22,7 @@ The **hold** on top (#115) keeps a third pile (mostly the graveyard) on a tray i
 "How the hold works".
 
 Wiring (SKR Pico, motors, lift switch, 12 V, USB): `docs/03-hand-dispenser/wiring.html`. Where the board and the
-cables go (sled under the floor, lane, Pi bay between the dispensers, #113): "Cables" below.
+cables go (sled under the floor, Pi bay behind it, before the deck dispenser, #113): "Cables" below.
 
 `dispenser.stl` stays untouched. `dispenser-roller.stl` is the copy with the printed case, the roller, the pusher and
 the lift in place and the 4023 turned. It also holds bought parts as stand-ins (motors, pins, screw, nut, O-rings).
@@ -316,25 +316,24 @@ which prints solid). Same print: on its back, no supports. `case.scad` stays as 
 ## Cables (#113)
 
 Each dispenser carries its own SKR Pico; motor and switch cables never leave it. The Pi 5 sits in a **bay between this
-dispenser and the deck dispenser** (Phase 4): this dispenser's **front** faces it (with its open left side to the mat,
-a dispenser always has its back to the far end of the column). From the front end the bay gets one USB, one camera
-ribbon (≤ 300 mm, Pi 5 CAM0) and gives 12 V. Plan with drawings: https://claude.ai/artifact/4obbKhQHWFeeNmg4jt2TnW.
+dispenser's back and the deck dispenser** (Phase 4; Dev, 2026-12-03: the deck stands behind the hand dispenser). From
+the back the bay gets one USB, one camera ribbon (≤ 300 mm, Pi 5 CAM0) and gives 12 V. The plan with drawings
+(https://claude.ai/artifact/4obbKhQHWFeeNmg4jt2TnW) still has the bay in front: this section is the current state.
 
 ```
-       back wall                                       seen from above through the floor
- ┌──┬─────────────────[4023 drop]────────[lift motor]──┬──┐
- │L │ lane                                             │R │
- │  │ (ties)    [camera]                               │  │   L, R: rails (42 mm, the table under them)
- │r │ USB 12V              ┌─────────── sled ───────┐  │r ├─▶ window: the sled comes out to the right
- │a │ ribbon               │ SKR Pico, sockets back │  │a │
- │i │                      │ DC socket   Z-STOP     │  │i │
- │l │                      └────────────────────────┘  │l │
- └──┴──────────────────────── front ───────────────────┴──┘
-                       ▼ Pi bay (pi-bay.scad) ▼
+                   ▲ Pi bay (pi-bay.scad), then the deck dispenser ▲
+ ┌──┬──────────────────────────── back ─────────────[lift motor]──┬──┐   seen from above through the floor
+ │L │ribbon   servo  roller+hold  USB 12V                         │R │
+ │  │ (ties)    [camera]  │ cables    │                           │  │   L, R: rails (42 mm, the table under them)
+ │r │                     ▼           ▼ ┌─────────── sled ───────┐ │r ├─▶ window: the sled comes out to the right
+ │a │                                   │ SKR Pico, sockets back │ │a │
+ │i │                     DC socket     │             Z-STOP     │ │i │
+ │l │                                   └────────────────────────┘ │l │
+ └──┴──────────────────────────── front ─────────────────────────┴──┘
 ```
 
 - **Sled (`sled.scad`):** the SKR Pico on 4 standoffs (Pi hole pattern, 58 × 49, M2.5 into Ø2.2 pilots), motor
-  sockets to the back, a cradle for the DC socket (plug from the front, 2 tie slots to strap it), a row of tie slots
+  sockets to the back, a cradle for the DC socket (plug from the back, 2 tie slots to strap it), a row of tie slots
   along the back strip (USB strain relief, coiled cable). It lies on the table in front of the lift motor
   (x 30…142.5, y −130…−62) and comes out to the right through a **window in the right rail**. The window keeps a
   1.5 mm chord at the bottom: the plate's right end sits behind it, the finger tab's tooth outside it, so the sled
@@ -342,11 +341,14 @@ ribbon (≤ 300 mm, Pi 5 CAM0) and gives 12 V. Plan with drawings: https://claud
   back: a square edge would be a 36 mm bridge); top at z −2, 4 mm of rail left under the floor.
 - **Height:** table z −40, floor underside z 2. Sled 2.5 + standoffs 5 + PCB 1.6 + parts with plugs 13 (⚠️) +
   cables bending up 10 = z −7.9, under the window's top (z −2) with the sled lifted (asserted in `lib.scad`).
-- **Lane:** along the left rail's inner face. 3 zip tie pairs through the rail (y −45, −100, −140; holes at z −34
-  and −16; a 4th at y −10 holds the hold's 4023 cable, not the lane) hold the bundle against it: USB, 12 V, and the camera ribbon standing on edge between the holes. The ribbon
-  comes from the camera's connector, which faces the rail.
+- **Ribbon lane:** the camera's connector faces the left rail; the ribbon goes to the rail and back along its inner
+  face, standing on edge, held by 2 zip tie pairs through the rail (y −45, −10; holes at z −34 and −16), out of the
+  back and up the bay's left edge (its tie slots) to CAM0 ⚠️ where the Pi 5's connector sits decides the last bit.
   `case-spares` has no tie holes: its truss windows take the ties. Keep the ribbon ≥ 10 mm from the roller's cable
   (it comes down the 4023's channel at x 40…60) and cross motor cables only at right angles.
+- **USB and 12 V:** from the bay straight in at the back between the roller's cable and the lift motor (x 65…85),
+  forward to the sled's back strip (tie slots). USB to the board; the 12 V lead along the strip to the DC socket's
+  plug end (y −96, from the back).
 - **Camera (`camera-mount.scad`):** Camera Module 3 **Wide** (focus 5 cm…∞). On the case floor its lens would be
   ~48 mm from the card, too close. So it hangs **under the floor**, lens up through a Ø13 hole (teardrop) centred
   under the bed's window (28, −52.9): PCB at z −5…−4, lens front z 7.4, card at z 65.5, **58 mm** (asserted ≥ focus + 5).
@@ -364,21 +366,24 @@ ribbon (≤ 300 mm, Pi 5 CAM0) and gives 12 V. Plan with drawings: https://claud
     cable to SERVOS. ~280 mm in all: the MG90S's ~250 mm lead needs a **15 cm servo extension** ⚠️ measure the lead.
   - *Tray motor:* the 4023's **connector to the back (+Y)**: it sits at y −3.8, the plug sticks out behind the box.
     The cable drops behind the box's back-left corner (x −39…−23, behind the roller frame, which ends at y −20.5)
-    to the table, round the left rail's back end and into the floor space, tied to the rail's inner face at y −10
-    (a 4th tie pair, `back_tie`), then along the back, behind the camera, and forward beside the roller's cable to
-    driver E. Its other sides are taken: the left wall 5 mm off (+X), the roller frame under the front and left.
+    to the table, along the bay's front strip (between the rail ends and the Pi, crossing the ribbon at a right
+    angle) to x ~40, into the floor space and forward beside the roller's cable to driver E. Tie it to the servo's
+    and the roller's cable. Its other sides are taken: the left wall 5 mm off (+X), the roller frame under the front
+    and left.
   - Nothing runs over the mat side (left): the hand (Phase 5) works there.
 - **Pusher cable:** down the right wall's outer face, tied to 2 blocks (y −112, z 20 and 60; tie slot along Y, 45°
   on their back), into the rail window over the sled.
 - **Lift switch:** out of its back-wall slot, 15 mm down outside the wall, into the tunnel between the lift motor and
   the right rail, forward over the board to Z-STOP. No tie needed.
-- **Pi bay (`pi-bay.scad`):** a 2.5 mm plate on the table, 75 mm between this dispenser's rail ends and the deck's;
-  prongs either side of each rail end (no floor under a rail: the dispensers stand on the table) fix both in X and
-  the gap in Y, so the hand (Phase 5) finds them in the same place. Pi 5 on 4 standoffs, USB ports to the right
-  (the hub, 12 V supplies and power strip stand there), open on top for the Active Cooler. Its power socket faces a
-  dispenser: 9.5 mm free, an angled USB-C adapter (5 A) ⚠️. The deck's rails are assumed where this one's are.
+- **Pi bay (`pi-bay.scad`):** a 2.5 mm plate on the table, 75 mm between this dispenser's back rail ends and the
+  deck's; prongs either side of each rail end (no floor under a rail: the dispensers stand on the table) fix both in
+  X and the gap in Y, so the hand (Phase 5) finds them in the same place. The plate is cut back under the lift
+  motor, which hangs 2 mm over the table and 6.25 mm past the back. Pi 5 on 4 standoffs at x 58…143, y 7.5…63.5,
+  USB ports to the right (the hub, 12 V supplies and power strip stand there), open on top for the Active Cooler.
+  Its power socket faces this dispenser (left of the lift motor): 9.5 mm free, an angled USB-C adapter (5 A) ⚠️.
+  The deck's rails are assumed where this one's are.
 - `check_cables.py`: the sled with a block for the board, its parts and plugs, seated and pulled out 2…95 mm (lifted 2),
-  and the bay with the Pi, against the case, motors, switch and roller. Self-test: pulled without lifting, it hits the chord.
+  and the bay with the Pi, against the case, motors (the hold's too), switch and roller. Self-test: pulled without lifting, it hits the chord.
 
 ## Files
 
@@ -411,7 +416,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `pilot-test.scad` | Pilot test: M3 pilot holes 2.6…3.0 in a 6 mm wall, as in the roller plates' feet | as in the file |
 | `make_copy.py` | `ref/` (box, lift, 4023 from `dispenser.stl`) + `dispenser-roller.stl` (case, roller, pusher, lift, lift motor under the floor) | – |
 | `sled.scad` | Sled for the SKR Pico: standoffs, DC socket cradle, tie slots, finger tab ("Cables") | plate down, no supports |
-| `pi-bay.scad` | Pi bay between the dispensers: plate, rail-end prongs, Pi standoffs, tie slots | plate down, no supports |
+| `pi-bay.scad` | Pi bay behind the dispenser, before the deck dispenser: plate, rail-end prongs, Pi standoffs, tie slots | plate down, no supports |
 | `camera-mount.scad` | Camera Module 3 Wide under the floor: plate, 4 standoffs, 2 posts to the floor ("Cables") | plate down, no supports |
 | `check_cables.py` | Collisions of the sled (seated, pulled out) and the Pi bay with the case and the motors ("Cables") | – |
 | `hold-tray.scad` | Hold tray (#115): comb plate, rack on its back strip, hold-down tab | plate down |
@@ -469,7 +474,7 @@ the ends; nothing may be mounted there.
 | Qty | Part | Note |
 |---|---|---|
 | 8 | M2.5×6 pan or socket head | SKR Pico and Pi 5 onto their standoffs, self-tapping into Ø2.2 pilots ⚠️ not in the M3 assortment |
-| ~15 | Zip tie ≤ 3.6 × 1.2 mm | Lane (3), the hold's cables (3), pusher cable (2), DC socket (2), sled and bay (USB, coils) |
+| ~15 | Zip tie ≤ 3.6 × 1.2 mm | Ribbon lane (2), the hold's cables (3), pusher cable (2), DC socket (2), sled and bay (USB, coils) |
 | 1 | Pi 5 camera cable 300 mm (22-pin 0.5 mm → 15-pin 1 mm) | Camera under pile H → CAM0 |
 | 4 | M2×5 pan head | Camera onto its mount, self-tapping into Ø1.7 pilots ⚠️ not in the M3 assortment |
 | 2 | M3×10 | Camera mount: from inside the box into the posts |
@@ -730,18 +735,19 @@ come out from below, the mount stays.
 **Cables (#113)**, after the case is assembled:
 
 1. **SKR Pico onto the sled:** motor sockets to the back (+Y, the long strip with the tie slots), 4× M2.5×6. Jump cap
-   and jumpers as the wiring sheet. DC socket in its cradle, plug end to the front, strapped with 2 ties; its wires
+   and jumpers as the wiring sheet. DC socket in its cradle, plug end to the back, strapped with 2 ties; its wires
    to POWER.
-2. **Lane first:** USB-C cable, 12 V lead and the camera ribbon (camera end at the camera, contacts as the camera
-   wants them) along the left rail, loosely tied at the 3 tie pairs, ends out of the front.
+2. **Ribbon first:** camera end at the camera (contacts as the camera wants them), along the left rail, loosely tied
+   at the 2 tie pairs, out of the back. USB-C cable and 12 V lead in from the back at x 65…85 (between the roller's
+   cable and the lift motor).
 3. **Sled in:** through the right rail's window, lift its tab over the chord, set it down: the tooth outside. Plug
    the 6 cables (pusher through the window over the sled, roller from the 4023's channel, lift, switch from the back,
    the hold's tray motor (driver E) and servo (SERVOS) from the back, "Cables") and USB; leave each a loop of ~100 mm so the sled comes out without unplugging; coil the rest on the sled's tie
    slots. Tie the USB cable 15 mm from its plug (the board's USB-C socket takes no pull).
 4. **Pusher cable:** tied to the 2 blocks on the right wall, away from the pusher screw's end (it turns).
-   **Hold cables:** the 4023's tied at the left rail's back tie pair; both tied to the roller's cable under the floor,
-   clear of the camera's ribbon.
-5. **Pi bay:** in front of the dispenser, prongs around both rail ends, Pi on its standoffs (4× M2.5×6), ribbon to
+   **Hold cables:** both tied to the roller's cable under the floor; the 4023's crosses the ribbon behind the box at a
+   right angle, nowhere else near it.
+5. **Pi bay:** behind the dispenser, prongs around both back rail ends (the cut-out under the lift motor), Pi on its standoffs (4× M2.5×6), ribbon to
    CAM0, USB to the hub on the right. Check: pull the sled out with everything plugged; nothing tight, nothing near
    a turning screw end.
 
@@ -798,8 +804,9 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
 - **Hold (#115):** window in the left wall y −140…−31.5, z 101.29…140.49; 4× Ø3.4 through the left wall at (y, z) =
   (−151, 112), (−151, 136), (−8.9, 112), (−8.9, 136); 2 arms for the servo from the back wall, x 15.3…18.3,
   y −31.1…−4.5, z 105.24…111.29 and 134.69…140.74, M2 pilots Ø1.7 at (y −25, z 109.09 / 136.89); the servo's cable
-  slot through the back wall, x 20…25, z 97.29…106.29, H's back border notched to y −9 under it; a 4th tie pair
-  through the left rail at y −10.
+  slot through the back wall, x 20…25, z 97.29…106.29, H's back border notched to y −9 under it.
+- **Ribbon ties** (#113): 2 tie pairs through the left rail at y −45 and −10 (since the bay moved behind the box;
+  before: y −45, −100, −140).
 - **Divider raised** (#115): a block on Dev's divider top (z 96.04) up to z 104.49, x 72…75, full depth, for the
   hold's tray.
 - **Divider 3 mm** (x 72…75): Dev's 5 cut back at the right face; the box right of it (floor, back wall, right
