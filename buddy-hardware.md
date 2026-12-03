@@ -49,7 +49,7 @@ All bought 2026-11-26 (parts per module: `parts/dispenser/README.md` → Parts).
 | Roller | 3 × NBR O-ring 80 × 3 mm (belts), 4 × 685ZZ bearing, Ø5 × 20 dowel pins (drum axles), M3 grub screw |
 | Power | 12 V 4 A plug-in supply (5.5/2.1) + DC socket with screw terminals |
 | Screws | M3 stainless assortment (340 pcs) |
-| Hold on top (#115) | **To buy:** 1 × NEMA 17 pancake 17HS4023 + cable (the tray, driver E). Servo: an MG90S (the motion controller's servo 2 is the only spare: buy a third if both are wanted); M2×5 for its tabs; 4× M3×10 + nuts for the garage |
+| Hold on top (#115) | **To buy:** 1 × NEMA 17 pancake 17HS4023 + cable (the tray, driver E). Servo: an MG90S (the motion controller's servo 2 is the only spare: buy a third if both are wanted); M2×5 for its tabs; 4× M3×10 + nuts for the garage; a 15 cm servo extension (JR, 3-pin): the MG90S's lead doesn't reach the SKR Pico |
 
 ## Motion controller (side project, `docs/motion-controller/`)
 
