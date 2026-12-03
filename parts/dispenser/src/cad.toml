@@ -24,6 +24,10 @@ assembly = "assembly.scad"
 [parts.sled]
 [parts.pi-bay]
 [parts.camera-mount]
+[parts.hold-tray]
+[parts.hold-stop]
+[parts.hold-pinion]
+[parts.hold-garage]
 
 # Print plates (`parts/cad plate dispenser` → plates/): one STL per print job, drag into Bambu Studio and print.
 # The case prints alone from stl/case.stl (or stl/case-spares.stl, less filament). Settings per plate: dispenser README → Print.
