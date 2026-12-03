@@ -381,6 +381,7 @@ class Session:
         b = self.phone.battery()
         self.status.battery = {"level": b.level, "temp_c": b.temp_c, "charging": b.charging}
         self.on_status()
+        self.store.add_battery(self.sid, b.level, b.temp_c, b.charging, ts=self.clock())
         if b.level <= self.lim.battery_min:
             self.store.add_event(self.sid, "battery_low", f"{b.level} %", ts=self.clock())
             raise End(BATTERY, f"{b.level} %")

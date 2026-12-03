@@ -251,8 +251,9 @@ def test_update_and_unknown_dialogs_hold(tpl, tmp_path):
 @pytest.mark.parametrize("battery, reason", [((25, 30.0), sess.BATTERY), ((80, 41.5), sess.HOT)])
 def test_battery_and_heat_end_the_session_and_log_off(tpl, tmp_path, battery, reason):
     phone = FakePhone([VILLAGE], battery=battery)
-    _, got, _, _ = run(tpl, tmp_path, phone)
+    s, got, _, _ = run(tpl, tmp_path, phone)
     assert got == reason and phone.closed
+    assert [(r[1], r[2], r[3]) for r in s.store.battery(0, float("inf"))] == [(s.sid, *battery)]   # logged first
 
 
 def test_the_kill_switch_stops_without_another_input(tpl, tmp_path):

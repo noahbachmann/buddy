@@ -218,7 +218,20 @@ def cmd_day(cfg: Config, args: list[str]) -> int:
     since, until = p.wake - 3600, p.bed + 6 * 3600
     r = review(p, store.sessions(since), store.session_events(since, until))
     print("\n".join(r.lines()))
+    if line := battery_line(store.battery(since, until), cfg.temp_pause_c):
+        print(line)
     return 0 if not (r.holds or r.outside) else 1
+
+
+def battery_line(rows: list[tuple], pause_c: float) -> str | None:
+    """The day's battery heat in sessions: median, highest, readings at the pause limit and 2 °C under it."""
+    if not rows:
+        return None
+    temps = sorted(r[3] for r in rows)
+    near = sum(t >= pause_c - 2 for t in temps)
+    at = sum(t >= pause_c for t in temps)
+    return (f"  battery: {len(temps)} readings, median {temps[len(temps) // 2]:.1f} °C, max {temps[-1]:.1f} °C; "
+            f"≥ {pause_c - 2:g} °C {near}×, ≥ {pause_c:g} °C (pause) {at}×")
 
 
 RAID_S = 180      # ⚠️ mass Dragons, first drop to home: until the raids table measures it

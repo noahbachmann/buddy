@@ -1,12 +1,12 @@
 """SQLite `data/farmer/farmer.db` (WAL): sessions, every input action, events, readings, searches (every base the
-game offered, #104), raids, the gem ledger (#106). Counts and kinds only: never a name, a tag or a screenshot."""
+game offered, #104), raids, the gem ledger (#106), the battery during sessions. Counts and kinds only: never a name, a tag or a screenshot."""
 
 import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
-SCHEMA = 4   # 2: searches, 3: raids, 4: gems (new tables only: CREATE IF NOT EXISTS migrates)
+SCHEMA = 5   # 2: searches, 3: raids, 4: gems, 5: battery (new tables only: CREATE IF NOT EXISTS migrates)
 TABLES = """
 CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY, start REAL NOT NULL, planned_end REAL NOT NULL, end REAL, reason TEXT,
@@ -31,6 +31,9 @@ CREATE INDEX IF NOT EXISTS raids_ts ON raids(ts);
 CREATE TABLE IF NOT EXISTS gems (
     id INTEGER PRIMARY KEY, ts REAL NOT NULL, session INTEGER, gems INTEGER NOT NULL, delta INTEGER,
     source TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS battery (
+    id INTEGER PRIMARY KEY, ts REAL NOT NULL, session INTEGER, level INTEGER, temp_c REAL, charging INTEGER);
+CREATE INDEX IF NOT EXISTS battery_ts ON battery(ts);
 CREATE INDEX IF NOT EXISTS actions_ts ON actions(ts);
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 """
@@ -98,6 +101,16 @@ class Store:
                         "VALUES (?,?,?,?,?,?,?,?)",
                         (ts or time.time(), session, values.get("gold"), values.get("elixir"), values.get("dark"),
                          values.get("gems"), free, total))
+
+    def add_battery(self, session: int | None, level: int, temp_c: float, charging: bool,
+                    ts: float | None = None) -> None:
+        self.db.execute("INSERT INTO battery(ts, session, level, temp_c, charging) VALUES (?,?,?,?,?)",
+                        (ts or time.time(), session, level, temp_c, int(charging)))
+
+    def battery(self, since: float, until: float) -> list[tuple[float, int | None, int, float, int]]:
+        """(ts, session, level, temp_c, charging) oldest first."""
+        return self.db.execute("SELECT ts, session, level, temp_c, charging FROM battery WHERE ts >= ? AND ts < ? "
+                               "ORDER BY ts", (since, until)).fetchall()
 
     def add_search(self, session: int | None, gold: int | None, elixir: int | None, dark: int | None,
                    cost: int | None, secs: float | None, ts: float | None = None) -> int:
