@@ -57,7 +57,7 @@ class Limits:
     quiet_s: tuple[float, float] = (70, 220)   # an input at least this often (the game drops idle players at ~8 min)
     reading_s: float = 300        # resources read at most this often
     battery_min: int = 30
-    temp_pause_c: float = 41
+    temp_pause_c: float = 43
     search_s: float = 25          # Find a Match / Next → the next base readable; longer → hold (clouds don't last)
     offer_s: float = 6            # a base on screen whose loot won't read this long: saved for glyphs, skipped
     sell_full: bool = False       # Storage Full's "Sell for gems" on a season reward (Dev 2026-12-03, #106)

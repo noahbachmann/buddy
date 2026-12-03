@@ -26,7 +26,7 @@ class Config:
     yield_min: float = 30        # "another device" → back off this long (Dev plays himself)
     battery_min: int = 30        # % → end the session (safety net: smart charging holds ~80 %, #102)
     battery_resume: int = 60     # % → sessions may start again after a low-battery end
-    temp_pause_c: float = 41     # battery °C → pause (#102)
+    temp_pause_c: float = 43     # battery °C → pause (#102; 41 cut 9 of 21 sessions on 12-03, chargers stop at 45)
     temp_resume_c: float = 36
     stream_size: int = 1140      # scrcpy: long side of the frames (#102: half size, 7 % of a core)
     stream_fps: int = 15
