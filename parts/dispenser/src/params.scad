@@ -327,6 +327,10 @@ servo_shaft = 5.9;            // shaft centre from the body's near end
 servo_top   = 4.5;            // the stop's hub face .. the servo's top face (horn and spline)
 stop_axis   = [-25, gar_top - 12];   // (y, z): open, everything over the cards' y range clears a full pile (lib asserts)
 stop_open   = -90;            // rotation about X, open: the bar stands up in front of the axis
+// Its cables to the SKR Pico under the floor: the servo's plug out through a slot in the back wall (dropped into H's
+// back border), the 4023's connector to the back (+Y); both down the back, under the floor, tied at back_tie.
+servo_slot  = [20, 5, 9];     // x, width, height (the plug passes on edge: JR ~7.6 × 3.5) ⚠️
+servo_slot_d = 4;             // its floor this far under slide_z, the back border notched that deep from the wall
 
 // --- Case print (case.scad): one piece on its back, borders in front of the piles as slide-in parts ---------------
 feet_h     = m44_body + 2;   // rails under the floor, left and right edge: the lift motor hangs 40 below it
@@ -395,6 +399,7 @@ tie_slot   = [4.2, 1.8];      // zip tie (≤ 3.6 × 1.2) through the sled plate
 lane_ties  = [-45, -100, -140];   // zip tie pairs through the left rail (front one behind the bay's pocket): bundle against its inner face
 tie_z      = [table_z + 6, table_z + 24];   // the pair's holes; the ribbon stands between them on edge
 tie_hole   = 4;
+back_tie   = -10;             // one more pair at the back: the hold's 4023 cable comes round the rail's back end
 pu_ties    = [[-112, 20], [-112, 60]];   // (y, z): zip tie blocks on the right wall's outer face, pusher cable
 tie_block  = [5, 10, 6];      // out of the wall, along Y (45° on the +Y side: prints on its back), along Z
 bay_gap    = 75;              // Pi bay: between this dispenser's rail ends and the deck's (Pi 56 + power plug) ⚠️

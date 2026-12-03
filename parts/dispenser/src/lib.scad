@@ -864,7 +864,7 @@ module rail_window() let(h = win_z[1] - win_z[0])
     polygon([[win_y[1], win_z[0]], [win_y[1], win_z[1]], [win_y[0], win_z[1]], [win_y[0] - h / 2, win_z[0] + h / 2],
              [win_y[0], win_z[0]]]);
 // Lane: zip tie pairs through the left rail hold the bundle (USB, 12 V, ribbon on edge) against its inner face.
-module lane_tie_holes() for (y = lane_ties, z = tie_z) hole_x(y, z, tie_hole, -1, feet_t + 1, front = true);
+module lane_tie_holes() for (y = concat(lane_ties, [back_tie]), z = tie_z) hole_x(y, z, tie_hole, -1, feet_t + 1, front = true);
 // Pusher cable down the right wall's outer face: blocks with a tie slot along Y (vertical in print), 45° on +Y.
 module pu_tie_block(y, z) let(x0 = right_wall[0] + wall_t, o = tie_block[0], w = tie_block[1] / 2)
   difference() {
@@ -1019,6 +1019,10 @@ assert(gar_bolt_y[0] - gar_ear[0] / 2 >= box_front, "garage: front ear past the 
 assert(gar_bolt_y[1] + 5.5 / 2 <= back_wall - 0.5, "garage: back nuts in the back wall");
 assert(arm_y[0] - tray_yb >= 0.5 && arm_zs[0][0] > slide_z, "servo arms: in the rack's way");
 assert(stop_strut[0] < stop_strut[1] && stop_axis[1] - stop_hub[0] / 2 > rack_z[1] + 1, "stop: hub on the rack");
+servo_slot_x = [servo_slot[0], servo_slot[0] + servo_slot[1]];
+servo_slot_z = [slide_z - servo_slot_d, slide_z - servo_slot_d + servo_slot[2]];
+assert(servo_slot_x[0] >= arm_x[1] + 1 && servo_slot_x[1] <= motor_x - motor_sq / 2 - 2, "servo slot: arm or roller 4023");
+assert(servo_slot_z[1] <= div_top + spare_rim - 3, "servo slot: into case-spares' back window");
 
 // Tray: one plate, comb at its right end (slots along X, open at the right edge), hold-down tabs at its left end out
 // to the front, rack on the back strip.
@@ -1134,11 +1138,13 @@ module garage() difference() {
   for (y = gar_bolt_y, z = gar_bolt_z) translate([x1 - gar_ear[1] - 1, y, z]) rotate([0, 90, 0]) cylinder(d = screw_clear, h = gar_ear[1] + 2);
 }
 function motor_hole_offs4() = [for (a = [-1, 1], b = [-1, 1]) [a, b] * motor_holes / 2];
-// Case changes for the hold: window in the left wall, holes for the garage's bolts, the servo arms' pilots
+// Case changes for the hold: window in the left wall, holes for the garage's bolts, the servo arms' pilots, its cable slot
 // (arms: hold_case_add; H's back border cut to the tray's slide: h_back_border; border H's front: h_insert)
 module hold_case_cuts() {
   box([lw_out - 1, left_wall[1] + 1], hold_open[0], hold_open[1]);
   for (y = gar_bolt_y, z = gar_bolt_z) hole_x(y, z, screw_clear, lw_out - 1, left_wall[1] + 1, front = true);
   for (s = [-1, 1]) hole_x(stop_axis[0], servo_zc + s * servo_tabs[3] / 2, m2_pilot, arm_x[0] - 1, arm_x[1] + 1, front = true);
+  // servo plug: through the back wall, the border notched under it (roof in print: 5 wide)
+  box(servo_slot_x, [back_wall - servo_slot_d, back_out + 1], servo_slot_z);
 }
 module hold_case_add() for (z = arm_zs) box(arm_x, arm_y, z);
