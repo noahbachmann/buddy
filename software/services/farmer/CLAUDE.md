@@ -165,6 +165,9 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   A half price can be another level's full one (wall 4 → 5 at a sale = 3 → 4's 10,000, 12-01: the wrong level went
   up): a price alone never names a level.
 - A hero upgrade takes a builder. The Hero Hall's first visit runs a tutorial (place the Hero Banner).
+  A hero comes free with its Hero Hall level (the Queen with Hall 2, 12-03): until then her menu row is locked
+  ("Upgrade Hero Hall to Level 2", a padlock). Each hero level needs a Hall level too (heroes.csv
+  `RequiredHeroTavernLevel`): the planner checks it (`Level.hall`). A hero's row template is cut once it's unlocked.
 - The building Info window shows "Upgrade time" and an Upgrade button too: UPGRADE needs the Confirm mark.
 - The profile window has its own X (popup_close 0.53 on it) and may open on the tab it was left on.
 - The clipboard (Android 9): `service call clipboard 3 s16 com.android.shell` (code 2 clears it!), a Parcel dump.
