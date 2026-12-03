@@ -9,7 +9,7 @@ builders, loot for one hero upgrade → the second takes a storage, or the next 
 2. new walls (free and instant: placed by `upgrades`/`pieces`, `place["Wall"]`, not a step here)
 3. new storages
 4. new buildings (traps too)
-5. heroes (a hero the TH allows but the village lacks: its unlock)
+5. heroes (up to what the TH and the Hero Hall allow; a new hero comes with the Hall's level, no step)
 6. storages
 7. the rest: army buildings, defences, resource buildings, traps
 
@@ -78,8 +78,11 @@ def _steps(inv: Inventory, gd: GameData, kind: str, name: str, rule: int, who: s
     have = inv.levels(kind, name)
     busy = {p.level for p in inv.running() if p.item is item}
     out = []
-    if kind == "hero" and not have and top >= 1:
-        return [_step(who, item, 1, rule)]   # unlock (Hero Hall)
+    if kind == "hero":
+        # a hero comes free with its Hero Hall level (12-03: the Queen with Hall 2), no step; each level up needs
+        # the Hall's level too (Queen 11: Hall 3), which the TH alone doesn't say
+        hall = max(inv.levels("building", "Hero Hall"), default=0)
+        top = max([lv.level for lv in item.levels[:top] if lv.hall <= hall], default=0)
     for lvl in sorted(have):
         if lvl < top and lvl not in busy:
             out += [_step(who, item, lvl + 1, rule)] * (have[lvl] if kind in ("building", "trap") else 1)

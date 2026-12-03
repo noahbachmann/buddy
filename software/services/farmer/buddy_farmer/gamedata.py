@@ -7,7 +7,7 @@ repeat the row above for the resource columns and for townhall_levels' counts (C
 5), and mean 0 elsewhere (times, costs).
 
 Every level here means "reaching it": `Level.cost` / `seconds` / `resource` are what upgrading *to* that level
-takes, `th` / `lab` what it needs. Buildings and traps already say so per row; troops, spells and heroes give a
+takes, `th` / `lab` / `hall` what it needs. Buildings and traps already say so per row; troops, spells and heroes give a
 row's cost for the step *from* it (the top level's row has none), so their costs move one row up.
 """
 
@@ -29,6 +29,7 @@ class Level:
     seconds: int = 0
     th: int = 0               # Town Hall level it needs (buildings, traps, heroes)
     lab: int = 0              # Laboratory level it needs (troops, spells)
+    hall: int = 0             # Hero Hall level it needs (heroes; level 1: the Hall level that brings the hero)
     alt: str = ""             # the other resource it also takes (walls from level 5: gold or elixir)
     stores: tuple[int, int, int] = (0, 0, 0)   # gold, elixir, dark it holds at this level (storages, the TH)
 
@@ -99,7 +100,7 @@ def _levels(kind: str, rows: list[dict[str, str]]) -> list[Level]:
         res = RESOURCES.get(prev.get("UpgradeResource", ""), "") if prev else ""
         out.append(Level(i + 1, _int(prev.get("UpgradeCost", "")) if prev else 0, res,
                          _seconds(prev) if prev else 0, th=_int(d.get("RequiredTownHallLevel", "")),
-                         lab=_int(d.get("LaboratoryLevel", ""))))
+                         lab=_int(d.get("LaboratoryLevel", "")), hall=_int(d.get("RequiredHeroTavernLevel", ""))))
     return out
 
 

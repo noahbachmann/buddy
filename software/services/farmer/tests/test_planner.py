@@ -33,11 +33,14 @@ def test_heroes_and_the_lab_before_defences(gd):  # noqa: F811
     assert (p.lab.item.name, p.lab.to) == ("Barbarian", 3)
 
 
-def test_a_hero_the_th_allows_is_unlocked_first(gd):  # noqa: F811
+def test_a_hero_comes_with_the_hero_hall_and_levels_wait_for_it(gd):  # noqa: F811
+    have = {"gold": 0, "elixir": 0, "dark": 10**5}
     v = village()
-    v["heroes"] = [h for h in v["heroes"] if h["data"] != 28000001]   # no Archer Queen yet
-    p = plan(from_export(v, gd), gd, {"gold": 0, "elixir": 0, "dark": 0}, 1)
-    assert names(p.builder) == [("Archer Queen", 1)]
+    v["heroes"] = [h for h in v["heroes"] if h["data"] != 28000001]   # no Archer Queen yet: no unlock step
+    assert names(plan(from_export(v, gd), gd, have, 1).builder) == []
+    # Queen 3 needs Hero Hall 1 (the TH allows it): passed over without the Hall, planned with it
+    assert names(run(gd, have, {28000001: [(2, 1)]}).builder) == []
+    assert names(run(gd, have, {28000001: [(2, 1)], 1000071: [(1, 1)]}).builder) == [("Archer Queen", 3)]
 
 
 def test_a_step_too_dear_is_passed_over_and_walls_get_what_the_found_steps_leave(gd):  # noqa: F811

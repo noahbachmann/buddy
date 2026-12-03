@@ -16,6 +16,7 @@ CSV = {
         "Town Hall,1000001,1,,,,,Gold,0,0",
         ",,2,,,,10,,1000,1",
         ",,3,,1,,,,4000,2",
+        "Hero Hall,1000071,1,,,,10,Elixir,30000,1",
         "Laboratory,1000007,1,,,1,,Elixir,500,1",
         ",,2,,2,,,,5000,2",
         ",,3,1,,,,,50000,3",
@@ -42,11 +43,12 @@ CSV = {
     "spells": ["Name,GlobalID,Level,LaboratoryLevel,UpgradeTimeH,UpgradeResource,UpgradeCost",
                "String,int,int,int,int,String,int",
                "Rage,26000002,1,2,6,Elixir,400000", ",,2,2,,,"],
-    "heroes": ["Name,VisualLevel,UpgradeTimeH,UpgradeResource,UpgradeCost,RequiredTownHallLevel,VillageType",
-               "String,int,int,String,int,int,int",
-               "Barbarian King,1,2,DarkElixir,5000,2,", ",2,4,,5500,3,", ",3,,,,3,",
-               "Archer Queen,1,2,DarkElixir,10000,3,", ",2,,,,3,",
-               "BB Battle Machine,1,1,Elixir2,9,1,1"],
+    "heroes": ["Name,VisualLevel,UpgradeTimeH,UpgradeResource,UpgradeCost,RequiredTownHallLevel,"
+               "RequiredHeroTavernLevel,VillageType",
+               "String,int,int,String,int,int,int,int",
+               "Barbarian King,1,2,DarkElixir,5000,2,,", ",2,4,,5500,3,,", ",3,,,,3,,",
+               "Archer Queen,1,2,DarkElixir,10000,3,,", ",2,4,,12000,3,,", ",3,,,,3,1,",   # Queen 3: Hero Hall 1
+               "BB Battle Machine,1,1,Elixir2,9,1,,1"],
     "townhall_levels": ["Name,Cannon,Laboratory,Bomb,Wall,Gold Storage,FreezeBomb", "String,int,int,int,int,int,int",
                         "1,1,,,,1,", "2,2,1,,2,1,1", "3,,,2,4,1,"],
     "globals": ["Name,NumberValue,BooleanValue", "String,int,boolean",
@@ -80,6 +82,7 @@ def test_troops_and_heroes_cost_moves_one_row_up(gd):
     k = gd.get("hero", "Barbarian King")
     assert k.gid == 28_000_000 and gd.get("hero", "Archer Queen").gid == 28_000_001   # no GlobalID column
     assert [(lv.cost, lv.resource, lv.th) for lv in k.levels] == [(0, "", 2), (5000, "dark", 3), (5500, "dark", 3)]
+    assert [lv.hall for lv in gd.get("hero", "Archer Queen").levels] == [0, 0, 1]
     assert gd.get("unit", "Old").deprecated
     assert gd.get("trap", "FreezeBomb").calendar and not gd.get("trap", "Bomb").calendar
     assert ("hero", "BB Battle Machine") not in gd.by_name and 28_000_002 not in gd.items   # Builder Base
