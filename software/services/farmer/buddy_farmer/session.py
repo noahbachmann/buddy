@@ -234,7 +234,7 @@ class Session:
         for _ in range(4):
             if screen.kind == Kind.VILLAGE:
                 return
-            act = "grass" if screen.kind in (Kind.BUILDING, Kind.OBSTACLE, Kind.CART) else "close"
+            act = "grass" if screen.kind in (Kind.BUILDING, Kind.OBSTACLE, Kind.CART, Kind.CC_BAR) else "close"
             if act not in actions(screen):
                 return
             self.sleep(self.human.delay("tap"))

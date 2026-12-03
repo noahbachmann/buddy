@@ -335,6 +335,18 @@ MARKS["daily_close"] = Mark(Box(1760, 120, 76, 72))
 MARKS["cart"] = Mark(Box(244, 300, 72, 44), margin=80)   # the view after a pinch sits ~30 px off the start view
 MARKS["cart_title"] = Mark(Box(1010, 698, 264, 42), search=Box(300, 560, 1700, 300))   # "Loot Cart" over its bar
 MARKS["cart_collect"] = Mark(Box(1086, 876, 124, 34), search=Box(300, 700, 1700, 340))
+# The Treasury (#105, walked 2026-12-03): the Clan Castle (wherever the layout puts it: the whole playfield; its
+# clan badge and name are in the cut, so a new clan or a castle level needs a new one) → its bar's Treasury → the
+# window: three bars (gold, elixir, dark), Collect → "Collect resources?" Okay → back on the bar.
+MARKS["cc"] = Mark(Box(540, 676, 84, 108), search=Box(200, 60, 1600, 880))
+MARKS["cc_title"] = Mark(Box(880, 694, 296, 48), search=Box(300, 560, 1700, 300))   # "Clan Castle" over its bar
+MARKS["bar_treasury"] = Mark(Box(1476, 874, 168, 40), search=Box(300, 700, 1700, 340))   # the button's label
+MARKS["treasury_title"] = Mark(Box(1054, 146, 228, 48))
+MARKS["treasury_close"] = Mark(Box(1644, 132, 76, 76))
+MARKS["treasury_collect"] = Mark(Box(1080, 760, 156, 44))
+MARKS["confirm_collect"] = Mark(Box(860, 292, 566, 64))     # "Collect resources?" over Cancel / Okay
+# the bars' bottom rows, under their text ("Gold: 847 629/2 000 000"): green from the left as far as it's full
+TREASURY_BARS = {"gold": Box(1130, 280, 542, 12), "elixir": Box(1130, 376, 542, 12), "dark": Box(1130, 472, 542, 8)}
 # The season's button (bottom left, the pass's shield; its badge counts the claimable rewards: left out) and its
 # window: the track, the free row below the bar. A claimable (green) tile there is tapped; nothing above the bar
 # (the paid row), nothing left of x 560 (the pass offer with its CHF button), nothing on the Hoggy Bank or perks.

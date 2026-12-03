@@ -151,6 +151,14 @@ class GameData:
         key = {2: "2ND", 3: "3RD", 4: "4TH", 5: "5TH"}.get(builder)
         return self.globals.get(f"WORKER_COST_{key}") if key else None
 
+    def treasury(self, th: int) -> dict[str, int]:
+        """The Treasury's cap per resource at this Town Hall: townhall_levels' `TreasuryWar*` (TH8 2,000,000 /
+        2,000,000 / 10,000, as the window showed 2026-12-03; the plain `Treasury*` columns are empty). Clan perks
+        can raise it ⚠️: then this is low."""
+        row = self.th_counts.get(th, {})
+        return {r: row.get(f"TreasuryWar{c}", 0) for r, c in (("gold", "Gold"), ("elixir", "Elixir"),
+                                                              ("dark", "DarkElixir"))}
+
     def get(self, kind: str, name: str) -> Item:
         return self.by_name[(kind, name)]
 

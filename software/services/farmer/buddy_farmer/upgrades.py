@@ -7,17 +7,18 @@ A round (at session start, then while a builder is free, at most every `every_s`
    own steps) until a running upgrade finishes or an hour has passed.
 2. **Layout** (`bases`): the TH's, once per TH and again after pieces were placed since; before any spending (Dev,
    2026-12-02: obstacles, layout, walls, then a new piece).
-3. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
+3. **Treasury** (`treasury`): collected when it pays a waiting step or is nearly full, before anything spends.
+4. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
    The lab's step goes first (`lab.start`, while the HUD's lab counter reads 1/1: research competes with builders
    for elixir). Then the builders' list (Dev, #112): Laboratory, new walls, new storages, new buildings, heroes,
    storages, the rest; per free builder the first step it can pay, its loot reserved (too dear or not there → the
    next).
-4. **Walls** (`walls.raise_level`): what the found steps leave, a level at a time (instant, but one builder must
+5. **Walls** (`walls.raise_level`): what the found steps leave, a level at a time (instant, but one builder must
    be free: before the steps take them).
-5. **Steps**, in the list's order, the plan made again after each (loot, builders, the started piece): a
+6. **Steps**, in the list's order, the plan made again after each (loot, builders, the started piece): a
    Laboratory/TH step, the new walls, then the rest. A new piece (`pieces.buy` by its name) that didn't place is
    skipped for the session.
-6. **Back to the view**: opening a builder row zooms in and pans to the piece, and a pinch from there ends further
+7. **Back to the view**: opening a builder row zooms in and pans to the piece, and a pinch from there ends further
    out than the game's start view: the game is closed and opened again (its start view is the session's view).
 
 Prices: the planner reserves the game data's price; a sale (seen: 50 % off) only leaves more.
@@ -37,6 +38,7 @@ from .gamedata import GameData
 from .inventory import Inventory
 from .planner import NEW, Plan, Timing, plan
 from .questions import Question
+from .treasury import Treasury
 
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
 MAX_RESEARCH = 3          # lab steps tried in one round (one starts; skipped ones make way for the next)
@@ -85,6 +87,8 @@ class Upgrades:
         self.inv: Inventory | None = None   # kept current by our own steps between exports
         self._inv_at = 0.0
         self._raised = False
+        self._have: dict[str, int] = {}
+        self.treasury: Treasury | None = None
 
     def due(self, builders: tuple[int, int] | None, lab: tuple[int, int] | None = None) -> bool:
         """The first round of a session always (the inventory is read), later ones while a builder or the lab is
@@ -102,6 +106,7 @@ class Upgrades:
             return
         if self.bases is not None and self.bases.due(inv.th):
             self.bases.apply(inv.th)   # the export left the village in front: the copy link needs it
+        self._treasury(inv)
         self._raised = False   # the excess into walls this round: before the steps if a builder was free
         moved = self._research(inv)
         moved = self._steps(inv) or moved
@@ -111,6 +116,18 @@ class Upgrades:
         self._save_finishes(inv)
         if moved:
             s.reopen()
+
+    def _treasury(self, inv: Inventory) -> None:
+        """The Treasury when it pays a waiting step or is nearly full (`treasury`), with the storages' room."""
+        if self.treasury is None:
+            self.treasury = Treasury(self.s, self.cfg.gamedata.treasury(inv.th))
+        p = self._plan(inv)
+        if p is None:
+            return
+        room = {r: max(0, cap - self._have[r]) for r, cap in inv.caps().items() if r in self._have}
+        short = p.short(self._have)
+        if self.treasury.due(room, short):
+            self.treasury.run(room, short)
 
     def _save_finishes(self, inv: Inventory) -> None:
         """The running upgrades' ends for `day`: the next session moves to the first (#117)."""
@@ -153,6 +170,7 @@ class Upgrades:
             s._save_frame("hud")   # 12-01 18:26: unread after the walls left a zoomed view; what was in front?
             s.store.add_event(s.sid, "upgrade", "HUD unread: round ends", ts=s.clock())
             return None
+        self._have = have
         self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=s.lab_free() == 1,
                          th_yes=inv.th + 1 <= self.th_yes(),
                          skip=frozenset(self._skip), new=not self._no_new,

@@ -54,6 +54,8 @@ class Kind(StrEnum):
     WALL_CONFIRM = "wall_confirm"     # "Upgrade Walls": Okay pays (Okay/Cancel look like CONFIRM's)
     DAILY = "daily"                   # Daily Reward!: Claim (free), then its X
     CART = "cart"                     # the Loot Cart tapped: its bar with Collect (#106)
+    CC_BAR = "cc_bar"                 # the Clan Castle tapped: its bar with Treasury (#105)
+    TREASURY = "treasury"             # the Treasury's window: its bars, Collect
     SEASON = "season"                 # the season's track: free Claim! tiles (#106)
     STORAGE_FULL = "storage_full"     # a reward that doesn't fit: X (never "Sell for gems")
     TH_UPGRADED = "th_upgraded"       # "Town Hall Upgraded!": the boosts it gives, X
@@ -91,6 +93,7 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
     Kind.RESEARCHING: (("research_left",), "popup_close"),
     Kind.BUSY: (("busy_title",), "busy_close"),
     Kind.PASS_AD: (("passad_icon", "passad_close"), "passad_close"),   # its title changes each season
+    Kind.TREASURY: (("treasury_title",), "treasury_close"),
 }
 
 # The game's screens by their marks, most specific first: menus with their own red X before any popup, a popup
@@ -146,6 +149,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.PLACE, ("place_cancel", "place_ok")),
     (Kind.PLACE, ("place_cancel", "place_grey")),
     (Kind.CART, ("village_battle", "cart_title")),
+    (Kind.CC_BAR, ("village_battle", "cc_title")),   # before BUILDING: its bar has Info too
     (Kind.OBSTACLE, ("village_battle", "bar_remove")),
     (Kind.BUILDING, ("village_battle", "bar_info")),
     (Kind.VILLAGE, ("village_battle", "village_build")),
@@ -169,10 +173,13 @@ DIALOG_BUTTONS: dict[Kind, tuple[str, ...]] = {   # the only buttons tapped in a
 TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
-                   "profile": PROFILE, "cart": "cart", "season": "hud_season", "collect_dark": "bubble_dark"},
+                   "profile": PROFILE, "cart": "cart", "season": "hud_season", "collect_dark": "bubble_dark",
+                   "clan_castle": "cc"},
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
+    Kind.CC_BAR: {"treasury": "bar_treasury", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
     **{k: {"close": x} for k, (_, x) in CLOSED_BY_X.items()},
+    Kind.TREASURY: {"close": "treasury_close", "collect": "treasury_collect"},
     Kind.STORAGE_FULL: {"close": "storage_close", "sell": "storage_sell"},
     Kind.CHOOSE: {"close": "choose_close", "gold": CHOICE_PICK["gold"], "elixir": CHOICE_PICK["elixir"]},
     # achievements (#106): My Profile's tab, its Home Village list (looked for, never tapped), Claim Reward
@@ -205,7 +212,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                 "poison1": "army_poison1"},
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
                    "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest",
-                   "end_q": "confirm_end", "end_okay": "confirm_okay"},
+                   "end_q": "confirm_end", "end_okay": "confirm_okay",
+                   "collect_q": "confirm_collect", "collect_okay": "confirm_okay"},
     Kind.CHEST: {"skip": "chest_skip", "open": CHEST_BODY},
     Kind.REWARD: {"continue": "reward_continue", "continue_room": "room_continue", "continue_hog": "hog_continue"},
     Kind.STAR_BONUS: {"claim": "bonus_claim"},
@@ -235,14 +243,15 @@ SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.W
 SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
 # Gems in or out: refused unless the caller passes `gems=True` (a reward sold, Dev 2026-12-03)
 GEMS = {(Kind.STORAGE_FULL, "sell")}
-LOOKS = {"village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut"}   # never tapped
+LOOKS = {"village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
            Kind.SEASON: SCROLL_SEASON}
 DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go
 UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a yes answers
          "yes": ("confirm_chest",),   # spend gold: only a farming session asks for these
-         "end_okay": ("confirm_end",)}   # End Battle? spends nothing: any session ends a battle
+         "end_okay": ("confirm_end",),   # End Battle? spends nothing: any session ends a battle
+         "collect_okay": ("confirm_collect",)}   # the Treasury into the storages (#105): what fits, the rest stays
 
 
 # Screens met outside a flow (a reload mid-flow, a popup, Dev's own taps): how a session leaves them. The first of
@@ -252,6 +261,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.POPUP: (("close",), "read", "popups"),
     Kind.BUILDING: (("grass",), "read", None),
     Kind.CART: (("grass",), "read", None),
+    Kind.CC_BAR: (("grass",), "read", None),
     Kind.SEASON: (("close",), "read", None),
     **{k: (("close",), "read", None) for k in CLOSED_BY_X},
     Kind.CHOOSE: (("close",), "read", None),

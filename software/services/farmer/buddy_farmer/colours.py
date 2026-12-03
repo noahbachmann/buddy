@@ -159,3 +159,13 @@ def struck(frame, box) -> bool:
     b, g, r = c[..., 0], c[..., 1], c[..., 2]
     red = (r > 140) & (r - g > 60) & (r - b > 60)
     return bool(red.size) and float(red.mean(axis=1).max()) > 0.35
+
+
+def bar_fill(frame, box) -> float | None:
+    """How full a green progress bar is: the share of `box`'s columns that are mostly green (the Treasury's bars,
+    their bottom rows under the text; 2026-12-03: 0.43 and 0.69 read for 0.42 and 0.67, 1.0 for 0.97)."""
+    if frame is None:
+        return None
+    hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)
+    green = (hsv[..., 0] > 35) & (hsv[..., 0] < 85) & (hsv[..., 1] > 100) & (hsv[..., 2] > 120)
+    return float((green.mean(axis=0) > 0.5).mean())

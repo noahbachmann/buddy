@@ -49,8 +49,10 @@ CSV = {
                "Barbarian King,1,2,DarkElixir,5000,2,,", ",2,4,,5500,3,,", ",3,,,,3,,",
                "Archer Queen,1,2,DarkElixir,10000,3,,", ",2,4,,12000,3,,", ",3,,,,3,1,",   # Queen 3: Hero Hall 1
                "BB Battle Machine,1,1,Elixir2,9,1,,1"],
-    "townhall_levels": ["Name,Cannon,Laboratory,Bomb,Wall,Gold Storage,FreezeBomb", "String,int,int,int,int,int,int",
-                        "1,1,,,,1,", "2,2,1,,2,1,1", "3,,,2,4,1,"],
+    "townhall_levels": ["Name,Cannon,Laboratory,Bomb,Wall,Gold Storage,FreezeBomb,TreasuryGold,TreasuryWarGold,"
+                        "TreasuryWarElixir,TreasuryWarDarkElixir",
+                        "String,int,int,int,int,int,int,int,int,int,int",
+                        "1,1,,,,1,,0,50000,50000,0", "2,2,1,,2,1,1,,200000,200000,", "3,,,2,4,1,,,400000,400000,2000"],
     "globals": ["Name,NumberValue,BooleanValue", "String,int,boolean",
                 "WORKER_COST_3RD,500,", "WORKER_COST_5TH,2000,", "SOME_FLAG,,TRUE"],
 }
@@ -132,3 +134,8 @@ def test_real_data_gives_the_th7_table_of_101():
     assert g.get("building", "Wall").level(7).cost == 50_000
     assert g.get("building", "Wall").level(7).alt == "elixir" and g.get("building", "Wall").level(4).alt == ""
     assert [g.hut_price(n) for n in (3, 4, 5)] == [500, 1000, 2000]
+
+
+def test_the_treasury_s_cap_is_the_war_columns(gd):
+    assert gd.treasury(3) == {"gold": 400_000, "elixir": 400_000, "dark": 2000}
+    assert gd.treasury(2) == {"gold": 200_000, "elixir": 200_000, "dark": 0}   # an empty cell repeats the row above
