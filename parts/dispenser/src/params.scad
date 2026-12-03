@@ -328,7 +328,7 @@ servo_top   = 4.5;            // the stop's hub face .. the servo's top face (ho
 stop_axis   = [-25, gar_top - 12];   // (y, z): open, everything over the cards' y range clears a full pile (lib asserts)
 stop_open   = -90;            // rotation about X, open: the bar stands up in front of the axis
 // Its cables to the SKR Pico under the floor: the servo's plug out through a slot in the back wall (dropped into H's
-// back border), the 4023's connector to the back (+Y); both down the back, under the floor, tied at back_tie.
+// back border), the 4023's connector to the back (+Y); both down the back, under the floor, beside the roller's cable.
 servo_slot  = [20, 5, 9];     // x, width, height (the plug passes on edge: JR ~7.6 × 3.5) ⚠️
 servo_slot_d = 4;             // its floor this far under slide_z, the back border notched that deep from the wall
 
@@ -377,8 +377,8 @@ bpin_depth  = 6;             // shank in the border (beyond the case's wall or f
 hplug_yz = [[-148, 73], [-148, 87]];    // (y, z): in front of the right gate's front face, in the divider block (z 66..96)
 hplug_cb = [bpin_head[0] + 2 * 0.2, bpin_head[1] + 0.2];   // counterbore: d, depth (head 0.2 under the face)
 
-// --- Cables (#113): SKR Pico on a sled under the floor, pulled out through the right rail; lane along the left rail;
-// Pi 5 in a bay between this dispenser's front and the deck dispenser. Table at table_z, the rails stand on it.
+// --- Cables (#113): SKR Pico on a sled under the floor, pulled out through the right rail; ribbon along the left rail;
+// Pi 5 in a bay between this dispenser's back and the deck dispenser (Dev, 2026-12-03: the deck stands behind). Table at table_z, the rails stand on it.
 table_z    = lift_face - feet_h;   // -40
 board      = [85, 56, 1.6];   // SKR Pico V1.0 and Pi 5: same outline (BTT: 85 x 56, holes as a Pi) ⚠️ BTT's SIZE pdf
 board_hole = [3.5, [58, 49], 2.7];   // first hole's centre from the corner, pattern, hole d (Pi 4/5 mechanical drawing)
@@ -393,19 +393,19 @@ sled_tab   = [2, 12, 3];      // finger tab: wall t, height above the PCB top, l
 sled_tooth = 2;               // outside the rail, standing on the table: chord between it and the plate's end
 win_play   = 1;               // rail window around the sled, per side (Y)
 win_chord  = [1.5, 4];        // rail kept under (table) and over the window (floor) in the window's length
-dc_socket  = [14, 32, 12];    // DC socket with screw terminals (x, y, z), plug end to the front (-Y) ⚠️ measure
+dc_socket  = [14, 32, 12];    // DC socket with screw terminals (x, y, z), plug end to the back (+Y, the bay) ⚠️ measure
 dc_xy      = [34, -128];      // its corner on the sled
 tie_slot   = [4.2, 1.8];      // zip tie (≤ 3.6 × 1.2) through the sled plate
-lane_ties  = [-45, -100, -140];   // zip tie pairs through the left rail (front one behind the bay's pocket): bundle against its inner face
+lane_ties  = [-10, -45];      // zip tie pairs through the left rail: the camera ribbon on edge against its inner face
 tie_z      = [table_z + 6, table_z + 24];   // the pair's holes; the ribbon stands between them on edge
 tie_hole   = 4;
-back_tie   = -10;             // one more pair at the back: the hold's 4023 cable comes round the rail's back end
 pu_ties    = [[-112, 20], [-112, 60]];   // (y, z): zip tie blocks on the right wall's outer face, pusher cable
 tie_block  = [5, 10, 6];      // out of the wall, along Y (45° on the +Y side: prints on its back), along Z
-bay_gap    = 75;              // Pi bay: between this dispenser's rail ends and the deck's (Pi 56 + power plug) ⚠️
+bay_gap    = 75;              // Pi bay: between this dispenser's back rail ends and the deck's (Pi 56 + power plug) ⚠️
 bay_t      = 2.5;
 bay_slot   = [3 + 2 * 0.3, 8, 12];   // rail end pockets: width (rail + play), depth under the dispenser, height
-bay_pi     = [58, 9.5];       // Pi corner in the bay (x; y from the hand dispenser's rail ends): USB ports to +X
+bay_pi     = [58, 9.5];       // Pi corner in the bay (x; y from this dispenser's rail ends): USB ports to +X, power
+                              // edge towards this dispenser, left of the lift motor (which sticks out 6.25 at the back)
 
 // Camera (#113): Camera Module 3 Wide (focus 5 cm..inf) under the floor, lens up through a hole in it, centred under
 // the bed's window. On the case floor its lens would be ~48 mm from the card: too close. Same board and holes as

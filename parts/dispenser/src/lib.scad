@@ -863,8 +863,8 @@ module rail_window() let(h = win_z[1] - win_z[0])
   translate([right_wall[0] - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(feet_t + 2)
     polygon([[win_y[1], win_z[0]], [win_y[1], win_z[1]], [win_y[0], win_z[1]], [win_y[0] - h / 2, win_z[0] + h / 2],
              [win_y[0], win_z[0]]]);
-// Lane: zip tie pairs through the left rail hold the bundle (USB, 12 V, ribbon on edge) against its inner face.
-module lane_tie_holes() for (y = concat(lane_ties, [back_tie]), z = tie_z) hole_x(y, z, tie_hole, -1, feet_t + 1, front = true);
+// Lane: zip tie pairs through the left rail hold the camera ribbon (on edge) against its inner face, out of the back.
+module lane_tie_holes() for (y = lane_ties, z = tie_z) hole_x(y, z, tie_hole, -1, feet_t + 1, front = true);
 // Pusher cable down the right wall's outer face: blocks with a tie slot along Y (vertical in print), 45° on +Y.
 module pu_tie_block(y, z) let(x0 = right_wall[0] + wall_t, o = tie_block[0], w = tie_block[1] / 2)
   difference() {
@@ -901,9 +901,9 @@ module sled() {
     union() {
       box(sled_xy[0], sled_xy[1], [table_z, sled_top]);
       standoffs(sled_board[0], sled_board[1], sled_top, sled_t);
-      // DC socket cradle: 2 side walls, a low stop at the terminal end (wires over it)
+      // DC socket cradle: 2 side walls, a low stop at the terminal end (front; wires over it), plug from the back
       for (x = [dc_xy[0] - 2, dc_xy[0] + dc_socket[0]]) box([x, x + 2], [dc_xy[1], dc_xy[1] + dc_socket[1]], [sled_top - eps, sled_top + 8]);
-      box([dc_xy[0] - 2, dc_xy[0] + dc_socket[0] + 2], [0, 2] + [1, 1] * (dc_xy[1] + dc_socket[1]), [sled_top - eps, sled_top + 3]);
+      box([dc_xy[0] - 2, dc_xy[0] + dc_socket[0] + 2], [dc_xy[1] - 2, dc_xy[1]], [sled_top - eps, sled_top + 3]);
       // finger tab: wall, lip over the rail's chord, tooth outside standing on the table
       box([x1 - sled_tab[0], x1], tab_y, [sled_top - eps, tab_top]);
       box([x1 - sled_tab[0], tooth_x + sled_tooth], tab_y, [tab_top - sled_tab[2], tab_top]);
@@ -916,12 +916,15 @@ module sled() {
   }
 }
 
-// --- Pi bay: between this dispenser's front and the deck dispenser, prints flat ------------------------------------
+// --- Pi bay: between this dispenser's back and the deck dispenser, prints flat -------------------------------------
 // Plate on the table between the two; prongs either side of each rail end (no floor under a rail: the dispensers stand
 // on the table) fix both in X and the gap in Y. The deck's rails assumed where this one's are ⚠️ (Phase 4).
-bay_y = [box_front - bay_gap, box_front];
+bay_y = [back_out, back_out + bay_gap];
 bay_rails = [0, right_wall[0]];
-pi_xy = [bay_pi[0], box_front - bay_pi[1] - board[1]];
+pi_xy = [bay_pi[0], back_out + bay_pi[1]];
+bay_lm = [pm(lift_axis[0], m44_sq / 2 + 1), [back_out - 1, lift_axis[1] + m44_sq / 2 + 1]];   // plate cut under the lift motor
+assert(pi_xy[1] >= bay_lm[1][1] + 2 || pi_xy[0] + board[0] <= bay_lm[0][0], "Pi: against the lift motor");
+assert(pi_xy[1] + board[1] <= bay_y[1] - 9, "Pi: no room for the deck side");
 module pi_bay() difference() {
   union() {
     box([-feet_t, right_wall[0] + 2 * feet_t], bay_y, [table_z, table_z + bay_t]);
@@ -930,6 +933,8 @@ module pi_bay() difference() {
       for (px = [x - w - 3, x + feet_t + w]) box([px, px + 3], y, [table_z, table_z + bay_slot[2]]);
     standoffs(pi_xy[0], pi_xy[1], table_z + bay_t, bay_t);
   }
+  // the lift motor hangs 2 over the table and 6.25 past the back
+  box(bay_lm[0], bay_lm[1], [table_z - 1, table_z + bay_t + 1]);
   // tie slots at both ends of the lane's side (ribbons, USB, 12 V come in there)
   for (y = [bay_y[1] - 6, bay_y[0] + 6], x = [8, 20, 32])
     box([x, x + tie_slot[1]], [y - tie_slot[0] / 2, y + tie_slot[0] / 2], [table_z - 1, table_z + bay_t + 1]);
