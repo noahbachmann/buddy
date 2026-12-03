@@ -12,7 +12,8 @@ room is what raids fill. So it stays there unless
   is lost.
 Collect takes every resource that fits, not only the one wanted.
 
-The amounts come from the bars (`colours.bar_fill`) × the Town Hall's cap (`GameData.treasury`): ±2 %. A visit
+The amounts come from the bars (`colours.bar_fill`) × the Town Hall's cap (`GameData.treasury`): they read up
+to 2.6 % high (4 bars on 3 frames, 12-03: 0.996 for 0.97, 0.768 for 0.75), never low. A visit
 stores them (event `treasury`); the next visit comes when they say a step can be paid, else every `LOOK_EVERY_S`.
 """
 
@@ -24,7 +25,7 @@ from .screens import Kind
 
 FULL = 0.9               # this full: collected while the storages take at least `FULL_ROOM` of it
 FULL_ROOM = 0.25
-MARGIN = 0.97            # the bars read ±2 %: a step is paid only by what is surely there
+MARGIN = 0.97            # the bars read up to 2.6 % high: a step is paid only by what is surely there
 LOOK_EVERY_S = 6 * 3600
 RESOURCES = ("gold", "elixir", "dark")
 

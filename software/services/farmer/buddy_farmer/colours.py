@@ -163,7 +163,8 @@ def struck(frame, box) -> bool:
 
 def bar_fill(frame, box) -> float | None:
     """How full a green progress bar is: the share of `box`'s columns that are mostly green (the Treasury's bars,
-    their bottom rows under the text; 2026-12-03: 0.43 and 0.69 read for 0.42 and 0.67, 1.0 for 0.97)."""
+    their bottom rows under the text; 2026-12-03, 4 bars on 3 frames: up to 2.6 % high, never low: 0.435 for
+    0.424, 0.768 for 0.75, 0.996 for 0.97)."""
     if frame is None:
         return None
     hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)

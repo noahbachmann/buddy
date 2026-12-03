@@ -13,7 +13,7 @@ CAP = {"gold": 2_000_000, "elixir": 2_000_000, "dark": 10_000}   # TH8's
 @pytest.mark.parametrize("held,room,short,want", [
     # 12-03 after the walk: 847,629 gold left, a step lacks 500k of it, 1.09M room → paid
     ({"gold": 847_629}, {"gold": 1_092_371}, {"gold": 500_000}, ["gold"]),
-    ({"gold": 847_629}, {"gold": 1_092_371}, {"gold": 830_000}, []),     # within the bars' ±2 %: not surely there
+    ({"gold": 847_629}, {"gold": 1_092_371}, {"gold": 830_000}, []),     # within what the bars over-read: not surely there
     ({"gold": 847_629}, {"gold": 400_000}, {"gold": 500_000}, []),       # the room holds less than the step lacks
     ({"elixir": 1_940_000}, {"elixir": 2_000_000}, {}, ["elixir"]),     # nearly full: Star Bonus would be lost
     ({"elixir": 1_940_000}, {"elixir": 100_000}, {}, []),               # … but the storages take little of it
