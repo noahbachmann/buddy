@@ -306,7 +306,7 @@ stop_bar_h  = 6.5;
 // rack along the tray's back edge, teeth to the back (+Y); pinion on a 4023 under the garage floor, shaft up
 rack_py     = card_yc + card[1] / 2 + 7.4;   // pitch line: the rack's back rides on H's back border, cut to slide_z
 rack_base   = 3;              // rack's backing in front of the tooth roots
-rack_up     = 3.5;            // rack over the tray top
+rack_up     = 6;              // rack over the tray top: a 5 mm pinion over the plate
 pin_teeth   = 16;             // module gear_mod
 pin_x       = -31;            // pinion axis: the 4023 left of the wall, its screws clear of the garage's back ears
 pin_hub     = 13;             // hub d (under the root circle), above the gear up to the shaft's tip
