@@ -157,7 +157,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         <text class="big" x="531" y="234" text-anchor="middle">Z1</text>
         <text class="lbl" x="321" y="232" text-anchor="middle" style="fill: var(--muted)">E</text>
         <text class="lbl" x="631" y="232" text-anchor="middle" style="fill: var(--muted)">Z2</text>
-        <text class="xs" x="321" y="176" text-anchor="middle">spare</text>
+        <text class="xs" x="321" y="176" text-anchor="middle">hold tray (later)</text>
         <text class="nolbl" x="631" y="176" text-anchor="middle">empty: moves with Z1</text>
         <text class="xs" x="391" y="218" text-anchor="middle">2B 1B 1A 2A</text>
 
@@ -280,11 +280,12 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
           <tr><td><b>Z-STOP</b></td><td>Lift home switch: NC → IO25, COM → GND</td><td>NC: a broken wire reads "pressed", so the lift stops instead of driving into the end</td></tr>
           <tr><td><b>POWER</b></td><td>DC socket: + → 12/24V, − → GND</td><td>22 AWG is enough: three drivers at ≤ 0.8 A draw ~1 A from 12 V</td></tr>
           <tr><td><b>USB-C</b></td><td>Pi 5 USB-A port</td><td>Data (and the board's firmware later)</td></tr>
-          <tr class="reserved"><td>E · E0-STOP</td><td>Free</td><td>Spare driver and switch input, e.g. for the hold on top</td></tr>
+          <tr class="reserved"><td>E · E0-DIAG</td><td>Hold tray, 17HS4023 in the garage (#115, planned)</td><td>Homes by StallGuard against the garage's rear wall: cap on E0-DIAG, which takes E0-STOP (GPIO16). A switch instead (Dev's spare) only if stall homing proves unreliable, and then no cap</td></tr>
+          <tr class="reserved"><td>SERVOS</td><td>Hold stop, MG90S (#115, planned)</td><td>Signal GPIO29 ⚠️, 5 V and GND from the header. ⚠️ Check the board's 5 V rail on the SKR Pico schematic before plugging it in (an MG90S stalls at ~0.7 A); if it is too weak, the servo's 5 V comes from the motion controller's 5 V supply, ground shared with the board. Never from the Pi</td></tr>
           <tr class="never"><td>Z2</td><td colspan="2">Empty. It is wired in parallel to Z1: a motor there would turn with the lift.</td></tr>
           <tr class="never"><td>Raspberry Pi header</td><td colspan="2">Empty. It puts out 5 V to power a Pi; the Pi 5 has its own 27 W supply.</td></tr>
           <tr class="reserved"><td>X-STOP · Y-STOP</td><td colspan="2">Empty. X-STOP is the pusher's stall input now (a switch there would fight the cap).</td></tr>
-          <tr class="reserved"><td>FAN1–3 · HE · HB · TH0 · THB · RGB · PROBE · SERVOS · LASER</td><td colspan="2">Empty. Printer leftovers.</td></tr>
+          <tr class="reserved"><td>FAN1–3 · HE · HB · TH0 · THB · RGB · PROBE · LASER</td><td colspan="2">Empty. Printer leftovers.</td></tr>
         </tbody>
       </table>
     </div>
@@ -326,7 +327,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       <li><div><b>Check each motor cable</b><p>Plug it into its motor, then measure the XH end (4 pins) on Ω. Pins 1–2 and pins 3–4 each read a few Ω (one coil each); pin 1 to pin 3 reads OL. The board's sockets are 2B 1B 1A 2A = two coils on adjacent pins, so a cable that passes plugs straight in. If 1–2 reads OL, the cable's coils are crossed: swap its two middle wires out of the housing (lift the latch with a needle).</p></div></li>
       <li><div><b>DC socket polarity</b><p>Red wire into the socket's +, black into −. Plug the supply in, multimeter on DC V (20 V range), red probe on +: it reads about +12 V. A minus sign means the wires are swapped. Unplug the supply again.</p></div></li>
       <li><div><b>12 V to POWER</b><p>Red → <code>12/24V</code>, black → <code>GND</code>. On BTT's pin sheet GND is the screw nearer the USB side and 12 V the one nearer the corner (square pad) ⚠️ go by the print on your board. Strip ~6 mm, tighten, tug each wire.</p></div></li>
-      <li><div><b>Jumpers</b><p>Jump cap on <b>X-DIAG</b>. None on E0-, Y-, Z-DIAG. None on <b>JP3</b> (the 2 pins between the Z2 socket and the USB-C, under a small diode). Boards often ship with caps fitted: pull any extra.</p></div></li>
+      <li><div><b>Jumpers</b><p>Jump cap on <b>X-DIAG</b>. None on Y-, Z-DIAG; E0-DIAG gets one once the hold's tray motor is wired (#115). None on <b>JP3</b> (the 2 pins between the Z2 socket and the USB-C, under a small diode). Boards often ship with caps fitted: pull any extra.</p></div></li>
       <li><div><b>Motors</b><p>Pusher → X, roller → Y, lift → Z1. The XH plugs are keyed: the latch faces the board's edge. E and Z2 stay empty.</p></div></li>
       <li><div><b>Lift home switch → Z-STOP</b><p>Bare switch: C (COM) → middle pin (GND), NC → the pin nearer THB (IO25); NO and the 5V pin stay free. Go by the letters on the switch, not by position. A switch on a small board with a 3-wire cable (LED, labels like S / − / +): match the board's labels to <code>IO25 · GND · 5V</code> wire by wire, not by the plug, since a swapped cable shorts 5 V when it clicks. It mounts flat on the right wall's inner face in pile B's back corner, lever up, held by 2 border pins from outside; the cable runs out through the slot in the back wall (<code>parts/dispenser/README.md</code> → Home switch, #100). Until the reprinted case is in, it lies loose and you press it by hand.</p></div></li>
       <li><div><b>Continuity before power</b><p>Ω between the POWER terminal's two screws: not 0 (it reads a capacitor charging, then high). Ω between the Z-STOP's IO25 and GND pins: ~0 with the switch released (NC closed), OL pressed.</p></div></li>
@@ -349,7 +350,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
           <tr><td>Pusher</td><td>X</td><td class="n">GPIO11</td><td class="n">GPIO10</td><td class="n">GPIO12</td><td class="n">0</td><td>StallGuard DIAG → GPIO4 (X-DIAG cap)</td></tr>
           <tr><td>Roller</td><td>Y</td><td class="n">GPIO6</td><td class="n">GPIO5</td><td class="n">GPIO7</td><td class="n">2</td><td>—</td></tr>
           <tr><td>Lift</td><td>Z1</td><td class="n">GPIO19</td><td class="n">GPIO28</td><td class="n">GPIO2</td><td class="n">1</td><td>Switch GPIO25, pull-up: high = pressed (NC)</td></tr>
-          <tr class="reserved"><td>Spare</td><td>E</td><td class="n">GPIO14</td><td class="n">GPIO13</td><td class="n">GPIO15</td><td class="n">3</td><td>E0-STOP GPIO16</td></tr>
+          <tr class="reserved"><td>Hold tray (#115, planned)</td><td>E</td><td class="n">GPIO14</td><td class="n">GPIO13</td><td class="n">GPIO15</td><td class="n">3</td><td>StallGuard DIAG → GPIO16 (E0-DIAG cap, once wired)</td></tr>
         </tbody>
       </table>
     </div>
