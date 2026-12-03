@@ -1,0 +1,45 @@
+# cad build deck-dispenser / cad render deck-dispenser (parts/CLAUDE.md). make_model.py: deck-dispenser.stl
+# deck.scad includes the hand dispenser's lib: a param change there rebuilds parts here too.
+assembly = "assembly.scad"
+
+[parts.case]
+[parts.border]
+[parts.roller-frame]
+[parts.back-plate]
+[parts.drive-drum]
+[parts.idler-drum]
+[parts.motor-gear]
+[parts.gate-left]
+[parts.lift]
+[parts.lift-nut]
+[parts.plug-coupling]
+[parts.comb]
+[parts.garage]
+[parts.pinion]
+[parts.up-drive-drum]
+
+# Print plates (`parts/cad plate deck-dispenser` → the module root): one STL per print job.
+# The case prints alone from stl/case.stl, on its back, no supports. Settings per plate: README → Print.
+[plates.1-petg-fine]
+note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · outer brim · drums (2 idlers: bottom + upper inner), gears, gate, nut"
+parts = ["drive-drum", "idler-drum", "idler-drum", "up-drive-drum", "motor-gear", "pinion", "gate-left", "lift-nut"]
+
+[plates.1b-coupling]
+note = "PETG · 0.12 mm · 4 walls · 100 % infill · no supports · lift's plug coupling"
+parts = ["plug-coupling"]
+
+[plates.2-petg]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · brim on (the back plate stands on its 6 mm edge)"
+parts = ["roller-frame", "back-plate"]
+
+[plates.2b-border]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · front border, flat"
+parts = ["border"]
+
+[plates.3-pla]
+note = "PLA · 0.20 mm · 4 walls · 15 % · no supports · lift (riser + fingers + tab), comb"
+parts = ["lift", "comb"]
+
+[plates.4-garage]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · textured PEI · garage + upper roller frame, on its rear wall"
+parts = ["garage"]

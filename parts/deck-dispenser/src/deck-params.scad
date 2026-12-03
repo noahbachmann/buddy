@@ -1,0 +1,104 @@
+// Deck dispenser (Phase 4, #94, #118): every dimension in mm. Included by deck.scad after the hand dispenser's lib.scad,
+// so the card, the belts, the drums, the gears, the fits and the hold's rack and pinion are the hand's (same frame:
+// card x 0.5..67, y -131.4..-40.4, belt top z 65.49, left wall x -3..0). Only new names here (`dk_`): assigning a
+// hand name again is an OpenSCAD warning, and `cad build` fails on warnings.
+//
+// One pile, the deck. Draw = the bottom card out to the left over the bottom roller (game top = physical bottom); put
+// back = a card fed in on the bottom roller under the deck; recycle = a card through the upper roller onto the deck's
+// top (game bottom). The deck rests on two interleaved combs: the comb (fingers from a garage on the left wall) and the
+// lift (fingers from a riser on the right, down between the belts).
+
+// --- Deck --------------------------------------------------------------------------------------------
+dk_cards    = 40;                         // Riftbound main deck
+dk_deck_max = pile_max / 30 * dk_cards;   // loose, as the hand's 35 for 30 ⚠️ measure
+dk_front    = -148;                       // case front (walls, floor): room for the garage's front ears
+dk_top      = 165;                        // case top: over the upper slot
+
+// --- Lift: riser (right of the cards, their stop) + fingers between the belts + nut tab -------------------
+// Fingers between the belts (card_yc ± 10, ± 30), comb fingers over the belt columns and at the edges: they interleave.
+dk_lf_ys    = [for (o = [-30, -10, 10, 30]) card_yc + o];
+dk_lf_w     = 5;
+dk_lf_t     = thin;
+dk_lf_x0    = 3;                          // finger tips: 3 right of the left wall (the gate's inner face)
+dk_rest     = tray_top;                   // deck at rest: comb top = lift top (the hold tray's height: the garage
+                                          // floor 35.8 over the belts, the hand reaches a drawn card under it)
+dk_low      = belt_top - 1;               // lift top at its lowest: the deck sits on the belts
+dk_pass     = dk_rest + 0.5;              // the comb slides in under a deck lifted this far
+dk_card_up  = 1;                          // a card on the lift (put back): thickness allowed ⚠️
+dk_under    = dk_rest - tray_t - 0.5 - dk_card_up;   // lift top with a put-back card just under the comb
+dk_riser_x  = [card_x0 + card[0] + 0.5, card_x0 + card[0] + 0.5 + thin];   // its left face stops the cards
+dk_riser_h  = dk_deck_max + 8;            // over a full deck and the upper slot's card
+dk_lift_y   = [card_yc - card[1] / 2, card_yc + card[1] / 2];   // riser and tab: the card's depth, 0.5 to the walls
+dk_neck_clr = 0.6;                        // drive drum's necks under the fingers at their lowest
+dk_neck_r   = (dk_low - dk_lf_t) - dk_neck_clr - drum_z;
+dk_neck_w   = dk_lf_w + 2 * 0.8;          // neck length along the axis (finger + 0.8 per side)
+dk_groove   = [0.6, 0.5];                 // bed grooves under the fingers: play per side, depth under the lowest finger
+// riser and belts: at its lowest the riser's bottom (= finger top) clears the belt wrapping the drive drum
+dk_belt_at  = function(x) drum_z + sqrt(max(0, cord_out ^ 2 - (x - drive_x) ^ 2));   // belt's top over the drum at x
+dk_tab_x0   = 70;                         // tab (nut) from here: clear of the belt below the fingers
+dk_axis     = [dk_riser_x[1] + nut_flange[0] / 2 + 0.5, card_yc];   // TR8 screw: flange right of the riser
+dk_tab_x1   = dk_axis[0] + 21.5;          // tab out to the switch lever
+dk_wall_r   = dk_tab_x1 + 0.5;            // right wall's inner face: the lift motor fits between the rails
+
+// --- Comb: plate in the garage + fingers through the left wall + rack bar in a channel in the back block ----------
+dk_cf_ys    = [for (o = [-40, -20, 0, 20, 40]) card_yc + o];
+dk_cf_w     = 5;
+dk_comb_in  = card_x0 + card[0] - 0.5;    // finger tips in: 1 short of the riser
+dk_comb_out = left_wall[1] - 0.5;         // out: inside the wall's slots, off the deck
+dk_stroke   = dk_comb_in - dk_comb_out;
+dk_plate_x1 = lw_out - 0.5;               // plate's right edge in: 0.5 off the wall's outer face
+dk_plate_x0 = pin_x - 6;                  // rack from here (in) ..
+dk_rack_x1  = pin_x + dk_stroke + 6;      // .. to here: the pinion meshes over the whole stroke
+dk_bar_y    = [rack_y[0] - 0.5, tray_yb]; // rack bar: backing + 0.5, teeth to the back
+dk_cf_front = dk_cf_ys[0] - dk_cf_w / 2;  // plate's front edge
+dk_tab_w    = 9.5;                        // hold-down tabs at the plate's front-left, under the garage's front rail
+dk_slot_clr = 0.3;                        // fingers and bar in the left wall's slots and the channel, per side
+dk_chan_y   = [dk_bar_y[0] - dk_slot_clr, dk_bar_y[1] + 0.5];
+dk_chan_z   = [slide_z, tray_top + rack_up + 0.5];
+dk_rear     = 0.5;                        // plate (out) .. the garage's rear wall: homes against it (StallGuard)
+
+// --- Upper roller: O-ring belts over two drums on the garage's roof, card through a slot in the left wall ---------
+dk_up_oring = 50;                         // 50 × 3 NBR (the bottom roller's 80 × 3 would put the outer drum 118 out) ⚠️ buy
+dk_up_c     = (stretch * PI * (dk_up_oring + cord) - 2 * PI * cord_c) / 2;   // drum centre distance
+dk_up_belt  = dk_rest + dk_deck_max + 1.5;   // belt top = the card's underside entering: over a full deck at rest
+dk_up_z     = dk_up_belt - cord_out;      // drum axes
+dk_up_xin   = lw_out - 0.5 - cord_out;    // inner drum: its belt 0.5 off the wall
+dk_up_xout  = dk_up_xin - dk_up_c;        // outer drum, driven: 4023 on its shaft (no gears)
+dk_slot_z   = [dk_up_belt - 0.5, dk_up_belt + 4];   // slot through the left wall: floor 0.5 under the card
+dk_slot_y   = [card_yc - card[1] / 2 - 1, card_yc + card[1] / 2 + 1];
+dk_lift_top = dk_up_belt - 1;             // lift's highest: a single card on it lands 1 under the belt top
+dk_funnel   = 8;                          // card guides over the inner drum: card ± 4 (the plates) -> ± 0.5 at the wall
+dk_motor_up = [dk_up_xout, back_y[1], dk_up_z];   // upper 4023: face on the back plate's outer face, shaft to the front
+
+// --- Garage (comb) + upper frame: one printed part on the left wall's outer face ---------------------------
+dk_gar_x    = [dk_plate_x0 - dk_stroke - dk_rear, lw_out];   // inside, rear wall .. the wall
+dk_gar_y    = [dk_cf_front - dk_tab_w - 0.5, pin_y + pin_od / 2 + 1];   // inside: tabs .. past the pinion
+dk_gar_top  = dk_chan_z[1] + 0.5;         // inside: over the rack
+dk_gar_out  = [dk_gar_y[0] - wall_t, dk_gar_y[1] + wall_t];
+dk_rail_z   = tray_top + rail[1];         // the front rail's underside over the tabs
+dk_ear      = [6, 3];                     // bolt ears front and back: width, thickness (on the wall)
+dk_ear_y    = [dk_gar_out[0] - dk_ear[0] / 2, dk_gar_out[1] + dk_ear[0] / 2];
+dk_ear_z    = [slide_z + 4, dk_top - 8];  // M3 at both ends of each ear
+dk_up_plate = [[dk_gar_x[0] - wall_t, lw_out], [front_y, back_y]];   // upper frame plates: x range, (front, back) y
+dk_up_ztop  = dk_slot_z[1];               // plates up to the slot's top: they guide the card's sides
+dk_mount_t  = mount_t;
+
+// --- Case ----------------------------------------------------------------------------------------------
+dk_wall_x   = [dk_wall_r, dk_wall_r + wall_t];
+dk_back_y   = card_yc + card[1] / 2 + 0.5;   // back block's face (deck and lift tab side)
+dk_front_y  = card_yc - card[1] / 2 - 0.5;   // front border's inner face
+dk_border_t = thin;
+dk_groove_w = 1.5;                        // border grooves in the side walls (depth), play per side insert_fit
+dk_bord_z0  = belt_top - h_bord_drop;     // deck's walls from just under the belt top: no bottom card slides out
+dk_block_x  = dk_riser_x[1] + 1.2;        // back block: the right part (to the floor) from here; the roller's back plate ends at 71.5
+dk_feet     = [[left_wall[1] + 0.5, left_wall[1] + 0.5 + feet_t], [dk_wall_x[0], dk_wall_x[1]]];   // rails under the floor (x)
+dk_rail_h   = m44_body + 2;
+dk_table    = floor_bot - dk_rail_h;
+
+// --- Lift home switch (#100's board): flat on the right wall, pressed by the tab at the lift's lowest ---------------
+dk_sw_y0    = -128;                       // switch end, to the front; board to y -88
+dk_sw_z0    = dk_low - dk_lf_t - sw_at_min;
+dk_sw_x     = dk_wall_r;
+
+// --- SKR Pico under the floor, hanging on 4 standoffs (parts down), between the left rail and the lift motor -------
+dk_skr      = [left_wall[1] + feet_t + 1, -130];   // board corner (x, y): 56 along X, 85 along Y
