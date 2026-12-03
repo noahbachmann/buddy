@@ -51,6 +51,14 @@ All bought 2026-11-26 (parts per module: `parts/dispenser/README.md` → Parts).
 | Screws | M3 stainless assortment (340 pcs) |
 | Hold on top (#115) | **To buy:** 1 × NEMA 17 pancake 17HS4023 + cable (the tray, driver E). Servo: an MG90S (the motion controller's servo 2 is the only spare: buy a third if both are wanted); M2×5 for its tabs; 4× M3×10 + nuts for the garage; a 15 cm servo extension (JR, 3-pin): the MG90S's lead doesn't reach the SKR Pico |
 
+## Deck dispenser (Phase 4, `parts/deck-dispenser`, #94)
+
+Modelled 2026-12-03 (#118), nothing bought yet (parts per module: `parts/deck-dispenser/README.md` → Parts).
+
+| Item | Details |
+|---|---|
+| **To buy** | BTT SKR Pico V1.0 + 12 V supply (all 4 drivers used); 3 × NEMA 17 pancake 17HS4023 + cables (bottom roller, comb, upper roller); 1 × 17HS4401 + TR8 lead screw 200 mm (lift); 3 × NBR O-ring 80 × 3 mm, 3 × NBR O-ring **50 × 3 mm** (upper roller); 7 × 685ZZ; 7 × Ø5 × 20 dowel pins; 1 endstop board like #100's (lift home); M2.5×6 × 4 (SKR Pico); M3 from the assortment |
+
 ## Motion controller (side project, `docs/motion-controller/`)
 
 State 2026-10-30: one Pico with one servo (ch0) on the breadboard; Pico not on the Pi's USB yet.

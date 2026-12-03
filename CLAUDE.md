@@ -24,6 +24,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | `software/services/screener/CLAUDE.md` | The screener service (#66): screen model, navigator, fixtures, measured gotchas |
 | `software/services/farmer/CLAUDE.md` | The farmer service (#101, #103): device layer, screen model, sessions, day plan, gotchas |
 | `software/android/screener-ime/CLAUDE.md` | The screener phone's keyboard (#66): adb commands, build and install, gotchas |
+| `parts/deck-dispenser/README.md` | Phase 4 deck dispenser (#118): how draw, put back and recycle work, parts, print, assembly |
 | `docs/03-hand-dispenser/` | Phase 3 electronics: SKR Pico wiring sheet `wiring.html` (motors, lift switch, 12 V, USB, jumpers) |
 | `parts/CLAUDE.md` | CAD toolchain (pinned OpenSCAD nightly, BOSL2, NopSCADlib, Python checks), conventions for printable parts |
 
@@ -56,7 +57,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | 1 – Voice (extra) | 1.17 system monitor: host metrics (CPU, RAM, disk, temp, fan, net, throttle flags) as per-host cards on the panel (D23, #70): done 2026-11-16 | ✅ |
 | 2 – Riftbound | Software against a simulated table (#18, design: `docs/02-riftbound/design.md`): 2.1 card data & decks, 2.2 rules engine, 2.3 cards of both decks, 2.4 AI (greedy + ISMCTS, 2 s on 3 threads on the Pi), 2.5 `table` + sim (soak: 0 unrecovered), 2.6 `game` service + panel page (#46). Done 2026-11-28: Dev played a full live game with real cards on the panel (#53, Dev won 8–4 in 13 turns) | ✅ |
 | 3 – Hand dispenser | Hand pile + graveyard on one dispenser, a hold on top swaps the stacks (#93). `parts/dispenser`: roller, lift, pusher designed; plates being printed. Hold on top designed 2026-12-03 (#115): tray + garage on the left wall (moved from behind on Dev's word), a stop turning in its own plane, divider and push height raised 8.45 for it (case and borders need a reprint); its software in #116. Software skeleton (#114, D24): `firmware/pico-dispenser`, dispenser protocol, `table`'s hardware backend, tested on the VM; nothing run on the hardware yet | 🟨 |
-| 4 – Deck dispenser | Draw pile, inserts on top and bottom for recycled cards (#94) | ⬜ |
+| 4 – Deck dispenser | Draw pile, inserts on top and bottom for recycled cards (#94). Modelled 2026-12-03 from Dev's sketch (#118, D25): `parts/deck-dispenser`, comb + lift interleaved, bottom roller (draw, put back), upper roller (recycle), plates ready; collision check through every step. Nothing bought or printed; its software: #119 | 🟨 |
 | 5 – Playfield & hand | A machine that moves over the mat and docks onto the dispensers; runes in it or in a small dispenser (#95) | ⬜ |
 | Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101; spike #102 done, #104 farming runs in mode farm since 2026-11-30: mass Dragons (+ 3 Rage, 1 Poison since TH8), first raids 3 stars; #105 upgrades in every session since 2026-11-30; #108 done: obstacles and graves first in every session, new pieces and TH layouts placed by the bot (TH8 layout active since 2026-12-01); walls from the excess; TH8 since 2026-12-01 06:00, its follow-ups in #110; #109 cleanup done; #106 since 2026-11-30: Loot Cart and season free track collected every session, gem ledger, builder huts asked on Telegram; #117 since 2026-12-03: sessions move to builder/lab finishes, at a sale the window's real time; #105's Treasury (collected when it pays a step or nears its cap) and timing rule (long upgrades at the day's last session) since 2026-12-03, the drills' dark bubbles too) | 🟨 |
 
@@ -72,7 +73,9 @@ What's left right now, in order. Update it with the progress table; GitHub issue
    reprint case and borders (raised divider). Once the SKR Pico is on the Pi: `setup.sh pico` (udev
    links), `deploy/deploy.sh --firmware=hand`, then `buddy-table --hw …` on the bench (#93 → Electronics).
 2. **Live check** for #12: "Hey Jarvis, play Spotify" ducks, plays, and Buddy answers without delay (idle loops changed).
-3. Side projects when wanted: screener to-dos in #66; motion controller wiring (`docs/motion-controller/pico.md` steps
+3. **Deck dispenser** (#118): look over `parts/deck-dispenser` (README, `src/deck-dispenser.stl`); measure 40 sleeved
+   cards' stack height; buy its parts (`buddy-hardware.md` → Deck dispenser) and print once the hand dispenser runs.
+4. Side projects when wanted: screener to-dos in #66; motion controller wiring (`docs/motion-controller/pico.md` steps
    1–3, 9, then `service.md` Verify).
 
 **Claude** (code and guides):
@@ -80,8 +83,9 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 1. Phase 3 (#93): dispenser changes from Dev's prints; the hold's software (#116); the dispenser software (D24) against the real board once
    it's wired (directions, currents, StallGuard, travel: #93 → Electronics); the card reader (`vision`, D24) from the
    test shots (#113).
-2. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes").
-3. Farmer (#101): #110 first (TH8's follow-ups: the season ledger, the missing row templates, a clean day); #117's live checks (a session moved to a finish; a sale upgrade's end matches the game); live checks of the 12-02 fixes: the layout re-applied by the bot after its next new piece (#111: tray drop offset, walked by hand once), the TH8 pieces
+2. Phase 4 (#94): deck dispenser changes from Dev's review and prints (#118); its software (#119).
+3. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes").
+4. Farmer (#101): #110 first (TH8's follow-ups: the season ledger, the missing row templates, a clean day); #117's live checks (a session moved to a finish; a sale upgrade's end matches the game); live checks of the 12-02 fixes: the layout re-applied by the bot after its next new piece (#111: tray drop offset, walked by hand once), the TH8 pieces
    placed (#108: zoomed ghost), the first raid with Rage + Poison and offers valued by storage room (#104);
    `--cmd day 2026-12-03` clean → close #103 (12-02: 3 holds, all fixed); #105's live checks (the first Treasury
    visit by the bot and its `treasury` event; a long step kept for the last session and started there); #106: a
@@ -121,6 +125,7 @@ Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice se
 
 | D23 | Host monitoring | Own service `system` (C++, /proc + /sys + `vcgencmd get_throttled`), no node_exporter/Prometheus/Grafana: retained `buddy/system/state` every 5 s (published only on change), card per host on the panel, live values only. Extra hosts set `BUDDY_SYSTEM_NAME` → service `system-<name>` with its own client id and `buddy/system-<name>/{state,status}`, so everything (web's `buddy/+/state`, status, last will, messenger watcher) works unchanged. Dashboard-only; metric alerting (temp, disk) deliberately left to a later watcher. | ✅ |
 | D24 | Dispenser control | Each dispenser has its own BTT SKR Pico (RP2040, 4 × TMC2209, 12 V) on the Pi's USB. **One firmware** `firmware/pico-dispenser` (Pico SDK 2.3.1, C++), built per role (`-DROLE=hand\|deck`): the role sets the USB product string (udev → `/dev/buddy-hand`, `/dev/buddy-deck`) and which motor sits on which socket and how it homes (switch, StallGuard, none). The firmware does **primitives only** (DRIVER, LIMIT, MOVE, HOME, STOP, OFF, STATUS; protocol v1 `shared/dispenser_protocol.hpp`, text lines with ids like D17) and keeps the safety: no move without current set, homed axes only once homed and inside their soft limits, drivers off 2 s after the last line or move, hardware watchdog. **Sequences live on the Pi** in `table` (`HandDispenser`: feed, take, stack(B onto H), homing; `DeckDispenser`), where they are tested; calibration in mm/mA from `BUDDY_TABLE_*`. The hand pile rotates after each play (stack B onto H is the only direction); the table reports the order and game takes it. **Card reading** behind a `Scanner` interface; the reader will be a Python `vision` service (picamera2 + OpenCV/OCR, D5) that table asks over MQTT, built once the test shots and lighting exist (#113). Playfield ops stay virtual until the playfield machine (#95). (#114) **Hold on top** (#115, 2026-12-03): the third pile on a tray in a garage on the left wall's outer face (over the roller), rack and pinion on driver E (StallGuard home), the stop on an MG90S on SERVOS; one push height for the tray and the stack (divider raised to z 104.49); `swap` and `bury` sequences in `table` (#116). | ✅ |
+| D25 | Deck dispenser mechanics | From Dev's sketch (2026-12-03, #118): one compartment in the hand dispenser's frame (`parts/deck-dispenser`, includes the hand's lib). The deck rests on **two interleaved combs** at z 103.99: the **comb** (5 fingers from a garage on the left wall, rack and pinion as the hold) and the **lift** (4 fingers between the belts from a riser on the right, TR8 as the hand's lift). **Draw** = the bottom card out over the bottom roller (comb out, lift lowers the deck onto the belts); **put back** = a card fed in on the lift under the comb, the comb lets the deck drop onto it; **recycle** = the lift raises the deck under an **upper roller** (50 × 3 O-rings, on the garage's roof) that shoots the card onto its top (Dev chose this over a fixed drop). Game top = physical bottom. 4 motors on one SKR Pico; no camera (read at the hand dispenser). Software: #119. | ✅ |
 
 Update this table when a decision is made or changed.
 
@@ -216,7 +221,7 @@ and status live in its issue.
 | Phase | What |
 |---|---|
 | 3 Hand dispenser | `parts/dispenser`: hand pile on a belt roller over the camera, a lift and a pusher; the graveyard on the same dispenser, in a hold on top (tray + garage on its left side, #115) that swaps the two stacks |
-| 4 Deck dispenser | Draw pile; cards also go back in (recycling), so inserts on top and bottom |
+| 4 Deck dispenser | `parts/deck-dispenser`: the deck on two interleaved combs (comb from a garage on the left, lift fingers between the belts from the right); bottom roller draws and puts back under the deck, upper roller recycles onto its top (#118) |
 | 5 Playfield & hand | Moves over the mat, takes cards from the dispensers, places / exhausts them; runes in a compartment or a small dispenser |
 
 ---
@@ -258,7 +263,7 @@ buddy/
 │   ├── firmware/pico-dispenser/ ← SKR Pico firmware for the dispensers, built per role (D24)
 │   ├── android/screener-ime/ ← keyboard on the screener phone: types and reads back text (Gradle project, Kotlin, #66)
 │   └── deploy/              ← PC scripts; pi/ = scripts that run on the Pi; config/ = units, env example, PipeWire
-└── parts/                   ← printable parts: one folder per module (dispenser/, pc-case/, hex-driver/): print plates at its
+└── parts/                   ← printable parts: one folder per module (dispenser/, deck-dispenser/, pc-case/, hex-driver/): print plates at its
                                 root, stl/ single parts, src/ OpenSCAD; lib/ (BOSL2, NopSCADlib submodules), tools/ (cad CLI, #54)
 ```
 
