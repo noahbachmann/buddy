@@ -281,50 +281,52 @@ hold_gap   = 0.3;            // between the roller hold and the frame's back pla
 pu_hold    = [16, 3];        // pusher motor hold: width (Y), top thickness; 45° underside
 
 // --- Hold on top (#115): tray, garage, stop ---------------------------------------------------------------------
-// One pile waits on a tray in a garage behind the back wall. Out (over H, at the push height) the tray takes the
-// lift's pile from the pusher or drops its own onto H: the stop, a bar across the cards' back edges, holds the pile
-// while the tray pulls back from under it. The stop turns in its own plane (axis along Y), like a car-park barrier:
-// a pile is only ever in front of that plane or behind it, never in it, so the stop can open and close with a pile on
-// either side. Its fingers reach into slots in the tray (a comb open at its front edge): no gap a card slips under.
+// One pile waits on a tray in a garage on the left wall's outer face (Dev, 2026-12-03: on the left, not behind). Out
+// (over H, at the push height) the tray takes the lift's pile from the pusher or drops its own onto H: the stop, a bar
+// along the cards' left edges, holds the pile while the tray pulls back left from under it. The stop turns in its own
+// plane (axis along X), like a car-park barrier: a pile is only ever left or right of that plane, never in it, so the
+// stop can open and close with a pile on either side. Its fingers reach into slots in the tray (a comb open at its
+// right edge): no gap a card slips under.
 tray_top    = div_top - tray_step;
 tray_bot    = tray_top - tray_t;
-tray_play   = 0.2;            // tray's underside over what it slides on (H's back border, the garage floor)
-slide_z     = tray_bot - tray_play;   // H's back border is cut down to this; the garage floor's top
-tray_x      = [card_x0, divider_x - 1];   // right edge 0.5 off the right gate's wedge at the tray's underside
-tray_out    = card_yc - card[1] / 2 - 0.6;   // front edge when out: 0.6 in front of the cards
-stop_y      = [card_yc + card[1] / 2 + 0.5, card_yc + card[1] / 2 + 0.5 + thin];   // the stop's plane, 0.5 behind the cards
-tray_in     = stop_y[1] + 0.5;               // front edge when in: behind the stop's fingers
-tray_stroke = tray_in - tray_out;
-slot_xs     = [17, 39, 61];   // comb slots (centres): along Y, open at the front edge
+tray_play   = 0.2;            // tray's underside over what it slides on (H's borders, the garage floor)
+slide_z     = tray_bot - tray_play;   // H's borders are cut down to this where the tray rides; the garage floor's top
+lw_out      = left_wall[1] - wall_t;  // left wall's outer face: the garage sits on it
+stop_x      = [divider_x - card[0] - 0.5 - thin, divider_x - card[0] - 0.5];   // the stop's plane, 0.5 left of the
+                              // pile the pusher leaves (x 5.5..72)
+tray_x1     = divider_x - 1;  // right edge out: 0.5 off the right gate's wedge at the tray's underside
+tray_stroke = tray_x1 - (stop_x[0] - 1.5);   // in: right edge 1.5 left of the stop, the pile (1 over it) 0.5
+tray_yf     = card_yc - card[1] / 2 - 8.1;   // front edge: rides on border H's front part, cut down to slide_z
+slot_ys     = [for (o = [-30, 0, 30]) card_yc + o];   // comb slots (centres): along X, open at the right edge
 slot_w      = 5;
 finger_w    = 3;              // the stop's fingers in the slots: 1 to each side
-slot_len    = stop_y[1] - tray_out + 2;      // tray coords: front edge .. 2 past the stop's fingers when out
 finger_drop = 1.5;            // fingers' tips under the tray top
 stop_gap    = 1.5;            // the stop's bar over the tray top (the fingers stop the cards)
-stop_bar    = [8, 6.5];       // bar: left end x (pile from x 5.5), height
-// rack on the tray's left side wall, teeth up; pinion in the garage on a 4023 outside its left wall
-rack_x      = [2, 5];         // side wall: pile (pushed to x 5.5) 0.5 off it
-rack_base   = 3;              // side wall under the tooth roots
+stop_bar_h  = 6.5;
+// rack along the tray's back edge, teeth to the back (+Y); pinion on a 4023 under the garage floor, shaft up
+rack_py     = card_yc + card[1] / 2 + 7.4;   // pitch line: the rack's back rides on H's back border, cut to slide_z
+rack_base   = 3;              // rack's backing in front of the tooth roots
+rack_up     = 3.5;            // rack over the tray top
 pin_teeth   = 16;             // module gear_mod
-rack_pitch_z = tray_top + rack_base + 1.25 * gear_mod;
-pin_z       = rack_pitch_z + gear_mod * pin_teeth / 2 + gear_slack;
-pin_hub     = [13, 7];        // pinion hub towards the motor: d (under the root circle), length
-tray_len    = 160;            // the rack covers the pinion from in to out (lib asserts)
-tab_w       = [5, 6];         // hold-down tabs at the tray's rear end: out to the left, to the right
+pin_x       = -31;            // pinion axis: the 4023 left of the wall, its screws clear of the garage's back ears
+pin_hub     = 13;             // hub d (under the root circle), above the gear up to the shaft's tip
+tab_w       = 5;              // hold-down tabs at the tray's left end, out to the front
 tab_len     = 10;
-rail        = [3, 0.2];       // rails over the tabs (garage walls): height, play over the tab
-// garage: behind the back wall, its front flange on the wall's outer face; walls 3
-gar_x       = [-5.5, 77.5];   // inside, at the tabs' level (the opening in the back wall: x 0..72)
+rail        = [3, 0.2];       // rail over the tabs (garage front wall): height, play over the tab
+// garage: walls 3, its open end on the left wall's outer face, bolted through it (nuts inside the box)
 gar_top     = tray_top + pile_max + 1.5;   // inside: over a full pile
 gar_rear    = 0.5;            // tray in .. the rear wall: the tray homes against it (StallGuard)
-gar_flange  = [[-8.5, 80.5], [slide_z - wall_t - 9, 0]];   // flange x, z below the floor (screws into H's back border)
-// MG90S on the stop's axis, shaft to the front (-Y), body behind the stop over the tray's path ⚠️ measure
-servo_body  = [22.8, 12.2, 22.7];   // length (X), width (Z), top face .. bottom (Y)
+gar_ear     = [6, 3];         // bolt ears: out from the walls, thickness (on the left wall)
+gar_bolt_z  = [112, 136];     // 2 front and 2 back: inside the box clear of the cards, borders and the pusher's bar
+mount_t     = 3;              // motor mount under the floor: screw heads sunk in floor + mount
+// MG90S on the stop's axis inside the box, behind the cards, shaft to the left (-X), body hanging down; held by two
+// arms from the back wall (case) ⚠️ measure
+servo_body  = [22.8, 12.2, 22.7];   // length (Z), width (Y), top face .. bottom (X)
 servo_tabs  = [32.5, 2.5, 6.8, 27.8];   // span, thickness, top face .. tabs' top face, hole spacing
 servo_shaft = 5.9;            // shaft centre from the body's near end
-servo_top   = 4.5;            // the stop's back face .. the servo's top face (horn and spline)
-stop_axis   = [11.5, gar_top + 1 + 6.1 + 0.4];   // (x, z): body over the pile in the garage, tabs clear the left wall
-stop_open   = -90;            // rotation about Y, open: the bar stands up, right of the axis
+servo_top   = 4.5;            // the stop's hub face .. the servo's top face (horn and spline)
+stop_axis   = [-25, gar_top - 12];   // (y, z): open, everything over the cards' y range clears a full pile (lib asserts)
+stop_open   = -90;            // rotation about X, open: the bar stands up in front of the axis
 
 // --- Case print (case.scad): one piece on its back, borders in front of the piles as slide-in parts ---------------
 feet_h     = m44_body + 2;   // rails under the floor, left and right edge: the lift motor hangs 40 below it

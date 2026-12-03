@@ -1,3 +1,3 @@
-// Hold stop (#115): bar, fingers, strut, hub on the servo's horn. Prints on its front face (the face the cards hit).
+// Hold stop (#115): bar, fingers, strut, hub on the servo's horn. Prints on its left face (the hub up).
 include <lib.scad>
-rotate([90, 0, 0]) translate([0, -stop_y[0], 0]) stop(0);
+rotate([0, -90, 0]) translate([-stop_x[0], 0, 0]) stop(0);

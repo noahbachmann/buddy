@@ -11,7 +11,7 @@ Exports the placed pieces from assembly.scad and intersects:
 - a full pile on H with the tray out and the stop closed.
 Rack and pinion mesh (no tooth phase in the model): checked by construction, not here. Exit 1 on any overlap.
 Self-tests: pile H 2 mm taller hits the tray out, the tray 2 mm past home hits the garage, the pile out 1 mm
-further back hits the closed stop.
+further left hits the closed stop.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from cad import scad
 HERE = Path(__file__).resolve().parent
 TRAYS = [0, 0.25, 0.5, 0.75, 1.0]
 STOPS = [0, 0.25, 0.5, 0.75, 1.0]
-FIXED = ["case", "border-h", "border-b", "frame", "back-plate", "gate-left", "drive-drum", "idler-drum",
+FIXED = ["case", "pi-bay", "sled", "camera-mount", "border-h", "border-b", "frame", "back-plate", "gate-left", "drive-drum", "idler-drum",
          "hold-garage", "hold-motor", "hold-servo", "hold-pinion", "pusher-motor", "pusher-coupling", "pusher-screw"]
 
 
@@ -55,7 +55,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
         p = {k: param(tmp, k) for k in ["push_lift", "lift_min", "tray_top", "pile_max", "divider_x", "card_x0",
-                                         "belt_top", "tray_out", "tray_stroke", "tray_in"]}
+                                         "belt_top", "tray_stroke"]}
         card = [param(tmp, "card[0]"), param(tmp, "card[1]")]
         card_y0 = param(tmp, "card_yc - card[1] / 2")
 
@@ -68,9 +68,8 @@ def main() -> int:
             return solid(mesh)
 
         def held(t: float) -> m3.Manifold:   # the pile on the tray, where the pusher leaves it
-            y0 = p["tray_in"] - t * p["tray_stroke"] + (card_y0 - p["tray_out"])
-            x1 = p["divider_x"]
-            return box([x1 - card[0], y0, p["tray_top"]], [x1, y0 + card[1], p["tray_top"] + p["pile_max"]])
+            x1 = p["divider_x"] - (1 - t) * p["tray_stroke"]
+            return box([x1 - card[0], card_y0, p["tray_top"]], [x1, card_y0 + card[1], p["tray_top"] + p["pile_max"]])
 
         def pile_h(extra: float = 0) -> m3.Manifold:
             x0 = p["card_x0"]
@@ -102,7 +101,7 @@ def main() -> int:
         canaries = {
             "pile H +2 mm vs tray out": (pile_h(2) ^ trays[1.0]).volume(),
             "tray 2 mm past home vs garage": (piece("hold-tray", tray=-2 / p["tray_stroke"]) ^ fixed["hold-garage"]).volume(),
-            "pile out 1 mm back vs stop closed": (held(1 - 1 / p["tray_stroke"]) ^ stops[0]).volume(),
+            "pile out 1 mm further left vs stop closed": (held(1 - 1 / p["tray_stroke"]) ^ stops[0]).volume(),
         }
     bad = [(n, v) for n, v in hits if v > 1e-3]
     for n, v in bad:

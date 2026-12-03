@@ -366,6 +366,7 @@ module case_add() difference() {   // additions to Dev's box: wall extension, sl
     roller_hold();
     pusher_hold();
     h_back_border();
+    hold_case_add();
     right_gate();
     feet();
     for (t = pu_ties) pu_tie_block(t[0], t[1]);
@@ -423,12 +424,8 @@ module h_back_border() let(zb = h_bord_z[0], zt = h_bord_z[1], y1 = card_yc + ca
       box(x, [y1 - 1, back_wall + 1], [zb - 1, h_wall_z]);
     // the drive drum's gear slides in from the front and runs under it (as the right gate's lip)
     translate([drive_x, drum_y[0] + 2, drum_z]) rotate([90, 0, 0]) cylinder(r = lip_r, h = drum_y[0] + 2 - (y1 - 1));
-    // hold (#115): cut down to the tray's slide, 45° lead-in at the front edge (a drooping comb finger rides up it)
-    let(ye = y1 + (slide_z - zb) * stop_lean / stop_h, c = 1.5) {
-      box([left_wall[1] - 2, divider_x + 2], [y1 - 1, back_wall + 1], [slide_z, zt + 1]);
-      translate([left_wall[1] - 2, 0, 0]) rotate([90, 0, 90]) linear_extrude(divider_x + 4 - left_wall[1])
-        polygon([[ye - 1, slide_z + eps], [ye + c, slide_z + eps], [ye - 1, slide_z - c - 1]]);
-    }
+    // hold (#115): cut down to the tray's slide, its back edge rides on it
+    box([left_wall[1] - 2, divider_x + 2], [y1 - 1, back_wall + 1], [slide_z, zt + 1]);
   }
 
 // Front borders of both piles: slide-in parts (their card faces would overhang with the case on its back). Each fills
@@ -449,6 +446,8 @@ module h_insert() {
     translate([0, back_wall, 0]) rotate([90, 0, 0]) linear_extrude(back_wall - (front_y[0] - f))
       polygon([[gate_in - f, h_bord_z[0] - 1], [gate_in - f, gate_top], [divider_x - 0.2 - f, div_top - 0.5],
                [divider_x - 0.2 - f, div_top + 1], [divider_x + 1, div_top + 1], [divider_x + 1, h_bord_z[0] - 1]]);
+    // hold (#115): cut down to the tray's slide in front of the cards, the tray's front edge rides on it
+    box([left_wall[1], divider_x + 1], [tray_yf - 1, card_yc - card[1] / 2], [slide_z, h_bord_z[1] + 1]);
     // border pins through the left wall (vertical in print: the border stands on its left end)
     for (s = insert_screws_h) hole_x(s[0], s[1], peg_d + 2 * fit_press, left_wall[1], left_wall[1] + bpin_depth + 1);
     // border pins through the divider (vertical in print), shank tip + 1
@@ -601,7 +600,7 @@ module case(ties = true) difference() {
 // back-wall windows lie on the bed; every other cut's roof (its -Y side) is 45° or vertical in print.
 module case_spares() difference() {
   case(ties = false);
-  difference() { spare_cuts(); for (p = gar_bolts) hole_y(p[0], p[1], 12, back_wall - 1, back_out + 1); }   // bolt bosses stay
+  spare_cuts();
 }
 module spare_cuts() {
   // rear top: behind the pusher motor nothing needs the walls above spare_top (cards end at push_lift + pile_max)
@@ -615,7 +614,8 @@ module spare_cuts() {
   b_x = [divider_x + divider_t + wall_t, right_wall[0] - r];
   // pile B: open below a crossbar under the post; beside the post X-braced slots
   translate([0, back_out + 1, 0]) rotate([90, 0, 0]) linear_extrude(back_out - back_wall + 2) {
-    translate([r, div_top + r]) square([divider_x - wall_t - r, spare_top - r - (div_top + r)]);
+    for (hx = [[r, arm_x[0] - wall_t], [arm_x[1] + wall_t, divider_x - wall_t]])   // a post behind the servo's arms
+      translate([hx[0], div_top + r]) square([hx[1] - hx[0], spare_top - r - (div_top + r)]);
     translate([b_x[0], floor_top + r]) square([b_x[1] - b_x[0], tab_z - r - (floor_top + r)]);
     for (sx = [[b_x[0], tab_x[0]], [tab_x[1], b_x[1]]]) difference() {
       translate([sx[0], tab_z]) square([sx[1] - sx[0], spare_top - r - tab_z]);
@@ -974,183 +974,171 @@ module camera_dummy() {
 // Poses: t = 0 tray in (garage) .. 1 out (over H); a = 0 stop closed .. 1 open.
 function pm(c, h) = [c - h, c + h];               // range c ± h
 m23_shaft  = 25.1;                                  // 4023: shaft tip from the face
-pin_y      = back_out + motor_sq / 2 + 0.5;          // pinion axis: the motor all behind the back wall
-pin_face   = rack_x[1] - m23_shaft;                  // 4023 face (x): shaft tip flush with the pinion's right face
-gar_wall   = [gar_x[0] - wall_t, gar_x[1] + wall_t];  // garage outside (x)
-gar_in_y   = tray_in + tray_len + gar_rear;          // rear wall's inner face
+tray_x     = [pin_x - 7, tray_x1];                  // out
+tray_yb    = rack_py + gear_mod;                    // back edge under the rack's tooth tips
+rack_y     = [rack_py - 1.25 * gear_mod - rack_base, rack_py - 1.25 * gear_mod];   // backing
+rack_z     = [tray_top - eps, tray_top + rack_up];  // on the plate: the pinion's teeth run over the plate's back strip
+rack_xs    = [pin_x - 6, pin_x + tray_stroke + 6];  // out: under the pinion from in to out, + 6 either side
+rack_n     = ceil((rack_xs[1] - rack_xs[0]) / (PI * gear_mod));
+pin_y      = rack_py + gear_mod * pin_teeth / 2 + gear_slack;
+pin_z      = [tray_top + 0.5, tray_top + rack_up - 0.5];   // gear faces
+pin_od     = gear_mod * (pin_teeth + 2);
+m23_face   = slide_z - wall_t - mount_t;            // 4023's face on the mount's underside, shaft up
+m23_tip  = m23_face + m23_shaft;
+gar_x      = [tray_x[0] - tray_stroke - gar_rear, lw_out];   // inside
+gar_y      = [tray_yf - tab_w - 0.5, pin_y + pin_od / 2 + 1];  // inside: tabs .. past the pinion
 gar_floor  = [slide_z - wall_t, slide_z];
 gar_roof   = [gar_top, gar_top + wall_t];
-// rack (tray coords from the front edge): under the pinion from in to out, + 6 either side
-rack_y     = [pin_y - tray_in - 6, pin_y - tray_out + 6];
-rack_n     = ceil((rack_y[1] - rack_y[0]) / (PI * gear_mod));
-// servo (MG90S): shaft on the stop's axis, top face servo_top behind the stop's hub, body along +X from the shaft
-stop_hub   = [16, 2];                                // hub d, behind the stop's back face
-servo_y    = stop_y[1] + stop_hub[1] + servo_top;    // servo's top face
-servo_xc   = stop_axis[0] - servo_shaft + servo_body[0] / 2;   // body centre (x)
-servo_tab_y = servo_y + servo_tabs[2];               // tabs' top face (they face the stop)
-bracket_y  = [servo_tab_y + servo_tabs[1], servo_tab_y + servo_tabs[1] + wall_t];   // bracket behind the tabs
-shelf_z    = [stop_axis[1] + servo_body[1] / 2 + 0.5, stop_axis[1] + servo_body[1] / 2 + 0.5 + wall_t];
-shelf_x    = [servo_xc - servo_tabs[0] / 2 - 0.5, servo_xc + servo_tabs[0] / 2 + 0.5];
-hold_open  = [[left_wall[1], divider_x], [slide_z, shelf_z[1] + 0.5]];   // opening in the back wall (x, z)
-// flange screws: 4 M3×12 into pilots in H's back border (x, z), 2 M3 through the back wall right of the opening, nut inside
-gar_pilots = [[15, 75], [57, 75], [15, 93], [57, 93]];
-gar_ear    = 8;                                      // right of the garage wall: the bolts' ear
-gar_bolts  = [[gar_x[1] + wall_t + gar_ear / 2, 115], [gar_x[1] + wall_t + gar_ear / 2, 135]];
-gar_bot    = gar_pilots[0][1] - 5;                   // flange's lower edge
+gar_out_y  = [gar_y[0] - wall_t, gar_y[1] + wall_t];
+gar_bolt_y = [gar_out_y[0] - gar_ear[0] / 2, gar_out_y[1] + gar_ear[0] / 2];
+hold_open  = [[tray_yf - 0.5, tray_yb + 0.5], [slide_z, gar_top]];   // window in the left wall (y, z)
+mount_x    = pm(pin_x, motor_sq / 2);
+mount_y    = pm(pin_y, motor_sq / 2);
+// stop and servo
+stop_hub   = [16, 2];                                // hub d, right of the stop's plate
+stop_strut = [-45, rack_y[0] - 0.75];                // strut (y) from the bar up to the axis: in front of the rack
+servo_x    = stop_x[1] + stop_hub[1] + servo_top;    // servo's top face (x)
+servo_zc   = stop_axis[1] + servo_shaft - servo_body[0] / 2;   // body centre (z), hanging down from the shaft
+servo_tab_x = servo_x + servo_tabs[2];               // tabs' face towards the stop
+arm_x      = [servo_tab_x - wall_t, servo_tab_x];    // arms between stop and tabs: the servo goes in from the right
+arm_y      = [stop_axis[0] - servo_body[1] / 2, back_wall + 0.5];
+arm_zs     = [[servo_zc - servo_tabs[0] / 2 - 1.5, servo_zc - servo_body[0] / 2 - 0.3],
+              [servo_zc + servo_body[0] / 2 + 0.3, servo_zc + servo_tabs[0] / 2 + 1.5]];
+// border H's faces at the tray's slide (they lean out): the tray's front and back edges ride on them
+h_face_front = card_yc - card[1] / 2 - 0.5 - (slide_z - h_bord_z[0]) * stop_lean / stop_h;
+h_face_back  = card_yc + card[1] / 2 + 0.5 + (slide_z - h_bord_z[0]) * stop_lean / stop_h;
 
-assert(rack_y[0] >= 0 && rack_y[1] <= tray_len - 1, "rack longer than the tray");
-assert(tray_len - tab_len > slot_len + 2, "tray: the tabs reach into the comb");
-assert(tray_out + tray_len - tab_len > back_out + 1, "tray out: its tabs leave the garage");
-assert(servo_y + servo_body[2] <= back_wall - 1, "servo: body reaches the back wall");
-assert(stop_axis[1] - servo_body[1] / 2 >= tray_top + pile_max + 2, "servo: over the pile going into the garage");
-assert(servo_xc - servo_tabs[0] / 2 >= left_wall[1] + 0.5, "servo: tabs in the left wall");
-assert(pin_face - (gar_wall[0]) <= -6, "pinion: motor face too close to the garage's left wall");
-assert(rack_x[0] - pin_hub[1] > gar_x[0] + 0.3, "pinion hub reaches the garage wall");
+assert(h_face_front - tray_yf >= 1 && tray_yb - h_face_back >= 1, "tray: its edges don't ride on H's borders");
+assert(rack_xs[0] >= tray_x[0] && tray_x[0] + tab_len <= lw_out - 1, "tray: rack or tabs");
+assert(tray_x[0] - tray_stroke + tab_len < gar_x[0] + tab_len + gar_rear + eps, "garage too short");
+assert(mount_x[1] <= lw_out - 0.5, "4023: in the left wall");
+assert(pin_x + motor_holes / 2 + 3 <= lw_out - gar_ear[1] - gar_ear[0], "4023: back screws under the ear's back");
+assert(mount_y[1] <= back_out, "4023: behind the box");
+assert(pin_z[0] - tray_top >= 0.5 && m23_tip > pin_z[1] + 3, "pinion: on the plate's strip, shaft through it");
+assert(gar_bolt_y[0] - gar_ear[0] / 2 >= box_front, "garage: front ear past the box front");
+assert(gar_bolt_y[1] + 5.5 / 2 <= back_wall - 0.5, "garage: back nuts in the back wall");
+assert(arm_y[0] - tray_yb >= 0.5 && arm_zs[0][0] > slide_z, "servo arms: in the rack's way");
+assert(stop_strut[0] < stop_strut[1] && stop_axis[1] - stop_hub[0] / 2 > rack_z[1] + 1, "stop: hub on the rack");
 
-function tray_y0(t) = tray_in - t * tray_stroke;     // front edge
-module tray(t = 0) translate([0, tray_y0(t), 0]) difference() {
+// Tray: one plate, comb at its right end (slots along X, open at the right edge), hold-down tabs at its left end out
+// to the front, rack on the back strip.
+function tray_dx(t) = -(1 - t) * tray_stroke;
+module tray(t = 0) translate([tray_dx(t), 0, 0]) difference() {
   union() {
-    // plate with the hold-down tabs at its rear end (one outline: no coplanar faces)
-    translate([0, 0, tray_bot]) linear_extrude(tray_t) union() {
-      translate([tray_x[0], 0]) square([tray_x[1] - tray_x[0], tray_len]);
-      translate([tray_x[0] - tab_w[0], tray_len - tab_len]) square([tray_x[1] - tray_x[0] + tab_w[0] + tab_w[1], tab_len]);
+    translate([0, 0, tray_bot]) linear_extrude(tray_t) union() {   // one outline: no coplanar faces
+      translate([tray_x[0], tray_yf]) square([tray_x[1] - tray_x[0], tray_yb - tray_yf]);
+      translate([tray_x[0], tray_yf - tab_w]) square([tab_len, tab_w + 1]);
     }
-    // side wall + rack (teeth up): the pinion runs on it
-    box(rack_x, rack_y, [tray_top - 0.5, tray_top + rack_base - 0.5]);
-    translate([rack_x[0], (rack_y[0] + rack_y[1]) / 2, rack_pitch_z]) rotate([90, 0, 90])
-      linear_extrude(rack_x[1] - rack_x[0]) rack2d(mod = gear_mod, teeth = rack_n, backing = rack_base - 0.3);
+    translate([(rack_xs[0] + rack_xs[1]) / 2, rack_py, rack_z[0]]) linear_extrude(rack_z[1] - rack_z[0])
+      rack2d(mod = gear_mod, teeth = rack_n, backing = rack_base);
   }
-  // comb: slots open at the front edge, top edges chamfered (the pushed pile slides across them)
-  for (x = slot_xs) {
-    box([x - slot_w / 2, x + slot_w / 2], [-1, slot_len], [tray_bot - 1, tray_top + 1]);
-    translate([x, -1, tray_top]) rotate([-90, 0, 0]) linear_extrude(slot_len + 1)
-      polygon([[-slot_w / 2 - 0.5, -eps], [slot_w / 2 + 0.5, -eps], [slot_w / 2, 0.5], [-slot_w / 2, 0.5]]);
-  }
+  // slots: right edge .. 2 left of the stop when out
+  for (y = slot_ys) box([stop_x[0] - 2, tray_x[1] + 1], pm(y, slot_w / 2), [tray_bot - 1, tray_top + 1]);
   // right edge: 0.5 chamfer on top (the pile steps down onto it from the divider)
-  translate([tray_x[1], -1, tray_top]) rotate([-90, 0, 0]) linear_extrude(tray_len + 2)
+  translate([tray_x[1], tray_yf - tab_w - 1, tray_top]) rotate([-90, 0, 0]) linear_extrude(tray_yb - tray_yf + tab_w + 2)
     polygon([[eps, -eps], [-0.5, -eps], [eps, 0.5 + eps]]);
 }
-// Stop: bar + fingers + strut + hub, in the plane stop_y (one XZ outline, extruded); turns about Y at stop_axis.
-module stop(a = 0) translate([stop_axis[0], 0, stop_axis[1]]) rotate([0, a * stop_open, 0])
-  translate([-stop_axis[0], 0, -stop_axis[1]]) difference() {
+// Stop: bar + fingers + strut + arm + hub, in the plane stop_x (one YZ outline, extruded); turns about X at stop_axis.
+module stop(a = 0) translate([0, stop_axis[0], stop_axis[1]]) rotate([a * stop_open, 0, 0])
+  translate([0, -stop_axis[0], -stop_axis[1]]) difference() {
   bz = tray_top + stop_gap;
+  ya = stop_axis[0]; za = stop_axis[1];
   union() {
-    translate([0, stop_y[1], 0]) rotate([90, 0, 0]) linear_extrude(stop_y[1] - stop_y[0]) union() {
-      translate([stop_bar[0], bz]) square([tray_x[1] - stop_bar[0], stop_bar[1]]);
-      for (x = slot_xs) translate([x - finger_w / 2, tray_top - finger_drop]) square([finger_w, bz + 1 - (tray_top - finger_drop)]);
-      translate([stop_axis[0] - 3.5, bz + 1]) square([7, stop_axis[1] - (bz + 1)]);
-      translate([stop_axis[0], stop_axis[1]]) circle(d = stop_hub[0]);
+    translate([stop_x[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(stop_x[1] - stop_x[0]) union() {
+      translate([card_yc - card[1] / 2 + 1, bz]) square([stop_strut[1] - (card_yc - card[1] / 2 + 1), stop_bar_h]);
+      for (y = slot_ys) translate([y - finger_w / 2, tray_top - finger_drop]) square([finger_w, bz + 1 - (tray_top - finger_drop)]);
+      translate([stop_strut[0], bz + 1]) square([stop_strut[1] - stop_strut[0], za - (bz + 1)]);
+      translate([stop_strut[0], za - 3.5]) square([ya - stop_strut[0], 7]);
+      translate([ya, za]) circle(d = stop_hub[0]);
+      hull() { translate([ya, za]) circle(d = stop_hub[0] - 1); translate([ya, za + 15]) circle(d = 8); }   // under the hub, 0.5 wider
     }
-    // hub behind the plate (towards the servo)
-    translate([stop_axis[0], stop_y[1] + stop_hub[1], stop_axis[1]]) rotate([90, 0, 0])
-      cylinder(d = stop_hub[0] - 2, h = stop_hub[1] + 0.5);
+    // hub right of the plate (towards the servo), up over the horn's arm
+    translate([stop_x[1] - eps, 0, 0]) rotate([90, 0, 90]) linear_extrude(stop_hub[1] + eps)
+      hull() { translate([ya, za]) circle(d = stop_hub[0] - 2); translate([ya, za + 15]) circle(d = 7); }
   }
-  // horn: arm pocket in the hub's back face (pointing down the strut), screw and its head from the front ⚠️ measure the horn
-  translate([stop_axis[0], stop_y[1] + stop_hub[1] + eps, stop_axis[1]]) rotate([90, 0, 0]) {
-    linear_extrude(1.8) hull() { circle(d = 7.5); translate([0, -15]) circle(d = 4); }
-    cylinder(d = 2.5, h = 10);
-  }
-  translate([stop_axis[0], stop_y[0] - eps, stop_axis[1]]) rotate([-90, 0, 0]) cylinder(d = 4.8, h = 1.5);
+  // horn: its arm in a pocket in the hub's face (pointing up, out of the cards' way), pressed in. No centre screw: the left wall,
+  // 2 off the stop, keeps it on the spline ⚠️ measure the horn
+  translate([stop_x[1] + stop_hub[1] + eps, 0, 0]) rotate([90, 0, -90]) linear_extrude(1.8)
+    hull() { translate([-ya, za]) circle(d = 7.5); translate([-ya, za + 15]) circle(d = 4); }
+  translate([stop_x[0] - 1, ya, za]) rotate([0, 90, 0]) cylinder(d = 2.5, h = 10);   // spline's screw hole, unused
   // fingers' tips: 45° on both sides (into the slots)
-  for (x = slot_xs, s = [-1, 1]) translate([x + s * finger_w / 2, 0, tray_top - finger_drop])
-    rotate([90, 0, 0]) translate([0, 0, -stop_y[1] - 1]) linear_extrude(stop_y[1] - stop_y[0] + 2)
-      polygon([[s * eps, -eps], [-s * 0.8, -eps], [s * eps, 0.8]]);
+  for (y = slot_ys, s = [-1, 1]) translate([stop_x[0] - 1, y + s * finger_w / 2, tray_top - finger_drop])
+    rotate([90, 0, 90]) linear_extrude(stop_x[1] - stop_x[0] + 2) polygon([[s * eps, -eps], [-s * 0.8, -eps], [s * eps, 0.8]]);
 }
-// Pinion, local: axis Z, z 0 = its right face (x rack_x[1]), hub towards the motor (+z = -X).
+// Pinion, local: axis Z, z 0 = its lower face, hub up to the shaft's tip.
+pin_th  = pin_z[1] - pin_z[0];
+pin_len = m23_tip - pin_z[0];
 module pinion() difference() {
   union() {
-    spur_gear(mod = gear_mod, teeth = pin_teeth, thickness = rack_x[1] - rack_x[0], profile_shift = 0,
-              backlash = gear_backlash, anchor = BOTTOM);
-    translate([0, 0, rack_x[1] - rack_x[0] - eps]) cylinder(d = pin_hub[0], h = pin_hub[1] + eps);
+    spur_gear(mod = gear_mod, teeth = pin_teeth, thickness = pin_th, profile_shift = 0, backlash = gear_backlash,
+              anchor = BOTTOM);
+    translate([0, 0, pin_th - eps]) cylinder(d = pin_hub, h = pin_len - pin_th + eps);
   }
-  translate([0, 0, -1]) d_bore(rack_x[1] - rack_x[0] + pin_hub[1] + 2);
-  hz = rack_x[1] - rack_x[0] + pin_hub[1] / 2;
-  translate([0, 0, hz]) rotate([0, 90, 0]) cylinder(d = screw_clear - 0.2, h = pin_hub[0]);   // set screw onto the flat (+X)
-  translate([3.2, -5.8 / 2, hz - 5.8 / 2]) cube([2.6, 5.8, pin_hub[1]]);
+  translate([0, 0, -1]) d_bore(pin_len + 2);
+  hz = (pin_th + pin_len) / 2;
+  translate([0, 0, hz]) rotate([0, 90, 0]) cylinder(d = screw_clear - 0.2, h = pin_hub);   // set screw onto the flat (+X)
+  translate([3.2, -5.8 / 2, hz - 5.8 / 2]) cube([2.6, 5.8, pin_len]);   // its nut, in from the top
 }
-module pinion_tf() translate([rack_x[1], pin_y, pin_z]) rotate([0, -90, 0]) children();
+module pinion_tf() translate([pin_x, pin_y, pin_z[0]]) rotate(90) children();   // set screw to the back (+Y)
 module pinion_placed() pinion_tf() pinion();
-// 4023 (dummy box + boss + shaft) on the garage's left wall, shaft to +X
+// 4023 (dummy box + boss + shaft) under the garage's floor, shaft up
 module hold_motor() {
-  translate([pin_face - motor_body, pin_y - motor_sq / 2, pin_z - motor_sq / 2]) cube([motor_body, motor_sq, motor_sq]);
-  translate([pin_face - eps, pin_y, pin_z]) rotate([0, 90, 0]) {
+  box(mount_x, mount_y, [m23_face - motor_body, m23_face]);
+  translate([pin_x, pin_y, m23_face - eps]) {
     cylinder(d = motor_boss[0], h = motor_boss[1] + eps);
     cylinder(d = 5, h = m23_shaft + eps);
   }
 }
-// MG90S dummy: body, tabs, gear dome + spline up to the stop's hub
+// MG90S dummy: body, tabs, gear dome + spline to the stop's hub
 module servo_dummy() {
-  box([servo_xc - servo_body[0] / 2, servo_xc + servo_body[0] / 2], [servo_y, servo_y + servo_body[2]],
-      pm(stop_axis[1], servo_body[1] / 2));
-  box([servo_xc - servo_tabs[0] / 2, servo_xc + servo_tabs[0] / 2], [servo_tab_y, servo_tab_y + servo_tabs[1]],
-      pm(stop_axis[1], servo_body[1] / 2));
-  translate([stop_axis[0], servo_y + eps, stop_axis[1]]) rotate([90, 0, 0]) cylinder(d = 7, h = servo_top - 0.5);
+  box([servo_x, servo_x + servo_body[2]], pm(stop_axis[0], servo_body[1] / 2), pm(servo_zc, servo_body[0] / 2));
+  box([servo_tab_x, servo_tab_x + servo_tabs[1]], pm(stop_axis[0], servo_body[1] / 2), pm(servo_zc, servo_tabs[0] / 2));
+  translate([servo_x + eps, stop_axis[0], stop_axis[1]]) rotate([0, -90, 0]) cylinder(d = 7, h = servo_top - 0.5);
 }
-// Garage: floor, side walls, roof, rear wall, rails over the tray's tabs; front flange on the back wall's outer face
-// with the opening; motor bracket outside the left wall; servo shelf through the opening into the box.
-// Prints on its rear wall (-Y up, like the case): floor, walls, rails and shelf grow straight up; flange parts that
-// stick out get 45° backs.
+// Holes for the garage's print (on its rear wall, +X up): horizontal ones are teardrops pointing +X
+module hole_zx(x, y, d, z0, z1) translate([x, y, z0]) linear_extrude(z1 - z0) rotate(-90) teardrop2d(d, 1);
+module hole_yx(x, z, d, y0, y1) translate([x, y1, z]) rotate([90, 0, 0]) linear_extrude(y1 - y0) rotate(-90) teardrop2d(d, 1);
+// Garage: floor, walls, roof, rear wall, the rail over the tray's tabs; its open end on the left wall's outer face,
+// 4 bolts through ears and the wall; the 4023 on a mount under the floor. Prints on its rear wall (+X up): walls and
+// rail grow straight up, ears and mount get 45° backs.
 module garage() difference() {
-  y0 = back_out; y1 = gar_in_y + wall_t;
+  x0 = gar_x[0] - wall_t; x1 = lw_out;
   rz = tray_top + rail[1];
   union() {
-    box(gar_wall, [y0, y1], [gar_floor[0], gar_roof[1]]);
-    // flange: below the floor down to the screws, 45° back to the floor's underside; beside the walls it's the walls
-    translate([gar_wall[0] + 0.5, 0, 0]) rotate([90, 0, 90]) linear_extrude(gar_wall[1] - gar_wall[0] - 1)
-      polygon([[y0, gar_bot], [y0 + wall_t, gar_bot], [y0 + wall_t + (gar_floor[0] + 1 - gar_bot), gar_floor[0] + 1],
-               [y0, gar_floor[0] + 1]]);
-    // servo shelf: up from the roof at the flange (45° back), then forward through the opening to the bracket
-    translate([shelf_x[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(shelf_x[1] - shelf_x[0])
-      polygon([[bracket_y[0], shelf_z[0]], [bracket_y[0], shelf_z[1]], [y0 + wall_t, shelf_z[1]],
-               [y0 + wall_t + (shelf_z[1] - gar_roof[1]), gar_roof[1] - eps], [y0, gar_roof[1] - eps], [y0, shelf_z[0]]]);
-    // bracket: two posts beside the servo's body under the shelf, their backs 45° up to the shelf (print)
-    for (px = [[shelf_x[0], servo_xc - servo_body[0] / 2 - 0.3], [servo_xc + servo_body[0] / 2 + 0.3, shelf_x[1]]])
-      translate([px[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(px[1] - px[0])
-        polygon([[bracket_y[0], shelf_z[0] + eps], [bracket_y[0], stop_axis[1] - servo_body[1] / 2],
-                 [bracket_y[1], stop_axis[1] - servo_body[1] / 2],
-                 [bracket_y[1] + (shelf_z[0] - (stop_axis[1] - servo_body[1] / 2)), shelf_z[0] + eps]]);
-    // motor bracket: face plate at the 4023's face, two webs back to the wall (open front and back: screw access)
-    // webs end in 45° tails along the wall (print: they grow from the wall, not from mid-air); the face plate between
-    // them bridges
-    let(ya = pin_y - motor_sq / 2, yb = pin_y + motor_sq / 2, gw = gar_wall[0]) {
-      for (z = [pin_z - motor_sq / 2, pin_z + motor_sq / 2 - wall_t]) hull() {
-        box([pin_face, gw + 1], [ya, yb], [z, z + wall_t]);
-        box([gw, gw + 1], [ya, yb + (gw - pin_face)], [z, z + wall_t]);
-      }
-      box([pin_face, pin_face + wall_t], [ya, yb], pm(pin_z, motor_sq / 2 - 1));
+    box([x0, x1], gar_out_y, [gar_floor[0], gar_roof[1]]);
+    // ears: front and back, 45° backs
+    for (s = [0, 1]) let(yw = gar_out_y[s], d = s == 0 ? -1 : 1, e = gar_ear[0], t = gar_ear[1])
+      translate([0, 0, gar_bolt_z[0] - 6]) linear_extrude(gar_bolt_z[1] - gar_bolt_z[0] + 12)
+        polygon([[x1, yw - d], [x1, yw + d * e], [x1 - t, yw + d * e], [x1 - t - e - 1, yw - d]]);
+    // motor mount: floor + mount_t over the 4023's square, 45° start towards the rear (and out past the back wall)
+    hull() {
+      box(mount_x, mount_y, [m23_face, slide_z]);
+      box([mount_x[0] - 9, mount_x[0] - 8.99], [mount_y[0], gar_out_y[1] - eps], [gar_floor[0], slide_z]);
     }
-    // ear right of the wall for the 2 bolts, 45° back (print)
-    translate([gar_wall[1] - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(gar_ear + 1)
-      polygon([[y0, gar_bolts[0][1] - 6], [y0, gar_bolts[1][1] + 6], [y0 + wall_t, gar_bolts[1][1] + 6],
-               [y0 + wall_t + (gar_bolts[1][1] - gar_bolts[0][1] + 12) / 2, (gar_bolts[0][1] + gar_bolts[1][1]) / 2],
-               [y0 + wall_t, gar_bolts[0][1] - 6]]);
   }
-  // inside: the tray's room (opening's width), wider at the tabs' level under the rails
-  box([left_wall[1], divider_x], [y0 - 1, gar_in_y], [gar_floor[1], gar_roof[0]]);
-  box(gar_x, [y0 + wall_t, gar_in_y], [gar_floor[1], rz]);
-  box([gar_x[0], rack_x[0] - 0.5], [y0 + wall_t, gar_in_y], [rz + rail[0], gar_roof[0]]);          // over the left rail
-  box([divider_x + 0.5, gar_x[1]], [y0 + wall_t, gar_in_y], [rz + rail[0], gar_roof[0]]);           // over the right rail
-  // flange: roofs beside the opening get 45° backs (print): cut the inside behind the flange at 45° instead of square
-  // (the rails' fronts and the walls behind the flange need no cut: they grow from the rear)
-  // pinion: shaft and hub through the left wall, boss in the face plate, the 4023's 4 screws
-  // (teardrops: horizontal in the print, tips up = -Y)
-  hole_x(pin_y, pin_z, pin_hub[0] + 1, gar_wall[0] - 1, gar_x[0] + 1, front = true);
-  hole_x(pin_y, pin_z, motor_boss[0] + 0.6, pin_face - 1, pin_face + wall_t + 1, front = true);
-  for (o = motor_hole_offs4()) hole_x(pin_y + o[0], pin_z + o[1], screw_clear, pin_face - 1, pin_face + wall_t + 1, front = true);
-  // set screw access from above
-  translate([rack_x[0] - pin_hub[1] / 2, pin_y, gar_roof[0] - 1]) cylinder(d = 4, h = wall_t + 2);
-  // servo: tab screws (M2 pilots into the posts), the cable out past the body
-  for (s = [-1, 1]) translate([servo_xc + s * servo_tabs[3] / 2, bracket_y[0] - eps, stop_axis[1]]) rotate([-90, 0, 0])
-    cylinder(d = m2_pilot, h = wall_t + 5);
-  // flange screws
-  for (p = gar_pilots) translate([p[0], y0 - 1, p[1]]) rotate([-90, 0, 0]) cylinder(d = screw_clear, h = 40);
-  for (p = gar_bolts) translate([p[0], y0 - 1, p[1]]) rotate([-90, 0, 0]) cylinder(d = screw_clear, h = wall_t + 2);
+  // inside, the rail over the tabs left standing at the front
+  box([gar_x[0], x1 + 1], gar_y, [slide_z, rz]);
+  box([gar_x[0], x1 + 1], [tray_yf - 0.5, gar_y[1]], [slide_z, gar_top]);
+  box([gar_x[0], x1 + 1], gar_y, [rz + rail[0], gar_top]);
+  // 4023: boss pocket, shaft, 4 M3×6 with their heads sunk (from inside; the roof has holes over the front two)
+  hole_zx(pin_x, pin_y, motor_boss[0] + 0.6, m23_face - 1, m23_face + motor_boss[1] + 0.2);
+  hole_zx(pin_x, pin_y, 7, m23_face - 1, slide_z + 1);
+  for (o = motor_hole_offs4()) let(x = pin_x + o[0], y = pin_y + o[1]) {
+    hole_zx(x, y, screw_clear, m23_face - 1, slide_z + 1);
+    hole_zx(x, y, 6.5, slide_z - 3.3, slide_z + 1);
+    if (y < gar_y[1]) hole_zx(x, y, 7, gar_roof[0] - 1, gar_roof[1] + 1);
+  }
+  // pinion's set screw: through the back wall
+  hole_yx(pin_x, pin_z[0] + (pin_th + pin_len) / 2, 4, gar_y[1] - 1, gar_out_y[1] + 1);
+  // bolts through the ears (vertical in print)
+  for (y = gar_bolt_y, z = gar_bolt_z) translate([x1 - gar_ear[1] - 1, y, z]) rotate([0, 90, 0]) cylinder(d = screw_clear, h = gar_ear[1] + 2);
 }
 function motor_hole_offs4() = [for (a = [-1, 1], b = [-1, 1]) [a, b] * motor_holes / 2];
-// Case changes for the hold: opening in the back wall, H's back border cut to the tray's slide (h_back_border),
-// pilots for the garage's flange screws, holes for its bolts
+// Case changes for the hold: window in the left wall, holes for the garage's bolts, the servo arms' pilots
+// (arms: hold_case_add; H's back border cut to the tray's slide: h_back_border; border H's front: h_insert)
 module hold_case_cuts() {
-  box(hold_open[0], [back_wall - 1, back_out + 1], hold_open[1]);
-  for (p = gar_pilots) translate([p[0], back_out + eps, p[1]]) rotate([90, 0, 0]) cylinder(d = screw_pilot, h = 12);
-  for (p = gar_bolts) hole_y(p[0], p[1], screw_clear, back_wall - 1, back_out + 1);
+  box([lw_out - 1, left_wall[1] + 1], hold_open[0], hold_open[1]);
+  for (y = gar_bolt_y, z = gar_bolt_z) hole_x(y, z, screw_clear, lw_out - 1, left_wall[1] + 1, front = true);
+  for (s = [-1, 1]) hole_x(stop_axis[0], servo_zc + s * servo_tabs[3] / 2, m2_pilot, arm_x[0] - 1, arm_x[1] + 1, front = true);
 }
+module hold_case_add() for (z = arm_zs) box(arm_x, arm_y, z);

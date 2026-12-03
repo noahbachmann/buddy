@@ -77,7 +77,7 @@ else {
   color("teal") piece("hold-pinion");
   color("dimgray") { piece("hold-motor"); piece("hold-servo"); }
   // the held pile on the tray, where the pusher leaves it
-  color("white", 0.6) translate([divider_x - card[0], tray_y0(tray) + (card_yc - card[1] / 2 - tray_out), tray_top])
+  color("white", 0.6) translate([divider_x - card[0] + tray_dx(tray), card_yc - card[1] / 2, tray_top])
     cube([card[0], card[1], pile_max]);
   // card on the belts, centred between the gates
   color("white", 0.6) translate([card_x0, card_yc - card[1] / 2, belt_top]) cube([card[0], card[1], card_t]);
