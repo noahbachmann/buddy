@@ -18,7 +18,7 @@ change listed under "Changes to Dev's box", plus feet. Two borders slide in from
 The pusher moves **all of B** back: **stack(B onto H)** (−X): the lift raises B to the pusher, which pushes the pile
 over the divider into H's chute, where it drops onto H.
 
-The **hold** on top (#115) keeps a third pile (mostly the graveyard) on a tray in a garage behind the back wall:
+The **hold** on top (#115) keeps a third pile (mostly the graveyard) on a tray in a garage on the left wall:
 "How the hold works".
 
 Wiring (SKR Pico, motors, lift switch, 12 V, USB): `docs/03-hand-dispenser/wiring.html`. Where the board and the
@@ -188,17 +188,20 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
 
 ## How the hold works (#115)
 
-One pile (mostly the graveyard, sometimes the hand) waits on a **tray** in a **garage** behind the back wall. Out
-over H at the push height, the tray takes the lift's pile from the pusher, or drops its own pile onto H while the
-**stop** holds it back.
+One pile (mostly the graveyard, sometimes the hand) waits on a **tray** in a **garage** on the left wall's outer
+face, over the roller. Out over H at the push height, the tray takes the lift's pile from the pusher, or drops its own
+pile onto H while the **stop** holds it back. (First drawn behind the back wall; moved to the left on Dev's word,
+2026-12-03: nothing sticks out the back now.)
 
 ```
-  seen from the side (+X), tray out                          back wall   garage (behind the case)
-                                   stop axis (z 148) ●──servo┊ │shelf      ┌──────────────────────────────┐
-        pile on the tray  x 5.5…72 ┌──────────────────┐ │    │ │          │    rails over the tray's tabs │
-  z 104 ════ tray (comb, slots open at the front) ════╪═╪════╪═╪══════════╪══ tray, rack on its left side │
-  z 101          pile H (≤ 35 mm) under it           bar│  H's back border, cut to z 101.3 (the tray slides)│
-          y −132 (front edge out)                  y −39.9 │ y −5…−2       pinion (y 19.7) 4023 ◄ left wall│
+  seen from the front (−Y), tray out
+                 garage (on the left wall)                 left wall   stop (x 2…5)       divider
+  z 140 ┌─────────────────────────────────────────────┐ ┊ ┃         ║ ┌ servo behind ┐       ┃
+        │                                             │ ┊ ┃         ║   pile on the tray x 5.5…72
+  z 104 │ ═══ tray (tab under the rail) ══════════════════════════════╪═ comb, slots open at its right edge ══┃
+  z 101 └──── floor ──────────────────────────────────┘ ┊ ┃ window  ║ pile H (≤ 35 mm) under it         ┃
+         └ 4023 under the floor, shaft up: pinion on the rack along the tray's back edge
+  x −112                                         x −3 ┊ 0  2  5                                     71 72
 ```
 
 - **Sequences** (table, #116). *Swap*: feed H → B until H is empty (all of the active pile on the lift); stop closed,
@@ -209,35 +212,39 @@ over H at the push height, the tray takes the lift's pile from the pusher, or dr
   ridge stops it lifting). So the divider block goes up to z 104.49 = belt top + a full pile (35) + 1 + the tray
   (2.5) + 0.5, and the pusher, borders and case moved up 8.45 with it. A full pile on H fits under the tray out;
   `stack(B onto H)` now drops 39 mm instead of 30 ⚠️.
-- **Tray** (PLA, 160 long, 2.5 thick): top at z 103.99, 0.5 under the divider top, its right edge (x 71, chamfered) 0.5
-  off the right gate's wedge: the pushed pile steps down onto it, never into its edge. Stroke 95.6: front edge
-  y −132 out (0.6 in front of the cards) … −36.4 in (behind the stop). It slides on H's back border (cut down to
-  z 101.29 with a 45° lead-in at its front edge: a drooping finger rides up it) and on the garage's floor, and is
-  held at the rear only: 2 tabs under the garage's rails (0.2 play). Nothing fixed sits in H's chute, which would
-  catch a falling pile.
-- **Comb:** 3 slots (x 17, 39, 61, 5 wide) from the front edge to 2 mm past the stop. The stop's fingers (3 wide) reach
-  1.5 under the tray top into them: a card (0.5) can't slip under the stop, and the tray moves either way with the
-  stop closed. The slots' top edges are chamfered for the pile pushed across them.
-- **Stop** (PLA): a bar (x 8…71, 1.5 over the tray top, 6.5 high) with the fingers, a strut and a hub, in the plane
-  y −39.9…−36.9 (0.5 behind the cards). It **turns in its own plane** about an axis along Y at (x 11.5, z 148), like a
-  car-park barrier: closed, the bar lies across the cards' back edges; open (90°), it stands up right of the axis.
-  A pile is only ever in front of that plane (tray out) or behind it (in the garage), never in it, so the stop turns
-  with a pile on either side. (A flap hinged along X would sweep into the pile on whichever side it opened to.) Closed
-  by default: it is H's back border above the tray's slide.
-- **Servo:** MG90S on the stop's axis, shaft to the front, body behind the stop over the tray's path (z 141.9…154.1,
-  2.9 over a full pile going in), tabs on two posts under a shelf of the garage. Horn pocket in the hub's back face,
-  its screw from the front ⚠️ (horn and body measured off the data sheet: check).
-- **Drive:** rack (module 1, 35 teeth) on the tray's left side wall (x 2…5: the pile stops 0.5 off it), pinion 16T
-  in the garage at (y 19.65, z 116.34) on a 4023 outside the garage's left wall (face at x −20.1, its shaft tip
-  flush with the pinion), so nothing stands beside the case. 50 mm per pinion turn. Homes by **StallGuard** against
-  the garage's rear wall (0.5 behind the tray in); E0-STOP and Dev's spare switch stay free for it if stall
-  detection proves unreliable.
-- **Garage** (PETG): inside x −5.5…77.5 at the tabs, x 0…72 above them, z 101.29…140.49 (a full pile + 1.5), to
-  y 124.1 (127.1 outside), ~130 behind the box. Prints on its rear wall like the case. Its flange is screwed into
-  H's back border (4× M3×12 into pilots, x 15 / 57, z 75 / 93) and bolted through the back wall right of the
-  opening (2× M3, nut inside, x 84.5, z 115 / 135).
-- **Case:** opening in the back wall x 0…72, z 101.29…158.09 (the pile, the tray, the servo's shelf); H's back border
-  cut down to z 101.29; the 4 pilots and 2 bolt holes. `case-spares` keeps the bolts' bosses in its window behind B.
+- **Tray** (PLA, 109 × 107.5, 2.5 thick): top at z 103.99, 0.5 under the divider top, its right edge (x 71,
+  chamfered) 0.5 off the right gate's wedge: the pushed pile steps down onto it, never into its edge. Slides along X,
+  **stroke 70.5**: right edge x 71 out … 0.5 in (1.5 left of the stop; the pile, 1 over the edge, 0.5 off it). Out, its
+  front and back edges ride on H's borders, both cut down to z 101.29 (front edge y −139.5 over border H's ledge, whose
+  face is at −138.06 there; back edge y −32 over the back border, face −33.74); in, on the garage floor. A tab at its
+  left end under the garage's front rail (0.2 play) holds it down. Nothing fixed sits in H's chute, which would catch
+  a falling pile.
+- **Comb:** 3 slots along X (y −115.9, −85.9, −55.9, 5 wide), open at the right edge, to x 0 (out). The stop's fingers
+  (3 wide) reach 1.5 under the tray top into them: a card (0.5) can't slip under the stop, and the tray moves either
+  way with the stop closed. The pushed pile slides along the slots, not across them.
+- **Stop** (PLA): a bar (y −130.4…−38, 1.5 over the tray top, 6.5 high) with the fingers, a strut and a hub, in the
+  plane x 2…5 (0.5 left of the pushed pile). It **turns in its own plane** about an axis along X at (y −25, z 128.49),
+  like a car-park barrier: closed, the bar lies along the cards' left edges; open (90°), it stands up in front of the
+  axis, up to z ~234 (47 over the box top: keep it free ⚠️). A pile is only ever right of that plane (tray out) or
+  left of it (in the garage), never in it, so the stop turns with a pile on either side. Open, everything over the
+  cards' y range is above a full pile going in.
+- **Servo:** MG90S inside the box behind the cards, shaft to the left on the stop's axis, body hanging down
+  (x 11.5…34.2, y −31.1…−18.9, z 111.6…134.4). Its tabs rest against two arms from the back wall (case, x 15.3…18.3,
+  M2 pilots at z 109.09 / 136.89). The horn's arm sits in a pocket in the stop's hub (pointing up), pressed in; no
+  centre screw: the left wall, 2 off the stop, keeps it on the spline ⚠️ (horn and body from the data sheet: check).
+- **Drive:** rack (module 1, 27 teeth, 6 high) on the tray's back strip (y −37.25…−32, teeth to the back), pinion 16T
+  at (x −31, y −24.9), z 104.49…109.49 over the plate, hub up to the shaft's tip (z 120.39). The 4023 hangs under the
+  garage floor, shaft up (face z 95.29, body x −52.2…−9.9, y −46.1…−3.8: inside the box's footprint in Y). 50 mm per
+  pinion turn. Homes by **StallGuard** against the garage's rear wall (0.5 left of the tray in); E0-STOP and Dev's
+  spare switch stay free for it if stall detection proves unreliable.
+- **Garage** (PETG): inside x −109…−3, y −145…−14.9, z 101.29…140.49 (a full pile + 1.5); outside to x −112 (109
+  from the left wall), y −148…−11.9. The rail over the tab along its front wall; the motor's mount under the floor
+  (floor + 3), the 4 screws' heads sunk in it (the front two reached through 2 holes in the roof). 4 ears on the
+  left wall, M3 bolts through it at y −151 / −8.9, z 112 / 136, nuts inside the box (in front of border H's top and
+  behind the servo's arms: clear of the cards, the borders and the pusher's bar). Prints on its rear wall, 109 high.
+- **Case:** window in the left wall y −140…−31.5, z 101.29…140.49 (in the print a 39 mm bridge); 4 bolt holes; H's back
+  border cut down to z 101.29; the servo's 2 arms. `case-spares` leaves a post in H's back-wall window behind the
+  arms. **Border H:** cut down to z 101.29 from y −140.5 to the cards' front edge (the tray's ledge).
 - `check_hold.py`: tray stroke and the pile on it, stop swing, piles, against everything (0 overlapping), 3 self-tests.
 
 ## Case
@@ -395,10 +402,10 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `pi-bay.scad` | Pi bay between the dispensers: plate, rail-end prongs, Pi standoffs, tie slots | plate down, no supports |
 | `camera-mount.scad` | Camera Module 3 Wide under the floor: plate, 4 standoffs, 2 posts to the floor ("Cables") | plate down, no supports |
 | `check_cables.py` | Collisions of the sled (seated, pulled out) and the Pi bay with the case and the motors ("Cables") | – |
-| `hold-tray.scad` | Hold tray (#115): comb plate, rack on the left side wall, hold-down tabs | plate down |
-| `hold-stop.scad` | Hold stop: bar, fingers, strut, hub on the servo's horn | on its front face |
+| `hold-tray.scad` | Hold tray (#115): comb plate, rack on its back strip, hold-down tab | plate down |
+| `hold-stop.scad` | Hold stop: bar, fingers, strut, hub on the servo's horn | on its left face |
 | `hold-pinion.scad` | Hold pinion: 16T module 1, D-bore, M3 set screw | gear down |
-| `hold-garage.scad` | Hold garage: tray's room, rails, 4023 bracket, servo shelf, flange | on its rear wall, no supports |
+| `hold-garage.scad` | Hold garage: tray's room, rail, the 4023's mount under the floor, bolt ears | on its rear wall (x −112), no supports |
 | `check_hold.py` | Collisions of the hold: tray stroke with its pile, stop swing, a full pile on H ("How the hold works") | – |
 | `check_pusher.py` | Collisions over the pusher's stroke with the lift at push height and a full pile, and of the lift with its nut (lowest, 2 between, push height) with the box, the pusher at home and its own motor and coupling | – |
 
@@ -438,12 +445,11 @@ the ends; nothing may be mounted there.
 | Qty | Part | Note |
 |---|---|---|
 | 1 | NEMA 17 pancake 17HS4023 + cable (6p PH2.0 → 4p XH2.54) | The tray's motor, driver E. **To buy** (as the roller's) |
-| 1 | MG90S micro servo | The stop, on SERVOS (5 V from the board's regulator). The spare from the motion controller |
-| 4 | M3×6 socket head | 4023 to the garage's face plate |
+| 1 | MG90S micro servo | The stop, on SERVOS (5 V: wiring sheet ⚠️). The spare from the motion controller |
+| 4 | M3×6 socket head | 4023 under the garage floor, heads sunk |
 | 1 | M3×5 set screw + M3 nut | Pinion onto the shaft's flat |
-| 4 | M3×12 | Garage flange into H's back border (pilots) |
-| 2 | M3×10 + M3 nut | Garage flange through the back wall, nut inside behind pile B |
-| 2 | M2×5 | Servo tabs into the posts' pilots ⚠️ not in the M3 assortment |
+| 4 | M3×10 + M3 nut | Garage ears through the left wall, nuts inside the box |
+| 2 | M2×5 | Servo tabs into the arms' pilots ⚠️ not in the M3 assortment |
 
 **Cables (#113)**
 
@@ -583,7 +589,7 @@ parts (for reprints, e.g. only the left gate). `parts/cad plate dispenser` rebui
 | `5-hold-pla.stl` | hold tray, stop (#115) | PLA | 0.20 mm, 4 walls, 15 %, no supports |
 | `5b-hold-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `5c-hold-pinion.stl` | hold pinion (#115) | PETG | 0.12 mm, 4 walls, 15 %, no supports |
-| `stl/case.stl` | case (a plate of its own). Since #115 with the raised divider and the hold's opening: a case printed before needs a reprint (borders H and B too, plate 2d). Since #99 with the slit profile in the right gate and divider, since #100 with the home switch's pocket, pad and cable slot, since #113 with the sled's rail window, lane tie holes, the camera's lens and screw holes and the pusher cable's tie blocks: a case printed before needs a reprint for them | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
+| `stl/case.stl` | case (a plate of its own). Since #115 with the raised divider, the hold's window in the left wall and the servo's arms: a case printed before needs a reprint (borders H and B too, plate 2d). Since #99 with the slit profile in the right gate and divider, since #100 with the home switch's pocket, pad and cable slot, since #113 with the sled's rail window, lane tie holes, the camera's lens and screw holes and the pusher cable's tie blocks: a case printed before needs a reprint for them | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
 Why these settings:
@@ -687,17 +693,19 @@ coupling's thread, turn it in until it jams, tighten.
 
 **Hold (#115)**, after the pusher:
 
-1. **Garage:** 4023 onto the face plate from outside (boss in its hole, connector down, 4× M3×6 through the plate
-   from inside the bracket, reached from behind). Pinion onto the shaft from inside the garage, flush with the shaft's tip,
-   set screw onto the flat through the hole in the roof. Servo through the posts from the front (shaft to the front),
-   2× M2×5 through its tabs.
-2. **Garage onto the case:** flange against the back wall's outer face, the shelf and servo through the opening;
-   4× M3×12 from behind into H's back border, 2× M3×10 through the back wall, nuts inside (lift down, through pile B).
-3. **Stop:** horn onto the servo's spline at the closed position (servo at its 0° end: bar horizontal), the stop's
-   hub over the horn, the horn's screw from the front through the hub.
-4. **Tray:** stop open, slide the tray in from the front over H, tabs first under the rails, until the rack meets
-   the pinion; turn the pinion by hand to pull it in. Check by hand: out and in with the stop closed (the fingers
-   run in the slots), and the stop open and closed with the tray in and out.
+1. **Garage:** 4023 under the floor, shaft up through its hole, boss in its pocket, connector to the rear (−X);
+   4× M3×6 from inside, heads sunk (the front two through the roof's holes). Pinion onto the shaft from inside,
+   gear down, its hub's top flush with the shaft's tip, set screw onto the flat through the hole in the back wall.
+2. **Tray into the garage** from its open end, tab under the front rail, until the rack meets the pinion; turn the
+   pinion by hand to pull it all the way in.
+3. **Stop and servo** (in the case): horn's arm pressed into the stop's hub pocket. Set the stop in its place from
+   above (x 2…5, bar along the cards' left edges, fingers down), hub to the back. Servo at its closed end, slid in
+   from the right between the arms, shaft to the left, until its spline is in the horn and its tabs rest on the
+   arms; 2× M2×5 through the tabs. The left wall (2 off) keeps the stop on the spline: no centre screw.
+4. **Garage onto the case:** stop open; the garage's open end against the left wall over the window, 4× M3×10
+   through ears and wall, nuts inside (the front two in front of border H's top, the back two behind the servo).
+   Check by hand: out and in with the stop closed (the fingers run in the slots), and the stop open and closed with
+   the tray in and out.
 
 **Camera (#113), before the roller** (its 2 screws go in from inside the box, under the bed): camera onto the
 mount, lens up, connector towards the posts' open side (−X), 4× M2×5; ribbon plugged. Mount under the floor, lens up
@@ -747,13 +755,14 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
     the drive drum's axis (x 62, z 57.09) down to its 45° point, then a 45° face down to the divider; the circle also
     cuts the front leg, so the drive drum slides through;
   - slit ends between lip and bar outside the funnel (45° lines below).
-- **Pile H's back border:** x −1…72 (from inside the left wall to the divider), z 65.09…101.29 (cut down for the hold's tray, 45°
-  lead-in at its front edge), inner face from y −39.9 at the bottom leaning back to y −33.74 at the top, solid back to the back wall. Below the left wall's
+- **Pile H's back border:** x −1…72 (from inside the left wall to the divider), z 65.09…101.29 (cut down for the hold's tray,
+  which rides on it), inner face from y −39.9 at the bottom leaning back to y −33.74 at the top, solid back to the back wall. Below the left wall's
   edge (z 70.5) only x 0.2…67.5: the left gate and the funnel's mouth at the right gate stay free. A channel r 9.6
   around the drive drum's axis (y −40.9…−25.5) for its gear, which slides in under it from the front. Its underside
   clears the bed by 2.5, the drum's rim by 0.76 and the 4023 by 0.4 (the window's top is 64.99).
 - **Front borders: separate parts** (`border-h`, `border-b`), each filling the front strip to the box front:
   - H: x 0.2…71.8, z 65.09…104.49, inner face from y −131.9 at the bottom leaning forward to y −138.61 at the top;
+    cut down to z 101.29 from y −140.5 to −131.4 (#115: the hold's tray rides on it);
     beside the right gate (y > −141.6) it stops 0.2 short of the gate's bar and wedge. 2 pin holes from the left
     face at (y, z) = (−146, 78), (−146, 89); 2 blind pin holes from its divider end at (−148, 73), (−148, 87), 7.7 deep.
   - B: x 75.2…142.8, z 5…104.49, inner face at y −135.9 up to z 29.29, then leaning forward to y −142.0 at z 65,
@@ -769,9 +778,9 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
   **Through the right wall:** 3× Ø3.4 at (y, z) = (−148, 20), (−148, 50), (−148, 80) for border B. **Through the
   divider:** 2× Ø3.4 at (y, z) = (−148, 73), (−148, 87) for border H, counterbored Ø6.4 × 1.4 from its right face.
 - Keep free for the camera: the bed has a window at x 10…46, y −61.9…−43.9 (between the back edge of the card and the first belt).
-- **Hold (#115):** opening in the back wall x 0…72, z 101.29…158.09; 4 pilots Ø2.7 × 12 from the back wall's outer face
-  into H's back border at (x, z) = (15, 75), (57, 75), (15, 93), (57, 93); 2× Ø3.4 through the back wall at
-  (84.5, 115), (84.5, 135).
+- **Hold (#115):** window in the left wall y −140…−31.5, z 101.29…140.49; 4× Ø3.4 through the left wall at (y, z) =
+  (−151, 112), (−151, 136), (−8.9, 112), (−8.9, 136); 2 arms for the servo from the back wall, x 15.3…18.3,
+  y −31.1…−4.5, z 105.24…111.29 and 134.69…140.74, M2 pilots Ø1.7 at (y −25, z 109.09 / 136.89).
 - **Divider raised** (#115): a block on Dev's divider top (z 96.04) up to z 104.49, x 72…75, full depth, for the
   hold's tray.
 - **Divider 3 mm** (x 72…75): Dev's 5 cut back at the right face; the box right of it (floor, back wall, right
@@ -829,13 +838,15 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
 
 ## ⚠️ Untested assumptions
 
-- Hold (#115): the drop. A tray can't outrun gravity (91 mm out from under a pile in the 0.08 s it takes to fall
-  30 mm would need ~1.2 m/s): the pile falls front first, its back edge sliding down the stop. H's leaning borders
-  should square it; **cardboard test first** (a pile on a plate ~39 mm over the table between two walls, plate pulled
-  back against a ruler). Same for the normal stack drop, now 39 mm. The stop's bar gives a few tenths under the
-  pile's push out of its plane (3 mm PLA); the MG90S's body, tabs and horn are data-sheet values; the comb's fingers
-  droop ~0.3 out over H (1 mm clear of a full pile). StallGuard homing with a pancake motor on a light load: switch
-  on E0-STOP as the fallback.
+- Hold (#115): the drop. A tray can't outrun gravity (66.5 mm out from under a pile in the ~0.09 s it takes to fall
+  39 mm would need ~0.75 m/s): the pile falls right edge first, its left edge sliding down the stop. H's leaning
+  borders and the right gate's wedge should square it; **cardboard test first** (a pile on a plate ~39 mm over the
+  table between two walls, plate pulled out sideways against a ruler). Same for the normal stack drop, now 39 mm. The
+  stop's bar gives a few tenths under the pile's push out of its plane (3 mm PLA); the MG90S's body, tabs and horn are
+  data-sheet values, and the left wall keeping the stop on the spline needs the horn's real height; the comb's middle
+  tines are cantilevered 71 mm from the tray's root (the outer edges ride on the borders). The open stop stands up to
+  z ~234, 47 over the box top. StallGuard homing with a pancake motor on a light load: switch on E0-STOP as the
+  fallback. The servo's cable runs from inside the box to the SKR Pico under the floor (route: back corner, #113).
 
 - Cables (#113): the SKR Pico's holes are taken as a Pi's (BTT: "same holes as a Pi"; check against BTT's SIZE pdf),
   its tallest part with a plug in as 13 mm (Dev measures: the window has ~6 mm left above it), the DC socket as
