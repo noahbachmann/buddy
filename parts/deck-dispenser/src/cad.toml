@@ -17,6 +17,7 @@ assembly = "assembly.scad"
 [parts.garage]
 [parts.pinion]
 [parts.up-drive-drum]
+[parts.border-pin]
 
 # Print plates (`parts/cad plate deck-dispenser` → the module root): one STL per print job.
 # The case prints alone from stl/case.stl, on its back, no supports. Settings per plate: README → Print.
@@ -33,8 +34,8 @@ note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · brim on (the back p
 parts = ["roller-frame", "back-plate"]
 
 [plates.2b-border]
-note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · front border, flat"
-parts = ["border"]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · front border (flat), 2 pins for the lift switch"
+parts = ["border", "border-pin", "border-pin"]
 
 [plates.3-pla]
 note = "PLA · 0.20 mm · 4 walls · 15 % · no supports · lift (riser + fingers + tab), comb"
