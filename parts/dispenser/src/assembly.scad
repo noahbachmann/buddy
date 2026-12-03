@@ -1,4 +1,4 @@
-// Roller + pusher in the case (Dev's box + changes). Preview only (F5). part = one placed piece for make_copy.py and the checks.
+// Roller + pusher in the case (Dev's box + changes). Preview only (F5). part = one placed piece for make_model.py and the checks.
 // Poses: push = 0 (home) .. 1 (end of stroke), lift_top = lift plate top (push_lift while pushing), tray = 0 (in) ..
 // 1 (out), stop_a = 0 (closed) .. 1 (open).
 include <lib.scad>

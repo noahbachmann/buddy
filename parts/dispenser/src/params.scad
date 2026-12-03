@@ -1,5 +1,5 @@
 // Dispenser roller (belt conveyor under the left pile): all dimensions in mm.
-// Frame = dispenser.stl's own coordinates, so parts drop straight into Dev's model:
+// Frame = Dev's Onshape model's own coordinates (ref/box.stl), so parts drop straight into that model:
 //   X: left -> right. Left side open below z 70, divider at x 72..77, lift on the right.
 //   Y: back wall (y 0) -> open front (y -165 as drawn, cut back by `shift`).   Z: up, box floor top at z 5.
 // Cards lie with the long side along Y and travel along X: -X = take (out of the box),
@@ -7,7 +7,7 @@
 
 $fn = 96;
 
-// --- Dev's box (measured in dispenser.stl; change there, then here) ------------------
+// --- Dev's box (measured in Dev's Onshape model) ------------------
 floor_top        = 5;
 back_wall        = -5;       // inner face of the back wall
 wall_t           = 3;        // case walls and floor, thinned from Dev's 5 at their outer faces
@@ -21,7 +21,7 @@ divider_t        = 3;        // thinned from Dev's 5 at its right face: shorter 
 divider_x1_dev   = 77;       // the divider's right face as drawn
 b_shift          = divider_x1_dev - (divider_x + divider_t);   // everything right of the divider (pile B, lift, right
                              // wall, pusher) moves left by what the divider lost: B's width stays Dev's
-// The roller's back plate and the lift's screw sit `shift` further back than in dispenser.stl (4023 in the back wall,
+// The roller's back plate and the lift's screw sit `shift` further back than in Dev's model (4023 in the back wall,
 // lift nut flange 0.9 mm from the wall).
 shift            = 8.5;
 

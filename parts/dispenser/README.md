@@ -1,15 +1,15 @@
 # Card dispenser: roller (belt conveyor) and pusher
 
-The box (`dispenser.stl`, Dev's Onshape model) holds Buddy's hand in two piles: **H** on the left, face down over a
+The box (Dev's Onshape model) holds Buddy's hand in two piles: **H** on the left, face down over a
 camera, and **B** on the lift on the right (Phase 3, #93; pile model: `docs/02-riftbound/design.md`, hand trays H and B, `feed` / `take` / `stack`). This module adds
 the roller under H and the pusher on the right wall. The roller moves the **bottom card** of H either way:
 
-Compared with `dispenser.stl`: the roller's back plate and the lift's screw sit 8.5 mm further back (`shift`, the 4023
+Compared with Dev's model: the roller's back plate and the lift's screw sit 8.5 mm further back (`shift`, the 4023
 in the back wall). The cards are sleeved, 66.5 × 91 mm (`card`), and sit at y −131.4…−40.4: the lift is a printed part
 of this module, its slope right in front of the nut. The box is 10.6 mm shorter at the front (y −154.4). All
 coordinates here are the new ones.
 
-**The case is printed from this module** (`case.scad`): Dev's box (`ref/box.stl`, cut out of `dispenser.stl`) with every
+**The case is printed from this module** (`case.scad`): Dev's box (`ref/box.stl`, cut out of the Onshape model) with every
 change listed under "Changes to Dev's box", plus feet. Two borders slide in from the front as separate parts.
 
 - **take** (−X): out through the open left side onto the belts outside the box, where the arm picks it up.
@@ -24,9 +24,9 @@ The **hold** on top (#115) keeps a third pile (mostly the graveyard) on a tray i
 Wiring (SKR Pico, motors, lift switch, 12 V, USB): `docs/03-hand-dispenser/wiring.html`. Where the board and the
 cables go (sled under the floor, Pi bay behind it, before the deck dispenser, #113): "Cables" below.
 
-`dispenser.stl` stays untouched. `dispenser-roller.stl` is the copy with the printed case, the roller, the pusher and
-the lift in place and the 4023 turned. It also holds bought parts as stand-ins (motors, pins, screw, nut, O-rings).
-`make_copy.py` regenerates it.
+`hand-dispenser.stl` is the whole dispenser: the printed case, the roller, the pusher and the lift in place, the 4023
+turned, the cable parts and the hold. It also holds bought parts as stand-ins (motors, pins, screw, nut, O-rings).
+`make_model.py` regenerates it.
 
 ## How the roller works
 
@@ -388,7 +388,7 @@ the back the bay gets one USB, one camera ribbon (≤ 300 mm, Pi 5 CAM0) and giv
 ## Files
 
 The folder holds the print plates ("Print"), `stl/` the single parts and `src/` everything below. All dimensions are in
-`params.scad`, in `dispenser.stl`'s own coordinates. Run `parts/cad build dispenser` for the
+`params.scad`, in Dev's Onshape model's own coordinates (`ref/box.stl`). Run `parts/cad build dispenser` for the
 STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 
 | File | What | Print |
@@ -414,7 +414,8 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `border-pin.scad` | Pin with a head, 11×: holds the borders through the case's screw holes (9) and the lift's home switch (2) | head down |
 | `fit-test.scad` | Fit test for the printed joints: peg holes (vertical, horizontal), steel pin holes | as in the file |
 | `pilot-test.scad` | Pilot test: M3 pilot holes 2.6…3.0 in a 6 mm wall, as in the roller plates' feet | as in the file |
-| `make_copy.py` | `ref/` (box, lift, 4023 from `dispenser.stl`) + `dispenser-roller.stl` (case, roller, pusher, lift, lift motor under the floor) | – |
+| `make_model.py` | `hand-dispenser.stl`: every placed piece of `assembly.scad` (case, roller, pusher, lift, lift motor under the floor, cables, hold) | – |
+| `ref/` | Box, lift and 4023 as cut out of Dev's Onshape model once (frozen: the model itself is no longer in the repo) | – |
 | `sled.scad` | Sled for the SKR Pico: standoffs, DC socket cradle, tie slots, finger tab ("Cables") | plate down, no supports |
 | `pi-bay.scad` | Pi bay behind the dispenser, before the deck dispenser: plate, rail-end prongs, Pi standoffs, tie slots | plate down, no supports |
 | `camera-mount.scad` | Camera Module 3 Wide under the floor: plate, 4 standoffs, 2 posts to the floor ("Cables") | plate down, no supports |
@@ -428,7 +429,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 
 ```bash
 cd parts/tools && uv run python ../dispenser/src/check_hold.py   # after a hold, pusher or box change: must print 0 overlapping
-cd parts/tools && uv run python ../dispenser/src/make_copy.py # after any change, also regenerates ref/
+cd parts/tools && uv run python ../dispenser/src/make_model.py # after any change
 cd parts/tools && uv run python ../dispenser/src/check_pusher.py # after a pusher, lift or box change: must print 0 overlapping
 cd parts/tools && uv run python ../dispenser/src/check_cables.py # after a sled, bay or box change: must print 0 overlapping
 ```
@@ -763,8 +764,8 @@ come out from below, the mount stays.
 
 ## Changes to Dev's box (`case.scad`)
 
-`case.scad` makes all of these from `ref/box.stl` (Dev's box as drawn in `dispenser.stl`), so the case prints without
-any work in Onshape. Draw them there only to keep Onshape in step; and if `dispenser.stl` is ever re-exported with
+`case.scad` makes all of these from `ref/box.stl` (Dev's box as drawn in Onshape), so the case prints without
+any work in Onshape. Draw them there only to keep Onshape in step; and if `ref/box.stl` is ever re-exported with
 them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twice.
 
 - **Box 10.6 mm shorter:** front edge at y −154.4 instead of −165 (floor, side walls, divider).
@@ -898,7 +899,7 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
   Estimate ~0.3 mm sideways bend toward the other drum, more as PETG creeps; belt height and gate gap don't change, the
   belts lose a little of their ~18 mm stretch. If they go slack: a through rod Ø5 × 119.9 needs only the drum's bore back.
 - NBR on the card back is assumed to grip better than card on card. If the second card comes along, lower the gap first.
-- The 4023's model (connector side, shaft flat at 2.0 mm from the axis) is taken from `dispenser.stl` as drawn.
+- The 4023's model (connector side, shaft flat at 2.0 mm from the axis) is taken from Dev's model as drawn (`ref/m4023.stl`).
 - Pusher: the plate rests on the lift by its weight (~5 mNm holding torque, estimated for 21 g printed; tips at ~2.5 N
   push, then the guide ridge caps the rise at ~0.4 mm: check that a card can't slip under at a jam). The lift's push height has to be calibrated once: push a single card lying at the front (y ≈ −129.4), then one
   at the back (y ≈ −46.4), and change the height in 0.05 mm steps until both are caught. Bowed cards may still slip

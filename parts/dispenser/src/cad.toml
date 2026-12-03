@@ -1,4 +1,4 @@
-# cad build dispenser / cad render dispenser (parts/CLAUDE.md). make_copy.py: dispenser-roller.stl
+# cad build dispenser / cad render dispenser (parts/CLAUDE.md). make_model.py: hand-dispenser.stl
 assembly = "assembly.scad"
 
 [parts.roller-frame]

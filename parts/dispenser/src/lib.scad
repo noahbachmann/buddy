@@ -1,4 +1,4 @@
-// Dispenser roller: shared geometry, built in dispenser.stl's frame (params.scad).
+// Dispenser roller: shared geometry, built in the frame of Dev's model (params.scad).
 // Part files include this and turn their piece into print orientation.
 include <BOSL2/std.scad>
 include <BOSL2/gears.scad>
@@ -51,7 +51,7 @@ module peg_z(h, d = peg_d) {
 // --- Placement --------------------------------------------------------------------------
 // Drum local frame: axis +Z, z 0 = back end (gear end of the drive drum).
 module drum_tf(x) translate([x, drum_y[0], drum_z]) rotate([90, 0, 0]) children();
-// Motor local frame: face at z 0, shaft +Z, D-flat on +X, connector on -Y (as in dispenser.stl
+// Motor local frame: face at z 0, shaft +Z, D-flat on +X, connector on -Y (as in Dev's model, ref/m4023.stl,
 // with the axis moved to the origin). Placed: shaft to the front, connector to the left.
 module motor_tf() translate([motor_x, motor_face_y, motor_z]) rotate([90, 0, 0]) children();   // connector down
 

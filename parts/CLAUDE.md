@@ -14,7 +14,7 @@ Dev opens a module to print: its root holds only the plates.
 ├── README.md
 ├── stl/               ← single parts (`cad build`)
 ├── skeleton/          ← pc-case only: the fit-test skeleton, a module of its own with the same layout
-└── src/               ← cad.toml, .scad, scripts, reference models (`dispenser.stl`, `ref/`); renders/ (gitignored)
+└── src/               ← cad.toml, .scad, scripts, reference models (`ref/`); renders/ (gitignored)
 ```
 
 Paths in `cad.toml`, includes and scripts are relative to `src/`.
@@ -79,10 +79,10 @@ section through every fit (bearing seat, slot, channel). Numbers can't see a mis
   generates it. Turn supports on in that plate's `note` and README row.
 - Every dimension in the module's `params.scad`; design rules and fits from `docs/3d-printing.md`.
 - `tray/` has no source (Dev's own): change only on request, by editing the STL directly (lid rim gap: `docs/3d-printing.md` → Fits).
-- `dispenser/src/dispenser.stl` is Dev's Onshape box: never modify it. Roller and pusher are built in its coordinates;
-  `make_copy.py` writes `ref/` (box, lift, 4023 cut out of it) and the combined copy `dispenser-roller.stl`. The case
+- `dispenser/src/ref/` (box, lift, 4023) was cut out of Dev's Onshape box once: never modify it. Everything is built in
+  its coordinates; `make_model.py` writes the whole dispenser `hand-dispenser.stl`. The case
   (`case.scad`: `ref/box.stl` + `case_add()` − `box_cuts()`, prints on its back) (`case-spares.scad`: the same minus `spare_cuts()`, less filament; `case.stl` stays) and the lift (`lift.scad`) are ours
-  now; cards/roller/lift positions differ from `dispenser.stl` (README top). The case prints with −Y up: anything
+  now; cards/roller/lift positions differ from Dev's model (README top). The case prints with −Y up: anything
   facing +Y (the back wall) overhangs, horizontal holes are teardrops towards −Y (`hole_z`, `hole_x(front = true)`). `check_pusher.py` checks the pusher's stroke and the lift's travel for collisions, `check_cables.py` the SKR Pico's sled (#113, out through the right rail) and the Pi bay, `check_hold.py` the hold's tray stroke, stop swing and piles (#115).
 
 ## Gotchas
@@ -106,7 +106,7 @@ section through every fit (bearing seat, slot, channel). Numbers can't see a mis
 - trimesh's `polygons_full` can come back empty for valid rings (a cut exactly through a peg's axis in its socket):
   `render.section` then falls back to the closed rings, so check a blank section against the mesh.
 - A param change rebuilds STLs in other parts than the one being worked on (fits are shared): commit every changed
-  `stl/`, plate and `dispenser-roller.stl` with it. `git status` clean under `parts/` after a commit. Dev prints
+  `stl/`, plate and `hand-dispenser.stl` with it. `git status` clean under `parts/` after a commit. Dev prints
   from GitHub: a stale plate there printed the borders with the pre-test fits (2026-11-11).
 - A cut extruded `big` along its axis runs on through every wall behind it: bound cuts to their own feature (the PC
   case's nut pockets notched the far wall, 2026-11-24). Catch slivers by slicing and eroding each layer by 0.4 mm:
