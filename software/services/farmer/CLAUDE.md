@@ -162,6 +162,12 @@ first shows under the New filter (#112; until then that piece takes the first Ne
 - Tapping a builder menu row opens the upgrade window directly; Upgrade Locked instead when the next TH needs
   buildings first (TH8: the 50 walls and the Hero Banner).
 - A sale halves prices and times (seen 2026-11-30: the price struck through): the planner reserves the data's price.
+  The upgrade (and research) window then shows the old price struck through by a red line (`colours.struck`,
+  `layout.SALE_STRIKE`) and its "Upgrade time" already halved; rows on sale carry a green tag top left in the
+  builder menu. At a sale `builder.window_seconds` reads that time (`NUMBERS["window_time"]`, read twice) for the
+  started piece's end in `finishes.json` (#117); unread → half the data's. Its font has its own glyphs
+  (`templates/glyphs-time/`, the HUD's as fallback: the window's 5 reads as near the HUD's S as its 5): learn
+  them with `--cmd glyphs window_time <text> <png>`; a wide M is two blobs, learned as "MM".
   A half price can be another level's full one (wall 4 → 5 at a sale = 3 → 4's 10,000, 12-01: the wrong level went
   up): a price alone never names a level.
 - A hero upgrade takes a builder. The Hero Hall's first visit runs a tutorial (place the Hero Banner).
