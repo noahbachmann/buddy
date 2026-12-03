@@ -1,8 +1,8 @@
 # parts/ – printable parts
 
-Parametric OpenSCAD, one folder per module (`dispenser/`, `pc-case/` (#87), `hex-driver/`). A module is a folder with a
-`src/cad.toml`. The CAD environment is built in #54: toolchain, `cad build` and `cad render` exist; `cad check/sweep/slice`
-come next.
+Parametric OpenSCAD, one folder per module (`dispenser/` (the hand dispenser), `deck-dispenser/` (#118), `pc-case/` (#87),
+`hex-driver/`). A module is a folder with a `src/cad.toml`. The CAD environment is built in #54: toolchain, `cad build`
+and `cad render` exist; `cad check/sweep/slice` come next.
 
 ## Module layout
 
@@ -84,6 +84,11 @@ section through every fit (bearing seat, slot, channel). Numbers can't see a mis
   (`case.scad`: `ref/box.stl` + `case_add()` − `box_cuts()`, prints on its back) (`case-spares.scad`: the same minus `spare_cuts()`, less filament; `case.stl` stays) and the lift (`lift.scad`) are ours
   now; cards/roller/lift positions differ from Dev's model (README top). The case prints with −Y up: anything
   facing +Y (the back wall) overhangs, horizontal holes are teardrops towards −Y (`hole_z`, `hole_x(front = true)`). `check_pusher.py` checks the pusher's stroke and the lift's travel for collisions, `check_cables.py` the SKR Pico's sled (#113, out through the right rail) and the Pi bay, `check_hold.py` the hold's tray stroke, stop swing and piles (#115).
+- `deck-dispenser/` is built in the hand dispenser's frame: `deck.scad` includes `dispenser/src/lib.scad` (roller, drums,
+  gears, fits, the hold's pinion, the lift's nut) and adds only `dk_*` names (`deck-params.scad`): reassigning a hand name
+  is an OpenSCAD warning, which fails `cad build`. **A hand param change rebuilds deck parts too**: build, plate and
+  commit both modules. `check_deck.py` walks draw, put back and recycle step by step; `make_model.py` writes
+  `deck-dispenser.stl`.
 
 ## Gotchas
 
