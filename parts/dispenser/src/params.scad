@@ -144,11 +144,18 @@ screw_head  = 6.2;           // counterbore
 // turned 90°: plate (push face) + bar along the front strip + nut tab. No rods: the plate rests on the lift (then the
 // divider) by its own weight, and that weight keeps the nut from turning.
 // Everything but the plate stays in the front strip (in front of the cards and the lift) or above the pile.
-div_top    = 96.04;          // top of the divider block (z 66..96, full depth)
+div_top_dev = 96.04;         // top of Dev's divider block (z 66..96, full depth)
 right_wall = [145, 150] - [b_shift, b_shift];
 left_wall  = [-5, 0];
 riser_y    = card_yc + card[1] / 2;   // front face of the lift's back stop
 pile_max   = 35;             // 30 loose cards, not pressed together
+// Hold on top (#115): the tray over H takes the lift's pile from the pusher, so it sits at the push height, and a full
+// pile on H must fit under it. The pusher pushes at one height only (its carriage pivots on the screw): the divider
+// block is raised (case_add) and everything that follows div_top moves up with it.
+tray_t      = 2.5;           // tray plate
+tray_step   = 0.5;           // tray top under div_top: the pushed pile steps down onto it, never into its edge
+hold_clear  = 1;             // full pile on H .. the tray's underside
+div_top    = belt_top + pile_max + hold_clear + tray_t + tray_step;   // raised divider top (104.49)
 push_step  = 1;              // lift plate top above the divider top while pushing: cards step down onto it
 push_lift  = div_top + push_step;      // lift plate top while pushing (firmware) = the plate's lower edge
 push_rest  = 0.3;            // notch floor below push_lift: the plate starts level with the lift, never above it

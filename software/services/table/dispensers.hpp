@@ -37,8 +37,8 @@ struct HandConfig {
     // Lift Z: TR8×8 lead screw, 8 mm per turn → 25 full steps per mm. Homes down onto its switch.
     AxisConfig lift{.axis = 2, .driver = {.run_ma = 700, .hold_ma = 300, .microsteps = 16},  // ⚠️ currents
                     .full_steps_per_mm = 25, .speed_mm_s = 20, .accel_mm_s2 = 200};          // ⚠️ speeds
-    double lift_push_mm = 67.75;  // ⚠️ plate top z 29.29 at home → 97.04 (divider top + 1): calibrate once
-    double lift_max_mm = 70;
+    double lift_push_mm = 76.2;  // ⚠️ plate top z 29.29 at home → 105.49 (divider top + 1, raised for the hold #115): calibrate once
+    double lift_max_mm = 78.5;
     double lift_home_speed_mm_s = 5, lift_home_max_mm = 80;
 
     // Pusher X: TR8×8 as well. Homes against the notch's skin by StallGuard, pushes B 71 mm over H's chute.

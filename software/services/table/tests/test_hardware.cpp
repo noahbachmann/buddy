@@ -82,7 +82,7 @@ const int push_out = hand_cfg.pusher.steps(hand_cfg.push_mm);
 
 std::vector<std::string> homing() {
     return {"driver Y 800 16", "driver Z 700 16", "driver X 500 16",
-            "limit Z -400 28000", "limit X -400 29200",
+            "limit Z -400 31400", "limit X -400 29200",
             "home Z -", "move Z " + std::to_string(push_up), "home X -", "move Z " + std::to_string(-push_up)};
 }
 
@@ -96,7 +96,7 @@ std::vector<std::string> stacking() {
 TEST(TableHardware, StepsFromMillimetres) {
     EXPECT_EQ(feed_steps, 4741);  // 80 mm at 0.27 mm per full step, 16 microsteps
     EXPECT_EQ(hand_cfg.roller.speed(), 18963u);  // 0.32 m/s
-    EXPECT_EQ(push_up, 27100);  // 67.75 mm of TR8x8 at 16 microsteps
+    EXPECT_EQ(push_up, 30480);  // 76.2 mm of TR8x8 at 16 microsteps
 }
 
 TEST(TableHardware, HandDispenserHomesOncePerEpoch) {

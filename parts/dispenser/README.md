@@ -93,12 +93,12 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
 ```
   seen from the front (−Y), carriage at home
                                                                    right wall x 143…146
-  z 156 ●══════ screw (TR8x8) ══════════╪coupling╪═ shaft ═│17HS4401 (x 146…186, on the wall's outer face)
+  z 164 ●══════ screw (TR8x8) ══════════╪coupling╪═ shaft ═│17HS4401 (x 146…186, on the wall's outer face)
         │nut│tab                        x 110…134          │
         │   │◣ gusset                                 ┌────┤
-  z 132 │   │                                         │    │ plate: 35 high, rests on the lift, face pushes B
-  z 107 │   └──────────── bar ─────────────────────── │    │
-  z  97 └─────────────────────────────────────────────┴────┘ ← in the wall's notch at home (through the wall, 2 mm skin)
+  z 141 │   │                                         │    │ plate: 35 high, rests on the lift, face pushes B
+  z 116 │   └──────────── bar ─────────────────────── │    │
+  z 105 └─────────────────────────────────────────────┴────┘ ← in the wall's notch at home (through the wall, 2 mm skin)
         x 101.5                                      143  146
 ```
 
@@ -110,7 +110,7 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   plate presses its lower edge onto the lift (then onto the divider). That holds ~5 mNm (21 g printed). The screw's
   drag tries to lift the plate while pushing, at ~2 mNm per newton of push: the carriage only tips at ~2.5 N, and a
   full pile (30 cards) needs ~0.2 N.
-- **Guide against turning:** a ridge along X under the bar (front face y −150.4, z 96.04…99.04, flat 1 mm top, back at
+- **Guide against turning:** a ridge along X under the bar (front face y −150.4, z 104.49…107.49, flat 1 mm top, back at
   45°) on the tops of border H, the divider and border B, inside the bar's U (y −150.5…−138.9, 7 high; under the tab
   and the end wall a groove y −150.5…−145.6, 3.5 deep). Turning the plate's far end up moves the bar back (+Y): the groove's front wall meets the ridge 0.1 mm
   later, 58 mm below the screw, so the far end (104 mm behind it) rises ≤ ~0.2 mm (~0.3 with the borders' print
@@ -123,12 +123,12 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   bottom card's edge. A 0.8 mm chamfer on that edge presses the card down instead of sliding over it. The lift's
   height still matters (calibrate it once, see "Untested assumptions"): if the lift is off by e, the plate tilts and
   its front end lifts by ~0.9 e.
-- **Where it runs:** three things fix the layout. The divider block (z 66…96) spans the full depth, so everything that
-  crosses it stays above z 97. The lift's slope (from y −40.4 at the plate) rises to z 144 while pushing, so nothing may
+- **Where it runs:** three things fix the layout. The divider block (z 66…104.49, raised for the hold, #115) spans the full depth, so everything that
+  crosses it stays above z 105. The lift's slope (from y −40.4 at the plate) rises to z 152.5 while pushing, so nothing may
   sit behind the cards. The cards cover y −131.4…−40.4, and the arm drops cards onto H from above. So the screw, the
   coupling, the tab and the bar run in the **front strip** (bar y −153.5…−135.9); only the plate crosses the card area.
 - **Pile height:** up to 35 mm (30 loose cards). The plate is as high as that pile; the motor and its lower screw
-  sits on the notch's skin above it (plate top + 0.5 + 2), which sets the screw at z 155.69.
+  sits on the notch's skin above it (plate top + 0.5 + 2), which sets the screw at z 164.14.
 - **Motor:** a 17HS4401 screwed flat onto the right wall's outer face (4× M3 from inside the box). The wall is
   extended 15 mm forward around it, because the motor is wider than the front strip. A wedge under the motor (16 mm
   wide, 45° underside) carries it, so it doesn't hang on its screws alone. The printed plug coupling (Ø16 × 25, `plug-coupling.scad`)
@@ -138,12 +138,12 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   floor 0.3 below the lift's push height, so it can only step *down* onto the lift. The notch is 3 mm deep, through the
   3 mm wall; a 2 mm skin outside it is the home stop. Home against it at low current (TMC2209 StallGuard, if the board has it, still
   undecided) or with one of the 4 limit switches on the shopping list.
-- **Push:** lift plate top to **z 97.04** (`push_lift` = divider top + 1). The plate travels **71 mm** (x 143 → 72,
+- **Push:** lift plate top to **z 105.49** (`push_lift` = divider top + 1). The plate travels **71 mm** (x 143 → 72,
   ~9 screw turns), stepping down 1 mm from the lift onto the divider; at the end it stands on the divider and the
   pile lies at x 5.5…72, fully over H's chute, and drops. Then back home with the lift still up: a 1.5 mm chamfer on the
   plate's return side ramps it back over the lift's edge. Then lower the lift.
 - **Direction:** the TR8x8 is right-handed. Which way "positive steps" turn depends on the wiring: set DIR in the firmware.
-- **Into H:** the pile leaves the divider at x 5.5…72 and drops 30 mm (z 97 → H's top at ~66). Pile H has borders like
+- **Into H:** the pile leaves the divider at x 5.5…72 and drops 39 mm (z 105.5 → H's top at ~66; 30 before the hold raised the divider ⚠️). Pile H has borders like
   pile B: front and back (left wall to the divider, z 65.09…96: from 0.4 under the belt top, so no card slides out
   under them to the front or back) with inner faces 0.5 mm off the cards at the bottom, leaning out ~10° by 5.3 mm
   to the top (the back one solid to the back wall, the front one the slide-in `border-h`); on the divider side, a wedge on the right gate from its
@@ -178,7 +178,7 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   The cable leaves straight out of the connector end through a 7 × 14 slot in the back wall (passes a 4-pin XH plug).
   Firmware: home downwards until the switch opens its NC contact; a homing timeout means "lift stuck" (below).
 - **Front border (`border-b`, slides in):** in front of the lift plate, from the divider to the right wall, floor to
-  the divider's top (z 96.04), filling the front strip to the box front. Its inner face is vertical 0.5 mm in front of
+  the divider's top (z 104.49), filling the front strip to the box front. Its inner face is vertical 0.5 mm in front of
   the plate (y −135.9) up to the plate's lowest top (z 29.29), then leans forward at the slope's angle to y −142.0 at
   z 65, then vertical to the top, which carries the pusher's guide ridge. It keeps pile B from sliding out of the open
   front, and like the lift's slope it leads dropping cards into place.
@@ -187,7 +187,7 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
 
 - **One piece.** The gate gap (0.55 mm) is set by a chain: floor → frame → belt top, and floor → divider → the
   divider block's underside (the right gate). A joint anywhere in that chain adds its tolerance to the gap, and every
-  split plane through the box crosses it or the walls that carry the motors. It fits the X2D: 193 × 217 mm on the plate,
+  split plane through the box crosses it or the walls that carry the motors. It fits the X2D: 189 × 227 mm on the plate,
   167 mm high (256 × 256 × 260; also the 235.5 mm width in dual-nozzle mode).
 - **On its back** (back wall's outer face on the plate, the front edge up). Upright it can't be printed: the slot's roof
   (the divider block's underside) is a 103 mm bridge 1 mm above the divider; it would sag shut, and support can't come
@@ -216,14 +216,14 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
   shorter, and the left face (gates, lip, roller) stays put; everything right of it (right wall, lift, both motors, pusher, border B) moves 2 mm
   left with it, so pile B's compartment and the lift plate keep Dev's 67 mm. No pads: the pusher screw turns in the 3 mm left
   wall (Ø8.6), the pusher motor sits on the 3 mm right wall (M3×6). The pusher's notch goes through the right wall, so
-  a 2 mm skin covers it from outside (z 94.74…134.54, front edge to y −36.4, back end at 45°); the motor's underside
+  a 2 mm skin covers it from outside (z 103.19…142.99, front edge to y −36.4, back end at 45°); the motor's underside
   rests on its top. With the top cut (below) the solid volume drops 732 → 466 cm³.
 - **Solid-looking blocks** (pile H's back border, the 4023's hold, the border inserts) are not printed solid: the
   slicer fills them with the infill (15 %). Hollowing them in CAD would replace that infill with walls of their own
   and save next to nothing (pile H's back border: ~23 g as a block, ~23 g as a card wall + top + 4 ribs). The lever
   is the infill: 10 % for the case changes nothing that carries load.
-- **Top cut at z 178.84** (Dev's box went to 200): the top of the pusher motor's wall extension, the highest thing the
-  case carries. The pusher reaches z 167.7, the lift's tab at push height z 144.
+- **Top cut at z 187.29** (Dev's box went to 200): the top of the pusher motor's wall extension, the highest thing the
+  case carries. The pusher reaches z 176.1, the lift's tab at push height z 152.5.
 - **Feet:** two rails under the floor along the left and right edges, 42 mm (the lift motor hangs 40 below the floor),
   front and back open for the cables and the lift motor, which reaches 6.25 mm past the back wall. The roller frame's
   left part now hangs 40 mm above the table instead of standing on it: it's held by its step against the floor's left
@@ -234,10 +234,10 @@ the lift in place and the 4023 turned. It also holds bought parts as stand-ins (
 The same case with ~88 cm³ less solid volume (465.5 → 377.3 cm³, ≈ 112 g PETG: everything removed is ≤ 3 mm wall,
 which prints solid). Same print: on its back, no supports. `case.scad` stays as it was; print either one.
 
-- **Rear top cut down:** behind the pusher motor the walls end at z 135.54 (3 over the pusher's notch; the highest card
-  is at 132.04, the pushed pile on the lift at push height). In front of y −121.75 (motor face + 3) full height for
+- **Rear top cut down:** behind the pusher motor the walls end at z 143.99 (3 over the pusher's notch; the highest card
+  is at 140.49, the pushed pile on the lift at push height). In front of y −121.75 (motor face + 3) full height for
   the motor and the screw, 45° in between (prints as a 45° edge).
-- **Back wall windows** (on the bed, any shape): above pile H's back border (x 6…69, z 102.04…129.54), and behind
+- **Back wall windows** (on the bed, any shape): above pile H's back border (x 6…69, z 110.49…137.99), and behind
   pile B: open from the floor to a crossbar at z 64.29…70.29, above it a solid post behind the lift tab's path
   (x 96.3…123.3; the tab runs 1.4 mm off the wall, the screw can lean it that far, and it
   must rub on a wall, not catch a window's edge), the slots beside the post X-braced (3 mm struts). The wall under pile H (4023, cable, camera) stays closed:
@@ -247,7 +247,7 @@ which prints solid). Same print: on its back, no supports. `case.scad` stays as 
 - **Feet:** Warren truss, 3 triangular windows per rail, 45° diagonals, 6.5 mm bottom chord.
 - Not cut: walls and divider wherever a card, the lift or the pusher runs along them; the floor under the roller
   (frame screws, the camera's lens and screw holes); the solid-looking blocks (they print at infill anyway, see above).
-- Stiffness: the back wall still ties both side walls up to z 135.54 and is closed under pile H; the rims are ≥ 6 mm.
+- Stiffness: the back wall still ties both side walls up to z 143.99 and is closed under pile H; the rims are ≥ 6 mm.
 
 ## Cables (#113)
 
@@ -314,7 +314,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 |---|---|---|
 | `params.scad` | Box measurements, card, belts, drums, gears, layout | |
 | `lib.scad` | Geometry of every piece, placed in the box frame | |
-| `assembly.scad` | Preview in the box (cut box, lift, turned 4023, card, pile B); `part=` exports one placed piece; poses `-D push=0…1 -D lift_top=97.04 -D sled_out=0…95 -D sled_up=2` | – |
+| `assembly.scad` | Preview in the box (cut box, lift, turned 4023, card, pile B); `part=` exports one placed piece; poses `-D push=0…1 -D lift_top=105.49 -D sled_out=0…95 -D sled_up=2` | – |
 | `roller-frame.scad` | Frame: front plate (front pins, access holes for the motor screws), bed, 3 ribs (3 mm; ribs 0 and 1 with tongues into the back plate), slot for the left gate's front peg | bed down (upside down) |
 | `back-plate.scad` | Back plate: holds the 4023, back pins (blind), pockets for the rib tongues | top edge down (upside down), brim |
 | `drive-drum.scad` | 16T gear + 3 grooves, 2 bearing seats, solid between the pin pockets | standing, gear down |
@@ -366,8 +366,8 @@ cd parts/tools && uv run python ../dispenser/src/check_cables.py # after a sled,
 | 2 | M3×6 socket head | Through the 3 mm floor into the lift motor's face, from inside (M3×8 would bottom out) |
 
 **Both screws are 200 mm, not cut** (stock length). Each goes into its coupling up to the motor shaft's tip. The
-pusher's then sticks out of the left wall by 75 mm (x −78…−3, at y −145.9, z 155.69), the lift's 47 mm above the box
-top (z 178.8…226, at x 109.8, y −16.9). ⚠️ Both turn while the dispenser runs: keep cables, hair and fingers away from
+pusher's then sticks out of the left wall by 75 mm (x −78…−3, at y −145.9, z 164.14), the lift's 39 mm above the box
+top (z 187.3…226, at x 109.8, y −16.9). ⚠️ Both turn while the dispenser runs: keep cables, hair and fingers away from
 the ends; nothing may be mounted there.
 
 **Cables (#113)**
@@ -648,23 +648,23 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
 - **Lift:** Dev's is dropped; the printed one from `lift.scad` replaces it.
 - **Right gate** (the divider's upper block extended to the left):
   - bar x 67.5…72, y −141.4 to the back wall, underside at z 66.04 (= the block's underside) with the slit profile cut
-    in between the legs (lead-in, pinch, relief: "Slit profile"), inner face vertical up to z 69.6, then the wedge: a straight face from (x 67.5, z 69.6) to (x 71.8, z 95.54), meeting the divider's top;
+    in between the legs (lead-in, pinch, relief: "Slit profile"), inner face vertical up to z 69.6, then the wedge: a straight face from (x 67.5, z 69.6) to (x 71.8, z 103.99), meeting the divider's top;
   - legs x 67.5…72 over the frame plates, y −141.4…−135.6 and −26.5…−20.5, from z 63.09 up into the bar (the front one 0.2 short of
     the plate's back face: the funnel's edge would otherwise run exactly through its corner);
   - lip x 68.67…72 under the card path (0.5 into the divider), y −136.4…−25.5 (into both legs), top at z 64.79, underside a circle r 9.6 around
     the drive drum's axis (x 62, z 57.09) down to its 45° point, then a 45° face down to the divider; the circle also
     cuts the front leg, so the drive drum slides through;
   - slit ends between lip and bar outside the funnel (45° lines below).
-- **Pile H's back border:** x −1…72 (from inside the left wall to the divider), z 65.09…96.04, inner face from
-  y −39.9 at the bottom leaning back to y −34.63 at the top, solid back to the back wall. Below the left wall's
+- **Pile H's back border:** x −1…72 (from inside the left wall to the divider), z 65.09…104.48, inner face from
+  y −39.9 at the bottom leaning back to y −33.19 at the top, solid back to the back wall. Below the left wall's
   edge (z 70.5) only x 0.2…67.5: the left gate and the funnel's mouth at the right gate stay free. A channel r 9.6
   around the drive drum's axis (y −40.9…−25.5) for its gear, which slides in under it from the front. Its underside
   clears the bed by 2.5, the drum's rim by 0.76 and the 4023 by 0.4 (the window's top is 64.99).
 - **Front borders: separate parts** (`border-h`, `border-b`), each filling the front strip to the box front:
-  - H: x 0.2…71.8, z 65.09…96.04, inner face from y −131.9 at the bottom leaning forward to y −137.17 at the top;
+  - H: x 0.2…71.8, z 65.09…104.49, inner face from y −131.9 at the bottom leaning forward to y −138.61 at the top;
     beside the right gate (y > −141.6) it stops 0.2 short of the gate's bar and wedge. 2 pin holes from the left
     face at (y, z) = (−146, 78), (−146, 89); 2 blind pin holes from its divider end at (−148, 73), (−148, 87), 7.7 deep.
-  - B: x 75.2…142.8, z 5…96.04, inner face at y −135.9 up to z 29.29, then leaning forward to y −142.0 at z 65,
+  - B: x 75.2…142.8, z 5…104.49, inner face at y −135.9 up to z 29.29, then leaning forward to y −142.0 at z 65,
     vertical above; a lip
     2 mm thick down the floor's front edge (z 2.5…10). 2 pin holes from below at (x, y) = (93, −146), (125, −146),
     3 from the right face at (y, z) = (−148, 20), (−148, 50), (−148, 80). Nothing at its divider end.
@@ -677,6 +677,8 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
   **Through the right wall:** 3× Ø3.4 at (y, z) = (−148, 20), (−148, 50), (−148, 80) for border B. **Through the
   divider:** 2× Ø3.4 at (y, z) = (−148, 73), (−148, 87) for border H, counterbored Ø6.4 × 1.4 from its right face.
 - Keep free for the camera: the bed has a window at x 10…46, y −61.9…−43.9 (between the back edge of the card and the first belt).
+- **Divider raised** (#115): a block on Dev's divider top (z 96.04) up to z 104.49, x 72…75, full depth, for the
+  hold's tray.
 - **Divider 3 mm** (x 72…75): Dev's 5 cut back at the right face; the box right of it (floor, back wall, right
   wall) moved 2 mm left to meet it, the box 2 mm narrower.
 - **Divider slot 1.31 mm tall:** the divider's lower part cut down from z 65 to 64.73 inside the funnel below.
@@ -689,20 +691,20 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
 - **Pusher guide ridge** (see "How the pusher works") on the divider's top, x 72.1…74.9 (its front face set back
   0.6 at both ends over 1.2 mm), and on both borders' tops, x 0.2…71.8 and 75.2…142.8 (set back over 2 mm).
 - **Pusher notch** through the 3 mm right wall, open to the front edge, a 2 mm skin outside it (x 146…148, z
-  94.74…134.54, to y −36.4, back end 45°): y −154.4…−40.4 at z 96.74…107.54 (bar), plus y −136.4…−40.4 up to z
-  132.54 (plate).
-- **Right wall extended forward** around the pusher motor: x 143…146, to y −169.05, z 133.04…178.84, the underside
+  103.19…142.99, to y −36.4, back end 45°): y −154.4…−40.4 at z 105.19…115.99 (bar), plus y −136.4…−40.4 up to z
+  140.99 (plate).
+- **Right wall extended forward** around the pusher motor: x 143…146, to y −169.05, z 141.49…187.29, the underside
   at 45° back to the wall's front edge.
-- **Pusher motor hold:** a wedge on the right wall's outer face under the motor: y −153.9…−137.9, top at z 134.54 (the
+- **Pusher motor hold:** a wedge on the right wall's outer face under the motor: y −153.9…−137.9, top at z 142.99 (the
   motor's underside, level with the notch skin's top) from x 146 to 186, 3 mm thick there, underside at 45° down to
-  the wall at z 90.54; its back face
+  the wall at z 98.99; its back face
   runs at 45° back along the wall to y −96.9.
-- **Holes through the right wall** for the pusher motor: Ø22.6 for the boss at (y, z) = (−145.9, 155.69), 4× Ø3.4 at
-  (−161.4, 140.19), (−130.4, 140.19), (−161.4, 171.19), (−130.4, 171.19).
-- **Screw hole Ø8.6 through the left wall** at (y, z) = (−145.9, 155.69).
+- **Holes through the right wall** for the pusher motor: Ø22.6 for the boss at (y, z) = (−145.9, 164.14), 4× Ø3.4 at
+  (−161.4, 148.64), (−130.4, 148.64), (−161.4, 179.64), (−130.4, 179.64).
+- **Screw hole Ø8.6 through the left wall** at (y, z) = (−145.9, 164.14).
 - **Lift motor under the floor:** in the floor at (x, y) = (109.8, −16.9) a hole Ø22.6 for the boss and 2× Ø3.4 at
   (94.3, −32.4), (125.3, −32.4) (the back 2 would be under the wall). The motor reaches 6.25 mm past the back wall.
-- **Box top cut at z 178.84** (the pusher motor's wall extension's top).
+- **Box top cut at z 187.29** (the pusher motor's wall extension's top).
 - **Walls and floor 3 mm** (outer faces at x −3, x 146, y −2, z 2), no pads ("Case").
 - **Feet:** 2 rails under the floor, 3 mm, x 0…3 and 143…146, z −40…2, back wall to front edge.
 - Horizontal holes (in the case's print direction) are teardrops pointing to the front edge.

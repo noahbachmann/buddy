@@ -340,7 +340,7 @@ module pusher(push = 0) translate([-push * push_stroke, 0, 0]) difference() {
   assert(hy[1] - guide_yb() >= groove_play[1], "bar's back leg on the guide ridge");
   box([tab_x[1], right_wall[0]], hy, [b - 1, b + (bar_h - thin)]);
   box([bar_x[0] - 1, bar_x[1] + 1], [hy[0], guide_yb() + groove_play[1]], [b - 1, b + groove_d]);   // groove under tab, end
-  box([tab_x[1], tab_x[1] + 16], hy, [b + bar_h, b + (bar_h + 16)]);
+  box([tab_x[1], tab_x[1] + 16], hy, [b + (bar_h - eps), b + (bar_h + 16)]);   // eps: b + bar_h misses the deck's top by an ulp
   // nut through the tab, flange on its right face (pushing presses the flange onto the tab), its 4 pegs pressed into
   // the tab like the lift's (they also carry the light return stroke and hold the nut square)
   hole_x(pu_y, pu_screw_z, nut_d + 0.4, tab_x[0] - eps, tab_x[1] + eps, 1, flat = true);   // full tip would cut into the upper peg hole
@@ -369,6 +369,8 @@ module case_add() difference() {   // additions to Dev's box: wall extension, sl
     right_gate();
     feet();
     for (t = pu_ties) pu_tie_block(t[0], t[1]);
+    // divider raised to the hold's push height (#115), full depth, 0.5 into Dev's block and the back wall
+    box([divider_x, slit_x1], [box_front, back_wall + 0.5], [div_top_dev - 0.5, div_top]);
     guide_ridge(divider_x + 0.1, slit_x1 - 0.1, 1.2);   // on the divider's top, between the borders' ridges
   }
   wall_holes();
@@ -414,8 +416,9 @@ h_wall_z = left_wall_bottom + 0.5;   // above it the back border reaches into th
 // Below h_wall_z only between the gates: the left gate (x < 0) sits there, and right of gate_in is the funnel's mouth.
 module h_back_border() let(zb = h_bord_z[0], zt = h_bord_z[1], y1 = card_yc + card[1] / 2 + 0.5)
   difference() {
-    translate([left_wall[1] - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(divider_x - (left_wall[1] - 1))
-      polygon([[y1, zb], [y1 + h_lean, zt], [back_wall + 0.5, zt], [back_wall + 0.5, zb]]);
+    // 1.5 into the raised divider block: its face at divider_x would touch the border's end along the top (not watertight)
+    translate([left_wall[1] - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(divider_x + 1.5 - (left_wall[1] - 1))
+      polygon([[y1, zb], [y1 + h_lean, zt - eps], [back_wall + 0.5, zt - eps], [back_wall + 0.5, zb]]);   // eps: not in the block's top
     for (x = [[left_wall[1] - 2, left_wall[1] + insert_fit], [gate_in, divider_x + 1]])
       box(x, [y1 - 1, back_wall + 1], [zb - 1, h_wall_z]);
     // the drive drum's gear slides in from the front and runs under it (as the right gate's lip)
@@ -504,7 +507,7 @@ module wall_thinning() {
 // Skin behind the pusher's notch, which goes through the 3 mm right wall: notch_skin behind it and around it, the
 // pusher motor sitting on its top (same z as the hold's top). Back end 45° (the case prints on its back, -Y up).
 module notch_skin() let(x0 = m44_face - 1, x1 = m44_face + notch_skin, y1 = riser_y + notch_skin,
-                        z0 = notch_lo[1][0] - notch_skin, z1 = pu_screw_z - m44_sq / 2)
+                        z0 = notch_lo[1][0] - notch_skin, z1 = pu_screw_z - m44_sq / 2 - eps)   // eps: off the hold's top
   translate([0, 0, z0]) linear_extrude(z1 - z0)
     polygon([[x0, box_front - 1], [x1, box_front - 1], [x1, y1], [m44_face, y1 + notch_skin], [x0, y1 + notch_skin]]);
 
