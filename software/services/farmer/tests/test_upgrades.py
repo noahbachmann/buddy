@@ -128,21 +128,54 @@ def test_a_round_reads_the_export_and_starts_the_planned_steps(tpl, tmp_path, gd
     assert ["Bomb" in n for _, n in ends] == [True] and ends[0][0] > 0
 
 
-def test_at_a_sale_the_window_s_time_is_the_end(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
-    class Time:   # the window reads "30S" (Bomb 1 → 2 is 60 s in the data: a sale halves it)
-        def __init__(self, texts):
-            self.texts = list(texts)
-
-        def read(self, frame, box):
-            return self.texts.pop(0) if self.texts else None
+def test_at_a_sale_the_window_s_time_is_the_end(tpl, tmp_path, gd, monkeypatch, window_time):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.struck", lambda f, b: True)
-    monkeypatch.setattr("buddy_farmer.builder.time_reader", lambda s: Time(["30S", "30S"]))
+    window_time.texts = ["30S", "30S"]   # Bomb 1 → 2 is 60 s in the data: a sale halves it
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
     (end, name), = json.loads((tmp_path / "finishes.json").read_text())
     assert "Bomb" in name and s.window_seconds == 30 and events(s, "sale_time") == []
-    monkeypatch.setattr("buddy_farmer.builder.time_reader", lambda s: Time(["30S", "1H"]))   # two reads differ
+    assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 30 s in the window)"]
+    window_time.texts = ["30S", "1H"]   # two reads differ: unread, the name's only row
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
     assert s.window_seconds == 30 and events(s, "sale_time") == ["Bomb: time unread, half the data's"]
+
+
+def twice(s, row):
+    """Two rows of the name in the menu (synthetic frames draw a mark once: the same row stands in for both)."""
+    return list(s.tpl.find_all(row, s._frame)) * 2 if s._frame is not None else []
+
+
+def test_a_row_of_another_level_is_closed_and_the_next_one_taken(tpl, tmp_path, gd, monkeypatch, window_time):  # noqa: F811
+    # 12-03: two Wizard Tower rows, the first the level-4 one (10 h): the plan's 1 → 2 went to it
+    monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
+    window_time.texts = ["10H", "10H", "1M", "1M"]   # Bomb 1 → 2 is 60 s in the data
+    s, phone, reason = run(tpl, tmp_path, gd, BOMBS)
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert phone.trail.count(("window", "close")) == 1 and phone.trail.count(("window", "confirm")) == 1
+    assert events(s, "upgrade_level") == ["Bomb → 2: 36,000 s in the window, another level's"]
+    assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 60 s in the window)"]
+
+
+def test_a_window_closed_into_the_village_reopens_the_menu(tpl, tmp_path, gd, monkeypatch, window_time):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
+    window_time.texts = ["10H", "10H", "1M", "1M"]
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, edges={("window", "close"): "home"})
+    trail = phone.trail[:phone.trail.index(("window", "confirm")) + 1]
+    assert trail[-5:] == [("menu", row_mark("Bomb")), ("window", "close"), ("home", "builders"),
+                          ("menu", row_mark("Bomb")), ("window", "confirm")]
+    assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 60 s in the window)"]
+
+
+def test_an_unread_time_with_several_rows_starts_nothing(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
+    assert ("window", "confirm") not in phone.trail and s.village.upgrades._skip == {"Bomb"}
+    assert events(s, "upgrade_skip") == ["Bomb: no row of its level"]
+
+
+def test_a_single_row_with_its_time_unread_is_started(tpl, tmp_path, gd):  # noqa: F811
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
+    assert ("window", "confirm") in phone.trail and events(s, "upgrade_level") == []
 
 
 def test_a_locked_row_is_closed_and_skipped_for_the_session(tpl, tmp_path, gd):  # noqa: F811

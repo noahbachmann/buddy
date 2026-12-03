@@ -125,6 +125,7 @@ class Session:
         self._next_quiet = 0.0
         self._pinch_due = True
         self.window_seconds: int | None = None   # the last upgrade window's time (`builder.window_seconds`, #117)
+        self.window_read: int | None = None   # that window's time as read, None if unread
         self._loops = {"popups": 0, "rewards": 0}   # a recoverable screen coming back in a row
         self._dialogs: list[float] = []
         self._next_battery = 0.0

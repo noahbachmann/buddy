@@ -52,7 +52,7 @@ def start(s, step: Step, skip: set[str]) -> str:
     s.back(s.look())
     ok = s.lab_free() == 0
     s.store.add_event(s.sid, "research" if ok else "research_unsure",
-                      f"{step.item.name} → {step.to}, {step.cost:,} {step.resource} (data price)", ts=s.clock())
+                      f"{step.item.name} → {step.to}, {step.cost:,} {step.resource} {builder.priced(s)}", ts=s.clock())
     s.log(f"research {'started' if ok else 'unconfirmed'}: {step}")
     return builder.STARTED if ok else builder.STOP
 
