@@ -87,3 +87,15 @@ parts = ["pusher"]
 [plates.4-cables]
 note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · sled (SKR Pico), Pi bay, camera mount (#113)"
 parts = ["sled", "pi-bay", "camera-mount"]
+
+[plates.5-hold-pla]
+note = "PLA · 0.20 mm · 4 walls · 15 % · no supports · hold (#115): tray (comb + rack), stop"
+parts = ["hold-tray", "hold-stop"]
+
+[plates.5b-hold-garage]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · textured PEI · hold garage (#115), on its rear wall"
+parts = ["hold-garage"]
+
+[plates.5c-hold-pinion]
+note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · hold pinion (#115), gear down"
+parts = ["hold-pinion"]
