@@ -4,6 +4,7 @@ import pytest
 from synth import frame
 
 from buddy_farmer.layout import MARKS
+from buddy_farmer.builder import fits as REAL_FITS
 from buddy_farmer.templates import Templates
 
 
@@ -29,7 +30,16 @@ class WindowTime:
 
 @pytest.fixture(autouse=True)
 def window_time(monkeypatch):
-    """Fake readers have no glyph dir: the window's time reads as unread unless a test sets texts."""
-    t = WindowTime()
+    """Fake readers have no glyph dir: the window's time reads "1M" and fits any step, unless a test sets texts
+    (then unread once they run out) and puts `builder.fits` back (`real_fits`)."""
+    t = WindowTime(["1M"] * 1000)
     monkeypatch.setattr("buddy_farmer.builder.time_reader", lambda s: t)
+    monkeypatch.setattr("buddy_farmer.builder.fits", lambda seconds, step, sale: True)
     return t
+
+
+@pytest.fixture
+def real_fits(monkeypatch, window_time):
+    monkeypatch.setattr("buddy_farmer.builder.fits", REAL_FITS)
+    window_time.texts = []
+    return window_time

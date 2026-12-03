@@ -107,39 +107,10 @@ def start(s, step: Step, skip: set[str]) -> str:
     got = open_row(s, lambda m: upgrade_rows(s, row) or None)
     if got is None:
         return skipped(s, step, skip, None, "row not found")
-    m, rows = got
-    for i in range(len(rows)):
-        m.hits[row] = rows[i]   # that row, not the name's best match (it may be a "New" one to buy)
-        s.tap(m, row, spend=True)
-        w = s.look()
-        if w.kind != Kind.UPGRADE:   # Upgrade Locked (a TH before its buildings), or a hero's own window
-            s._save_frame("upgrade")
-            return skipped(s, step, skip, w, f"opened {w.kind.value}")
-        if f"coin_{step.resource}" not in w.hits:
-            return skipped(s, step, skip, w, f"no {step.resource} price")
-        s.sleep(s.human.delay("read"))
-        sale, read = colours.struck(s._frame, SALE_STRIKE), window_time(s)
-        if read is not None and fits(read, step, sale):
-            break
-        if read is None and len(rows) == 1:
-            break   # the name's only piece: its level can't be another
-        # 12-03: the first Wizard Tower row was the level-4 one, the plan's level 1 waited
-        why = "time unread" if read is None else f"{read:,} s in the window, another level's"
-        s.store.add_event(s.sid, "upgrade_level", f"{step.item.name} → {step.to}: {why}", ts=s.clock())
-        if read is None or i + 1 == len(rows):
-            return skipped(s, step, skip, w, "no row of its level")
-        s.sleep(s.human.delay("tap"))
-        s.tap(w, "close")
-        m = s.look()
-        if m.kind != Kind.BUILDER_MENU:   # ⚠️ unseen live: the window's X may leave the zoomed village, not the menu
-            s.back(m)
-            got = open_row(s, lambda m: r if len(r := upgrade_rows(s, row)) > i + 1 else None)
-            m, rows = got if got is not None else (m, [])
-        else:
-            rows = upgrade_rows(s, row)
-        if len(rows) <= i + 1:
-            s.back(m)
-            return skipped(s, step, skip, None, "no row of its level")
+    found = window_of_level(s, step, row, *got)
+    if isinstance(found, str):
+        return skipped(s, step, skip, None, found)
+    w, sale, read = found
     s.window_read = read
     s.window_seconds = read if sale and read is not None else window_seconds(s, step, sale)
     s.tap(w, "confirm", spend=True)
@@ -160,6 +131,60 @@ def start(s, step: Step, skip: set[str]) -> str:
                       f"{step.item.name} → {step.to}, {step.cost:,} {step.resource} {priced(s)}", ts=s.clock())
     s.log(f"upgrade {'started' if ok else 'unconfirmed'}: {step}")
     return STARTED if ok else STOP
+
+
+MAX_WINDOWS = 6   # windows opened looking for one step's row: a name has a few pieces at most
+
+
+def window_of_level(s, step: Step, row: str, m: Screen, rows: list):
+    """The upgrade window of the step's own piece: rows of the name opened one by one, top to bottom over the whole
+    menu (12-03: the level-1 Wizard Tower sat views below the level-4 and 5 ones), until the window's time `fits`
+    the step. (window, sale, time read) or why not (back in the village). A time that doesn't read never starts
+    anything (12-03 17:02: Archer Tower → 2 unread, the level-8 one went up): its frame is saved for the glyphs."""
+    seen: set[int] = set()   # times of other levels' windows: the same time again is another such piece
+    opened, done = 0, 0      # windows opened; rows of the current view already tried
+    for _ in range(SCROLLS + 1):
+        while done < len(rows) and opened < MAX_WINDOWS:
+            m.hits[row] = rows[done]   # that row, not the name's best match (it may be a "New" one to buy)
+            done += 1
+            s.tap(m, row, spend=True)
+            opened += 1
+            w = s.look()
+            if w.kind != Kind.UPGRADE:   # Upgrade Locked (a TH before its buildings), or a hero's own window
+                s._save_frame("upgrade")
+                s.back(w)
+                return f"opened {w.kind.value}"
+            if f"coin_{step.resource}" not in w.hits:
+                s.back(w)
+                return f"no {step.resource} price"
+            s.sleep(s.human.delay("read"))
+            sale, read = colours.struck(s._frame, SALE_STRIKE), window_time(s)
+            if read is None:
+                s._save_frame("window_time")
+                s.back(w)
+                return "window time unread"
+            if fits(read, step, sale):
+                return w, sale, read
+            if read not in seen:
+                seen.add(read)
+                s.store.add_event(s.sid, "upgrade_level",
+                                  f"{step.item.name} → {step.to}: {read:,} s in the window, another level's",
+                                  ts=s.clock())
+            s.sleep(s.human.delay("tap"))
+            s.tap(w, "close")
+            m = s.look()
+            if m.kind != Kind.BUILDER_MENU:   # ⚠️ unseen live: the window's X may leave the zoomed village
+                s.back(m)
+                return "no row of its level (menu left)"
+        if opened >= MAX_WINDOWS:
+            break
+        s.scroll(m)   # the view's rows tried: on down the menu
+        m = s.look()
+        if m.kind != Kind.BUILDER_MENU:
+            break
+        rows, done = upgrade_rows(s, row), 0
+    s.back(m)
+    return "no row of its level"
 
 
 def skipped(s, step: Step, skip: set[str], screen: Screen | None, why: str) -> str:

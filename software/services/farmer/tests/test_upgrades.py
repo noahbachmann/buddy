@@ -121,23 +121,28 @@ def test_a_round_reads_the_export_and_starts_the_planned_steps(tpl, tmp_path, gd
     s, phone, reason = run(tpl, tmp_path, gd, BOMBS)
     assert reason == sess.PLANNED and s.hub.holds == []
     assert ("more_export", "copy") in phone.trail and ("window", "confirm") in phone.trail
-    assert events(s, "upgrade")[0] == "Bomb → 2, 1,000 gold (data price)"
+    assert events(s, "upgrade")[0] == "Bomb → 2, 1,000 gold (data price, 60 s in the window)"
     assert json.loads((tmp_path / "village.json").read_text())["timestamp"] > 0
     assert (tmp_path / "village.json").stat().st_mode & 0o077 == 0
     ends = json.loads((tmp_path / "finishes.json").read_text())   # the started Bomb's end, for the day plan
     assert ["Bomb" in n for _, n in ends] == [True] and ends[0][0] > 0
 
 
-def test_at_a_sale_the_window_s_time_is_the_end(tpl, tmp_path, gd, monkeypatch, window_time):  # noqa: F811
+def test_at_a_sale_the_window_s_time_is_the_end(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.struck", lambda f, b: True)
-    window_time.texts = ["30S", "30S"]   # Bomb 1 → 2 is 60 s in the data: a sale halves it
+    real_fits.texts = ["30S", "30S"]   # Bomb 1 → 2 is 60 s in the data: a sale halves it
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
     (end, name), = json.loads((tmp_path / "finishes.json").read_text())
     assert "Bomb" in name and s.window_seconds == 30 and events(s, "sale_time") == []
     assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 30 s in the window)"]
-    window_time.texts = ["30S", "1H"]   # two reads differ: unread, the name's only row
+
+
+def test_a_window_time_that_does_not_read_starts_nothing(tpl, tmp_path, gd, real_fits):  # noqa: F811
+    # 12-03 17:02: Archer Tower → 2 unread on the name's only row in view; the level-8 one went up
+    real_fits.texts = ["30S", "1H"]   # two reads differ
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
-    assert s.window_seconds == 30 and events(s, "sale_time") == ["Bomb: time unread, half the data's"]
+    assert ("window", "confirm") not in phone.trail and s.village.upgrades._skip == {"Bomb"}
+    assert events(s, "upgrade_skip") == ["Bomb: window time unread"]
 
 
 def twice(s, row):
@@ -145,10 +150,10 @@ def twice(s, row):
     return list(s.tpl.find_all(row, s._frame)) * 2 if s._frame is not None else []
 
 
-def test_a_row_of_another_level_is_closed_and_the_next_one_taken(tpl, tmp_path, gd, monkeypatch, window_time):  # noqa: F811
+def test_a_row_of_another_level_is_closed_and_the_next_one_taken(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
     # 12-03: two Wizard Tower rows, the first the level-4 one (10 h): the plan's 1 → 2 went to it
     monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
-    window_time.texts = ["10H", "10H", "1M", "1M"]   # Bomb 1 → 2 is 60 s in the data
+    real_fits.texts = ["10H", "10H", "1M", "1M"]   # Bomb 1 → 2 is 60 s in the data
     s, phone, reason = run(tpl, tmp_path, gd, BOMBS)
     assert reason == sess.PLANNED and s.hub.holds == []
     assert phone.trail.count(("window", "close")) == 1 and phone.trail.count(("window", "confirm")) == 1
@@ -156,26 +161,27 @@ def test_a_row_of_another_level_is_closed_and_the_next_one_taken(tpl, tmp_path, 
     assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 60 s in the window)"]
 
 
-def test_a_window_closed_into_the_village_reopens_the_menu(tpl, tmp_path, gd, monkeypatch, window_time):  # noqa: F811
-    monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
-    window_time.texts = ["10H", "10H", "1M", "1M"]
-    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, edges={("window", "close"): "home"})
-    trail = phone.trail[:phone.trail.index(("window", "confirm")) + 1]
-    assert trail[-5:] == [("menu", row_mark("Bomb")), ("window", "close"), ("home", "builders"),
-                          ("menu", row_mark("Bomb")), ("window", "confirm")]
+def test_the_row_of_its_level_is_looked_for_down_the_menu(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
+    # 12-03 17:01: the level-1 Wizard Tower sat views below the level-4 and 5 ones
+    views = []
+
+    def one_a_view(s, row):
+        views.append(1)
+        return list(s.tpl.find_all(row, s._frame)) if s._frame is not None else []
+    monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", one_a_view)
+    real_fits.texts = ["10H", "10H", "10H", "10H", "1M", "1M"]   # two of another level, then its own
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
+    assert phone.trail.count(("window", "close")) == 2 and phone.trail.count(("window", "confirm")) == 1
+    assert events(s, "upgrade_level") == ["Bomb → 2: 36,000 s in the window, another level's"]   # once per time
     assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 60 s in the window)"]
 
 
-def test_an_unread_time_with_several_rows_starts_nothing(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+def test_a_window_closed_into_the_village_skips_the_step(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
-    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
-    assert ("window", "confirm") not in phone.trail and s.village.upgrades._skip == {"Bomb"}
-    assert events(s, "upgrade_skip") == ["Bomb: no row of its level"]
-
-
-def test_a_single_row_with_its_time_unread_is_started(tpl, tmp_path, gd):  # noqa: F811
-    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
-    assert ("window", "confirm") in phone.trail and events(s, "upgrade_level") == []
+    real_fits.texts = ["10H", "10H"]
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, edges={("window", "close"): "home"})
+    assert ("window", "confirm") not in phone.trail
+    assert events(s, "upgrade_skip") == ["Bomb: no row of its level (menu left)"]
 
 
 def test_a_locked_row_is_closed_and_skipped_for_the_session(tpl, tmp_path, gd):  # noqa: F811
@@ -667,7 +673,7 @@ def test_new_pieces_are_bought_with_the_new_filter_on(tpl, tmp_path, gd, monkeyp
 def test_any_other_flow_clears_a_filter_left_on(tpl, tmp_path, gd):  # noqa: F811
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS, filters={"filter_new", "filter_gold"})   # Dev's taps, or a buying cut short
     assert ("filter", "filter_new") in phone.trail and ("filter", "filter_gold") in phone.trail and phone.filters == set()
-    assert events(s, "upgrade")[0] == "Bomb → 2, 1,000 gold (data price)"
+    assert events(s, "upgrade")[0] == "Bomb → 2, 1,000 gold (data price, 60 s in the window)"
 
 
 def test_a_filter_popup_that_never_opens_leaves_the_menu_untouched(tpl, tmp_path, gd):  # noqa: F811
