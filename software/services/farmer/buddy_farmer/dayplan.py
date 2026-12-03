@@ -7,6 +7,11 @@
   by the day's play: mostly 30–55) with breaks of 10 min – 2.5 h between, lunch and dinner gaps, sometimes an "away" gap; never more than `MAX_STREAK_MIN` of play without a break
   of at least `STREAK_BREAK_MIN`. Breaks are scaled until the day's play ends shortly before the night.
 
+Aligned (#117, Dev 2026-12-03): a builder or the lab that frees up during a break pulls the next session to it
+(`align`): `ALIGN_DELAY_MIN` after the finish, never closer than a short break to the session before, never into
+the night, the 2 h rule kept. The session keeps its length: the day's play is unchanged, only the break after it
+grows.
+
 Pure: a date, a seed and yesterday's plan in, a `Plan` out. The day runs from `DAY_START_H` to the next one, so a
 night after midnight belongs to the day before.
 """
@@ -29,6 +34,8 @@ AWAY_MIN = (60.0, 150.0)
 AWAY_P = (0.6, 0.25)          # chance of a first and a second "away" gap
 LEAD_MIN = (5.0, 45.0)        # first session this long after waking
 END_SLACK_MIN = (10.0, 90.0)  # the last session ends this far before the night (what the scaling aims for)
+ALIGN_DELAY_MIN = (2.0, 8.0)  # a moved session starts this long after the finish it's moved to
+ALIGN_GAIN_MIN = 5.0          # a move must gain at least this much
 
 
 def parse_hours(text: str) -> tuple[float, float]:
@@ -68,6 +75,7 @@ def parse_clock_range(text: str) -> tuple[int, int]:
 class Session:
     start: float   # unix time
     end: float
+    moved: float | None = None   # the drawn start, if `align` moved it (#117)
 
     @property
     def minutes(self) -> float:
@@ -215,3 +223,35 @@ def _build(rng: random.Random, wake: float, bed: float, play_min: float, room_on
         else:
             lo = mid
     return lay_out(lo)[0]
+
+
+def align(plan: Plan, now: float, finishes: list[tuple[float, str]], rng: random.Random) -> tuple[Session, str] | None:
+    """The next session moved to the first upgrade or research that ends after the last session and before it
+    (#117), in place; (that session, what finished), or None when nothing moves. Called again it moves nothing
+    (the finish is no longer before the session), so a restart doesn't jitter it twice."""
+    if plan.current(now) is not None:
+        return None
+    nxt = next((s for s in plan.sessions if s.start > now), None)
+    if nxt is None:
+        return None
+    i = plan.sessions.index(nxt)
+    prev = plan.sessions[i - 1] if i > 0 else None
+    after = prev.end if prev else plan.wake
+    due = next(((t, name) for t, name in finishes if after < t < nxt.start - ALIGN_GAIN_MIN * 60), None)
+    if due is None:
+        return None
+    t, name = due
+    start = max(t + rng.uniform(*ALIGN_DELAY_MIN) * 60, now)
+    if prev is not None:
+        streak, k = prev.minutes, i - 1   # play before it without a long-enough break
+        while k > 0 and plan.sessions[k].start - plan.sessions[k - 1].end < STREAK_BREAK_MIN * 60:
+            k -= 1
+            streak += plan.sessions[k].minutes
+        gap = STREAK_BREAK_MIN if streak + nxt.minutes > MAX_STREAK_MIN else BREAK_MIN[2]
+        start = max(start, prev.end + gap * 60)
+    if start > nxt.start - ALIGN_GAIN_MIN * 60:
+        return None
+    length = nxt.end - nxt.start
+    nxt.moved = nxt.moved if nxt.moved is not None else nxt.start
+    nxt.start, nxt.end = start, start + length
+    return nxt, name

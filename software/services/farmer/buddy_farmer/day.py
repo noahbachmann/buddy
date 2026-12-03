@@ -3,23 +3,34 @@
 `Day.step(now)` decides what happens now: run the planned session, or wait (and how long) because the farmer is
 off, stopped, paused, held for Dev, screener is running, it's night or a break, the battery is low or hot, another
 device took over (`BUDDY_FARMER_YIELD_MIN`), the game is in maintenance. One step runs at most one session.
+In a break the next session moves to an upgrade's finish (`dayplan.align`, #117; the ends from `finishes.json`,
+written by the upgrade round), and the moved plan is stored.
 """
 
 import json
 import os
+import random
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from . import session as sess
 from .config import Config
-from .dayplan import Plan, day_seed, make_plan, parse_clock_range, parse_hours, plan_day
+from .dayplan import Plan, align, day_seed, make_plan, parse_clock_range, parse_hours, plan_day
 from .store import Store
 
 MAINTENANCE_WAIT_S = 15 * 60
 BATTERY_WAIT_S = 5 * 60
 MAX_FAILS = 3      # failed sessions in a row → hold for Dev
 MAX_WAIT_S = 300   # re-check at least this often (plan changes, files, Dev's commands wake it anyway)
+
+
+def read_finishes(path) -> list[tuple[float, str]]:
+    """`finishes.json` (the upgrade round's `[[when, name], …]`); none when missing or unreadable."""
+    try:
+        return sorted((float(t), str(n)) for t, n in json.loads(path.read_text()))
+    except (OSError, ValueError, TypeError):
+        return []
 
 
 @dataclass
@@ -35,8 +46,10 @@ class Day:
     def __init__(self, cfg: Config, store: Store, run_session: Callable[[float], str],
                  battery: Callable[[], tuple[int, float]], screener_active: Callable[[], bool],
                  on_hold: Callable[[str, str], None], clock: Callable[[], float] = time.time,
-                 log: Callable[[str], None] = print):
+                 log: Callable[[str], None] = print,
+                 finishes: Callable[[], list[tuple[float, str]]] | None = None):
         self.cfg, self.store, self.run_session, self.on_hold = cfg, store, run_session, on_hold
+        self.finishes = finishes
         self.battery, self.screener_active, self.clock, self.log = battery, screener_active, clock, log
         self.state = DayState()
         self._plan: Plan | None = None
@@ -60,17 +73,35 @@ class Day:
             self._plan = make_plan(day, day_seed(day, self._secret(), self.cfg.seed), parse_hours(self.cfg.day_h),
                                    parse_clock_range(self.cfg.sleep), self.cfg.jitter_min,
                                    Plan.from_json(yesterday) if yesterday else None)
-            stored[day.isoformat()] = self._plan.to_json()
-            for old in sorted(stored)[:-8]:
-                del stored[old]
-            self.cfg.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-            tmp = self.cfg.plan_file.with_suffix(".tmp")
-            tmp.write_text(json.dumps(stored))
-            tmp.replace(self.cfg.plan_file)
+            self._save(self._plan, stored)
             p = self._plan
             self.log(f"plan {p.day}: {p.planned_min / 60:.1f} h in {len(p.sessions)} sessions, "
                      f"{time.strftime('%H:%M', time.localtime(p.wake))}–{time.strftime('%H:%M', time.localtime(p.bed))}")
         return self._plan
+
+    def _save(self, plan: Plan, stored: dict | None = None) -> None:
+        stored = self._load_plans() if stored is None else stored
+        stored[plan.day] = plan.to_json()
+        for old in sorted(stored)[:-8]:
+            del stored[old]
+        self.cfg.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tmp = self.cfg.plan_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps(stored))
+        tmp.replace(self.cfg.plan_file)
+
+    def _align(self, p: Plan, now: float) -> bool:
+        """The next session to a builder's or the lab's finish during this break (#117); True if it moved."""
+        if self.finishes is None:
+            return False
+        nxt = p.next_start(now)
+        got = align(p, now, self.finishes(), random.Random(f"{self._secret().hex()}{nxt}"))
+        if got is None:
+            return False
+        s, name = got
+        self._save(p)
+        hhmm = lambda t: time.strftime("%H:%M", time.localtime(t))   # noqa: E731
+        self.log(f"session {hhmm(s.moved)} → {hhmm(s.start)}–{hhmm(s.end)}: {name} done")
+        return True
 
     def stored_plan(self, day: str) -> Plan | None:
         """A past day's plan as it was drawn (the last 8 days are kept)."""
@@ -124,6 +155,8 @@ class Day:
             return self._wait("screener", None, now)
         if now < self._not_before:
             return self._wait(self._not_before_state, self._not_before, now)
+        if self._align(p, now):
+            self.state.plan = self.plan_summary(now)
         cur = p.current(now)
         if cur is None:
             nxt = p.next_start(now)

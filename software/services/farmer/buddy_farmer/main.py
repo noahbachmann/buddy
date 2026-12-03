@@ -46,7 +46,7 @@ from buddy_shared.android import Adb, AdbError, Stopped
 from buddy_shared.mqtt import Mqtt
 
 from .config import Config
-from .day import Day
+from .day import Day, read_finishes
 from .dayplan import day_seed, make_plan, parse_clock_range, parse_hours
 from .digits import Reader
 from .human import DELAYS, Human
@@ -442,7 +442,8 @@ def service(cfg: Config) -> int:
         def battery() -> tuple[int, float]:
             b = make_phone(cfg).battery()
             return b.level, b.temp_c
-        day = Day(cfg, wstore, run_session, battery, screener_active, hub.hold, log=mqtt.log)
+        day = Day(cfg, wstore, run_session, battery, screener_active, hub.hold, log=mqtt.log,
+                  finishes=lambda: read_finishes(cfg.finishes_file))
         worker_state["day"] = day
         while lifecycle.running():
             try:

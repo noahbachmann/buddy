@@ -26,7 +26,7 @@ class Clock:
         return self.t
 
 
-def make_day(cfg, clock, ends=(), battery=(80, 30.0), screener=False):
+def make_day(cfg, clock, ends=(), battery=(80, 30.0), screener=False, finishes=None):
     ran, holds = [], []
     ends = list(ends)
 
@@ -35,7 +35,7 @@ def make_day(cfg, clock, ends=(), battery=(80, 30.0), screener=False):
         clock.t = until if not ends or ends[0] == sess.PLANNED else clock.t + 60
         return ends.pop(0) if ends else sess.PLANNED
     d = Day(cfg, Store(cfg.db_path), run, lambda: battery, lambda: screener, lambda k, w: holds.append(k),
-            clock=clock, log=lambda m: None)
+            clock=clock, log=lambda m: None, finishes=finishes)
     return d, ran, holds
 
 
@@ -206,3 +206,23 @@ def test_review_of_a_clean_day(tmp_path):
     store.db.execute("UPDATE sessions SET end = ? WHERE id = ?", (wake + 7200, a))
     r = review(p, store.sessions(wake - 3600), [])
     assert r.lines()[-1] == "clean" and round(r.played_min) == 60
+
+
+def test_a_break_ends_at_an_upgrade_s_finish_and_the_moved_plan_is_stored(cfg):
+    from buddy_farmer.day import read_finishes
+    clock = in_first_session(cfg)
+    first = make_day(cfg, clock)[0].plan(clock()).sessions[0]
+    second = make_day(cfg, clock)[0].plan(clock()).sessions[1]
+    done = first.end + (second.start - first.end) / 2   # a builder frees up mid-break
+    cfg.finishes_file.write_text(json.dumps([[done, "Gold Storage"]]))
+    d, _, _ = make_day(cfg, clock, finishes=lambda: read_finishes(cfg.finishes_file))
+    d.step()   # the first session
+    clock.t = first.end + 60
+    d.step()
+    s = d.plan(clock()).sessions[1]
+    assert done + 8 * 60 < second.start - 5 * 60   # seed 7: the drawn break leaves room for a move
+    assert s.moved == second.start and done < s.start < second.start
+    assert d.state.until == s.start
+    stored = json.loads(cfg.plan_file.read_text())[d.plan(clock()).day]["sessions"][1]
+    assert stored["moved"] == second.start
+    assert read_finishes(cfg.data_dir / "missing.json") == []
