@@ -148,3 +148,14 @@ def wall_arrows(frame) -> list[tuple[int, int]]:
         if 80 <= area <= 400 and 12 <= w <= 36 and 10 <= h <= 32 and on_playfield(x, y):
             out.append((x, y))
     return out
+
+
+def struck(frame, box) -> bool:
+    """A red line across `box` (a sale's struck-through old price in the upgrade window, #117): some row of the box
+    is red over a third of its width (seen 0.73–0.80; the button's green and the digits: none)."""
+    if frame is None:
+        return False
+    c = box.crop(frame).astype(int)
+    b, g, r = c[..., 0], c[..., 1], c[..., 2]
+    red = (r > 140) & (r - g > 60) & (r - b > 60)
+    return bool(red.size) and float(red.mean(axis=1).max()) > 0.35

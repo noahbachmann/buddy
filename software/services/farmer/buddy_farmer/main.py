@@ -132,6 +132,12 @@ def frames_from(paths: list[str], phone: Phone | None):
         yield "live", live_frame(phone)
 
 
+def reader_for(cfg: Config, number: str) -> Reader:
+    """The upgrade window's time has its own font's glyphs (`glyphs-time/`, the HUD's for the rest, #117)."""
+    hud = cfg.templates_dir / "glyphs"
+    return Reader(hud.with_name("glyphs-time"), fallback=hud) if number == "window_time" else Reader(hud)
+
+
 def describe(cfg: Config, name: str, frame, dialog=None, in_front=True) -> list[str]:
     tpl = Templates(cfg.templates_dir)
     reader = Reader(cfg.templates_dir / "glyphs")
@@ -141,7 +147,7 @@ def describe(cfg: Config, name: str, frame, dialog=None, in_front=True) -> list[
     if frame is not None:
         marks = " ".join(f"{k} {v:.2f}" for k, v in sorted(s.scores.items(), key=lambda kv: -kv[1]))
         out.append(f"  marks: {marks or '-'}")
-        nums = {k: reader.read(frame, b) for k, b in NUMBERS.items()}
+        nums = {k: reader_for(cfg, k).read(frame, b) for k, b in NUMBERS.items()}
         out.append("  numbers: " + " ".join(f"{k}={v if v is not None else '?'}" for k, v in nums.items()))
     if missing := tpl.missing():
         out.append(f"  no template yet: {' '.join(missing)}")
@@ -179,7 +185,7 @@ def cmd_glyphs(cfg: Config, phone: Phone, args: list[str]) -> None:
     if number not in NUMBERS:
         raise SystemExit(f"unknown number {number!r}; layout.NUMBERS: {' '.join(NUMBERS)}")
     _, frame = next(frames_from(args[2:3], phone))
-    reader = Reader(cfg.templates_dir / "glyphs")
+    reader = reader_for(cfg, number)
     added = reader.learn(frame, NUMBERS[number], text)
     print(f"{number} {text!r}: {added} new glyphs, {len(reader.glyphs)} in all; reads back "
           f"{reader.read(frame, NUMBERS[number])!r}")

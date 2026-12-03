@@ -146,7 +146,7 @@ class Upgrades:
             moved = True
             got = lab.start(self.s, p.lab, self._skip)
             if got == builder.STARTED:
-                inv.started(p.lab.item, p.lab.to - 1, self.s.clock())
+                inv.started(p.lab.item, p.lab.to - 1, self.s.clock(), self.s.window_seconds)
             if got != builder.SKIPPED:
                 break
         return moved
@@ -192,7 +192,7 @@ class Upgrades:
                 continue
             got = builder.start(s, step, self._skip)
             if got == builder.STARTED:
-                inv.started(step.item, step.to - 1, self.s.clock())
+                inv.started(step.item, step.to - 1, self.s.clock(), s.window_seconds)
             elif got == builder.STOP:
                 break
         return moved

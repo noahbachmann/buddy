@@ -40,6 +40,7 @@ def start(s, step: Step, skip: set[str]) -> str:
     if f"coin_{step.resource}" not in w.hits:
         return builder.skipped(s, step, skip, w, f"no {step.resource} price")
     s.sleep(s.human.delay("read"))
+    s.window_seconds = builder.window_seconds(s, step)
     s.tap(w, "confirm", spend=True)
     after = s.look()
     if after.kind != Kind.RESEARCHING:   # a gem offer for missing loot, the lab busy after all: never answered

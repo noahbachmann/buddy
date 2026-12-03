@@ -10,6 +10,7 @@ Glyphs are learned from a region showing a known text (`learn`, `--cmd glyphs <n
 host as small PNG masks, several per character.
 """
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -106,18 +107,18 @@ def _split(own: np.ndarray, w: int, h: int) -> list[tuple[int, int]]:
 
 
 class Reader:
-    def __init__(self, directory: Path):
-        self.dir = directory
+    def __init__(self, directory: Path, fallback: Path | None = None):
+        """`fallback`: another font's glyphs, used only for characters `directory` has none of (the upgrade
+        window's time: its own digits where learned, the HUD's for the rest, #117)."""
+        self.dir, self.fallback = directory, fallback
         self.glyphs: list[Glyph] = []
         self.load()
 
     def load(self) -> None:
-        self.glyphs = []
-        for p in sorted(self.dir.glob("*.png")) if self.dir.is_dir() else []:
-            char = _decode_char(p.stem.rsplit("_", 1)[0])
-            img = cv2.imread(str(p), cv2.IMREAD_GRAYSCALE)
-            if img is not None and img.shape == (CELL[1], CELL[0]):
-                self.glyphs.append(Glyph(char, img.astype(np.float32) / 255))
+        self.glyphs = _glyphs(self.dir)
+        own = {g.char for g in self.glyphs}
+        if self.fallback is not None:
+            self.glyphs += [g for g in _glyphs(self.fallback) if g.char not in own]
 
     def read(self, frame: np.ndarray, box: Box, coloured: bool = False) -> str | None:
         """The text in `box` (digits and '/'), or None when a blob is unreadable or there is none. `coloured`: see
@@ -190,6 +191,32 @@ class Reader:
             self.glyphs.append(Glyph(ch, c))
             saved += 1
         return saved
+
+
+def _glyphs(directory: Path) -> list[Glyph]:
+    out = []
+    for p in sorted(directory.glob("*.png")) if directory.is_dir() else []:
+        char = _decode_char(p.stem.rsplit("_", 1)[0])
+        img = cv2.imread(str(p), cv2.IMREAD_GRAYSCALE)
+        if img is not None and img.shape == (CELL[1], CELL[0]):
+            out.append(Glyph(char, img.astype(np.float32) / 255))
+    return out
+
+
+_DURATION = re.compile(r"(?:(\d+)d)?(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?")
+
+
+def duration(text: str | None) -> int | None:
+    """"12H", "1d", "1H30M", "30S" (the upgrade window's time, read without spaces) → seconds; None if it isn't
+    one. The reader splits a wide M into two blobs, each learned as M: "MM" is one."""
+    if not text:
+        return None
+    t = re.sub(r"([a-z])\1+", r"\1", text.lower())
+    m = _DURATION.fullmatch(t)
+    if m is None or not any(m.groups()):
+        return None
+    d, h, mi, sec = (int(g) if g else 0 for g in m.groups())
+    return ((d * 24 + h) * 60 + mi) * 60 + sec
 
 
 def _encode_char(ch: str) -> str:

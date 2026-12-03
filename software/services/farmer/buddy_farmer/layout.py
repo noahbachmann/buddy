@@ -113,7 +113,7 @@ MARKS: dict[str, Mark] = {
     # the Data Export row, wherever the list is scrolled: tapped at its Copy button (the row's text is no button)
     "export_row": Mark(Box(592, 662, 560, 40), search=Box(570, 200, 1170, 760), tap=Box(844, -12, 284, 64)),
     # the upgrade window (a builder menu row, a hero's Upgrade): Upgrade time, the resource Confirm and its coin
-    "upgrade_time": Mark(Box(1716, 900, 180, 32)),
+    "upgrade_time": Mark(Box(1716, 900, 180, 32)),   # the label; the time itself: NUMBERS["window_time"]
     "upgrade_confirm": Mark(Box(1456, 884, 140, 36), threshold=0.85, tap=Box(-60, 0, 260, 110)),
     "locked_title": Mark(Box(890, 28, 500, 64)),           # Upgrade Locked (TH8 before its walls and banner): Okay
     "coin_gold": Mark(Box(1616, 932, 52, 52), threshold=0.85),
@@ -417,7 +417,13 @@ NUMBERS: dict[str, Box] = {
     "lost_gold": Box(1362, 252, 200, 42),     # an attack on us: the attacker's Loot gained (white on the map)
     "lost_elixir": Box(1362, 316, 200, 42),
     "lost_dark": Box(1362, 380, 200, 42),
+    # the upgrade / research window's time under its label ("12H", "1d", "15M"; a sale's already halved, #117):
+    # read with its own glyphs (`glyphs-time/`: the window's 5 is as near the HUD's S as its 5)
+    "window_time": Box(1708, 942, 196, 44),
 }
+# A sale (seen from 2026-11-30): the upgrade window's old price struck through by a red line under the new one
+# (a red row of ~80 of 110 half-frame px; none without a sale)
+SALE_STRIKE = Box(1400, 964, 220, 28)
 # Read as white or yellow text (a 2x loot event, 2026-12-01: yellow digits, the event's icon (a cupcake) and "2x"
 # after them)
 COLOURED = frozenset({"loot_gold", "loot_elixir", "loot_dark"})

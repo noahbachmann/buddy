@@ -132,3 +132,36 @@ def test_storage_full_names_its_reward(name, resource, amount):
     img = cv2.imread(str(DATA / f"fixtures/{name}.png"))
     assert Reader(DATA / "templates/glyphs").read_amount(img, FULL_AMOUNT) == amount
     assert colours.reward(img, FULL_ICON) == resource
+
+
+@pytest.mark.parametrize("text, secs", [("12H", 43200), ("1d", 86400), ("1D4H", 100800), ("15MM", 900),
+                                        ("1H30MM", 5400), ("30S", 30), ("2H", 7200)])
+def test_the_upgrade_window_s_time_in_seconds(text, secs):
+    from buddy_farmer.digits import duration
+    assert duration(text) == secs
+
+
+@pytest.mark.parametrize("text", [None, "", "None", "12", "H", "1H2D"])
+def test_anything_else_is_no_time(text):
+    from buddy_farmer.digits import duration
+    assert duration(text) is None
+
+
+def test_own_glyphs_first_the_fallback_s_only_for_the_rest(tmp_path):
+    hud, own = tmp_path / "glyphs", tmp_path / "glyphs-time"
+    Reader(hud).learn(frame(numbers={"gold": "1234567"}), NUMBERS["gold"], "1234567")
+    Reader(own, fallback=hud).learn(frame(numbers={"window_time": "12H"}), NUMBERS["window_time"], "12H")
+    r = Reader(own, fallback=hud)
+    assert {g.char for g in r.glyphs if g.char in "12"} and not list(own.glob("3_*.png"))
+    assert r.read(frame(numbers={"window_time": "13H"}), NUMBERS["window_time"]) == "13H"   # 3: the HUD's
+    assert {g.char for g in Reader(hud).glyphs} == set("1234567")   # the HUD's set untouched
+
+
+def test_a_struck_price_is_a_sale():
+    from buddy_farmer import colours
+    from buddy_farmer.layout import SALE_STRIKE
+    img = frame()
+    assert not colours.struck(img, SALE_STRIKE)
+    x, y, w, h = SALE_STRIKE.scaled(img.shape[1])
+    cv2.line(img, (x + 10, y + h // 2), (x + w - 15, y + h // 2), (40, 40, 230), 2)   # BGR red
+    assert colours.struck(img, SALE_STRIKE)

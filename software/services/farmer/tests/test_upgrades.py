@@ -128,6 +128,23 @@ def test_a_round_reads_the_export_and_starts_the_planned_steps(tpl, tmp_path, gd
     assert ["Bomb" in n for _, n in ends] == [True] and ends[0][0] > 0
 
 
+def test_at_a_sale_the_window_s_time_is_the_end(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    class Time:   # the window reads "30S" (Bomb 1 → 2 is 60 s in the data: a sale halves it)
+        def __init__(self, texts):
+            self.texts = list(texts)
+
+        def read(self, frame, box):
+            return self.texts.pop(0) if self.texts else None
+    monkeypatch.setattr("buddy_farmer.colours.struck", lambda f, b: True)
+    monkeypatch.setattr("buddy_farmer.builder.time_reader", lambda s: Time(["30S", "30S"]))
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
+    (end, name), = json.loads((tmp_path / "finishes.json").read_text())
+    assert "Bomb" in name and s.window_seconds == 30 and events(s, "sale_time") == []
+    monkeypatch.setattr("buddy_farmer.builder.time_reader", lambda s: Time(["30S", "1H"]))   # two reads differ
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
+    assert s.window_seconds == 30 and events(s, "sale_time") == ["Bomb: time unread, half the data's"]
+
+
 def test_a_locked_row_is_closed_and_skipped_for_the_session(tpl, tmp_path, gd):  # noqa: F811
     s, phone, reason = run(tpl, tmp_path, gd, BOMBS, screens={"locked": ["locked_title"]},
                            edges={("menu", row_mark("Bomb")): "locked", ("locked", "close"): "menu"})

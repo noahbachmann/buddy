@@ -22,7 +22,7 @@ class Piece:
     level: int
     count: int = 1
     timer: int | None = None     # seconds left on its running upgrade (at the export's `ts`)
-    ends: float | None = None    # when a running upgrade we started ends (unix; data seconds: a sale's are half)
+    ends: float | None = None    # when a running upgrade we started ends (unix; a sale's from its window)
 
 
 @dataclass
@@ -79,12 +79,13 @@ class Inventory:
                 out.append(p)
         self.pieces = out
 
-    def started(self, item: Item, level: int, now: float | None = None) -> None:
-        """One piece at `level` started its upgrade at `now` (seen in game, before the next export shows it)."""
+    def started(self, item: Item, level: int, now: float | None = None, seconds: int | None = None) -> None:
+        """One piece at `level` started its upgrade at `now` (seen in game, before the next export shows it), for
+        `seconds` (the window's at a sale) or the data's."""
         for i, p in enumerate(self.pieces):
             if p.item is item and p.level == level and not p.timer:
                 rest = [Piece(item, level, p.count - 1)] if p.count > 1 else []
-                secs = item.level(level + 1).seconds or 1
+                secs = seconds or item.level(level + 1).seconds or 1
                 self.pieces[i:i + 1] = rest + [Piece(item, level, 1, timer=secs,
                                                      ends=now + secs if now is not None else None)]
                 return

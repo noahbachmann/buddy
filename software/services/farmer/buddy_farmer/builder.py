@@ -8,8 +8,8 @@ new pieces (all of them at the list's top, Dev 2026-12-02), off for everything e
 
 from collections.abc import Callable
 
-from . import colours, hub
-from .layout import FILTER_BUTTON, FILTERS, MARKS, NEW_NAME_DY, row_mark
+from . import colours, digits, hub
+from .layout import FILTER_BUTTON, FILTERS, MARKS, NEW_NAME_DY, NUMBERS, SALE_STRIKE, row_mark
 from .planner import Step
 from .screens import Kind, Screen
 
@@ -117,6 +117,7 @@ def start(s, step: Step, skip: set[str]) -> str:
     if f"coin_{step.resource}" not in w.hits:
         return skipped(s, step, skip, w, f"no {step.resource} price")
     s.sleep(s.human.delay("read"))
+    s.window_seconds = window_seconds(s, step)
     s.tap(w, "confirm", spend=True)
     after = s.look()
     if after.kind == Kind.TH_WARNING and step.item.name == "Town Hall":
@@ -143,3 +144,27 @@ def skipped(s, step: Step, skip: set[str], screen: Screen | None, why: str) -> s
     if screen is not None:
         s.back(screen)
     return SKIPPED
+
+
+def window_seconds(s, step: Step) -> int:
+    """How long the step in the open upgrade / research window takes (#117): the data's time, but at a sale (the
+    old price struck through: `colours.struck`) the window's own, read twice the same; unread at a sale → half
+    the data's (every sale seen halved both), an event says so."""
+    if not colours.struck(s._frame, SALE_STRIKE):
+        return step.seconds
+    reader = time_reader(s)
+    a = digits.duration(reader.read(s._frame, NUMBERS["window_time"]))
+    s.sleep(0.3)
+    b = digits.duration(reader.read(s.phone.frame(), NUMBERS["window_time"]))
+    if a is not None and a == b:
+        return a
+    s.store.add_event(s.sid, "sale_time", f"{step.item.name}: time unread, half the data's", ts=s.clock())
+    return step.seconds // 2
+
+
+def time_reader(s) -> "digits.Reader":
+    """The window time's own glyphs (`glyphs-time/` beside the HUD's), the HUD's for the characters it lacks."""
+    r = getattr(s, "_time_reader", None)
+    if r is None:
+        r = s._time_reader = digits.Reader(s.reader.dir.with_name("glyphs-time"), fallback=s.reader.dir)
+    return r
