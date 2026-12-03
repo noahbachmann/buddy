@@ -87,6 +87,8 @@ section through every fit (bearing seat, slot, channel). Numbers can't see a mis
 
 ## Gotchas
 
+- OpenSCAD doesn't broadcast: `z + [-1, 1] * h` is undef (a box then fails deep in BOSL2's cube). Ranges around a
+  centre: `pm(c, h)` in `dispenser/src/lib.scad`.
 - trimesh sections need `networkx` (declared); a missing optional trimesh dep fails only when the feature is used.
 - PIL's default font lacks × ² ³ ≤: sheets use matplotlib's DejaVu Sans.
 - OpenSCAD's eye/centre `--camera` picks its own up vector (top view came out rotated): use the gimbal form.
