@@ -68,6 +68,8 @@ svg .cap { fill: var(--accent); }
 svg .capl { fill: var(--accent); font-size: 10px; font-weight: 500; }
 svg .no { stroke: var(--warn); stroke-width: 2.2; fill: none; }
 svg .nolbl { fill: var(--warn); font-size: 10px; }
+svg .plan { stroke-dasharray: 8 5; }
+svg .cap.plan { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 2; }
 svg .tag { font-size: 11px; font-weight: 500; fill: var(--w-mot); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 12px var(--f-mono); color: var(--muted); padding: 10px 4px 0; }
 .legend span::before { content: ""; display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--c); }
@@ -106,10 +108,10 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   <header>
     <div class="eyebrow">Buddy · Phase 3 · hand dispenser · #93</div>
     <h1>SKR Pico wiring</h1>
-    <p class="lede">The BTT SKR Pico V1.0 drives the dispenser's three steppers from its own 12 V supply and talks to the Pi 5 over USB-C. Pusher on X, roller on Y, lift on Z1 with its home switch on Z-STOP. The pusher homes against the wall by stall detection, so it needs a jump cap instead of a switch.</p>
+    <p class="lede">The BTT SKR Pico V1.0 drives the dispenser's steppers from its own 12 V supply and talks to the Pi 5 over USB-C. Pusher on X, roller on Y, lift on Z1 with its home switch on Z-STOP. The pusher homes against the wall by stall detection, so it needs a jump cap instead of a switch. The hold on top (#115) adds the tray's 4023 on E (stall homing too: cap on E0-DIAG) and the stop's MG90S on SERVOS: drawn dashed, wired once its parts are there.</p>
     <div class="chips">
       <span class="chip warn">Wiring: before the first power-up</span>
-      <span class="chip">3 of 4 TMC2209 in use</span>
+      <span class="chip">3 of 4 TMC2209 now · all 4 + a servo with the hold</span>
       <span class="chip">12 V 4 A · USB-C to the Pi</span>
     </div>
   </header>
@@ -118,7 +120,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
     <h2 id="board">Where each plug goes</h2>
     <p>Top view, as BTT prints it: motor sockets along the top edge, endstops along the bottom, screw terminals on the right. Everything not drawn with a cable stays empty.</p>
     <div class="figure">
-      <svg viewBox="0 0 1000 700" role="img" aria-label="SKR Pico top view. Pusher motor to socket X, roller motor to socket Y, lift motor to socket Z1; E and Z2 empty. Jump cap on X-DIAG only; JP3 without cap. Lift home switch to Z-STOP: NC to IO25, COM to GND. DC socket from the 12 V supply to the POWER terminal. USB-C to the Pi 5. Raspberry Pi header and fan headers empty.">
+      <svg viewBox="0 0 1000 700" role="img" aria-label="SKR Pico top view. Pusher motor to socket X, roller motor to socket Y, lift motor to socket Z1; planned: hold tray motor to E with a cap on E0-DIAG, hold stop servo to SERVOS. Z2 empty. Jump cap on X-DIAG; JP3 without cap. Lift endstop board to Z-STOP: S to IO25, minus to GND, plus free. DC socket from the 12 V supply to the POWER terminal. USB-C to the Pi 5. Raspberry Pi header and fan headers empty.">
         <!-- motors -->
         <rect class="mot" x="150" y="30" width="170" height="86" rx="6"/>
         <text class="ttl" x="235" y="60" text-anchor="middle">Pusher</text>
@@ -132,7 +134,12 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         <text class="ttl" x="695" y="60" text-anchor="middle">Lift</text>
         <text class="sm" x="695" y="80" text-anchor="middle">17HS4401</text>
         <text class="sm" x="695" y="96" text-anchor="middle">under the floor</text>
+        <rect class="mot plan" x="20" y="30" width="110" height="86" rx="6"/>
+        <text class="ttl" x="75" y="60" text-anchor="middle">Hold tray</text>
+        <text class="sm" x="75" y="80" text-anchor="middle">17HS4023</text>
+        <text class="sm" x="75" y="96" text-anchor="middle">planned</text>
         <!-- motor cables -->
+        <path class="w mc plan" d="M75 116 V160 Q75 170 85 170 H311 Q321 170 321 176 V182"/>
         <path class="w mc" d="M235 116 V150 Q235 160 245 160 H381 Q391 160 391 170 V182"/>
         <path class="w mc" d="M465 116 V140 Q465 150 461 160 V182"/>
         <path class="w mc" d="M695 116 V150 Q695 160 685 160 H541 Q531 160 531 170 V182"/>
@@ -157,18 +164,18 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         <text class="big" x="531" y="234" text-anchor="middle">Z1</text>
         <text class="lbl" x="321" y="232" text-anchor="middle" style="fill: var(--muted)">E</text>
         <text class="lbl" x="631" y="232" text-anchor="middle" style="fill: var(--muted)">Z2</text>
-        <text class="xs" x="321" y="176" text-anchor="middle">hold tray (later)</text>
-        <text class="nolbl" x="631" y="176" text-anchor="middle">empty: moves with Z1</text>
+                <text class="nolbl" x="631" y="176" text-anchor="middle">empty: moves with Z1</text>
         <text class="xs" x="391" y="218" text-anchor="middle">2B 1B 1A 2A</text>
 
         <!-- DIAG jumpers -->
         <g id="diag-pins" class="p"></g>
         <rect class="cap" x="378" y="258" width="26" height="12" rx="2"/>
+        <rect class="cap plan" x="308" y="258" width="26" height="12" rx="2"/>
         <text class="xs" x="321" y="286" text-anchor="middle">E0-DIAG</text>
         <text class="capl" x="391" y="286" text-anchor="middle">X-DIAG: cap</text>
         <text class="xs" x="461" y="286" text-anchor="middle">Y-DIAG</text>
         <text class="xs" x="531" y="286" text-anchor="middle">Z-DIAG</text>
-        <text class="sm" x="426" y="302" text-anchor="middle">only X gets a cap</text>
+        <text class="sm" x="426" y="302" text-anchor="middle">X now, E0 with the hold</text>
 
         <!-- JP3 -->
         <rect x="642" y="240" width="7" height="7" rx="1" class="p"/><rect x="656" y="240" width="7" height="7" rx="1" class="p"/>
@@ -176,8 +183,8 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         <text class="nolbl" x="652" y="275" text-anchor="middle">no cap</text>
 
         <!-- BOOT note -->
-        <text class="xs" x="300" y="420">BOOT pins + Reset button:</text>
-        <text class="xs" x="300" y="432">USB check, step 9</text>
+        <text class="xs" x="670" y="332" text-anchor="end">BOOT pins + Reset button:</text>
+        <text class="xs" x="670" y="344" text-anchor="end">USB check, step 9</text>
 
         <!-- USB-C -->
         <rect class="con used" x="712" y="210" width="22" height="40" rx="5"/>
@@ -232,6 +239,15 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         <text class="xs" x="462" y="440" text-anchor="middle">RGB</text>
         <text class="xs" x="522" y="440" text-anchor="middle">E0-STOP</text>
 
+        <!-- SERVOS (planned) -->
+        <rect class="con used" x="380" y="404" width="44" height="22" rx="2"/>
+        <text class="xs" x="402" y="440" text-anchor="middle">SERVOS</text>
+        <text class="xs" x="402" y="451" text-anchor="middle">GPIO29 ⚠️</text>
+        <path class="w sig plan" d="M380 415 H340 Q330 415 330 425 V462 Q330 472 320 472 H190 Q180 472 180 482 V600"/>
+        <rect class="mot plan" x="100" y="600" width="170" height="76" rx="6"/>
+        <text class="ttl" x="185" y="626" text-anchor="middle">Hold stop</text>
+        <text class="sm" x="185" y="644" text-anchor="middle">MG90S + 15 cm ext.</text>
+        <text class="nolbl" x="185" y="662" text-anchor="middle">5 V rail: check first</text>
         <!-- bottom: THB TH0 X-STOP Y-STOP Z-STOP -->
         <rect class="con idle" x="290" y="494" width="38" height="26" rx="2"/>
         <rect class="con idle" x="336" y="494" width="38" height="26" rx="2"/>
@@ -254,17 +270,18 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         <path class="w gnd" d="M536 511 V585 Q536 595 526 595 H480 Q470 595 470 605 V632"/>
         <rect class="box" x="430" y="632" width="210" height="44" rx="5"/>
         <rect x="462" y="626" width="16" height="8" class="p"/><rect x="527" y="626" width="16" height="8" class="p"/><rect x="592" y="626" width="16" height="8" class="p"/>
-        <text class="sm" x="470" y="652" text-anchor="middle">COM</text>
-        <text class="sm" x="535" y="652" text-anchor="middle">NO</text>
-        <text class="sm" x="600" y="652" text-anchor="middle">NC</text>
-        <text class="xs" x="535" y="668" text-anchor="middle">lift home switch</text>
-        <text class="nolbl" x="535" y="690" text-anchor="middle">NO stays free · 5V pin stays free</text>
+        <text class="sm" x="470" y="652" text-anchor="middle">−</text>
+        <text class="sm" x="535" y="652" text-anchor="middle">+</text>
+        <text class="sm" x="600" y="652" text-anchor="middle">S</text>
+        <text class="xs" x="535" y="668" text-anchor="middle">endstop board (#100)</text>
+        <text class="nolbl" x="535" y="690" text-anchor="middle">+ stays free · 5V pin stays free</text>
       </svg>
       <div class="legend">
         <span style="--c: var(--w-mot)">motor cable (ready-made)</span>
         <span style="--c: var(--w-pos)">+12 V (red)</span>
         <span style="--c: var(--w-gnd)">GND (black)</span>
-        <span style="--c: var(--w-sig)">switch signal</span>
+        <span style="--c: var(--w-sig)">switch / servo signal</span>
+        <span style="--c: repeating-linear-gradient(90deg, var(--muted) 0 6px, transparent 6px 10px)">dashed: the hold, planned</span>
         <span style="--c: var(--w-usb)">USB-C ↔ USB-A</span>
         <span style="--c: var(--accent)">jump cap / socket in use</span>
         <span style="--c: var(--warn)">stays empty</span>
@@ -277,7 +294,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
           <tr><td><b>X</b></td><td>Pusher, 17HS4401 on the right wall</td><td>The X-DIAG cap routes its driver's stall signal to the X-STOP input: it homes against the wall's skin, no switch</td></tr>
           <tr><td><b>Y</b></td><td>Roller, 17HS4023 behind the back plate</td><td>Never homes: no switch, no cap</td></tr>
           <tr><td><b>Z1</b></td><td>Lift, 17HS4401 under the floor</td><td>Vertical axis, homes on its switch at Z-STOP</td></tr>
-          <tr><td><b>Z-STOP</b></td><td>Lift home switch: NC → IO25, COM → GND</td><td>NC: a broken wire reads "pressed", so the lift stops instead of driving into the end</td></tr>
+          <tr><td><b>Z-STOP</b></td><td>Lift endstop board: S → IO25, − → GND, + free</td><td>Released, its switch ties S to −; pressed, S floats and the pin's pull-up reads high. A broken wire reads "pressed" too, so the lift stops instead of driving into the end. + stays free: on 5V it would put 5 V on S, and the RP2040's pins take 3.3 V</td></tr>
           <tr><td><b>POWER</b></td><td>DC socket: + → 12/24V, − → GND</td><td>22 AWG is enough: three drivers at ≤ 0.8 A draw ~1 A from 12 V</td></tr>
           <tr><td><b>USB-C</b></td><td>Pi 5 USB-A port</td><td>Data (and the board's firmware later)</td></tr>
           <tr class="reserved"><td>E · E0-DIAG</td><td>Hold tray, 17HS4023 in the garage (#115, planned)</td><td>Homes by StallGuard against the garage's rear wall: cap on E0-DIAG, which takes E0-STOP (GPIO16). A switch instead (Dev's spare) only if stall homing proves unreliable, and then no cap</td></tr>
@@ -330,8 +347,8 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       <li><div><b>DC socket polarity</b><p>Red wire into the socket's +, black into −. Plug the supply in, multimeter on DC V (20 V range), red probe on +: it reads about +12 V. A minus sign means the wires are swapped. Unplug the supply again.</p></div></li>
       <li><div><b>12 V to POWER</b><p>Red → <code>12/24V</code>, black → <code>GND</code>. On BTT's pin sheet GND is the screw nearer the USB side and 12 V the one nearer the corner (square pad) ⚠️ go by the print on your board. Strip ~6 mm, tighten, tug each wire.</p></div></li>
       <li><div><b>Jumpers</b><p>Jump cap on <b>X-DIAG</b>. None on Y-, Z-DIAG; E0-DIAG gets one once the hold's tray motor is wired (#115). None on <b>JP3</b> (the 2 pins between the Z2 socket and the USB-C, under a small diode). Boards often ship with caps fitted: pull any extra.</p></div></li>
-      <li><div><b>Motors</b><p>Pusher → X, roller → Y, lift → Z1. The XH plugs are keyed: the latch faces the board's edge. E and Z2 stay empty.</p></div></li>
-      <li><div><b>Lift home switch → Z-STOP</b><p>Bare switch: C (COM) → middle pin (GND), NC → the pin nearer THB (IO25); NO and the 5V pin stay free. Go by the letters on the switch, not by position. A switch on a small board with a 3-wire cable (LED, labels like S / − / +): match the board's labels to <code>IO25 · GND · 5V</code> wire by wire, not by the plug, since a swapped cable shorts 5 V when it clicks. It mounts flat on the right wall's inner face in pile B's back corner, lever up, held by 2 border pins from outside; the cable runs out through the slot in the back wall (<code>parts/dispenser/README.md</code> → Home switch, #100). Until the reprinted case is in, it lies loose and you press it by hand.</p></div></li>
+      <li><div><b>Motors</b><p>Pusher → X, roller → Y, lift → Z1. The XH plugs are keyed: the latch faces the board's edge. E stays empty until the hold's 4023 is there (#115); Z2 always.</p></div></li>
+      <li><div><b>Lift endstop board → Z-STOP</b><p>First measure the board alone, plug off, on Ω between its <b>S</b> and <b>−</b> pins (go by the print on the board, not by the wire colours): ~0 Ω released, OL pressed. That's the NC behaviour the firmware wants (high = pressed). If it reads the other way round (OL released), stop: the board is wired NO and the firmware needs changing first. Then: <b>S → IO25</b> (the pin nearer THB), <b>− → GND</b> (middle), <b>+ stays free</b> and so does the header's 5V pin. Its LED then stays dark, which is fine. Re-pin the cable's plug if its order doesn't match; since + is free, a swapped wire can't short anything. The board mounts flat on the right wall's inner face in pile B's back corner, lever edge up, held by 2 border pins from outside. The cable leaves through the slot in the back wall (<code>parts/dispenser/README.md</code> → Home switch, #100). Until the reprinted case is in, it lies loose and you press it by hand.</p></div></li>
       <li><div><b>Continuity before power</b><p>Ω between the POWER terminal's two screws: not 0 (it reads a capacitor charging, then high). Ω between the Z-STOP's IO25 and GND pins: ~0 with the switch released (NC closed), OL pressed.</p></div></li>
       <li><div><b>USB-C → Pi, then 12 V on</b><p>The red LED6 lights. Nothing moves and nothing gets warm: the drivers stay off until firmware enables them. Without 12 V the board is dead on USB (JP3 open), which is how it should be.</p></div></li>
       <li><div><b>Check the USB link</b><p>Cap on the 2 BOOT pins, press Reset. The board shows up as the RP2040's boot drive:</p>
