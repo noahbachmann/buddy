@@ -289,15 +289,22 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
     from .questions import TOWN_HALL, Question
     th_yes = max(cfg.th_yes, Question.of(cfg.data_dir, TOWN_HALL).yes())
     researching = any(x.item.kind in ("unit", "spell") for x in inv.running())   # the export's view of the lab
-    p = plan(inv, gd, have, free, lab_free=not researching, th_yes=inv.th + 1 <= th_yes)
+    from .upgrades import timing
+    tm = timing(cfg.plan_file, time.time())
+    p = plan(inv, gd, have, free, lab_free=not researching, th_yes=inv.th + 1 <= th_yes, timing=tm)
     age = (time.time() - inv.ts) / 3600 if inv.ts else float("nan")
     print(f"TH{inv.th}, export {age:.1f} h old; {have}, {free} free builders")
+    if tm is not None:
+        last = time.strftime("%H:%M", time.localtime(tm.last)) if tm.last else "now"
+        print(f"  timing: the day's last session {last}")
     for x in inv.running():
         print(f"  running: {x.item.name} {x.level} ({x.timer / 3600:.1f} h left)")
     if p.lab:
         print(f"  research: {p.lab}")
     for st in p.builder:
         print(f"  start: {st}")
+    for st in p.later:
+        print(f"  at the last session: {st}")
     for r_, st in p.waiting.items():
         print(f"  waits for {'a builder' if have.get(r_, 0) >= st.cost else r_}: {st}")
     if p.walls:

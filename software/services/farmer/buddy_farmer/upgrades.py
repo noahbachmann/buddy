@@ -21,6 +21,9 @@ A round (at session start, then while a builder is free, at most every `every_s`
    out than the game's start view: the game is closed and opened again (its start view is the session's view).
 
 Prices: the planner reserves the game data's price; a sale (seen: 50 % off) only leaves more.
+
+Timing (#105): the planner gets where this session sits in the day (`timing`, from the stored day plan): long
+steps wait for the day's last session, which starts them first.
 """
 
 import json
@@ -28,9 +31,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import builder, export, lab, pieces, walls
+from .dayplan import Plan as DayPlan
+from .dayplan import plan_day
 from .gamedata import GameData
 from .inventory import Inventory
-from .planner import NEW, Plan, plan
+from .planner import NEW, Plan, Timing, plan
 from .questions import Question
 
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
@@ -39,6 +44,23 @@ MAX_WALL_LEVELS = 8       # wall levels raised per round
 MAX_NEW = 60              # new walls placed in one round (50 at TH7 → 8)
 EXPORT_MAX_AGE_S = 3600   # the export read again at least this often
 FIRST = ("Laboratory", "Town Hall")   # before the new walls (Dev, #108, #112)
+DAY_S = 24 * 3600
+
+
+def timing(plan_file: Path | None, now: float) -> Timing | None:
+    """Where `now` sits in today's stored day plan: the last session's start (None: this one is the last) and
+    tomorrow's about (today's wake + a day: tomorrow's plan is drawn in the morning). No plan: None."""
+    if plan_file is None:
+        return None
+    try:
+        d = json.loads(plan_file.read_text()).get(plan_day(now).isoformat())
+        p = DayPlan.from_json(d) if d else None
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+    if p is None:
+        return None
+    later = [s.start for s in p.sessions if s.start > now]
+    return Timing(now, max(later) if later else None, p.wake + DAY_S)
 
 
 @dataclass
@@ -49,6 +71,7 @@ class UpgradeConfig:
     th_question: Question | None = None   # Dev's yes on Telegram (`questions.TOWN_HALL`); None: never asked
     every_s: float = 900      # a round at most this often
     finishes_file: Path | None = None   # the running upgrades' ends, for the day plan (#117)
+    plan_file: Path | None = None       # the stored day plans: the timing rule (#105); None: the list's order only
 
 
 class Upgrades:
@@ -132,7 +155,8 @@ class Upgrades:
             return None
         self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=s.lab_free() == 1,
                          th_yes=inv.th + 1 <= self.th_yes(),
-                         skip=frozenset(self._skip), new=not self._no_new)
+                         skip=frozenset(self._skip), new=not self._no_new,
+                         timing=timing(self.cfg.plan_file, s.clock()))
         self._free = free
         return self.plan
 

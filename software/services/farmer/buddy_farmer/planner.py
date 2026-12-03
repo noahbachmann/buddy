@@ -18,6 +18,14 @@ for the free builders reserve their loot; the walls get the rest (Dev, 2026-12-0
 the excess, then start them), instant, one free builder for a moment. A step passed over (too dear, no builder
 left) reserves nothing: it's only what the farm loop farms for (`waiting`). The lab researches on its own (no
 builder): the farming army's troops, then its spells, then the rest.
+
+Timing (Dev, 2026-11-29, #105): long upgrades start at the day's last session, short ones while sessions follow. A
+builder freed in the night idles until the morning; one freed by day is caught by the next session (#117). So before
+the day's last session a step that would end after that session's start (`Timing.last`) waits for it: its loot is
+reserved (the walls don't eat it), and the builder goes on down the list for a step that ends in time. At the last
+session it's the other way round: the steps that end before tomorrow's first session go last. Never at the cost of
+an idle builder: what's left after the walk (no other step found) starts now. Rule 1 isn't moved (Laboratory, Town
+Hall, heroes: "as soon as it can"), nor the lab's research (it has one order and never idles).
 """
 
 from dataclasses import dataclass, field
@@ -36,6 +44,27 @@ NOT_PLACED = {"Builders Hut", "BOBs Hut"}   # gems (#106) and the Builder Base (
 # #104: the farming army's troops researched first, then its spells (Dev, 2026-12-02), then the rest
 FARM_TROOPS = ["Dragon"]
 FARM_SPELLS = ["Rage", "Poison"]
+ON_TIME = ("Laboratory", "Town Hall")   # rule 1 with the heroes: never moved by the timing rule
+
+
+@dataclass(frozen=True)
+class Timing:
+    """Where this session sits in the day (`upgrades` from the stored day plan)."""
+    now: float
+    last: float | None   # the day's last session's start; None: this session is the last
+    wake: float          # about when tomorrow's first session starts
+
+    def fixed(self, s: "Step") -> bool:
+        return s.item.kind == "hero" or s.item.name in ON_TIME
+
+    def waits(self, s: "Step") -> bool:
+        """Before the last session: a step that would end after it starts, so its builder's next one would wait for
+        the night anyway."""
+        return self.last is not None and not self.fixed(s) and self.now + s.seconds > self.last
+
+    def after(self, s: "Step") -> bool:
+        """At the last session: a step that ends in the night (before tomorrow's first session)."""
+        return self.last is None and not self.fixed(s) and self.now + s.seconds < self.wake
 
 
 @dataclass(frozen=True)
@@ -58,6 +87,7 @@ class Plan:
     lab: Step | None = None
     walls: list[Step] = field(default_factory=list)       # one per wall piece, after the builder steps
     waiting: dict[str, Step] = field(default_factory=dict)   # resource → the next step that lacks it
+    later: list[Step] = field(default_factory=list)       # long steps kept for the day's last session (loot reserved)
     th_question: Step | None = None                        # the next Town Hall: ask Dev first
     place: dict[str, int] = field(default_factory=dict)    # name → new pieces the TH allows
     need: Need = field(default_factory=Need)
@@ -100,10 +130,12 @@ def _new(gd: GameData, item: Item, rule: int) -> Step:
 
 
 def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int, lab_free: bool = True,
-         th_yes: bool = False, skip: frozenset[str] = frozenset(), new: bool = True) -> Plan:
+         th_yes: bool = False, skip: frozenset[str] = frozenset(), new: bool = True,
+         timing: Timing | None = None) -> Plan:
     """`have`: gold, elixir, dark now. `th_yes`: Dev said yes to the next Town Hall. `skip`: items the game won't
     take now (Upgrade Locked, no row; `NEW` + name: a new piece that didn't place): left out, so they hold no
-    builder and no loot. `new`: the menu still has "New" rows this session."""
+    builder and no loot. `new`: the menu still has "New" rows this session. `timing`: the day's sessions (the
+    timing rule); None: the list's order only."""
     p = Plan()
     avail = {r: have.get(r, 0) for r in ("gold", "elixir", "dark")}
 
@@ -170,11 +202,27 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
 
     queue = [s for s in queue if (NEW + s.item.name if s.who == "new" else s.item.name) not in skip]
     free = builders_free
+    night: list[Step] = []   # at the last session: the steps that end before morning, after the long ones
     for s in queue:
         if free <= 0:
             if s.resource and s.cost:
                 p.waiting.setdefault(s.resource, s)   # next once a builder is free: farmed for, not reserved
+        elif timing is not None and timing.waits(s):
+            if len(p.later) < builders_free and take(s):   # as many as the builders free now can take tonight
+                p.later.append(s)
+        elif timing is not None and timing.after(s):
+            night.append(s)
         elif take(s):
+            p.builder.append(s)
+            free -= 1
+    # no builder idles for the rule: what found nothing else takes a kept long step, then a short one
+    while free > 0 and p.later:
+        p.builder.append(p.later.pop(0))
+        free -= 1
+    for s in night:
+        if free <= 0:
+            break
+        if take(s):
             p.builder.append(s)
             free -= 1
 

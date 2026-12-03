@@ -1,7 +1,7 @@
 from test_gamedata import gd  # noqa: F401  (fixture: the synthetic game data)
 
 from buddy_farmer.inventory import from_export
-from buddy_farmer.planner import plan
+from buddy_farmer.planner import Timing, plan
 
 
 def village(extra=None):
@@ -128,3 +128,49 @@ def test_a_skipped_lab_item_makes_way_for_the_next(gd):  # noqa: F811
     p = plan(from_export(village({4000000: [(1, 1)], 26000002: [(1, 1)]}), gd), gd,
              {"gold": 10**6, "elixir": 10**6, "dark": 10**5}, 2, skip=frozenset({"Barbarian"}))
     assert p.lab.item.name == "Rage"
+
+
+# the timing rule (#105): Cannon 3 → 4 takes 1 h, Bomb 1 → 2 a minute, the King 2 → 3 4 h
+LONG_SHORT = {1000008: [(3, 1), (4, 1)], 12000000: [(1, 1), (2, 1)]}
+RICH = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+
+
+def timed(gd, extra, free, timing, have=RICH):  # noqa: F811
+    return plan(from_export(village(extra), gd), gd, have, free, timing=timing)
+
+
+def test_before_the_last_session_a_long_step_waits_and_a_short_one_takes_the_builder(gd):  # noqa: F811
+    p = timed(gd, LONG_SHORT, 1, Timing(now=0, last=1800, wake=10**6))   # the last session in 30 min
+    assert names(p.builder) == [("Bomb", 2)] and names(p.later) == [("Cannon", 4)]
+    # the kept Cannon's 16,000 gold stays reserved: the walls only get what's left after both
+    assert sum(w.cost for w in p.walls if w.resource == "gold") <= RICH["gold"] - 16_000 - 1000
+
+
+def test_a_long_step_kept_for_later_still_takes_a_builder_nothing_else_would(gd):  # noqa: F811
+    p = timed(gd, LONG_SHORT, 2, Timing(now=0, last=1800, wake=10**6))
+    assert names(p.builder) == [("Bomb", 2), ("Cannon", 4)] and p.later == []
+
+
+def test_a_step_that_ends_before_the_last_session_is_short(gd):  # noqa: F811
+    p = timed(gd, LONG_SHORT, 1, Timing(now=0, last=2 * 3600, wake=10**6))   # Cannon done in 1 h: in time
+    assert names(p.builder) == [("Cannon", 4)] and p.later == []
+
+
+def test_at_the_last_session_the_step_that_spans_the_night_goes_first(gd):  # noqa: F811
+    # Gold Storage 1 → 2 (10 min, rule 6) is ahead of the Cannon (1 h, rule 7): with the morning 30 min away only
+    # the Cannon spans the night, so it goes first
+    v = {**LONG_SHORT, 1000002: [(1, 1)]}
+    assert names(timed(gd, v, 1, None).builder) == [("Gold Storage", 2)]
+    assert names(timed(gd, v, 1, Timing(now=0, last=None, wake=30 * 60)).builder) == [("Cannon", 4)]
+    two = timed(gd, v, 2, Timing(now=0, last=None, wake=30 * 60))
+    assert names(two.builder) == [("Cannon", 4), ("Gold Storage", 2)]
+    p = timed(gd, LONG_SHORT, 1, Timing(now=0, last=None, wake=2 * 3600))   # both end in the night: the list
+    assert names(p.builder) == [("Cannon", 4)]
+    p = timed(gd, {**LONG_SHORT, 1000008: [(4, 2)]}, 1, Timing(now=0, last=None, wake=2 * 3600))
+    assert names(p.builder) == [("Bomb", 2)]   # only short ones: one starts anyway, no builder idles
+
+
+
+def test_heroes_and_rule_1_are_never_moved(gd):  # noqa: F811
+    p = timed(gd, {28000000: [(2, 1)], 12000000: [(1, 1), (2, 1)]}, 1, Timing(now=0, last=60, wake=10**6))
+    assert names(p.builder) == [("Barbarian King", 3)] and p.later == []

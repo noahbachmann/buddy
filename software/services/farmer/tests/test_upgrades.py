@@ -704,3 +704,21 @@ def test_the_layout_goes_in_before_the_walls(tpl, tmp_path, gd, monkeypatch, bot
     at = layouts[0].at
     assert at is not None and at <= phone.trail.index(("home", "builders"))
     assert ("question", "okay") in phone.trail[at:]
+
+
+def test_the_timing_comes_from_today_s_stored_day_plan(tmp_path):
+    import datetime as dt
+
+    from buddy_farmer.dayplan import Plan as DayPlan, Session as DaySession
+    from buddy_farmer.upgrades import timing
+    day = dt.date(2026, 12, 3)
+    at = lambda h: dt.datetime.combine(day, dt.time(h)).timestamp()   # noqa: E731
+    p = DayPlan(day.isoformat(), at(5), at(22), 8.0, [DaySession(at(9), at(10)), DaySession(at(14), at(15)),
+                                                      DaySession(at(20), at(21))])
+    f = tmp_path / "dayplan.json"
+    f.write_text(json.dumps({p.day: p.to_json()}))
+    t = timing(f, at(9) + 60)
+    assert t.last == at(20) and t.wake == at(5) + 86400
+    assert timing(f, at(20) + 60).last is None            # in the day's last session
+    assert timing(f, at(9) + 86400) is None               # tomorrow: no plan stored yet
+    assert timing(tmp_path / "none.json", at(9)) is None and timing(None, at(9)) is None
