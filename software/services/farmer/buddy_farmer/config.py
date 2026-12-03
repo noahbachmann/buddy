@@ -133,6 +133,11 @@ class Config:
         return self.data_dir / "village.json"
 
     @property
+    def finishes_file(self) -> Path:
+        """When the running upgrades and research end (`upgrades` writes, `day` moves sessions to them, #117)."""
+        return self.data_dir / "finishes.json"
+
+    @property
     def db_path(self) -> Path:
         return self.data_dir / "farmer.db"
 

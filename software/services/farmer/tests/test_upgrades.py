@@ -103,7 +103,8 @@ def run(tpl, tmp_path, gd, extra=None, th_yes=0, minutes=3, bases=None, **game):
     phone = Game(tpl, village(extra), clock, **game)
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
-    s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json", th_yes),
+    s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json", th_yes,
+                                                        finishes_file=tmp_path / "finishes.json"),
                                           bases(phone) if bases else None))
     return s, phone, s.run(clock() + minutes * 60)
 
@@ -123,6 +124,8 @@ def test_a_round_reads_the_export_and_starts_the_planned_steps(tpl, tmp_path, gd
     assert events(s, "upgrade")[0] == "Bomb → 2, 1,000 gold (data price)"
     assert json.loads((tmp_path / "village.json").read_text())["timestamp"] > 0
     assert (tmp_path / "village.json").stat().st_mode & 0o077 == 0
+    ends = json.loads((tmp_path / "finishes.json").read_text())   # the started Bomb's end, for the day plan
+    assert ["Bomb" in n for _, n in ends] == [True] and ends[0][0] > 0
 
 
 def test_a_locked_row_is_closed_and_skipped_for_the_session(tpl, tmp_path, gd):  # noqa: F811

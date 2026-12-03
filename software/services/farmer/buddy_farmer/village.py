@@ -26,7 +26,8 @@ class Village:
         if gd is None:
             log(f"upgrades on, but no game data in {cfg.gamedata_dir}: obstacles only")
         ups = None if gd is None else Upgrades(session, UpgradeConfig(gd, cfg.village_file, cfg.th_yes,
-                                                                          Question.of(cfg.data_dir, TOWN_HALL)),
+                                                                          Question.of(cfg.data_dir, TOWN_HALL),
+                                                                          finishes_file=cfg.finishes_file),
                                                Bases(session, cfg.data_dir / "bases-state.json"))
         huts = None if gd is None else Huts(session, gd.hut_price, cfg.data_dir / HUT.file)
         return cls(Obstacles(session), ups, huts)

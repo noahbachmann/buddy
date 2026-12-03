@@ -46,3 +46,11 @@ def test_caps_add_up_the_storages_and_the_town_hall():
     cannon = Item("building", "Cannon", 3, [Level(1)])
     inv = Inventory([Piece(th, 2), Piece(gs, 2, count=2), Piece(gs, 1), Piece(cannon, 1)])
     assert inv.caps() == {"gold": 4_501_500, "elixir": 500_000, "dark": 2500}
+
+
+def test_finishes_from_the_export_and_from_our_own_starts(gd):  # noqa: F811
+    inv = from_export(EXPORT, gd)
+    assert inv.finishes() == [(1796000250, "Cannon"), (1796007000, "Barbarian King")]
+    bomb = gd.get("trap", "Bomb")
+    inv.started(bomb, 1, now=1796000100)   # Bomb 1 → 2: 60 s in the synthetic data
+    assert inv.finishes()[0] == (1796000160, "Bomb")

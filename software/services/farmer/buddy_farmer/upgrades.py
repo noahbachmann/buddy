@@ -23,6 +23,7 @@ A round (at session start, then while a builder is free, at most every `every_s`
 Prices: the planner reserves the game data's price; a sale (seen: 50 % off) only leaves more.
 """
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -47,6 +48,7 @@ class UpgradeConfig:
     th_yes: int = 0           # the highest Town Hall Dev said yes to (`BUDDY_FARMER_TH_YES`)
     th_question: Question | None = None   # Dev's yes on Telegram (`questions.TOWN_HALL`); None: never asked
     every_s: float = 900      # a round at most this often
+    finishes_file: Path | None = None   # the running upgrades' ends, for the day plan (#117)
 
 
 class Upgrades:
@@ -83,8 +85,18 @@ class Upgrades:
         if not self._raised:
             moved = self._walls(inv) or moved
         self._ask_th()
+        self._save_finishes(inv)
         if moved:
             s.reopen()
+
+    def _save_finishes(self, inv: Inventory) -> None:
+        """The running upgrades' ends for `day`: the next session moves to the first (#117)."""
+        path = self.cfg.finishes_file
+        if path is None:
+            return
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps([[round(t), name] for t, name in inv.finishes()]))
+        tmp.replace(path)
 
     def th_yes(self) -> int:
         return max(self.cfg.th_yes, self.cfg.th_question.yes() if self.cfg.th_question else 0)
@@ -134,7 +146,7 @@ class Upgrades:
             moved = True
             got = lab.start(self.s, p.lab, self._skip)
             if got == builder.STARTED:
-                inv.started(p.lab.item, p.lab.to - 1)
+                inv.started(p.lab.item, p.lab.to - 1, self.s.clock())
             if got != builder.SKIPPED:
                 break
         return moved
@@ -180,7 +192,7 @@ class Upgrades:
                 continue
             got = builder.start(s, step, self._skip)
             if got == builder.STARTED:
-                inv.started(step.item, step.to - 1)
+                inv.started(step.item, step.to - 1, self.s.clock())
             elif got == builder.STOP:
                 break
         return moved

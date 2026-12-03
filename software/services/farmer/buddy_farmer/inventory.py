@@ -21,7 +21,8 @@ class Piece:
     item: Item
     level: int
     count: int = 1
-    timer: int | None = None     # seconds left on its running upgrade
+    timer: int | None = None     # seconds left on its running upgrade (at the export's `ts`)
+    ends: float | None = None    # when a running upgrade we started ends (unix; data seconds: a sale's are half)
 
 
 @dataclass
@@ -58,6 +59,12 @@ class Inventory:
     def running(self) -> list[Piece]:
         return [p for p in self.pieces if p.timer]
 
+    def finishes(self) -> list[tuple[float, str]]:
+        """(when, name) of every running upgrade and research, soonest first (#117: sessions move to them)."""
+        out = [(p.ends if p.ends is not None else (self.ts or 0) + (p.timer or 0), p.item.name)
+               for p in self.running() if p.ends is not None or self.ts]
+        return sorted(out)
+
     def raised(self, item: Item, level: int, n: int) -> None:
         """n pieces at `level` went one up at once (walls: instant)."""
         out, left = [], n
@@ -72,12 +79,14 @@ class Inventory:
                 out.append(p)
         self.pieces = out
 
-    def started(self, item: Item, level: int) -> None:
-        """One piece at `level` started its upgrade (seen in game, before the next export shows it)."""
+    def started(self, item: Item, level: int, now: float | None = None) -> None:
+        """One piece at `level` started its upgrade at `now` (seen in game, before the next export shows it)."""
         for i, p in enumerate(self.pieces):
             if p.item is item and p.level == level and not p.timer:
                 rest = [Piece(item, level, p.count - 1)] if p.count > 1 else []
-                self.pieces[i:i + 1] = rest + [Piece(item, level, 1, timer=item.level(level + 1).seconds or 1)]
+                secs = item.level(level + 1).seconds or 1
+                self.pieces[i:i + 1] = rest + [Piece(item, level, 1, timer=secs,
+                                                     ends=now + secs if now is not None else None)]
                 return
 
 
