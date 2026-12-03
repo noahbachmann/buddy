@@ -50,6 +50,8 @@ MARKS: dict[str, Mark] = {
     # full collectors' bubbles over the village (one tap collects every bubble of that resource)
     "bubble_gold": Mark(Box(926, 264, 28, 28), search=Box(200, 60, 1600, 880), threshold=0.85),
     "bubble_elixir": Mark(Box(986, 198, 28, 28), search=Box(200, 60, 1600, 880), threshold=0.85),
+    # the Dark Elixir Drill's (cut 2026-12-03 from a frame with two; tapped only while the storage has room)
+    "bubble_dark": Mark(Box(1374, 426, 28, 28), search=Box(200, 60, 1600, 880), threshold=0.85),
     # the battle scout view
     "scout_next": Mark(Box(1900, 700, 300, 130)),
     "scout_end": Mark(Box(90, 770, 220, 66)),              # End Battle: scout view and battle

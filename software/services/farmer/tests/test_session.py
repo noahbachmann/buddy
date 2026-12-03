@@ -558,3 +558,13 @@ def test_a_ghost_left_by_a_hold_is_cancelled_never_placed(tpl, tmp_path):
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
     taps = s.store.db.execute("SELECT kind, action FROM actions").fetchall()
     assert reason == sess.PLANNED and hub.holds == [] and ("tap", "cancel") in taps and ("tap", "ok") not in taps
+
+
+def test_the_drill_s_bubble_is_collected_only_with_room(tpl, tmp_path, monkeypatch):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE + ["bubble_dark"], VILLAGE])
+    s, _, _, _ = run(tpl, tmp_path, phone, minutes=3)
+    assert ("tap", "collect_dark") in s.store.db.execute("SELECT kind, action FROM actions").fetchall()
+    monkeypatch.setattr(sess.Session, "_space", lambda self: {"gold": 0, "elixir": 0, "dark": 0})
+    phone = FakePhone(["loading", VILLAGE, VILLAGE + ["bubble_dark"], VILLAGE + ["bubble_dark"], VILLAGE])
+    s, _, _, _ = run(tpl, tmp_path / "full", phone, minutes=3)
+    assert ("tap", "collect_dark") not in s.store.db.execute("SELECT kind, action FROM actions").fetchall()

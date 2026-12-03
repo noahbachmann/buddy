@@ -169,7 +169,7 @@ DIALOG_BUTTONS: dict[Kind, tuple[str, ...]] = {   # the only buttons tapped in a
 TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
-                   "profile": PROFILE, "cart": "cart", "season": "hud_season"},
+                   "profile": PROFILE, "cart": "cart", "season": "hud_season", "collect_dark": "bubble_dark"},
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
     **{k: {"close": x} for k, (_, x) in CLOSED_BY_X.items()},

@@ -36,6 +36,7 @@ RAID_ROOM = 300_000  # gold + elixir room a raid needs (offers ~530k, ~half won)
 HUD_SETTLE = 10      # HUD read pairs tried until the numbers stop counting (0.3 s apart)
 ARMY = ("army_dragons10", "army_rage3", "army_poison1")   # My Army holding the farming army (#104)
 UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
+BUBBLE_TAPS = 6      # collector bubbles of one resource tapped a session at most (one tap takes them all)
 
 # why a session ended
 PLANNED, STOPPED, BATTERY, HOT, ANOTHER_DEVICE, MAINTENANCE, HOLD, FAILED = (
@@ -127,6 +128,7 @@ class Session:
         self._next_battery = 0.0
         self._next_reading = 0.0
         self._frame = None
+        self._bubbles: dict[str, int] = {}   # collector bubbles tapped this session, per resource
         self._saved: tuple[float, Path] | None = None   # (when, where) the last frame went to disk
         self._next_sitting = 0.0
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
@@ -469,10 +471,14 @@ class Session:
         if self.village is not None and self.village.clean():   # graves and obstacles first (Dev, #108)
             self._next_reading = 0.0
             return
-        for res in ("gold", "elixir"):
-            if f"bubble_{res}" in s.hits:
+        space = self._space()
+        for res in ("gold", "elixir", "dark"):
+            # a full storage leaves its bubbles up: not tapped then, and never more than BUBBLE_TAPS a session
+            if (f"bubble_{res}" in s.hits and self._bubbles.get(res, 0) < BUBBLE_TAPS
+                    and (space is None or space.get(res, 1) > 0)):
                 self.sleep(self.human.delay("tap"))
                 self.tap(s, f"collect_{res}")
+                self._bubbles[res] = self._bubbles.get(res, 0) + 1
                 self.status.collected += 1
                 return   # look again: the bubbles are gone, the numbers changed
         if self.village is not None and self.village.huts_due(self._gems, self._builders):
