@@ -94,7 +94,7 @@ What's left right now, in order. Update it with the progress table; GitHub issue
    the next failure's log (it now keeps Spotify's message).
 5. Farmer (#101): #110 first (TH8's follow-ups: the season ledger, the missing row templates, a clean day). Live
    checks: a sale upgrade's end against the game (#117); the next Treasury visit finds the castle again (`cc_empty`)
-   and a long step kept for the last session and started there (#105); 3 unattended days with raids for #104's
+   and a long step kept for the last session and started there (#105); the first Rage on the drop side catching the Dragons (#104, 12-04); 3 unattended days with raids for #104's
    done-when (12-04: 8 raids, 102 s and 40 % of the offer each); #106: a week of sessions against its done-when
    (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000; #121: the bot claims the next shop gift
    (`shop_gift` event) and the Trader's next free deal (`trader`).
