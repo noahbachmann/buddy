@@ -452,8 +452,8 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
             raise Forbidden(f"{screen.kind}: claim_tile at {at} isn't allowed")
         return Box(at[0] - 40, at[1] - 14, 81, 29)
     if action == "drop":
-        from .deploy import _in_hud
-        if not farm or screen.kind not in DROPS or at is None or _in_hud(*at):
+        from .deploy import in_hud
+        if not farm or screen.kind not in DROPS or at is None or in_hud(*at):
             raise Forbidden(f"{screen.kind}: drop at {at} isn't allowed")
         return Box(at[0] - 6, at[1] - 6, 13, 13)
     spec = TAPS.get(screen.kind, {}).get(action)

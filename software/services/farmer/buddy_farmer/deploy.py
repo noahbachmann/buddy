@@ -2,8 +2,10 @@
 
 The map at full zoom-out is a diamond (`layout.DIAMOND`). A raid drops all Dragons along the middle stretch of one
 side, just outside it, with jittered points: the side facing the most buildings, read off the frame as the share
-of non-grass pixels in the triangle between the side and the map's centre. Rage goes on the base's centre (the
-mean of those pixels): where Dragons meet the core and the storages.
+of non-grass pixels in the triangle between the side and the map's centre. The first Rage goes where the Dragons
+meet the base: on the line from the drops to the base's centre (the mean of those pixels), a bit past the base's
+edge, so it catches all of them on their way in (Dev, 2026-12-04: on the centre most Dragons missed it). The later
+Rages and the Poison go on the centre: where the Dragons meet the core and the storages.
 """
 
 import random
@@ -17,6 +19,11 @@ from .phone import SCREEN_W
 SIDES = {"top_left": (0, 1), "top_right": (1, 2), "bottom_right": (2, 3), "bottom_left": (3, 0)}
 STRETCH = (0.375, 0.625)   # the side's middle quarter, a quarter of the base wide
 OUT = 24                   # full px outside the side (today's drops: ~25 out, all went in)
+TILE = 20                  # full px per tile across a side (22 tiles from a side to the map's centre: 446 px)
+EDGE = 0.5                 # non-grass share of a ~2.5-tile box that is the base, two steps in a row (a tree: one)
+IN = 2 * TILE              # the first Rage this far past the edge: its 5-tile radius takes Dragons hitting the edge
+                           # from their 2.5-tile range and still holds them 3 tiles in
+DRAGON_SPEED = 2.0         # tiles/s ⚠️ (data Speed 200, 100 units a tile; not timed in the game)
 # Where a tap isn't a drop, with a margin: loot and resources (top corners), End Battle + Boost Army (Boost spends
 # potions or gems: never near it), Next, and the troop bar
 HUD = ((0, 0, 420, 320), (1780, 0, 2280, 260), (0, 720, 720, 1080), (1840, 660, 2280, 1080), (0, 860, 2280, 1080))
@@ -26,7 +33,7 @@ def _centre() -> np.ndarray:
     return np.mean(np.array(DIAMOND, float), axis=0)
 
 
-def _in_hud(x: float, y: float) -> bool:
+def in_hud(x: float, y: float) -> bool:
     return any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in HUD)
 
 
@@ -72,7 +79,7 @@ def drop_points(side: str, n: int, rng: random.Random) -> list[tuple[int, int]]:
         t = rng.uniform(*STRETCH)
         p = a + (b - a) * t + normal * (OUT + rng.gauss(0, 6))
         q = (round(p[0]), round(p[1]))
-        if not _in_hud(*q):   # rounded first: (615.6, 719.7) passed, its tap (616, 720) sat on End Battle's box
+        if not in_hud(*q):   # rounded first: (615.6, 719.7) passed, its tap (616, 720) sat on End Battle's box
             out.append(q)
     out.sort(key=lambda p: (p[0], p[1]))   # one sweep along the side, like a finger
     if rng.random() < 0.5:
@@ -88,3 +95,37 @@ def base_centre(frame: np.ndarray) -> tuple[int, int]:
         c = _centre()
         return round(c[0]), round(c[1])
     return round(float(xs.mean()) * k), round(float(ys.mean()) * k)
+
+
+def side_rage(frame: np.ndarray, side: str, centre: tuple[int, int]) -> tuple[tuple[int, int], float]:
+    """Where the first Rage goes (full px) and the seconds until the Dragons reach the edge: from the drops' middle towards
+    `centre`, the first two steps (a tile each) whose box is mostly non-grass are the base's edge; `IN` past it, never
+    past the centre. No edge: halfway. Off the HUD: moved further in."""
+    mask = stuff(frame)
+    k = frame.shape[1] / SCREEN_W
+    a, b = (np.array(DIAMOND[i], float) for i in SIDES[side])
+    mid = (a + b) / 2
+    start = mid + (mid - _centre()) / np.linalg.norm(mid - _centre()) * OUT   # where the drops are
+    d = np.array(centre, float) - start
+    span = float(np.linalg.norm(d))
+    if span < 1:
+        return (round(start[0]), round(start[1])), 0.0
+    u = d / span
+    r = max(1, round(1.25 * TILE * k))
+    edge, run = None, 0
+    for t in np.arange(0, span, TILE):
+        x, y = ((start + u * t) * k).astype(int)
+        box = mask[max(0, y - r):y + r, max(0, x - r):x + r]
+        run = run + 1 if box.size and box.mean() >= EDGE else 0
+        if run == 2:
+            edge = t - TILE
+            break
+    if edge is None:
+        edge = span / 2 - IN
+    t = min(span, edge + IN)
+    p = start + u * t
+    while in_hud(round(p[0]), round(p[1])) and t < span:
+        t += TILE / 2
+        p = start + u * t
+    fly = max(0.0, edge / TILE - 2.5) / DRAGON_SPEED   # they stop at their 2.5-tile range from the edge
+    return (round(p[0]), round(p[1])), fly

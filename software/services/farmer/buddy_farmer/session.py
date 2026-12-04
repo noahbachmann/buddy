@@ -1,8 +1,9 @@
 """One play session (#103): open the game, collect, idle like a person, log off. In `scout` mode also sittings of
 dry scouting (#104): Find a Match, read each offered base's loot, Next, …, End: never a troop dropped. In `farm`
 mode raids instead (#104): search until an offer clears the threshold, check the farming army once per session
-(fixed in My Army if it isn't 10 Dragons, 3 Rage + 1 Poison), drop the Dragons along the busiest side, Rage and
-Poison on the core, End Battle once the loot stalls after a star, read the results into the raids table, Return Home.
+(fixed in My Army if it isn't 10 Dragons, 3 Rage + 1 Poison), drop the Dragons along the busiest side, the first
+Rage where they meet the base, the others and the Poison on the core, End Battle once the loot stalls after a star,
+read the results into the raids table, Return Home.
 
 Every decision rests on a screen read twice the same from two frames (`look`). Taps go only through
 `screens.target()` (the allowlist) and `human` (where, how long, when). The session ends at its planned end, on a
@@ -767,8 +768,9 @@ class Session:
         raise End(HOLD, "army")
 
     def _attack(self, scout: Screen, offer: dict, search: int) -> None:
-        """Dragons along the busiest side, Rage on the core (two once they're in, one later), End Battle once a
-        star is in and the loot counter stalls; the results into the raids table; Return Home."""
+        """Dragons along the busiest side; the first Rage where they meet the base as they get there, the second on
+        the core a bit later, the third later still; End Battle once a star is in and the loot counter stalls; the
+        results into the raids table; Return Home."""
         lim, rng = self.lim, self.human.rng
         # the scout view takes the village's zoom; the drop geometry (layout.DIAMOND) is full zoom-out: from the
         # game's start view the busy side's drops landed in the forest (2026-11-30 15:34)
@@ -780,12 +782,17 @@ class Session:
         hud = self._hud()   # what we hold before: the gain is read off the HUD back home (results dim it)
         side = deploy.busy_side(frame)
         centre = deploy.base_centre(frame)
+        edge, fly = deploy.side_rage(frame, side, centre)
         self.tap(scout, "dragons", farm=True, wait="tap")
         for p in deploy.drop_points(side, 10, rng):
             self.tap(scout, "drop", farm=True, at=p, wait="")
             self.sleep(rng.uniform(0.12, 0.45))
         t_drop = self.clock()
-        rages = sorted([t_drop + rng.uniform(9, 13), t_drop + rng.uniform(13.5, 16), t_drop + rng.uniform(24, 32)])
+        # Dev 12-04: one Rage on the core missed most Dragons. The first where they meet the base, cast as they get
+        # there (a second early: the spell takes ~1 s to land, then holds 18 s); the core's once they're through
+        first = t_drop + min(8.0, max(1.0, fly - 1)) + rng.uniform(0, 1)
+        second = first + rng.uniform(9, 12)
+        rages = [(first, edge, 20), (second, centre, 40), (max(second + 6, t_drop + rng.uniform(24, 32)), centre, 40)]
         # Poison on the core once the Dragons are over it: defending troops (CC, heroes) come out at them there
         poison = t_drop + rng.uniform(17, 22)
         last_loot, last_change, ended = None, t_drop, "all"
@@ -803,12 +810,11 @@ class Session:
                     self._save_frame("drops")
                     self._hold(hubmod.UNKNOWN, "the drops didn't go in")
                     raise End(HOLD, "drops")
-                if rages and now >= rages[0] and "rage" in actions(s, farm=True):
-                    rages.pop(0)
+                if rages and now >= rages[0][0] and "rage" in actions(s, farm=True):
+                    _, at, sd = rages.pop(0)
                     self.tap(s, "rage", farm=True, wait="tap")
-                    x, y = centre
-                    self.tap(s, "drop", farm=True, at=(x + round(rng.gauss(0, 40)), y + round(rng.gauss(0, 30))),
-                             wait="")
+                    q = (at[0] + round(rng.gauss(0, sd)), at[1] + round(rng.gauss(0, sd * 0.75)))
+                    self.tap(s, "drop", farm=True, at=at if deploy.in_hud(*q) else q, wait="")
                     continue
                 if poison and now >= poison and "poison" in actions(s, farm=True):
                     poison = 0

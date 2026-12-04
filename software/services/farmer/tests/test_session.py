@@ -478,8 +478,8 @@ def test_a_raid_picks_the_offer_drops_rages_and_poison_ends_and_stores_the_resul
     assert r[1:3] == (400_000, 300_000) and r[4] == 700 and r[5] == 299_000 and r[9] == "stall"
     assert [x[6] for x in s.store.searches()] == [0, 1]   # the attacked one is marked
     drops = s.store.db.execute("SELECT x, y FROM actions WHERE action = 'drop' AND screen = 'scout'").fetchall()
-    from buddy_farmer.deploy import _in_hud
-    assert not any(_in_hud(x, y) for x, y in drops)
+    from buddy_farmer.deploy import in_hud
+    assert not any(in_hud(x, y) for x, y in drops)
 
 
 def test_the_army_is_fixed_once_when_it_isn_t_the_farming_army(tpl, tmp_path):

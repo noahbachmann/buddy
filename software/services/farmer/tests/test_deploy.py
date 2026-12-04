@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from buddy_farmer.deploy import HUD, SIDES, base_centre, busy_side, drop_points
+from buddy_farmer.deploy import HUD, SIDES, TILE, base_centre, busy_side, drop_points, in_hud, side_rage
 from buddy_farmer.layout import DIAMOND
 
 W, H = 1140, 540
@@ -52,3 +52,46 @@ def test_rage_goes_on_the_base_centre():
     x, y = base_centre(grass((1300, 400)))
     assert abs(x - 1300) < 60 and abs(y - 400) < 60
     assert base_centre(grass()) == (1180, 490)   # nothing there: the map's centre
+
+
+def _towards(side: str, f: float) -> tuple[int, int]:
+    """The point `f` of the way from the side's middle to the map's centre (full px)."""
+    a, b = (np.array(DIAMOND[i], float) for i in SIDES[side])
+    c = np.mean(np.array(DIAMOND, float), axis=0)
+    p = (a + b) / 2 * (1 - f) + c * f
+    return round(p[0]), round(p[1])
+
+
+def block(img: np.ndarray, at: tuple[int, int], half: int = 160) -> np.ndarray:
+    """A solid base (full px square around `at`) on the half-size frame."""
+    x, y = at[0] // 2, at[1] // 2
+    cv2.rectangle(img, (x - half // 2, y - half // 2), (x + half // 2, y + half // 2), (120, 120, 120), -1)
+    return img
+
+
+@pytest.mark.parametrize("side", list(SIDES))
+def test_the_first_rage_goes_just_inside_the_base_on_the_drop_side(side):
+    # Dev 12-04: Rage on the centre missed most Dragons; the first goes where they meet the base
+    base = _towards(side, 0.6)
+    img = block(grass(), base)
+    centre = base_centre(img)
+    (x, y), fly = side_rage(img, side, centre)
+    dx, dy = abs(x - base[0]), abs(y - base[1])
+    assert max(dx, dy) < 160   # inside the base (a square ±160 full px)
+    assert 160 - max(dx, dy) < 3 * TILE   # but only just: ~2 tiles past its edge
+    assert not in_hud(x, y) and 0 < fly < 10
+
+
+def test_a_lone_tree_is_not_the_base_edge():
+    tree = _towards("top_left", 0.2)
+    img = block(grass(), _towards("top_left", 0.7))
+    cv2.rectangle(img, (tree[0] // 2 - 6, tree[1] // 2 - 6), (tree[0] // 2 + 6, tree[1] // 2 + 6), (120, 120, 120), -1)
+    (x, y), _ = side_rage(img, "top_left", base_centre(img))
+    assert np.linalg.norm(np.array((x, y)) - np.array(tree)) > 4 * TILE
+
+
+def test_no_base_found_puts_the_first_rage_halfway_and_never_on_the_hud():
+    for side in SIDES:
+        (x, y), fly = side_rage(grass(), side, (1180, 490))
+        assert not in_hud(x, y)
+        assert fly >= 0
