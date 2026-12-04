@@ -4,8 +4,15 @@ assembly = "assembly.scad"
 
 [parts.foot]
 [parts.mount]
+[parts.pad]
+[parts.frame]
+[parts.rocker]
 
 # Print plates (`parts/cad plate playfield` → the module root). Settings per plate: README → Print.
 [plates.1-head]
-note = "PETG · 0.20 mm · 4 walls · 25 % · no supports · textured PEI · foot (upside down) and the head's mount (on its back plate)"
+note = "PETG · 0.20 mm · 4 walls · 25 % · no supports · textured PEI · foot (as used) and the head's mount (on its back plate)"
 parts = ["foot", "mount"]
+
+[plates.2-grip]
+note = "PLA · 0.20 mm · 4 walls · 25 % · no supports · textured PEI · the gripper's pad slider (on its face), frame (on its column) and rocker (on its back)"
+parts = ["pad", "frame", "rocker"]

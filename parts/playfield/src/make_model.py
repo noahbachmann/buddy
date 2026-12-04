@@ -20,7 +20,7 @@ from cad import scad
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "playfield.stl"
 PIECES = ["field", "guides", "posts", "ybeams", "yrails", "yblocks", "bridge", "xrail", "xblock", "cplate", "zblock",
-          "zmotor", "zscrew", "arm", "servo", "mount", "foot", "pin", "cup", "card"]
+          "zmotor", "zscrew", "arm", "servo", "mount", "foot", "pin", "gservo", "rocker", "pad", "frame", "card"]
 
 
 def main() -> int:

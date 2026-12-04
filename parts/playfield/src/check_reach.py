@@ -3,7 +3,8 @@
     cd parts/tools && uv run python ../playfield/src/check_reach.py [-D pf_pi_bay=true]
 
 The moving pieces are exported once at the origin pose and moved here: the bridge with ay, the carriage with ax and
-ay, the head with ax, ay and hz (two exports: foot at 0° and 90°). A move from one pose to the next is swept as the
+ay, the head with ax, ay and hz (one export per turn: 0°, 45°, 90°; the gripper's sliders and rocker per state too:
+pick with a card, release without). A move from one pose to the next is swept as the
 convex hull of each piece at both ends (the pieces are boxes and cylinders, so that's tight).
 
 Checked (any overlap > 0.001 mm³ fails):
@@ -14,8 +15,10 @@ Checked (any overlap > 0.001 mm³ fails):
 - the bridge and the carriage over their whole travel;
 - the head low on the mat at its corners, turned 0, 45 and 90.
 Bury needs the hold's roof open (#125): reported, not counted; it's checked against everything but the hold's garage.
-Also the head against its own carriage over the stroke, and the stop pin: free from 0° to 90° in the mount.
-Canaries (must overlap): the foot 0.5 into the hand's garage floor at the take, the head 1 past the deck's garage at
+Also the head against its own carriage over the stroke, the stop pin (free from 0° to 90° in the mount) and the
+gripper's own motion (rocker, pad and frame against each other, the foot and the grip servo from release to pick).
+Canaries (must overlap): the foot 0.5 into the hand's garage floor at the take, the rocker 1 lower at release (onto
+the pad's block), the head 1 past the deck's garage at
 the put back, the recycled card 1 off centre (shelves), the pin 3° past either stop (the servo's overdrive), travel 5
 lower (the deck's upper frame).
 """
@@ -38,9 +41,10 @@ ROOT = HERE.parent.parent
 FIXED = ["field", "guides", "posts", "ybeams", "yrails"]
 BRIDGE = ["yblocks", "bridge", "xrail"]
 CARRIAGE = ["xblock", "cplate", "zblock", "zmotor", "zscrew"]
-HEAD = ["arm", "servo", "mount", "foot", "pin", "cup"]
+HEAD = ["arm", "servo", "mount", "foot", "pin", "gservo"]
+GRIP = ["rocker", "pad", "frame"]
 WRAPS = {"yblocks": {"yrails"}}   # a block round its rail
-NAMES = ["pf_deck_dy", "pf_lanes[0]", "pf_lanes[1]", "pf_garage[0]", "pf_garage[1]", "pf_reach", "pf_tip", "pf_cup[0]",
+NAMES = ["pf_deck_dy", "pf_lanes[0]", "pf_lanes[1]", "pf_garage[0]", "pf_garage[1]", "pf_reach", "pf_tip", "pf_grip_pick", "pf_grip_rel",
          "pf_hz_low", "pf_hz_high", "pf_lift", "pf_top", "pf_take_x", "pf_put_x", "pf_recyc_x", "pf_bury_x",
          "pf_bury_dx", "pf_cx[0][0]", "pf_cx[0][1]", "pf_cx[1][0]", "pf_cx[1][1]", "pf_cy[0][0]", "pf_cy[0][1]",
          "pf_cy[1][0]", "pf_cy[1][1]", "pf_mat_x[0]", "pf_mat_x[1]", "pf_mat_y[0]",
@@ -101,6 +105,11 @@ def main() -> int:
         bridge = {k: piece(k) for k in BRIDGE}
         carriage = {k: piece(k) for k in CARRIAGE}
         head = {t: {k: piece(k, turn=t) for k in HEAD} for t in (0, 45, 90)}
+        pick, rel = p["pf_grip_pick"], p["pf_grip_rel"]
+        grip = {(t, c): {k: piece(k, turn=t, grip=g) for k in GRIP} for t in (0, 45, 90) for c, g in ((True, pick), (False, rel))}
+        steps = [float(g) for g in np.linspace(rel, pick, 9)]   # the gripper's own motion, release .. pick
+        motion = {g: {k: piece(k, grip=g) for k in GRIP} for g in steps}
+        rocker_low = piece("rocker", grip=rel, hz=-1)
         cards = {t: piece("card", turn=t) for t in (0, 45, 90)}
         pins_past = {t: piece("pin", turn=t) for t in (-3, 93)}   # the servo's overdrive
         hand = bodies(ROOT / "dispenser/src/hand-dispenser.stl", 0, "hand")
@@ -119,6 +128,7 @@ def main() -> int:
         out = {f"{k}": m.translate([0, ay, 0]) for k, m in bridge.items()}
         out |= {k: m.translate([ax, ay, 0]) for k, m in carriage.items()}
         out |= {k: m.translate([ax, ay, hz]) for k, m in head[t].items()}
+        out |= {k: m.translate([ax, ay, hz]) for k, m in grip[(t, carry)].items()}
         if carry:
             out["card"] = cards[t].translate([ax, ay, hz])
         return out
@@ -208,7 +218,7 @@ def main() -> int:
     for t in (0, 90):
         for a, b in [(low, high)]:
             for k, m in swept((0, 0, a, t, True), (0, 0, b, t, True)).items():
-                if k in HEAD or k == "card":
+                if k in HEAD or k in GRIP or k == "card":
                     own = {o: v for o, v in moved((0, 0, a, t, False)).items() if o in BRIDGE + CARRIAGE}
                     check(f"stroke {t}° {k}", m, {o: v for o, v in own.items() if not (k == "arm" and o == "zblock")})
 
@@ -216,6 +226,12 @@ def main() -> int:
     for t in (0, 45, 90):
         check(f"pin {t}°", head[t]["pin"], {"mount": head[0]["mount"]})
     past = {t: (m ^ head[0]["mount"]).volume() for t, m in pins_past.items()}
+
+    # the gripper's own motion: rocker, pad and frame against each other, the foot and the grip servo
+    for g, ms in motion.items():
+        own = {"foot": head[0]["foot"], "gservo": head[0]["gservo"]}
+        for i, k in enumerate(GRIP):
+            check(f"grip {g:.0f}° {k}", ms[k], {**own, **{o: ms[o] for o in GRIP[i + 1:]}})
 
     # canaries
     take_ax = p["pf_take_x"] - R
@@ -228,6 +244,7 @@ def main() -> int:
                 for m in moved((p["pf_put_x"] - R + 3, lanes[1], set_hz + lift, 0, False)).values()),
         "recycled card 1 off centre (shelves)":
             sum((moved((p["pf_recyc_x"] - R, lanes[1] + 1, rec_hz, 0, True))["card"] ^ v).volume() for v in deck.values()),
+        "rocker 1 lower at release (the pad's block)": (rocker_low ^ motion[rel]["pad"]).volume(),
         "pin 3° past 0° (left wall)": past[-3],
         "pin 3° past 90° (right wall)": past[93],
         "travel 5 lower (the deck's upper frame)":
@@ -240,6 +257,8 @@ def main() -> int:
     for k, v in bad:
         print(f"{k}: {v:.2f} mm³")
     bury_bad = [k for k, v in hits[nb:] if v > 1e-3]
+    for k in bury_bad:
+        print(f"  bury: {k}")
     print(f"bury (proposal): {'clear' if not bury_bad else 'blocked'} but for the hold's garage, "
           f"{roof:.0f} mm³ into it (its roof, #125)")
     print(f"{len(hits)} pairs, {len(bad)} overlapping; canaries: " + ", ".join(f"{k} {v:.0f} mm³" for k, v in canaries.items()))

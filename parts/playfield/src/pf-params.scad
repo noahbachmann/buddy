@@ -26,26 +26,56 @@ pf_lane_x0  = pf_mat_x[1] - 20;        // guides start this far out on the mat
 pf_apron_w  = card[1] + 2 * (pf_lane_clr + pf_guide[0]) + 2;   // apron per lane (y)
 
 // --- Head (the tool on the arm: Dev's "hand", the C) --------------------------------------------------------------
-// A thin foot from the arm's axis to a suction cup at its tip, turned about the axis by an MG90S against hard stops at
-// 0° (foot along +X: docking) and 90° (+Y: exhaust). Under a garage only the foot and the cup go in.
-pf_reach    = 50;            // axis .. cup centre
-pf_cup      = [16, 16];      // bellows cup: diameter, tip .. foot's underside ⚠️ buy and measure
-pf_press    = 2;             // tip pressed under the card's top on a pick (the bellows give; the model's cup is rigid
-                             // and stops at contact)
+// A foot from the arm's axis to a gripper at its tip, turned about the axis by an MG90S against hard stops at 0° (foot
+// along +X: docking) and 90° (+Y: exhaust). Under a garage only the foot's tip goes in.
+// Gripper (Dev 2026-12-04, instead of suction): a sticky gel pad inside a stripper frame, both on one servo. A second
+// MG90S lies on the foot, shaft along +X; a rocker on its horn carries two pins on opposite sides, each in a slot of a
+// slider: turned one way the pad comes out under the frame (pick, carry), the other way the frame comes out past the
+// pad and peels the card off (release, idle: the pad stays clean). The card's top stays at the contact plane (z 0)
+// either way.
+pf_reach    = 50;            // axis .. pad centre
+pf_gel      = [15, 2];       // gel pad: square side, thickness ⚠️ the sheet (washable PU "nano" gel tape)
+pf_pad_b    = 2;             // pad slider's block over the gel
+pf_ring     = [3.5, 5];      // stripper frame round the pad: ring width (the rocker stays over its window), height (its guide in the foot's bore)
+pf_slide    = 0.15;          // sliding fits, per side (PLA in PETG): block in the ring, ring in the bore ⚠️
+pf_sl_t     = 3;             // the sliders' plates (in one YZ plane, the rocker's pins in their slots)
+pf_rk       = [4.5, 32];     // rocker: pins' radius, turn each way (°): stroke 2 · r · sin = 4.8 between the faces
+pf_rk_pin   = [3, 0.2];      // its pins (printed on it): d, play per side in the slots
+pf_rk_t     = 3.5;           // rocker thickness (the horn's arm in a 1.8 pocket in its back)
+pf_horn_l   = 5;             // the horn's arm cut to this (hole centre .. tip circle): it sweeps over the pad ⚠️
+pf_sl_wall  = 1.2;           // round a slot
+pf_gwall    = 2;             // the foot's walls round the bore
+pf_under    = 2;             // the foot's underside over the contact plane (a card under it bows down, not up)
+pf_press    = 0.5;           // pad pressed into the card on a pick (the gel gives; the model's pad is rigid and stops
+                             // at contact)
 pf_lift     = 3;             // card lifted this much before the head moves
-pf_foot_t   = 8;             // blade thickness (the air channel inside it)
-pf_foot_w   = 18;            // blade width
-pf_tip      = 12;            // blade past the cup's centre
-pf_hub_d    = 24;            // hub round the axis: the horn in a pocket in its top, the tube's socket in its side
-pf_hub_z0   = 8;             // hub's underside over the cup tip (deeper than the blade: room for the socket)
-pf_stud     = [5, 6.5, 5];   // the cup's stud under the blade: shaft d, head d, length ⚠️ the cup's neck
-pf_chan     = 2.5;           // air channel: stud -> blade -> socket
-pf_sock     = [3.9, 8];      // tube socket (silicone 4 × 2, pressed in, a drop of silicone): d, depth ⚠️
-pf_sock_y   = 5;             // socket and channel off the axis (the horn screw's counterbore on it)
-pf_horn_cb  = [4.5, 12];     // horn screw (M2 × 8) from below: counterbore d, depth from the hub's underside
+pf_hub_d    = 24;            // hub round the axis: the turning servo's horn in a pocket in its top
+pf_horn_cb  = [4.5, 4];      // horn screw (M2 × 8) from below: counterbore d, hub left over it
 pf_srv_clr  = 0.3;           // servo body in its mount, per side
 pf_mount_t  = 3;             // mount's back plate (screwed to the arm's lower end)
 pf_turns    = [0, 90];       // the hard stops (°, about +Z)
+// Gripper, derived (head frame: x from the axis along the foot at 0°, y across, z from the contact plane = the pad's
+// face in pick = the frame's face in release)
+pf_rk_a     = pf_rk[0] * sin(pf_rk[1]);       // each slider's travel either way from the middle
+pf_win      = pf_gel[0] + 2 * pf_slide;       // ring's window (the pad's block slides in it)
+pf_ring_o   = pf_win + 2 * pf_ring[0];        // ring's outer side
+pf_bore     = pf_ring_o + 2 * pf_slide;       // the foot's bore (the ring slides in it)
+pf_tip      = pf_bore / 2 + pf_gwall;         // foot past the pad's centre
+pf_slot_h   = pf_rk_pin[0] / 2 + pf_rk_pin[1] + pf_sl_wall;   // a slot's centre .. its plate's edge
+pf_tab_bot  = 2 * pf_rk_a + pf_gel[1] + pf_pad_b + 0.5;   // frame's tab over its face: clear of the pad's block (release)
+pf_hs       = pf_tab_bot + pf_slot_h;         // slot centres over each slider's face
+pf_zc       = pf_hs + pf_rk_a;                // the grip servo's shaft
+pf_gsrv_x   = pf_reach - pf_bore / 2 - 0.5;   // its top face (x): behind the ring
+pf_rk_x     = [pf_gsrv_x + servo_top, pf_gsrv_x + servo_top + pf_rk_t];   // rocker: the horn's face .. front
+pf_px       = pf_rk_x[1] + 0.5 + pf_sl_t / 2; // the plates' plane (x): 0.5 off the rocker (keeps it on the spline)
+pf_ring_top = 2 * pf_rk_a + pf_ring[1];       // ring's top at its highest (pick)
+pf_plate_top = 2 * pf_rk_a + pf_hs + pf_slot_h;   // plates' top at their highest
+pf_gwall_top = pf_plate_top + 0.5;
+pf_blade_top = pf_zc - servo_body[1] / 2;     // the grip servo lies on it, body to +Y
+pf_gsrv_y   = [-servo_shaft, servo_body[0] - servo_shaft];
+pf_rk_top   = pf_zc + max(pf_horn_l * sin(pf_rk[1]) + 3, pf_rk_a + pf_slot_h, 4.75);   // its highest point, turned
+pf_foot_top = max(pf_zc + servo_body[1] / 2, pf_rk_top, pf_gwall_top);   // the head's top under a garage (the hub's top)
+
 // Stops: an M3 × 6 cap screw in the hub's top is the pin; it swings through the front, between the mount's two side
 // walls, and their front faces stop it at 0° and 90°. The servo is set 3° past each (it presses the pin on the face).
 pf_pin      = [10.5, 225, 5.5, 3];   // pin: radius, angle at 0°, head d, head height
@@ -56,13 +86,13 @@ pf_rail_z   = [15, 35];      // the arm's M3 holes over its lower end (MGN9: 20 
 // The arm is an MGN9 rail that moves with the head; its block sits on the X carriage, above everything the head
 // passes over. Driven by a TR8 lead 2 (self-locking: the head stays put when the drivers time out).
 pf_card_top = pf_top + card_t;                    // a card's top on the field (and on the belts)
-pf_hz_low   = pf_card_top;                        // cup tip, lowest: on a card on the field (then pf_press further)
+pf_hz_low   = pf_card_top;                        // contact plane, lowest: on a card on the field (then pf_press further)
 pf_obst     = dk_top + 1;     // highest dispenser part under the head's travel: the deck's upper frame (z 166)
 pf_travel   = 4;              // a carried card's underside over it
-pf_hz_high  = pf_obst + pf_travel + card_t;       // cup tip at travel height (the card under it)
+pf_hz_high  = pf_obst + pf_travel + card_t;       // contact plane at travel height (the card under it)
 pf_stroke   = pf_hz_high - pf_hz_low;
 pf_mgn9     = [9, 6.5, 20, 10, 39.9];   // rail width, rail height, block width, rail + block height, block length
-pf_arm_z0   = pf_cup[1] + pf_foot_t + 2;          // rail's lower end over the cup tip
+pf_arm_z0   = pf_foot_top + 2;                    // rail's lower end over the contact plane
 pf_arm_l    = pf_stroke + pf_mgn9[4] + 5;         // rail length
 pf_zblk_z   = pf_hz_high + pf_arm_z0 + 1;         // Z block's lower end: the rail's lower end passes under it
 
@@ -71,7 +101,7 @@ pf_zblk_z   = pf_hz_high + pf_arm_z0 + 1;         // Z block's lower end: the ra
 // carriage on the bridge's front face, the arm in front of it. Everything fixed to the frame stays above pf_obst.
 pf_ext      = 20;            // 2020 extrusion
 pf_mgn12    = [12, 8, 27, 13, 45.4];   // rail width, rail height, block width, rail + block height, block length
-pf_ybeam_z  = pf_hz_high + pf_cup[1] + pf_foot_t + 2;   // Y beams' underside: over the foot at travel height (the
+pf_ybeam_z  = pf_hz_high + pf_foot_top + 2;       // Y beams' underside: over the foot at travel height (the
                                                      // foot reaches +X past the right beam)
 pf_bridge_z = pf_ybeam_z + pf_ext + pf_mgn12[3];  // bridge beam's underside: on the Y blocks
 pf_plate_t  = 5;             // X carriage plate
@@ -87,7 +117,7 @@ pf_post_clr = 10;            // right posts .. the dispensers
 // Head positions (axis, x and y) the jobs need, from the cards' places:
 pf_take_x   = idler_x - card[0] / 2;                          // a taken card's centre: pushed out until it leaves the belts
 pf_head_px  = pf_wall_x[1];  // head's +X extent from the axis over a garage's floor (the hub, under it, is narrower)
-pf_put_x    = pf_garage[1] - 2 - pf_head_px + pf_reach;       // put back: cup as far in as the head clears the deck's garage
+pf_put_x    = pf_garage[1] - 2 - pf_head_px + pf_reach;       // put back: pad as far in as the head clears the deck's garage
 pf_recyc_x  = (dk_up_xout + dk_up_xin) / 2;                   // recycle: the card's centre between the upper drums
 pf_bury_x   = gar_x[1] - 0.5 - card[0] / 2;                   // bury (proposal): set down 0.5 left of the wall, then slid
 pf_bury_dx  = 3.5;                                            //   +X through the wall's window into line with the pile
