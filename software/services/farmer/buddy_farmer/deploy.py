@@ -71,8 +71,9 @@ def drop_points(side: str, n: int, rng: random.Random) -> list[tuple[int, int]]:
             break
         t = rng.uniform(*STRETCH)
         p = a + (b - a) * t + normal * (OUT + rng.gauss(0, 6))
-        if not _in_hud(*p):
-            out.append((round(p[0]), round(p[1])))
+        q = (round(p[0]), round(p[1]))
+        if not _in_hud(*q):   # rounded first: (615.6, 719.7) passed, its tap (616, 720) sat on End Battle's box
+            out.append(q)
     out.sort(key=lambda p: (p[0], p[1]))   # one sweep along the side, like a finger
     if rng.random() < 0.5:
         out.reverse()

@@ -41,6 +41,13 @@ def test_drop_points_stay_outside_the_side_and_off_every_button():
             assert -60 < inside < 0, (side, x, y, inside)   # outside, but only just
 
 
+def test_no_drop_point_rounds_onto_the_hud():
+    # 12-04 12:41 and 16:13: bottom_left's (615.6, 719.7) passed the check, its tap (616, 720) was refused → hold
+    for seed in range(2000):
+        for x, y in drop_points("bottom_left", 10, random.Random(seed)):
+            assert not any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in HUD), (seed, x, y)
+
+
 def test_rage_goes_on_the_base_centre():
     x, y = base_centre(grass((1300, 400)))
     assert abs(x - 1300) < 60 and abs(y - 400) < 60
