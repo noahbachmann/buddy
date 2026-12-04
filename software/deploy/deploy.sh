@@ -14,8 +14,8 @@ set -euo pipefail
 
 HOST="${BUDDY_HOST:-buddy}"
 # screener: off for now (Dev, 2026-11-28), unit disabled on the Pi; deploy only when named. farmer (#101): its
-# BUDDY_FARMER_MODE defaults to off (never touches the phone)
-SERVICES=(ears brain spotify hue web voice motion speakers table messenger game system farmer)
+# BUDDY_FARMER_MODE defaults to off (never touches the phone). phone (#122): read-only, the panel's Phone tab
+SERVICES=(ears brain spotify hue web voice motion speakers table messenger game system farmer phone)
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"   # project root = parent of deploy/
 
 setup=false

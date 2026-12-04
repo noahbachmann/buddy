@@ -5,13 +5,13 @@
 # Explicit list (uv needs a pyproject.toml in every match): a new Python service is added here, like a C++ one to
 # CMakeLists.txt.
 [tool.uv.workspace]
-members = ["shared/python", "tools/voice", "services/screener", "services/farmer"]
+members = ["shared/python", "tools/voice", "services/screener", "services/farmer", "services/phone"]
 
 [dependency-groups]
 dev = ["pytest>=8.3", "pytest-xdist>=3.6"]
 
 [tool.pytest.ini_options]
-testpaths = ["shared/python/tests", "tools", "services/screener/tests", "services/farmer/tests"]
+testpaths = ["shared/python/tests", "tools", "services/screener/tests", "services/farmer/tests", "services/phone/tests"]
 # deploy/test.sh passes the root: never collect build dirs (FetchContent sources bring their own tests)
 norecursedirs = ["build*", ".*", "node_modules"]
 # 6 of the VM's 8 cores (Dev): the farmer's flow tests match templates for real (~11 min on one core). `-n 0`: serial

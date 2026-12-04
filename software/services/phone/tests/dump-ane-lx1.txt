@@ -1,0 +1,42 @@
+@model
+HUAWEI
+ANE-LX1
+@android
+9
+@battery
+Current Battery Service state:
+  AC powered: false
+  USB powered: true
+  Wireless powered: false
+  Max charging current: 500000
+  Max charging voltage: 4820000
+  Charge counter: 729000
+  status: 2
+  health: 2
+  present: true
+  level: 74
+  scale: 100
+  voltage: 4024
+  temperature: 300
+  technology: Li-poly
+@power
+  mWakefulness=Awake
+@focus
+  mCurrentFocus=Window{c92dcde u0 com.supercell.clashofclans/com.supercell.titan.GameApp}
+@home
+priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+com.huawei.android.launcher/.unihome.UniHomeLauncher
+@df
+Filesystem            1K-blocks     Used Available Use% Mounted on
+/dev/block/mmcblk0p59  53041152 10938204  42102948  21% /data
+@mem
+MemTotal:        3874144 kB
+MemFree:          288188 kB
+MemAvailable:    1390372 kB
+@uptime
+397690.53 2737271.81
+@wifi
+Inter-| sta-|   Quality        |   Discarded packets               | Missed | WE
+ face | tus | link level noise |  nwid  crypt   frag  retry   misc | beacon | 22
+ wlan0: 0000   70.  -40.  -256        0      0      0      1      0        0
+  p2p0: 0000    0     0     0        0      0      0      0      0        0
