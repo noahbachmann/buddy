@@ -61,14 +61,27 @@ Modelled 2026-12-03 (#118), nothing bought yet (parts per module: `parts/deck-di
 
 ## Playfield & head (Phase 5, `parts/playfield`, #125)
 
-Modelled 2026-12-04, nothing bought yet: wait for Dev's review of #125 (the frame, the stops, the dispenser changes).
-No Swiss stock found for the MGN rails, the vacuum pump, valve or cup (DE eBay, RS, DigiKey CH list them); 2020
-profile: waerchzueg.ch ⚠️ check before ordering. The head's parts: `parts/playfield/README.md` → Parts.
+Modelled 2026-12-04, nothing bought yet. Where each part goes: `parts/playfield/README.md` → Parts.
 
-| Item | Details |
-|---|---|
-| **To buy: head** (a bench test of suction first) | 1 × MG90S; 1 × bellows suction cup Ø ~16 (silicone, rubber neck); 1 × 12 V mini diaphragm vacuum pump (~−60 kPa); 1 × 12 V 2/2 NC solenoid valve (small air, vents the cup); 1 m silicone tube 4 × 2; 1 × XGZP6847A vacuum sensor (3.3 V analog) ⚠️; M2 × 5 (2), M2 × 8 (1) |
-| **To buy: gantry** ⚠️ lengths from the model, stand-ins so far | BTT SKR Pico + 12 V supply (X, Y, Z; E free; pump FAN1, valve FAN2, sensor TH0); 3 × 17HS4401 (Z with an integrated TR8 lead 2 screw + brass nut); 2020 profile: 4 posts ~236, 2 Y beams ~387, bridge ~423; MGN12: 2 rails ~387 + 2 H blocks, 1 rail ~400 + 1 H block; MGN9: 1 rail 150 + 1 H block; GT2 6 mm belt, 20T pulleys, idlers; Ø8 cross shaft ~430 + 2 bearings (Y on one motor); 3 endstop switches |
+**Head: buy now** (2026-12-04, for a suction bench test by hand: pump, valve and cup on the printed foot, a sleeved
+card picked and dropped). Links checked by search only, not opened: check stock and the variant before ordering.
+
+| Qty | Part | Link | Price | Note |
+|---|---|---|---|---|
+| 1 | MG90S metal-gear servo | [Bastelgarage](https://www.bastelgarage.ch/) (search "MG90S"), or [Digitec: WaveShare MG90S](https://www.digitec.ch/en/s1/product/waveshare-micro-servo-mg90s-with-metal-gearbox-development-boards-kits-24962704) | CHF 7.90 (Bastelgarage) | buy together with the hold's 2 and the deck comb's 1 (4 in all) |
+| 1 | 12 V micro diaphragm vacuum pump (YW11-DC12, 0.3 A) | [BerryBase.ch](https://www.berrybase.ch/mikro-membran-vakuumpumpe-fuer-gas-fluessigkeiten-12v) | CHF 11.40 | low flow (180 ml/min), fine for one sealed cup ⚠️ vacuum not specified: a card (2 g) on a Ø15 cup needs only ~−5 kPa, a weak pump (−40 kPa) holds 7 N |
+| 1–2 | 0520D mini solenoid valve, **12 V**, normally closed, 3.5 mm barb | [AliExpress](https://www.aliexpress.us/item/3256805593342434.html), [eBay](https://www.ebay.com/itm/127199280913) | ~USD 3.5 | vents the cup (fast release); < 120 mA. Pick the 12 V variant |
+| 2–4 | silicone bellows suction cup, Ø 15, 4 mm bore | [eBay](https://www.ebay.com/itm/325206517805) | | ⚠️ its neck decides the foot's stud (now Ø 5 / head Ø 6.5): measure it, I adjust the stud |
+| 1 m | silicone tube 4 × 2 mm | [eBay.de 2 × 4 mm](https://www.ebay.de/itm/406074196994) | | onto the valve's 3.5 mm barbs and into the foot's socket. BerryBase's 4 × 2 is out of stock |
+| 1 | vacuum sensor CFSensor **XGZP6847A100KPGN33** (−100 … 0 kPa, 3.3 V, 0.2 … 2.7 V out) | [DigiKey](https://www.digikey.ch/en/products/detail/cfsensor/XGZP6847A100KPGN33/22530823) | ~CHF 7 + shipping | marketplace part, ~14 days; the "33" is the 3.3 V version. Optional for the bench test |
+| | M2 × 5 (2), M2 × 8 (1), M3 × 6 cap (1), M3 × 10 (2) | — | | M2: not in the M3 assortment, needed for the hold's servos too |
+
+**Gantry: after Dev's review of #125** (lengths from the model, stand-ins so far; no links yet, no Swiss stock found
+for MGN rails; 2020 profile: [waerchzueg.ch](https://www.waerchzueg.ch/en/products/aluminum-profile-20mm-x-20mm-1850mm-long-with-groove-b-black)):
+BTT SKR Pico + 12 V supply (X, Y, Z; E free; pump FAN1, valve FAN2, sensor TH0); 3 × 17HS4401 (Z with an integrated
+TR8 lead 2 screw + brass nut); 2020 profile: 4 posts ~236, 2 Y beams ~387, bridge ~423; MGN12: 2 rails ~387 + 2 H
+blocks, 1 rail ~400 + 1 H block; MGN9: 1 rail 150 + 1 H block; GT2 6 mm belt, 20T pulleys, idlers; Ø 8 cross shaft
+~430 + 2 bearings; 3 endstop switches.
 
 ## Motion controller (side project, `docs/motion-controller/`)
 
