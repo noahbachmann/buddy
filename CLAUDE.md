@@ -90,7 +90,8 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 2. Phase 4 (#94): deck dispenser changes from Dev's review and prints (#118); its software (#119).
 3. Phase 5 (#95, #125): changes from Dev's review; gantry parts, field tiles, dowel blocks; then the follow-ups (#129
    firmware role `field`, #126 table's head sequences, #127 the hold's open roof, #128 the Pi under the field).
-4. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes").
+4. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes"); #131 `next` on a Nest fails (403): the cause from
+   the next failure's log (it now keeps Spotify's message).
 5. Farmer (#101): #110 first (TH8's follow-ups: the season ledger, the missing row templates, a clean day). Live
    checks: a sale upgrade's end against the game (#117); the next Treasury visit finds the castle again (`cc_empty`)
    and a long step kept for the last session and started there (#105); 3 unattended days with raids for #104's
