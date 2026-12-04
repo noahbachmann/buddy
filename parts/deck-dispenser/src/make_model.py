@@ -3,7 +3,7 @@
     cd parts/tools && uv run python ../deck-dispenser/src/make_model.py
 
 The case and its front border, the bottom roller (the hand's, its drive drum necked, the bed grooved), the lift with
-its motor, coupling, screw, nut and switch, the comb, the garage with the upper roller on it, the motors and the SKR
+its motor, coupling, screw, nut and switch, the comb, the garage with the upper roller on it, the cross drive, the motors and the SKR
 Pico as stand-ins.
 """
 
@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "deck-dispenser.stl"
 PIECES = ["case", "border", "frame", "back-plate", "drive-drum", "idler-drum", "motor-gear", "gate-left", "motor", "pins",
           "belts", "lift", "lift-nut", "lift-motor", "lift-coupling", "lift-screw", "lift-switch", "comb", "garage",
-          "pinion", "comb-motor", "up-inner-drum", "up-outer-drum", "up-belts", "up-pins", "up-motor", "skr"]
+          "pinion", "comb-motor", "up-inner-drum", "up-outer-drum", "up-belts", "up-pins", "x-pulleys", "x-stubs", "x-belt", "skr"]
 
 
 def main() -> int:

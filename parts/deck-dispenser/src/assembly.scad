@@ -15,11 +15,11 @@ module piece(name) {
   else if (name == "frame")         dk_frame();
   else if (name == "back-plate")    back_plate();
   else if (name == "drive-drum")    drum_tf(drive_x) dk_drive_drum();
-  else if (name == "idler-drum")    drum_tf(idler_x) drum(false);
+  else if (name == "idler-drum")    drum_tf(idler_x) dk_stub_drum();
   else if (name == "motor-gear")    motor_tf() motor_gear();
   else if (name == "gate-left")     dk_gate_placed();
   else if (name == "motor")         motor_4023();
-  else if (name == "pins")          pins();
+  else if (name == "pins")          dk_pins();
   else if (name == "belts")         belts();
   else if (name == "lift")          dk_lift(lift_top);
   else if (name == "lift-nut")      dk_lift_nut(lift_top);
@@ -32,10 +32,12 @@ module piece(name) {
   else if (name == "pinion")        pinion_placed();
   else if (name == "comb-motor")    hold_motor();
   else if (name == "up-inner-drum") dk_up_tf(dk_up_xin) drum(false);
-  else if (name == "up-outer-drum") dk_up_tf(dk_up_xout) dk_up_drive_drum();
+  else if (name == "up-outer-drum") dk_up_tf(dk_up_xout) dk_stub_drum();
   else if (name == "up-belts")      dk_up_belts();
   else if (name == "up-pins")       dk_up_pins();
-  else if (name == "up-motor")      dk_up_motor();
+  else if (name == "x-pulleys")     dk_x_pulleys();
+  else if (name == "x-stubs")       dk_x_stubs();
+  else if (name == "x-belt")        dk_x_belt();
   else if (name == "skr")           dk_skr_dummy();
   // the deck where it lies: on the lift, or on the comb while the lift is under it
   else if (name == "deck") let(z = comb == 1 && lift_top < dk_rest ? dk_rest : max(lift_top, belt_top))
@@ -47,11 +49,11 @@ else {
   %piece("case");
   color("lightsteelblue") piece("border");
   color("orange") { piece("frame"); piece("back-plate"); }
-  color("teal") { piece("drive-drum"); piece("idler-drum"); piece("motor-gear"); piece("up-inner-drum"); piece("up-outer-drum"); }
+  color("teal") { piece("drive-drum"); piece("idler-drum"); piece("motor-gear"); piece("up-inner-drum"); piece("up-outer-drum"); piece("x-pulleys"); }
   color("gold") piece("gate-left");
-  color("black") { piece("belts"); piece("up-belts"); }
-  color("silver") { piece("pins"); piece("up-pins"); piece("lift-screw"); piece("lift-coupling"); }
-  color("dimgray") { piece("motor"); piece("lift-motor"); piece("comb-motor"); piece("up-motor"); }
+  color("black") { piece("belts"); piece("up-belts"); piece("x-belt"); }
+  color("silver") { piece("pins"); piece("up-pins"); piece("lift-screw"); piece("lift-coupling"); piece("x-stubs"); }
+  color("dimgray") { piece("motor"); piece("lift-motor"); piece("comb-motor"); }
   color("plum") piece("lift");
   color("goldenrod") piece("lift-nut");
   piece("lift-switch");

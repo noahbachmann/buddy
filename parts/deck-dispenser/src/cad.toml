@@ -16,14 +16,15 @@ assembly = "assembly.scad"
 [parts.comb]
 [parts.garage]
 [parts.pinion]
-[parts.up-drive-drum]
+[parts.stub-drum]
+[parts.x-pulley]
 [parts.border-pin]
 
 # Print plates (`parts/cad plate deck-dispenser` → the module root): one STL per print job.
 # The case prints alone from stl/case.stl, on its back, no supports. Settings per plate: README → Print.
 [plates.1-petg-fine]
-note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · outer brim · drums (2 idlers: bottom + upper inner), gears, gate, nut"
-parts = ["drive-drum", "idler-drum", "idler-drum", "up-drive-drum", "motor-gear", "pinion", "gate-left", "lift-nut"]
+note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · outer brim · drums (2 stub drums: bottom idler + upper outer), cross drive pulleys, gears, gate, nut"
+parts = ["drive-drum", "idler-drum", "stub-drum", "stub-drum", "x-pulley", "x-pulley", "motor-gear", "pinion", "gate-left", "lift-nut"]
 
 [plates.1b-coupling]
 note = "PETG · 0.12 mm · 4 walls · 100 % infill · no supports · lift's plug coupling"

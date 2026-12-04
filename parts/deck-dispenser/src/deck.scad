@@ -18,6 +18,49 @@ module dk_frame() difference() {
   frame();
   for (y = dk_lf_ys) box([dk_lf_x0 - dk_groove[0], frame_x[1] + 1], pm(y, dk_lf_w / 2 + dk_groove[0]),
                          [dk_low - dk_lf_t - dk_groove[1], bed_top + 1]);
+  dk_front_seat(idler_x, drum_z, false);   // the idler's stub (cross drive): its front pin hole and boss go with it
+}
+// Pins: the hand's, without the idler's front pin (its stub turns with it instead).
+module dk_pins() {
+  for (x = axle_xs) hole_y(x, drum_z, pin[0], back_pin_y[0], back_pin_y[1]);
+  hole_y(drive_x, drum_z, pin[0], front_pin_y[0], front_pin_y[1]);
+}
+// 685 seat in a front plate for a stub, from the inner face (also takes a boss there) to a lip at the outer face that
+// holds the outer race. garage: teardrop to +X (it prints on its rear wall), else to -Z (the frame prints upside down).
+// The frame's seat breaks 0.05 through its top (bed_top 5.5 over the axis): that face lies on the bed in print.
+module dk_front_seat(x, z, garage) let(s = bearing[1] + press, y0 = front_y[0] + 1, y1 = front_y[1] + boss + 0.5) {
+  if (garage) { hole_yx(x, z, s, y0, y1); hole_yx(x, z, dk_lip_d, front_y[0] - 1, y0 + eps); }
+  else { hole_y(x, z, s, y0, y1, -1); hole_y(x, z, dk_lip_d, front_y[0] - 1, y0 + eps, -1); }
+}
+// Stub drum (cross drive): the bottom idler and the upper outer drum. The hand's idler drum (grooves, back bearing on
+// the fixed back pin, its pocket) with a dowel pressed into its front end instead of the front bearing: the dowel turns
+// with it in a 685 in the front plate and carries the pulley. A boss on the front end runs on that bearing's inner
+// race. Prints standing, back end down (the dowel's socket opens upwards).
+module dk_stub_drum() let(seat = bearing[1] + press, pd = pin_pocket[0]) difference() {
+  union() {
+    cylinder(r = rim_r, h = drum_len);
+    translate([0, 0, drum_len - eps]) cylinder(d = boss_d, h = boss + eps);
+  }
+  for (y = cord_ys) translate([0, 0, drum_y[0] - y]) rotate_extrude() translate([groove_root + groove_r, 0]) teardrop2d(2 * groove_r, 1);
+  translate([0, 0, -eps]) cylinder(d = seat, h = bearing[2] + eps);
+  translate([0, 0, bearing[2] - eps]) cylinder(d1 = seat, d2 = pd, h = (seat - pd) / 2 + eps);
+  translate([0, 0, bearing[2]]) cylinder(d = pd, h = back_pocket - bearing[2]);
+  translate([0, 0, back_pocket - eps]) cylinder(d1 = pd, d2 = 0, h = pd / 2);
+  translate([0, 0, drum_len + boss - dk_stub_in - 0.5]) cylinder(d = dk_stub_fit, h = dk_stub_in + 0.5 + 1);
+}
+// Cross drive pulley: the 80 × 3 cord half in its groove (the drums' teardrop profile). Pressed onto the stub.
+// Local z 0 = the front plate's side; prints flat, that face down.
+module dk_x_pulley() difference() {
+  cylinder(r = dk_x_rim, h = dk_x_w);
+  translate([0, 0, dk_x_w / 2]) rotate_extrude() translate([dk_x_root + groove_r, 0]) teardrop2d(2 * groove_r, 1);
+  translate([0, 0, -1]) cylinder(d = dk_stub_fit, h = dk_x_w + 2);
+}
+dk_x_axes = [[idler_x, drum_z], [dk_up_xout, dk_up_z]];
+module dk_x_pulleys() for (p = dk_x_axes) translate([p[0], dk_x_y[1], p[1]]) rotate([90, 0, 0]) dk_x_pulley();
+module dk_x_stubs() for (p = dk_x_axes) hole_y(p[0], p[1], dk_stub[0], dk_stub_y[0], dk_stub_y[1]);
+module dk_x_belt() translate([0, dk_x_cy + cord_s / 2, 0]) rotate([90, 0, 0]) linear_extrude(cord_s) difference() {
+  hull() for (p = dk_x_axes) translate(p) circle(r = dk_x_root + cord_s);
+  hull() for (p = dk_x_axes) translate(p) circle(r = dk_x_root);
 }
 // Left gate: the hand's, plus a lead-in on its outer face (a single card is fed in under it: put back, #99's problem).
 // Square inside: it holds the second card back on a draw.
@@ -85,7 +128,7 @@ module dk_comb(c = 1) translate([dk_comb_dx(c), 0, 0]) difference() {
 // --- Garage + upper roller frame: one part on the left wall's outer face ----------------------------------
 // Garage: floor, front and back walls, rear wall, roof, the rail over the comb's tabs; the comb's 4023 on a mount
 // under the floor (the hold's: same pinion, same place). Upper frame on the roof: front and back plates for the two
-// upper drums (pins pressed in from outside, the outer drum on the 4023's shaft through the back plate), shelves over
+// upper drums (pins pressed in from outside; the outer drum's front stub in a 685: cross drive), shelves over
 // the drums that keep a card on the belts to ± 0.5. Ears front and back, M3 through the left wall. Prints on its rear
 // wall (+X up): walls, plates and rail grow straight up; ears and the motor mount get 45° backs.
 dk_shelf_t = thin;           // back shelf's wall
@@ -128,51 +171,30 @@ module dk_garage() difference() {
   }
   // pinion: its hub (up to the shaft's tip) through the roof and the back plate's foot; the set screw from behind
   hole_zx(pin_x, pin_y, pin_hub + 1, dk_gar_top - 1, m23_tip + 1);
-  // upper drums: inner drum pins through both plates; outer drum: front pin, the 4023's shaft through the back plate
-  for (x = [dk_up_xin, dk_up_xout]) hole_yx(x, dk_up_z, dk_pin_fit, dk_gar_out[0] - 1, front_y[1] + 1);
-  hole_yx(dk_up_xin, dk_up_z, dk_pin_fit, back_y[0] - 1, back_y[1] + 1);
-  translate([dk_up_xout, 0, dk_up_z]) {
-    hole_yx(0, 0, motor_boss[0] + 0.6, back_y[1] - motor_boss[1] - 0.3, back_y[1] + 1);
-    hole_yx(0, 0, 9, back_y[0] - 1, back_y[1] + 1);
-    for (o = motor_hole_offs4()) {
-      hole_yx(o[0], o[1], screw_clear, back_y[0] - 1, back_y[1] + 1);
-      hole_yx(o[0], o[1], screw_head, back_y[0] - 1, back_y[0] + 3.2);
-      hole_yx(o[0], o[1], 7, dk_gar_out[0] - 1, dk_back_y + dk_shelf_t + 0.5);   // screwdriver: front plate, shelves
-    }
-  }
+  // upper drums: pins pressed through the plates (outer drum: back only, its stub turns in a 685 in the front plate)
+  hole_yx(dk_up_xin, dk_up_z, dk_pin_fit, dk_gar_out[0] - 1, front_y[1] + 1);
+  for (x = [dk_up_xin, dk_up_xout]) hole_yx(x, dk_up_z, dk_pin_fit, back_y[0] - 1, back_y[1] + 1);
+  dk_front_seat(dk_up_xout, dk_up_z, true);
   // bolts through the ears (vertical in print)
   for (y = dk_ear_y, z = dk_ear_z) translate([x1 - dk_ear[1] - 1, y, z]) rotate([0, 90, 0]) cylinder(d = screw_clear, h = dk_ear[1] + 2);
 }
-// bosses on the plates' inner faces: touch only the bearings' inner races (not at the outer drum's back: it turns)
+// bosses on the plates' inner faces: touch only the bearings' inner races (not at the outer drum's front: it turns)
 module dk_up_bosses() {
-  for (x = [dk_up_xin, dk_up_xout]) translate([x, front_y[1] - eps, dk_up_z]) rotate([-90, 0, 0]) cylinder(d = boss_d, h = boss + eps);
-  translate([dk_up_xin, back_y[0] + eps, dk_up_z]) rotate([90, 0, 0]) cylinder(d = boss_d, h = boss + eps);
+  translate([dk_up_xin, front_y[1] - eps, dk_up_z]) rotate([-90, 0, 0]) cylinder(d = boss_d, h = boss + eps);
+  for (x = [dk_up_xin, dk_up_xout]) translate([x, back_y[0] + eps, dk_up_z]) rotate([90, 0, 0]) cylinder(d = boss_d, h = boss + eps);
 }
 module dk_garage_part() union() { dk_garage(); difference() { dk_up_bosses();
   for (x = [dk_up_xin, dk_up_xout]) hole_yx(x, dk_up_z, dk_pin_fit, front_y[0], back_y[1] + 1); } }
 
-// Upper drive drum: the hand's drum without its back bearing: a D-bore pressed onto the 4023's shaft instead.
-dk_shaft_in = drum_y[0] - (back_y[1] - m23_shaft);   // shaft length inside the drum
-module dk_up_drive_drum() difference() {
-  cylinder(r = rim_r, h = drum_len);
-  for (y = cord_ys) translate([0, 0, drum_y[0] - y]) rotate_extrude() translate([groove_root + groove_r, 0]) teardrop2d(2 * groove_r, 1);
-  d_bore(dk_shaft_in + 1, plug_bore);
-  seat = bearing[1] + press;
-  pd = pin_pocket[0];
-  translate([0, 0, drum_len - bearing[2]]) cylinder(d = seat, h = bearing[2] + eps);
-  translate([0, 0, front_pocket]) cylinder(d = pd, h = drum_len - bearing[2] - front_pocket + eps);
-  translate([0, 0, dk_shaft_in + 1 - 0.2]) cylinder(d1 = 5.6 + 2 * plug_bore, d2 = 0, h = 2.8 + plug_bore);   // pointed roof over the bore (wider: no face on the bore's)
-}
 module dk_up_belts() for (y = cord_ys) translate([0, y + cord_s / 2, 0]) rotate([90, 0, 0])
   linear_extrude(cord_s) difference() {
     hull() for (x = [dk_up_xin, dk_up_xout]) translate([x, dk_up_z]) circle(r = cord_out);
     hull() for (x = [dk_up_xin, dk_up_xout]) translate([x, dk_up_z]) circle(r = groove_root);
   }
 module dk_up_pins() {
-  for (x = [dk_up_xin, dk_up_xout]) hole_y(x, dk_up_z, pin[0], front_pin_y[0], front_pin_y[1]);
-  hole_y(dk_up_xin, dk_up_z, pin[0], back_y[1] - pin[1], back_y[1]);
+  hole_y(dk_up_xin, dk_up_z, pin[0], front_pin_y[0], front_pin_y[1]);
+  for (x = [dk_up_xin, dk_up_xout]) hole_y(x, dk_up_z, pin[0], back_y[1] - pin[1], back_y[1]);
 }
-module dk_up_motor() translate([dk_up_xout - motor_x, 0, dk_up_z - motor_z]) motor_4023();
 
 // --- Case: printed in one piece, on its back like the hand's. Built past its outer faces and the top, then one cut
 // makes them (no coplanar unions). ----------------------------------------------------------------------------

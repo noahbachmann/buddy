@@ -63,12 +63,33 @@ dk_up_c     = (stretch * PI * (dk_up_oring + cord) - 2 * PI * cord_c) / 2;   // 
 dk_up_belt  = dk_rest + dk_deck_max + 1.5;   // belt top = the card's underside entering: over a full deck at rest
 dk_up_z     = dk_up_belt - cord_out;      // drum axes
 dk_up_xin   = lw_out - 0.5 - cord_out;    // inner drum: its belt 0.5 off the wall
-dk_up_xout  = dk_up_xin - dk_up_c;        // outer drum, driven: 4023 on its shaft (no gears)
+dk_up_xout  = dk_up_xin - dk_up_c;        // outer drum: driven from the bottom idler (cross drive)
 dk_slot_z   = [dk_up_belt - 0.5, dk_up_belt + 4];   // slot through the left wall: floor 0.5 under the card
 dk_slot_y   = [card_yc - card[1] / 2 - 1, card_yc + card[1] / 2 + 1];
 dk_lift_top = dk_up_belt - 1;             // lift's highest: a single card on it lands 1 under the belt top
 dk_funnel   = 8;                          // card guides over the inner drum: card ± 4 (the plates) -> ± 0.5 at the wall
-dk_motor_up = [dk_up_xout, back_y[1], dk_up_z];   // upper 4023: face on the back plate's outer face, shaft to the front
+
+// --- Cross drive: the bottom roller's 4023 turns the upper roller too (#120) ----------------------------------
+// The rollers never both carry a card, so one motor does: an O-ring on the front, outside the front plates, from the
+// bottom idler drum to the upper outer drum, 1 : 1. Each of the two drums has a dowel pressed into its front end (it
+// turns with the drum) through a 685ZZ in the front plate; the pulley is pressed on outside. The inner drum's side
+// is blocked (front: case corner, garage ears; back: the comb's 4023), the outer drum's back grazes the comb's 4023.
+dk_x_c      = norm([idler_x - dk_up_xout, dk_up_z - drum_z]);   // pulley centre distance
+dk_x_rc     = (stretch * PI * (oring_id + cord) - 2 * dk_x_c) / (2 * PI);   // cord centre radius: the bottom belts' O-ring
+dk_x_root   = dk_x_rc - cord_s / 2;       // groove bottom
+dk_x_rim    = dk_x_root + groove_r;       // rims at the groove circle's widest: the cord sits half in (drums: 0.6); higher, the
+                                          // teardrop's outer flank would leave the rim's edge hanging in mid-air
+dk_x_gap    = 1;                          // front plate's outer face .. pulley
+dk_x_w      = 7;                          // pulley width (groove + rims)
+dk_x_y      = [front_y[0] - dk_x_gap - dk_x_w, front_y[0] - dk_x_gap];
+dk_x_cy     = (dk_x_y[0] + dk_x_y[1]) / 2;   // the cord's plane
+dk_stub     = [5, 25];                    // dowel ISO 8734 5 × 25 (bought): drum front .. pulley
+dk_stub_fit = pin[0] - 0.05;              // pressed, vertical in print (4.95 → ~4.9, Dev's measurement): drum, pulley
+dk_stub_y   = [dk_x_y[0] + 0.5, dk_x_y[0] + 0.5 + dk_stub[1]];   // tip 0.5 inside the pulley's outer face
+dk_stub_in  = dk_stub_y[1] - front_y[1];  // into the drum past its boss's face (front_y[1])
+dk_lip_d    = 8.5;                        // front plate's lip in front of the bearing: on the outer race only
+assert(dk_x_root >= groove_root, "cross pulley: tighter than the drums' grooves");
+assert(dk_stub_in >= 8 && dk_stub_in + 1 < drum_len / 2, "stub: socket depth");
 
 // --- Garage (comb) + upper frame: one printed part on the left wall's outer face ---------------------------
 dk_gar_x    = [dk_plate_x0 - dk_stroke - dk_rear, lw_out];   // inside, rear wall .. the wall
