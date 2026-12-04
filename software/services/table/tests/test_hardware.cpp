@@ -82,7 +82,7 @@ const int push_out = hand_cfg.pusher.steps(hand_cfg.push_mm);
 
 std::vector<std::string> homing() {
     return {"driver Y 800 16", "driver Z 700 16", "driver X 500 16",
-            "limit Z -400 31400", "limit X -400 29200",
+            "limit Z -400 31400", "limit X -400 30200",
             "home Z -", "move Z " + std::to_string(push_up), "home X -", "move Z " + std::to_string(-push_up)};
 }
 

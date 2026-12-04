@@ -160,13 +160,18 @@ push_step  = 1;              // lift plate top above the divider top while pushi
 push_lift  = div_top + push_step;      // lift plate top while pushing (firmware) = the plate's lower edge
 push_rest  = 0.3;            // notch floor below push_lift: the plate starts level with the lift, never above it
 push_h     = pile_max;
-push_t     = thin;           // the notch is 3 deep, through the 3 mm wall: a skin behind it is the plate's home stop
+push_t     = thin;
+push_clear = 2.5;           // plate face at home this far behind the wall's inner face (was flush): its lower edge clears
+                             // the lift plate's edge by 0.56 + this. The carriage leans on its screw (nut play), and at
+                             // 0.56 the rising lift caught the plate (bench, 2026-12-04)
+push_home  = right_wall[0] + push_clear;   // plate face at home; the notch reaches push_home + push_t, through the
+                             // 3 mm wall and out of it, a skin behind it is the plate's home stop
 notch_skin = 2;              // behind the notch, outside the wall; also its rim above, where the motor sits on it
 notch_play = 0.5;            // notch above the plate's top
 push_y     = [card_yc - card[1] / 2 - 4.5, riser_y - 1];   // 0.5 over the lift plate's front edge
 push_cham  = [0.8, 1.5];     // lower edge, push side / return side: ramps over the lift's and the notch's edges
 push_end   = divider_x;      // plate face at the end: plate on the divider, pile at x 9..72 over H's chute
-push_stroke = right_wall[0] - push_end;
+push_stroke = push_home - push_end;
 
 // bought: 17HS4401 (42 x 42 x 40), TR8x8 lead screw. Coupling and nut printed. Nut (pusher-nut.scad, lift-nut.scad):
 // the brass nut's flange and bolt circle, flange at one end (no spigot), body 11 (brass 10.2: only 0.9 of PETG
@@ -206,7 +211,7 @@ bar_h      = 10;
 tab_t      = thin;           // nut tabs (pusher and lift); pushing / the lift's weight press the flange onto them
 nut_x      = [coup_x[0] - 1.5 - nut_len, coup_x[0] - 1.5];   // at home; flange on the right
 tab_x      = [nut_x[1] - nut_flange[1] - tab_t, nut_x[1] - nut_flange[1]];
-bar_x      = [tab_x[0], right_wall[0] + push_t];
+bar_x      = [tab_x[0], push_home + push_t];
 lead_len   = 200;            // both screws: stock length, not cut (Dev can't cut metal), end in the coupling at the shaft tip
 screw_x    = [shaft_tip - lead_len, shaft_tip];   // turns in the left wall's hole, sticks out of the box's left side
 

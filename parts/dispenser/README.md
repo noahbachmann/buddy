@@ -101,8 +101,8 @@ turned, the cable parts and the hold. It also holds bought parts as stand-ins (m
         │   │◣ gusset                                 ┌────┤
   z 141 │   │                                         │    │ plate: 35 high, rests on the lift, face pushes B
   z 116 │   └──────────── bar ─────────────────────── │    │
-  z 105 └─────────────────────────────────────────────┴────┘ ← in the wall's notch at home (through the wall, 2 mm skin)
-        x 101.5                                      143  146
+  z 105 └─────────────────────────────────────────────┴────┘ ← in the wall's notch at home (through the wall and 2.5 out, 2 mm skin)
+        x 101.5                                      145.5 148.5
 ```
 
 - **The carriage is the lift turned 90°:** the plate (35 × 94.5 × 3) is the lift's plate, the bar along the front
@@ -137,12 +137,15 @@ turned, the cable parts and the hold. It also holds bought parts as stand-ins (m
   wide, 45° underside) carries it, so it doesn't hang on its screws alone. The printed plug coupling (Ø16 × 25, `plug-coupling.scad`)
   joins the 5 mm shaft and the screw inside the box; the screw runs to the left wall, turns in a plain hole there and,
   200 mm and uncut, sticks 75 mm out of the box's left side.
-- **Home:** the plate sits in a notch in the right wall, face flush with the inner face (x 143), resting on the notch
-  floor 0.3 below the lift's push height, so it can only step *down* onto the lift. The notch is 3 mm deep, through the
-  3 mm wall; a 2 mm skin outside it is the home stop. Home against it at low current (TMC2209 StallGuard, if the board has it, still
-  undecided) or with one of the 4 limit switches on the shopping list.
-- **Push:** lift plate top to **z 105.49** (`push_lift` = divider top + 1). The plate travels **71 mm** (x 143 → 72,
-  ~9 screw turns), stepping down 1 mm from the lift onto the divider; at the end it stands on the divider and the
+- **Home:** the plate sits in a notch in the right wall, its face 2.5 mm behind the inner face (x 145.5, `push_clear`),
+  resting on the notch floor 0.3 below the lift's push height, so it can only step *down* onto the lift. The notch is
+  5.5 mm deep: through the 3 mm wall and 2.5 out of it; a 2 mm skin behind it is the home stop. The plate's lower edge
+  clears the lift plate's edge (x 142.44) by 3.06 mm: the carriage leans on its screw by the printed nut's play, and
+  with the plate flush (0.56 mm, until 2026-12-04) the rising lift caught it on the bench. `check_pusher.py` leans it
+  2.5 mm against the lift at every height. Homed against the skin by StallGuard (SGTHRS 60 at 400 mA, 10 mm/s on the
+  bench).
+- **Push:** lift plate top to **z 105.49** (`push_lift` = divider top + 1). The plate travels **73.5 mm** (x 145.5 → 72,
+  ~9.2 screw turns; the first 2.5 mm reach the pile), stepping down 1 mm from the lift onto the divider; at the end it stands on the divider and the
   pile lies at x 5.5…72, fully over H's chute, and drops. Then back home with the lift still up: a 1.5 mm chamfer on the
   plate's return side ramps it back over the lift's edge. Then lower the lift.
 - **Direction:** the TR8x8 is right-handed. Which way "positive steps" turn depends on the wiring: set DIR in the firmware.
@@ -279,8 +282,8 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
   underside at z 2). The divider is 3 (Dev, x 72…75), cut back at its right face: the slot a card runs through is 2 mm
   shorter, and the left face (gates, lip, roller) stays put; everything right of it (right wall, lift, both motors, pusher, border B) moves 2 mm
   left with it, so pile B's compartment and the lift plate keep Dev's 67 mm. No pads: the pusher screw turns in the 3 mm left
-  wall (Ø8.6), the pusher motor sits on the 3 mm right wall (M3×6). The pusher's notch goes through the right wall, so
-  a 2 mm skin covers it from outside (z 103.19…142.99, front edge to y −36.4, back end at 45°); the motor's underside
+  wall (Ø8.6), the pusher motor sits on the 3 mm right wall (M3×6). The pusher's notch goes through the right wall and 2.5 mm out
+  of it, so a 2 mm skin covers it from outside (x to 150.5, z 103.19…142.99, front edge to y −33.9, back end at 45°); the motor's underside
   rests on its top. With the top cut (below) the solid volume drops 732 → 466 cm³.
 - **Solid-looking blocks** (pile H's back border, the 4023's hold, the border inserts) are not printed solid: the
   slicer fills them with the infill (15 %). Hollowing them in CAD would replace that infill with walls of their own
@@ -821,8 +824,8 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
   at x 75. This also ties the divider's upper block to the lower part.
 - **Pusher guide ridge** (see "How the pusher works") on the divider's top, x 72.1…74.9 (its front face set back
   0.6 at both ends over 1.2 mm), and on both borders' tops, x 0.2…71.8 and 75.2…142.8 (set back over 2 mm).
-- **Pusher notch** through the 3 mm right wall, open to the front edge, a 2 mm skin outside it (x 146…148, z
-  103.19…142.99, to y −36.4, back end 45°): y −154.4…−40.4 at z 105.19…115.99 (bar), plus y −136.4…−40.4 up to z
+- **Pusher notch** through the 3 mm right wall and 2.5 mm out of it (x 143…148.5), open to the front edge, a 2 mm skin
+  behind it (x 148.5…150.5, z 103.19…142.99, to y −33.9, back end 45°): y −154.4…−40.4 at z 105.19…115.99 (bar), plus y −136.4…−40.4 up to z
   140.99 (plate).
 - **Right wall extended forward** around the pusher motor: x 143…146, to y −169.05, z 141.49…187.29, the underside
   at 45° back to the wall's front edge.

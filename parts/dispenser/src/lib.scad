@@ -302,7 +302,7 @@ module hole_x(y, z, d, x0, x1, tip = 0, front = false, flat = false)
   translate([x0, y, z]) rotate([0, 90, 0]) linear_extrude(x1 - x0) rotate(front ? 180 : 90) teardrop2d(d, front ? 1 : tip, flat);
 
 // Plate side profile (x, z): chamfered lower edge, sharp-ish on the push side to catch the bottom card
-function pu_profile(h = push_h) = let(b = push_lift, t = push_lift + h, x0 = right_wall[0], x1 = right_wall[0] + push_t,
+function pu_profile(h = push_h) = let(b = push_lift, t = push_lift + h, x0 = push_home, x1 = push_home + push_t,
                             c = push_cham)
   [[x0, b + c[0]], [x0 + c[0], b], [x1 - c[1], b], [x1, b + c[1]], [x1, t], [x0, t]];
 
@@ -332,13 +332,13 @@ module pusher(push = 0) translate([-push * push_stroke, 0, 0]) difference() {
       translate([0, r[0], 0]) mirror([0, 1, 0]) rotate([90, 0, 0]) linear_extrude(r[1] - r[0]) polygon(r[2]);
     // round tab like the flange: the bar's width leaves no room for the nut's side pegs
     hole_x(pu_y, pu_screw_z, nut_flange[0], tab_x[0], tab_x[1]);
-    box([right_wall[0] + 1, right_wall[0] + (push_t - 1)], [push_y[0] - 1, push_y[0] + 1], [b + 2, b + (bar_h - 1)]);  // joint
+    box([push_home + 1, push_home + (push_t - 1)], [push_y[0] - 1, push_y[0] + 1], [b + 2, b + (bar_h - 1)]);  // joint
   }
   // hollow between `thin` legs (front leg = the groove's contact face), from the tab to a `thin` end wall at the plate:
   // under a `thin` deck (the guide ridge runs in it, the roof prints as a bridge), open above it in the gusset
   hy = [guide_yf - groove_play[0], push_y[0] - thin];
   assert(hy[1] - guide_yb() >= groove_play[1], "bar's back leg on the guide ridge");
-  box([tab_x[1], right_wall[0]], hy, [b - 1, b + (bar_h - thin)]);
+  box([tab_x[1], push_home], hy, [b - 1, b + (bar_h - thin)]);
   box([bar_x[0] - 1, bar_x[1] + 1], [hy[0], guide_yb() + groove_play[1]], [b - 1, b + groove_d]);   // groove under tab, end
   box([tab_x[1], tab_x[1] + 16], hy, [b + (bar_h - eps), b + (bar_h + 16)]);   // eps: b + bar_h misses the deck's top by an ulp
   // nut through the tab, flange on its right face (pushing presses the flange onto the tab), its 4 pegs pressed into
@@ -509,12 +509,14 @@ module wall_thinning() {
   box([left_wall[0] - 1, left_wall[1] - wall_t], ys, [-1, 201]);
   box([right_wall[0] + wall_t, right_wall[1] + 1], ys, [-1, 201]);
 }
-// Skin behind the pusher's notch, which goes through the 3 mm right wall: notch_skin behind it and around it, the
-// pusher motor sitting on its top (same z as the hold's top). Back end 45° (the case prints on its back, -Y up).
-module notch_skin() let(x0 = m44_face - 1, x1 = m44_face + notch_skin, y1 = riser_y + notch_skin,
+// Skin behind the pusher's notch, which goes through the 3 mm right wall and push_clear out of it: notch_skin behind
+// it and around it, the pusher motor sitting on its top (same z as the hold's top). Back end 45° (the case prints on its
+// back, -Y up).
+module notch_skin() let(x0 = m44_face - 1, x1 = push_home + push_t + notch_skin, y1 = riser_y + notch_skin,
                         z0 = notch_lo[1][0] - notch_skin, z1 = pu_screw_z - m44_sq / 2 - eps)   // eps: off the hold's top
   translate([0, 0, z0]) linear_extrude(z1 - z0)
-    polygon([[x0, box_front - 1], [x1, box_front - 1], [x1, y1], [m44_face, y1 + notch_skin], [x0, y1 + notch_skin]]);
+    polygon([[x0, box_front - 1], [x1, box_front - 1], [x1, y1], [m44_face, y1 + (x1 - m44_face)],
+             [x0, y1 + (x1 - m44_face)]]);
 
 module box_cuts() {
   // 4023: window through the back wall, its floor = the hold's top; channel for the connector and cable, out below
@@ -522,7 +524,7 @@ module box_cuts() {
       [m23_box[2][0], m23_box[2][1] + m23_window]);
   box([motor_x - cable_slot[0] / 2, motor_x + cable_slot[0] / 2],
       [m23_box[1][1] - m23_conn[2] - cable_slot[1], m23_box[1][1] + 1], [-1, m23_box[2][0] + 1]);
-  for (n = [notch_lo, notch_hi]) box([right_wall[0] - 1, right_wall[0] + push_t], n[0], n[1]);
+  for (n = [notch_lo, notch_hi]) box([right_wall[0] - 1, push_home + push_t], n[0], n[1]);
   wall_holes();
   hole_x(pu_y, pu_screw_z, screw_hole, left_wall[0] - 1, left_wall[1] + 1, front = true);
   // divider's lower part down to slot_bot inside the slit's funnel (its ends stay filled: slot_ends)

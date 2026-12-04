@@ -41,11 +41,12 @@ struct HandConfig {
     double lift_max_mm = 78.5;
     double lift_home_speed_mm_s = 5, lift_home_max_mm = 80;
 
-    // Pusher X: TR8×8 as well. Homes against the notch's skin by StallGuard, pushes B 71 mm over H's chute.
+    // Pusher X: TR8×8 as well. Homes against the notch's skin by StallGuard, pushes B 73.5 mm over H's chute
+    // (home 2.5 behind the wall's face since 2026-12-04, parts push_clear: the first 2.5 mm reach the pile).
     AxisConfig pusher{.axis = 0, .driver = {.run_ma = 500, .hold_ma = 200, .microsteps = 16, .stall = 60},  // ⚠️ PLA: moderate
                       .full_steps_per_mm = 25, .speed_mm_s = 30, .accel_mm_s2 = 300};                      // ⚠️
-    double push_mm = 71;
-    double pusher_max_mm = 73;
+    double push_mm = 73.5;
+    double pusher_max_mm = 75.5;
     double pusher_home_speed_mm_s = 10, pusher_home_max_mm = 80;  // ⚠️ StallGuard needs some speed to read
 };
 
