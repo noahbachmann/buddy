@@ -1,0 +1,3 @@
+# cad build playfield / cad render playfield (parts/CLAUDE.md). Built in the hand dispenser's frame; includes both
+# dispensers' libs: a param change there moves the docks here (check_reach.py).
+assembly = "assembly.scad"
