@@ -59,6 +59,17 @@ Modelled 2026-12-03 (#118), nothing bought yet (parts per module: `parts/deck-di
 |---|---|
 | **To buy** | BTT SKR Pico V1.0 + 12 V supply (2 of 4 drivers used, the comb servo on SERVOS); 1 × NEMA 17 pancake 17HS4023 + cable (bottom roller, which also drives the upper roller (#120)); 1 × MG90S metal-gear servo (comb, #124) + 2 × M2×5; 1 × 17HS4401 + TR8 lead screw 200 mm (lift); 4 × NBR O-ring 80 × 3 mm (3 bottom belts, 1 cross drive), 3 × NBR O-ring **50 × 3 mm** (upper roller); 8 × 685ZZ; 6 × Ø5 × 20 and 2 × Ø5 × 25 dowel pins; 1 endstop board like #100's (lift home); M2.5×6 × 4 (SKR Pico); M3 from the assortment |
 
+## Playfield & head (Phase 5, `parts/playfield`, #125)
+
+Modelled 2026-12-04, nothing bought yet: wait for Dev's review of #125 (the frame, the stops, the dispenser changes).
+No Swiss stock found for the MGN rails, the vacuum pump, valve or cup (DE eBay, RS, DigiKey CH list them); 2020
+profile: waerchzueg.ch ⚠️ check before ordering. The head's parts: `parts/playfield/README.md` → Parts.
+
+| Item | Details |
+|---|---|
+| **To buy: head** (a bench test of suction first) | 1 × MG90S; 1 × bellows suction cup Ø ~16 (silicone, rubber neck); 1 × 12 V mini diaphragm vacuum pump (~−60 kPa); 1 × 12 V 2/2 NC solenoid valve (small air, vents the cup); 1 m silicone tube 4 × 2; 1 × XGZP6847A vacuum sensor (3.3 V analog) ⚠️; M2 × 5 (2), M2 × 8 (1) |
+| **To buy: gantry** ⚠️ lengths from the model, stand-ins so far | BTT SKR Pico + 12 V supply (X, Y, Z; E free; pump FAN1, valve FAN2, sensor TH0); 3 × 17HS4401 (Z with an integrated TR8 lead 2 screw + brass nut); 2020 profile: 4 posts ~236, 2 Y beams ~387, bridge ~423; MGN12: 2 rails ~387 + 2 H blocks, 1 rail ~400 + 1 H block; MGN9: 1 rail 150 + 1 H block; GT2 6 mm belt, 20T pulleys, idlers; Ø8 cross shaft ~430 + 2 bearings (Y on one motor); 3 endstop switches |
+
 ## Motion controller (side project, `docs/motion-controller/`)
 
 State 2026-10-30: one Pico with one servo (ch0) on the breadboard; Pico not on the Pi's USB yet.

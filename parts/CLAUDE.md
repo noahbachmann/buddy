@@ -1,8 +1,8 @@
 # parts/ – printable parts
 
-Parametric OpenSCAD, one folder per module (`dispenser/` (the hand dispenser), `deck-dispenser/` (#118), `pc-case/` (#87),
-`hex-driver/`). A module is a folder with a `src/cad.toml`. The CAD environment is built in #54: toolchain, `cad build`
-and `cad render` exist; `cad check/sweep/slice` come next.
+Parametric OpenSCAD, one folder per module (`dispenser/` (the hand dispenser), `deck-dispenser/` (#118), `playfield/`
+(#125), `pc-case/` (#87), `hex-driver/`). A module is a folder with a `src/cad.toml`. The CAD environment is built in
+#54: toolchain, `cad build` and `cad render` exist; `cad check/sweep/slice` come next.
 
 ## Module layout
 
@@ -89,6 +89,11 @@ section through every fit (bearing seat, slot, channel). Numbers can't see a mis
   is an OpenSCAD warning, which fails `cad build`. **A hand param change rebuilds deck parts too**: build, plate and
   commit both modules. `check_deck.py` walks draw, put back and recycle step by step; `make_model.py` writes
   `deck-dispenser.stl`.
+- `playfield/` (#125) is built in the hand dispenser's frame too: `playfield.scad` includes `deck-dispenser/src/deck.scad`
+  (and so the hand's lib) and adds only `pf_*` names; the docks (take, put back, recycle, bury) and the Z stroke follow
+  from both dispensers' params. Its assembly imports their `make_model.py` STLs as ghosts. **A change in either
+  dispenser can break a dock:** run `check_reach.py` (it sweeps every job's moves against every body of both models,
+  both layouts: `-D pf_pi_bay=true`) and rebuild `playfield.stl`. Bought parts of the gantry are stand-ins so far.
 
 ## Gotchas
 
@@ -120,3 +125,6 @@ section through every fit (bearing seat, slot, channel). Numbers can't see a mis
   as 0. Check `is_watertight` before trusting an overlap volume.
 - BOSL2's thread `$slop` is radial (4·$slop on the diameter). On a TR thread that's ¼ at the flanks: size thread gaps per
   flank and convert (`tr8_thread()` in `dispenser/src/lib.scad`). Every bore from the fit values, never a picked number.
+- Two bores crossing with the same diameter, or one ending exactly on the other's axis plane, touch along edges: the
+  STL isn't watertight (the playfield foot's air channel, 2026-12-04). Make one 0.4 wider and run the other 0.3 past
+  its axis; two teardrops whose tips meet at a point pinch too (round one of them).
