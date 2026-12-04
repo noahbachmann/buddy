@@ -10,6 +10,7 @@ sled_out = 0;   // sled pulled out to the right by this much (mm)
 sled_up = 0;    // and lifted (over the rail window's chord)
 tray = 0;       // hold (#115): tray in (0) .. out over H (1)
 stop_a = 0;     // hold's stop closed (0) .. open (1)
+lev_da = 0;     // the tray's lever turned this much further (°, check_hold's self-test)
 
 module piece(name) {
   if (name == "frame")           frame();
@@ -43,9 +44,9 @@ module piece(name) {
   else if (name == "camera")     camera_dummy();
   else if (name == "hold-tray")  tray(tray);
   else if (name == "hold-stop")  stop(stop_a);
-  else if (name == "hold-pinion") pinion_placed();
+  else if (name == "hold-lever") lever_placed(tray_lx, lev_a(tray, tray_stroke) + lev_da);
   else if (name == "hold-garage") garage();
-  else if (name == "hold-motor") hold_motor();
+  else if (name == "hold-tray-servo") hold_servo();
   else if (name == "hold-servo") servo_dummy();
   else if (name == "pi")         board_dummy(pi_xy[0], pi_xy[1], table_z + bay_t, 20);   // Pi 5 + Active Cooler ⚠️
 }
@@ -74,8 +75,8 @@ else {
   color("palegreen") piece("camera-mount"); piece("camera");
   color("orchid") { piece("hold-tray"); piece("hold-stop"); }
   color("lightsteelblue") piece("hold-garage");
-  color("teal") piece("hold-pinion");
-  color("dimgray") { piece("hold-motor"); piece("hold-servo"); }
+  color("teal") piece("hold-lever");
+  color("dimgray") { piece("hold-tray-servo"); piece("hold-servo"); }
   // the held pile on the tray, where the pusher leaves it
   color("white", 0.6) translate([divider_x - card[0] + tray_dx(tray), card_yc - card[1] / 2, tray_top])
     cube([card[0], card[1], pile_max]);

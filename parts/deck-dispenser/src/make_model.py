@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "deck-dispenser.stl"
 PIECES = ["case", "border", "frame", "back-plate", "drive-drum", "idler-drum", "motor-gear", "gate-left", "motor", "pins",
           "belts", "lift", "lift-nut", "lift-motor", "lift-coupling", "lift-screw", "lift-switch", "comb", "garage",
-          "pinion", "comb-motor", "up-inner-drum", "up-outer-drum", "up-belts", "up-pins", "x-pulleys", "x-stubs", "x-belt", "skr"]
+          "comb-lever", "comb-servo", "up-inner-drum", "up-outer-drum", "up-belts", "up-pins", "x-pulleys", "x-stubs", "x-belt", "skr"]
 
 
 def main() -> int:

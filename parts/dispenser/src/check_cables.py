@@ -21,7 +21,7 @@ import trimesh
 from cad import scad
 
 HERE = Path(__file__).resolve().parent
-FIXED = ["case", "border-h", "border-b", "lift-motor", "lift-coupling", "lift-switch", "pusher-motor", "frame", "back-plate", "camera-mount", "camera", "motor", "hold-motor", "hold-garage"]
+FIXED = ["case", "border-h", "border-b", "lift-motor", "lift-coupling", "lift-switch", "pusher-motor", "frame", "back-plate", "camera-mount", "camera", "motor", "hold-tray-servo", "hold-garage"]
 OUTS = [0, 2, 10, 30, 60, 95]   # mm pulled out; 0 = seated
 
 

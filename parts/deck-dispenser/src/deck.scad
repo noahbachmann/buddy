@@ -1,6 +1,6 @@
 // Deck dispenser (Phase 4, #94, #118): shared geometry in the hand dispenser's frame. Part files include this and turn
 // their piece into print orientation. The hand's lib brings the roller (back plate, drums, motor gear, belts, pins,
-// 4023), the hold's pinion and 4023 mount, the lift's TR8 nut, motor and coupling, and every fit.
+// 4023), the hold's servo lever and its mount, the lift's TR8 nut, motor and coupling, and every fit.
 include <../../dispenser/src/lib.scad>
 include <deck-params.scad>
 
@@ -103,34 +103,30 @@ module dk_lift_motor() dk_lift_tf() m44_local();
 module dk_lift_coupling() dk_lift_tf() coupling_local();
 module dk_lift_screw() dk_lift_tf() translate([0, 0, m44_shaft[1]]) cylinder(d = 8, h = lead_len);
 
-// --- Comb: plate in the garage, fingers through the left wall, rack bar into a channel in the back block ---------
-// c = 1: in (fingers under the deck) .. 0: out (in the garage). One outline (no coplanar faces), rack on top.
+// --- Comb: plate in the garage, 3 fingers through the left wall, the lever's slot in its back-left corner --------
+// c = 1: in (fingers under the deck) .. 0: out (in the garage). One outline (no coplanar faces).
 function dk_comb_dx(c) = -(1 - c) * dk_stroke;
 module dk_comb(c = 1) translate([dk_comb_dx(c), 0, 0]) difference() {
-  union() {
-    translate([0, 0, tray_bot]) linear_extrude(tray_t) union() {
-      translate([dk_plate_x0, dk_cf_front]) square([dk_plate_x1 - dk_plate_x0, dk_bar_y[1] - dk_cf_front]);
-      translate([dk_plate_x0, dk_cf_front - dk_tab_w]) square([tab_len, dk_tab_w + 1]);
-      for (y = dk_cf_ys) translate([dk_plate_x1 - 1, y - dk_cf_w / 2]) square([dk_comb_in - (dk_plate_x1 - 1), dk_cf_w]);
-      translate([dk_plate_x1 - 1, dk_bar_y[0]]) square([dk_rack_x1 - (dk_plate_x1 - 1), dk_bar_y[1] - dk_bar_y[0]]);
-    }
-    let(n = ceil((dk_rack_x1 - dk_plate_x0) / (PI * gear_mod)))
-      translate([(dk_plate_x0 + dk_rack_x1) / 2, rack_py, tray_top - eps]) linear_extrude(rack_up + eps)
-        rack2d(mod = gear_mod, teeth = n, backing = rack_base);
+  translate([0, 0, tray_bot]) linear_extrude(tray_t) union() {
+    translate([dk_plate_x0, dk_cf_front]) square([dk_plate_x1 - dk_plate_x0, dk_plate_yb - dk_cf_front]);
+    translate([dk_plate_x0, dk_cf_front - dk_tab_w]) square([tab_len, dk_tab_w + 1]);
+    translate([dk_plate_x0, dk_plate_yb - 1]) square([lev_tongue, max(1, dk_tyb - (dk_plate_yb - 1))]);
+    for (y = dk_cf_ys) translate([dk_plate_x1 - 1, y - dk_cf_w / 2]) square([dk_comb_in - (dk_plate_x1 - 1), dk_cf_w]);
   }
-  // the rack's ends trimmed to the bar
-  for (x = [[dk_plate_x0 - 20, dk_plate_x0 + 0.01], [dk_rack_x1 - 0.01, dk_rack_x1 + 20]]) box(x, [rack_y[0] - 2, tray_yb + 2], [tray_top - 1, tray_top + rack_up + 1]);
+  box(pm(dk_px, lev_pin / 2 + lev_play[0]), lev_slot(dk_stroke), [tray_bot - 1, tray_top + 1]);
   // finger tips: 45° on top, they slide in under the deck's bottom card
-  translate([0, dk_bar_y[0], 0]) rotate([90, 0, 0]) linear_extrude(dk_bar_y[0] - (dk_cf_front - 1))
+  translate([0, dk_plate_yb, 0]) rotate([90, 0, 0]) linear_extrude(dk_plate_yb - (dk_cf_front - 1))
     polygon([[dk_comb_in - 2, tray_top + 1], [dk_comb_in + 1, tray_top + 1], [dk_comb_in + 1, tray_top - 2]]);
 }
+module dk_comb_lever(c, da = 0) lever_placed(dk_lx, lev_a(c, dk_stroke) + da);
+module dk_comb_servo() lev_servo(dk_lx);
 
 // --- Garage + upper roller frame: one part on the left wall's outer face ----------------------------------
-// Garage: floor, front and back walls, rear wall, roof, the rail over the comb's tabs; the comb's 4023 on a mount
-// under the floor (the hold's: same pinion, same place). Upper frame on the roof: front and back plates for the two
+// Garage: floor, front and back walls, rear wall, roof, the rail over the comb's tabs; the comb's servo on a mount
+// under the floor, the lever's arc slot through it (the hold's, #124). Upper frame on the roof: front and back plates for the two
 // upper drums (pins pressed in from outside; the outer drum's front stub in a 685: cross drive), shelves over
 // the drums that keep a card on the belts to ± 0.5. Ears front and back, M3 through the left wall. Prints on its rear
-// wall (+X up): walls, plates and rail grow straight up; ears and the motor mount get 45° backs.
+// wall (+X up): walls, plates and rail grow straight up; ears get 45° backs.
 dk_shelf_t = thin;           // back shelf's wall
 dk_pin_fit = pin_hole - 0.1;   // upper frame: pins pressed (nothing else holds them) ⚠️ horizontal 4.95, untested
 module dk_up_tf(x) translate([x, drum_y[0], dk_up_z]) rotate([90, 0, 0]) children();
@@ -148,10 +144,7 @@ module dk_garage() difference() {
     for (s = [0, 1]) let(yw = dk_gar_out[s], d = s == 0 ? -1 : 1, e = dk_ear[0], t = dk_ear[1])
       translate([0, 0, dk_ear_z[0] - 6]) linear_extrude(dk_ear_z[1] - dk_ear_z[0] + 12)
         polygon([[x1, yw - d], [x1, yw + d * e], [x1 - t, yw + d * e], [x1 - t - e - 1, yw - d]]);
-    hull() {   // comb motor's mount under the floor, 45° towards the rear
-      box(mount_x, mount_y, [m23_face, slide_z - 1]);
-      box([mount_x[0] - 9, mount_x[0] - 8.99], [mount_y[0], dk_gar_out[1] - eps], [slide_z - wall_t, slide_z - 1]);
-    }
+    lev_mount(dk_lx, x0, dk_gar_out[1]);
   }
   // inside: the rail over the tabs left standing at the front
   box([dk_gar_x[0], x1 + 1], dk_gar_y, [slide_z, dk_rail_z]);
@@ -161,16 +154,7 @@ module dk_garage() difference() {
   for (s = [0, 1]) let(y = s == 0 ? dk_front_y : dk_back_y, d = s == 0 ? -1 : 1)
     translate([x0 - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0 + 2)
       polygon([[y - d, pz - 3], [y + d * 3, pz + 1], [y - d, pz + 1]]);
-  // comb 4023: boss pocket, shaft, 4 M3 with their heads sunk (from inside; holes in the roof over the front two)
-  hole_zx(pin_x, pin_y, motor_boss[0] + 0.6, m23_face - 1, m23_face + motor_boss[1] + 0.2);
-  hole_zx(pin_x, pin_y, 7, m23_face - 1, slide_z + 1);
-  for (o = motor_hole_offs4()) let(x = pin_x + o[0], y = pin_y + o[1]) {
-    hole_zx(x, y, screw_clear, m23_face - 1, slide_z + 1);
-    hole_zx(x, y, 6.5, slide_z - 3.3, slide_z + 1);
-    if (y < dk_gar_y[1]) hole_zx(x, y, 7, dk_gar_top - 1, rf + 1);
-  }
-  // pinion: its hub (up to the shaft's tip) through the roof and the back plate's foot; the set screw from behind
-  hole_zx(pin_x, pin_y, pin_hub + 1, dk_gar_top - 1, m23_tip + 1);
+  lev_floor_slot(dk_lx, dk_stroke);
   // upper drums: pins pressed through the plates (outer drum: back only, its stub turns in a 685 in the front plate)
   hole_yx(dk_up_xin, dk_up_z, dk_pin_fit, dk_gar_out[0] - 1, front_y[1] + 1);
   for (x = [dk_up_xin, dk_up_xout]) hole_yx(x, dk_up_z, dk_pin_fit, back_y[0] - 1, back_y[1] + 1);
@@ -230,9 +214,8 @@ module dk_case() difference() {
       [-1, m23_box[2][0] + 1]);
   // the drive drum's gear runs under the back block
   translate([drive_x, drum_y[0] + 2, drum_z]) rotate([90, 0, 0]) cylinder(r = lip_r, h = drum_y[0] + 2 - (dk_back_y - 1));
-  // comb: finger slots and the rack bar's slot through the left wall, the bar's channel in the back block
+  // comb: finger slots through the left wall
   for (y = dk_cf_ys) box([lw_out - 1, 1], pm(y, dk_cf_w / 2 + dk_slot_clr), [slide_z, tray_top + dk_slot_clr]);
-  box([lw_out - 1, dk_rack_x1 + 0.5], dk_chan_y, dk_chan_z);
   // upper slot
   box([lw_out - 1, 1], [dk_slot_y[0], dk_back_y - 0.1], dk_slot_z);
   // front border's grooves (left: in the wall from its bottom; right: from 0.5 into the floor)

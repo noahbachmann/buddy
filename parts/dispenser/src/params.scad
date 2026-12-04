@@ -309,22 +309,31 @@ finger_w    = 3;              // the stop's fingers in the slots: 1 to each side
 finger_drop = 1.5;            // fingers' tips under the tray top
 stop_gap    = 1.5;            // the stop's bar over the tray top (the fingers stop the cards)
 stop_bar_h  = 6.5;
-// rack along the tray's back edge, teeth to the back (+Y); pinion on a 4023 under the garage floor, shaft up
-rack_py     = card_yc + card[1] / 2 + 7.4;   // pitch line: the rack's back rides on H's back border, cut to slide_z
-rack_base   = 3;              // rack's backing in front of the tooth roots
-rack_up     = 6;              // rack over the tray top: a 5 mm pinion over the plate
-pin_teeth   = 16;             // module gear_mod
-pin_x       = -31;            // pinion axis: the 4023 left of the wall, its screws clear of the garage's back ears
-pin_hub     = 13;             // hub d (under the root circle), above the gear up to the shaft's tip
+// Drive (#124, Dev 2026-12-04: a servo, not a whole 4023): an MG90S under the garage floor, shaft up, a lever on its
+// horn. The lever's pin runs up through an arc slot in the floor into a slot along Y in the tray's back-left corner:
+// pin in slot, only X reaches the tray. ±57° for the stroke (any servo's range); 1° ≈ 0.4 mm at the ends, which are
+// calibrated in µs: no homing. A gear for 70 mm in 180° (Ø48) doesn't fit: over the plate it sticks 15 mm out the
+// back, standing on the rack it cuts the deck's upper roller.
+tray_x0     = -38;            // tray's left end, out: the garage's length
+gar_back    = -14.9;          // garage inside .. its back wall: the ears and the case's bolt holes stay where #115 put them
+lev_l       = 42;             // lever: shaft .. pin
+lev_t       = 4;              // arm: the horn's pocket 1.8 in its underside
+lev_w       = 8;              // arm width
+lev_hub     = 11;             // round end over the horn's hub
+lev_pin     = 4;              // pin d, printed on the arm
+lev_gap     = 0.5;            // arm .. floor's underside: keeps the horn on the spline (no centre screw, as the stop's)
+lev_play    = [0.3, 0.5];     // per side: pin in the tray's slot, in the floor's arc slot
+lev_tongue  = 11;             // the tray's corner round its slot (X); 3 behind the slot
+servo_clr   = 0.3;            // servo body in its mount's ring, per side
+ring_t      = 3;              // the mount's ring over the servo's tabs (M2 up into it), on a back wall to the floor
 tab_w       = 5;              // hold-down tabs at the tray's left end, out to the front
 tab_len     = 10;
 rail        = [3, 0.2];       // rail over the tabs (garage front wall): height, play over the tab
 // garage: walls 3, its open end on the left wall's outer face, bolted through it (nuts inside the box)
 gar_top     = tray_top + pile_max + 1.5;   // inside: over a full pile
-gar_rear    = 0.5;            // tray in .. the rear wall: the tray homes against it (StallGuard)
+gar_rear    = 0.5;            // tray in .. the rear wall
 gar_ear     = [6, 3];         // bolt ears: out from the walls, thickness (on the left wall)
 gar_bolt_z  = [112, 136];     // 2 front and 2 back: inside the box clear of the cards, borders and the pusher's bar
-mount_t     = 3;              // motor mount under the floor: screw heads sunk in floor + mount
 // MG90S on the stop's axis inside the box, behind the cards, shaft to the left (-X), body hanging down; held by two
 // arms from the back wall (case) ⚠️ measure
 servo_body  = [22.8, 12.2, 22.7];   // length (Z), width (Y), top face .. bottom (X)
@@ -334,7 +343,7 @@ servo_top   = 4.5;            // the stop's hub face .. the servo's top face (ho
 stop_axis   = [-25, gar_top - 12];   // (y, z): open, everything over the cards' y range clears a full pile (lib asserts)
 stop_open   = -90;            // rotation about X, open: the bar stands up in front of the axis
 // Its cables to the SKR Pico under the floor: the servo's plug out through a slot in the back wall (dropped into H's
-// back border), the 4023's connector to the back (+Y); both down the back, under the floor, beside the roller's cable.
+// back border), the tray servo's lead from under the garage to the back; both down the back, under the floor.
 servo_slot  = [20, 5, 9];     // x, width, height (the plug passes on edge: JR ~7.6 × 3.5) ⚠️
 servo_slot_d = 4;             // its floor this far under slide_z, the back border notched that deep from the wall
 

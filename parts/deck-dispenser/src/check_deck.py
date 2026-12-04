@@ -6,15 +6,16 @@ Exports the placed pieces from assembly.scad and intersects (Manifold):
 - the fixed pieces with each other, except the pairs that touch or mesh on purpose (MESH);
 - the lift at its stops (lowest, a put-back card under the comb, rest, comb pass, highest) and in between, with the
   fixed pieces and the comb in and out: the two combs interleave at every height;
-- the comb in 5 positions with the fixed pieces;
+- the comb in 5 positions with the fixed pieces, and its servo lever (#124) there with the fixed pieces (its pin
+  through the garage floor's arc slot) and the comb (the pin in its slot);
 - the deck (empty .. full) on the lift on its way down to the belts (draw) and up to the upper slot (recycle), with the
   fixed pieces and the comb out; on the comb in, with the lift under it (put back) and the comb sliding in under it;
 - a card on the belts all the way in and out (draw, put back), a card on the lift under the comb, a card on the upper
   belts all the way in onto the deck.
-Rack and pinion mesh (no tooth phase in the model): checked by construction, not here. Exit 1 on any overlap.
-Canaries (must overlap): the lift 1 mm under its lowest (drum necks, bed grooves), the comb 2 mm past out (garage's
-rear wall), the lift's fingers 11 mm wider (comb fingers), a card on the upper belts 1 mm off centre (shelves), the
-cross drive's pulleys 1 mm into the front plates (frame, garage).
+Exit 1 on any overlap. Canaries (must overlap): the lift 1 mm under its lowest (drum necks, bed grooves), the comb
+2 mm past out (garage's rear wall), the lift's fingers 11 mm wider (comb fingers), a card on the upper belts
+1 mm off centre (shelves), the cross drive's pulleys 1 mm into the front plates (frame, garage), the lever 4° past
+in (the comb: its slot ends there).
 """
 
 from __future__ import annotations
@@ -33,15 +34,15 @@ from cad import scad
 
 HERE = Path(__file__).resolve().parent
 FIXED = ["case", "border", "frame", "back-plate", "drive-drum", "idler-drum", "motor-gear", "gate-left", "motor", "pins",
-         "belts", "lift-motor", "lift-coupling", "lift-screw", "lift-switch", "garage", "pinion", "comb-motor",
+         "belts", "lift-motor", "lift-coupling", "lift-screw", "lift-switch", "garage", "comb-servo",
          "up-inner-drum", "up-outer-drum", "up-belts", "up-pins", "x-pulleys", "x-stubs", "x-belt", "skr"]
 # pairs that touch or mesh on purpose
 MESH = {frozenset(p) for p in [
     ("drive-drum", "motor-gear"), ("pins", "frame"), ("pins", "back-plate"), ("pins", "drive-drum"), ("pins", "idler-drum"),
     ("belts", "drive-drum"), ("belts", "idler-drum"), ("motor", "motor-gear"), ("motor", "back-plate"),
-    ("lift-motor", "lift-coupling"), ("lift-coupling", "lift-screw"), ("pinion", "comb-motor"),
+    ("lift-motor", "lift-coupling"), ("lift-coupling", "lift-screw"),
     ("up-pins", "garage"), ("up-pins", "up-inner-drum"), ("up-pins", "up-outer-drum"), ("up-belts", "up-inner-drum"),
-    ("up-belts", "up-outer-drum"), ("comb-motor", "garage"), ("x-stubs", "idler-drum"), ("x-stubs", "up-outer-drum"),
+    ("up-belts", "up-outer-drum"), ("x-stubs", "idler-drum"), ("x-stubs", "up-outer-drum"),
     ("x-stubs", "x-pulleys"), ("x-belt", "x-pulleys"),
     ("gate-left", "frame"), ("gate-left", "back-plate"), ("lift-switch", "case"), ("lift-motor", "case")]}
 COMBS = [0, 0.25, 0.5, 0.75, 1.0]
@@ -112,7 +113,8 @@ def main() -> int:
             check(f"lift {h:.2f}", piece("lift", lift_top=h), {"lift-screw": fixed["lift-screw"]})
             check(f"lift {h:.2f}", ml, {f"comb {c}": combs[c] for c in COMBS})
         for c, mc in combs.items():
-            check(f"comb {c}", mc, {k: v for k, v in fixed.items() if k != "pinion"})
+            check(f"comb {c}", mc, fixed)
+            check(f"lever {c}", piece("comb-lever", comb=c), {**fixed, f"comb {c}": mc})
 
         # draw: the deck rides the lift down to the belts (comb out), the bottom card leaves under the gate
         for cards in [1, p["dk_cards"] / 2, p["dk_cards"]]:
@@ -147,6 +149,7 @@ def main() -> int:
             "upper card 1 mm off centre vs the shelves": (box([p["dk_up_xout"], cy0 - 1, p["dk_up_belt"]],
                 [p["dk_up_xout"] + cw, cy0 - 1 + cd, p["dk_up_belt"] + p["card_t"]]) ^ fixed["garage"]).volume(),
             "cross pulleys 1 mm into the front plates": (piece("x-pulleys", dk_x_gap=-1) ^ (fixed["frame"] + fixed["garage"])).volume(),
+            "lever 4° past in vs comb in": (piece("comb-lever", comb=1, lev_da=4) ^ combs[1.0]).volume(),
         }
     bad = [(k, v) for k, v in hits if v > 1e-3]
     for k, v in bad:

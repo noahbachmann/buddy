@@ -8,10 +8,11 @@ Exports the placed pieces from assembly.scad and intersects:
   and closed (the tray alone: its fingers run in the comb's slots);
 - the stop (5 angles) with the fixed parts, the tray in and out, and a pile on it in either place: the stop turns in
   its own plane, so a pile on either side never meets it;
-- a full pile on H with the tray out and the stop closed.
-Rack and pinion mesh (no tooth phase in the model): checked by construction, not here. Exit 1 on any overlap.
-Self-tests: pile H 2 mm taller hits the tray out, the tray 2 mm past home hits the garage, the pile out 1 mm
-further left hits the closed stop.
+- a full pile on H with the tray out and the stop closed;
+- the tray's servo lever (#124) at each tray position with the fixed parts (its pin through the garage floor's arc
+  slot), the tray there (the pin in its slot) and the pile on it; the servo and its mount (garage) with everything.
+Exit 1 on any overlap. Self-tests: pile H 2 mm taller hits the tray out, the tray 2 mm past home hits the garage, the
+pile out 1 mm further left hits the closed stop, the lever 4° past out hits the tray (its slot ends there).
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 TRAYS = [0, 0.25, 0.5, 0.75, 1.0]
 STOPS = [0, 0.25, 0.5, 0.75, 1.0]
 FIXED = ["case", "pi-bay", "sled", "camera-mount", "border-h", "border-b", "frame", "back-plate", "gate-left", "drive-drum", "idler-drum",
-         "hold-garage", "hold-motor", "hold-servo", "hold-pinion", "pusher-motor", "pusher-coupling", "pusher-screw"]
+         "hold-garage", "hold-tray-servo", "hold-servo", "pusher-motor", "pusher-coupling", "pusher-screw"]
 
 
 def param(tmp: Path, expr: str) -> float:
@@ -88,9 +89,10 @@ def main() -> int:
             for b, mb in others.items():
                 hits.append((f"{a} x {b}", (ma ^ mb).volume()))
 
+        levers = {t: piece("hold-lever", tray=t) for t in TRAYS}
         for t, mt in trays.items():
-            # the pinion meshes with the rack: their overlap is the teeth (no phase in the model)
-            check(f"tray {t}", mt, {k: v for k, v in fixed.items() if k != "hold-pinion"})
+            check(f"tray {t}", mt, fixed)
+            check(f"lever {t}", levers[t], {**fixed, f"tray {t}": mt, "pile": held(t), "stop closed": stops[0]})
             check(f"tray {t}", mt, {"stop closed": stops[0], "stop open": stops[1.0]})
             check(f"pile on tray {t}", held(t), {**fixed, "stop open": stops[1.0]})
         check("pile on tray out", held(1), {"stop closed": stops[0]})
@@ -98,10 +100,14 @@ def main() -> int:
             check(f"stop {a}", ms, {**fixed, "tray in": trays[0], "tray out": trays[1.0],
                                      "pile in": held(0), "pile out": held(1)})
         check("pile H (full)", pile_h(), {"tray out": trays[1.0], "stop closed": stops[0]})
+        for n in ["hold-garage", "hold-tray-servo"]:   # the servo and its mount under the floor (#124)
+            check(n, fixed[n], {k: v for k, v in fixed.items() if k not in ("hold-garage", "hold-tray-servo")})
+        check("tray servo", fixed["hold-tray-servo"], {"hold-garage": fixed["hold-garage"]})
         canaries = {
             "pile H +2 mm vs tray out": (pile_h(2) ^ trays[1.0]).volume(),
             "tray 2 mm past home vs garage": (piece("hold-tray", tray=-2 / p["tray_stroke"]) ^ fixed["hold-garage"]).volume(),
             "pile out 1 mm further left vs stop closed": (held(1 - 1 / p["tray_stroke"]) ^ stops[0]).volume(),
+            "lever 4° past out vs tray out": (piece("hold-lever", tray=1, lev_da=4) ^ trays[1.0]).volume(),
         }
     bad = [(n, v) for n, v in hits if v > 1e-3]
     for n, v in bad:

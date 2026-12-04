@@ -6,6 +6,7 @@ include <deck.scad>
 part = "all";
 lift_top = dk_rest;
 comb = 1;
+lev_da = 0;   // the comb's lever turned this much further (°, check_deck's self-test)
 deck = dk_cards;
 
 deck_h = dk_deck_max * deck / dk_cards;
@@ -29,8 +30,8 @@ module piece(name) {
   else if (name == "lift-switch")   dk_lift_switch(lever = false);
   else if (name == "comb")          dk_comb(comb);
   else if (name == "garage")        dk_garage_part();
-  else if (name == "pinion")        pinion_placed();
-  else if (name == "comb-motor")    hold_motor();
+  else if (name == "comb-lever")    dk_comb_lever(comb, lev_da);
+  else if (name == "comb-servo")    dk_comb_servo();
   else if (name == "up-inner-drum") dk_up_tf(dk_up_xin) drum(false);
   else if (name == "up-outer-drum") dk_up_tf(dk_up_xout) dk_stub_drum();
   else if (name == "up-belts")      dk_up_belts();
@@ -53,13 +54,13 @@ else {
   color("gold") piece("gate-left");
   color("black") { piece("belts"); piece("up-belts"); piece("x-belt"); }
   color("silver") { piece("pins"); piece("up-pins"); piece("lift-screw"); piece("lift-coupling"); piece("x-stubs"); }
-  color("dimgray") { piece("motor"); piece("lift-motor"); piece("comb-motor"); }
+  color("dimgray") { piece("motor"); piece("lift-motor"); piece("comb-servo"); }
   color("plum") piece("lift");
   color("goldenrod") piece("lift-nut");
   piece("lift-switch");
   color("saddlebrown") piece("comb");
   color("lightsteelblue") piece("garage");
-  color("teal") piece("pinion");
+  color("teal") piece("comb-lever");
   color("palegreen") piece("skr");
   color("white", 0.6) piece("deck");
 }

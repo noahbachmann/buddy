@@ -23,7 +23,7 @@ OUT = HERE / "hand-dispenser.stl"
 PIECES = ["case", "border-h", "border-b", "frame", "back-plate", "drive-drum", "idler-drum", "motor-gear", "gate-left", "motor",
           "pins", "belts", "pusher", "pusher-motor", "pusher-coupling", "pusher-screw", "pusher-nut",
           "lift", "lift-nut", "lift-motor", "lift-coupling", "lift-screw", "sled", "skr", "pi-bay", "pi", "camera-mount", "camera",
-          "hold-tray", "hold-stop", "hold-pinion", "hold-garage", "hold-motor", "hold-servo"]
+          "hold-tray", "hold-stop", "hold-lever", "hold-garage", "hold-tray-servo", "hold-servo"]
 
 
 def main() -> int:

@@ -1,5 +1,5 @@
 // Deck dispenser (Phase 4, #94, #118): every dimension in mm. Included by deck.scad after the hand dispenser's lib.scad,
-// so the card, the belts, the drums, the gears, the fits and the hold's rack and pinion are the hand's (same frame:
+// so the card, the belts, the drums, the gears, the fits and the hold's servo lever are the hand's (same frame:
 // card x 0.5..67, y -131.4..-40.4, belt top z 65.49, left wall x -3..0). Only new names here (`dk_`): assigning a
 // hand name again is an OpenSCAD warning, and `cad build` fails on warnings.
 //
@@ -40,22 +40,22 @@ dk_axis     = [dk_riser_x[1] + nut_flange[0] / 2 + 0.5, card_yc];   // TR8 screw
 dk_tab_x1   = dk_axis[0] + 21.5;          // tab out to the switch lever
 dk_wall_r   = dk_tab_x1 + 0.5;            // right wall's inner face: the lift motor fits between the rails
 
-// --- Comb: plate in the garage + fingers through the left wall + rack bar in a channel in the back block ----------
+// --- Comb: plate in the garage + fingers through the left wall; the hold's servo lever under the garage floor -----
 dk_cf_ys    = [for (o = [-40, -20, 0, 20, 40]) card_yc + o];
 dk_cf_w     = 5;
 dk_comb_in  = card_x0 + card[0] - 0.5;    // finger tips in: 1 short of the riser
 dk_comb_out = left_wall[1] - 0.5;         // out: inside the wall's slots, off the deck
 dk_stroke   = dk_comb_in - dk_comb_out;
 dk_plate_x1 = lw_out - 0.5;               // plate's right edge in: 0.5 off the wall's outer face
-dk_plate_x0 = pin_x - 6;                  // rack from here (in) ..
-dk_rack_x1  = pin_x + dk_stroke + 6;      // .. to here: the pinion meshes over the whole stroke
-dk_bar_y    = [rack_y[0] - 0.5, tray_yb]; // rack bar: backing + 0.5, teeth to the back
-dk_cf_front = dk_cf_ys[0] - dk_cf_w / 2;  // plate's front edge
+dk_plate_x0 = -37;                        // plate's left end (in): the garage's length
+dk_plate_yb = tray_yb;                    // plate's back edge (the hold tray's)
+dk_cf_front = card_yc - card[1] / 2 + 3;  // plate's front edge
+dk_px       = dk_plate_x0 + lev_tongue / 2;   // the lever's pin in the plate (in)
+dk_lx       = dk_px - dk_stroke / 2;      // comb servo's shaft (x)
+dk_tyb      = lev_slot(dk_stroke)[1] + wall_t;   // the slot's corner, back edge
 dk_tab_w    = 9.5;                        // hold-down tabs at the plate's front-left, under the garage's front rail
-dk_slot_clr = 0.3;                        // fingers and bar in the left wall's slots and the channel, per side
-dk_chan_y   = [dk_bar_y[0] - dk_slot_clr, dk_bar_y[1] + 0.5];
-dk_chan_z   = [slide_z, tray_top + rack_up + 0.5];
-dk_rear     = 0.5;                        // plate (out) .. the garage's rear wall: homes against it (StallGuard)
+dk_slot_clr = 0.3;                        // fingers in the left wall's slots, per side
+dk_rear     = 0.5;                        // plate (out) .. the garage's rear wall
 
 // --- Upper roller: O-ring belts over two drums on the garage's roof, card through a slot in the left wall ---------
 dk_up_oring = 50;                         // 50 × 3 NBR (the bottom roller's 80 × 3 would put the outer drum 118 out) ⚠️ buy
@@ -73,7 +73,7 @@ dk_funnel   = 8;                          // card guides over the inner drum: ca
 // The rollers never both carry a card, so one motor does: an O-ring on the front, outside the front plates, from the
 // bottom idler drum to the upper outer drum, 1 : 1. Each of the two drums has a dowel pressed into its front end (it
 // turns with the drum) through a 685ZZ in the front plate; the pulley is pressed on outside. The inner drum's side
-// is blocked (front: case corner, garage ears; back: the comb's 4023), the outer drum's back grazes the comb's 4023.
+// is blocked (front: case corner, garage ears; back: the comb's drive, a 4023 when #120 was drawn), the outer drum's back grazed it.
 dk_x_c      = norm([idler_x - dk_up_xout, dk_up_z - drum_z]);   // pulley centre distance
 dk_x_rc     = (stretch * PI * (oring_id + cord) - 2 * dk_x_c) / (2 * PI);   // cord centre radius: the bottom belts' O-ring
 dk_x_root   = dk_x_rc - cord_s / 2;       // groove bottom
@@ -93,8 +93,11 @@ assert(dk_stub_in >= 8 && dk_stub_in + 1 < drum_len / 2, "stub: socket depth");
 
 // --- Garage (comb) + upper frame: one printed part on the left wall's outer face ---------------------------
 dk_gar_x    = [dk_plate_x0 - dk_stroke - dk_rear, lw_out];   // inside, rear wall .. the wall
-dk_gar_y    = [dk_cf_front - dk_tab_w - 0.5, pin_y + pin_od / 2 + 1];   // inside: tabs .. past the pinion
-dk_gar_top  = dk_chan_z[1] + 0.5;         // inside: over the rack
+dk_gar_y    = [dk_cf_front - dk_tab_w - 0.5, gar_back];   // inside: tabs .. as the hold's
+dk_gar_top  = tray_top + 7;               // inside: over the plate (the upper frame stands on the roof)
+assert(dk_plate_x0 + lev_tongue <= dk_plate_x1 && dk_tyb <= dk_gar_y[1] - 0.5, "comb: the lever's slot corner");
+assert(dk_lx - dk_stroke / 2 - lev_w / 2 >= dk_gar_x[0] && dk_lx + dk_stroke / 2 + lev_w / 2 <= lw_out - 1
+       && lev_ring_x(dk_lx)[0] - (lev_back[0] - lev_y) * 2 >= dk_gar_x[0] - wall_t, "comb lever: out of the garage");
 dk_gar_out  = [dk_gar_y[0] - wall_t, dk_gar_y[1] + wall_t];
 dk_rail_z   = tray_top + rail[1];         // the front rail's underside over the tabs
 dk_ear      = [6, 3];                     // bolt ears front and back: width, thickness (on the wall)
@@ -102,7 +105,6 @@ dk_ear_y    = [dk_gar_out[0] - dk_ear[0] / 2, dk_gar_out[1] + dk_ear[0] / 2];
 dk_ear_z    = [slide_z + 4, dk_top - 8];  // M3 at both ends of each ear
 dk_up_plate = [[dk_gar_x[0] - wall_t, lw_out], [front_y, back_y]];   // upper frame plates: x range, (front, back) y
 dk_up_ztop  = dk_slot_z[1];               // plates up to the slot's top: they guide the card's sides
-dk_mount_t  = mount_t;
 
 // --- Case ----------------------------------------------------------------------------------------------
 dk_wall_x   = [dk_wall_r, dk_wall_r + wall_t];
