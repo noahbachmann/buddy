@@ -36,7 +36,12 @@ std::string core_name(const std::string& s) {
 std::string error_reason(const HttpResponse& r) {
     const auto j = json::parse(r.body, nullptr, /*allow_exceptions=*/false);
     if (j.is_discarded() || !j.contains("error") || !j["error"].is_object()) return r.body;
-    return j["error"].value("reason", j["error"].value("message", r.body));
+    // reason names a known case (PREMIUM_REQUIRED); "UNKNOWN" hides the message ("Restriction violated", …)
+    const std::string message = j["error"].value("message", "");
+    const std::string reason = j["error"].value("reason", "");
+    if (!reason.empty() && reason != "UNKNOWN") return reason;
+    if (!message.empty()) return reason.empty() ? message : reason + " (" + message + ")";
+    return reason.empty() ? r.body : reason;
 }
 
 // Among the first non-null items of list `type`, the first whose name equals `name` (ignoring case,

@@ -479,3 +479,15 @@ TEST(Expected, HoldsACommandedValueUntilThePollShowsIt) {
     e.apply(rounded, t0 + 9s);
     EXPECT_EQ(rounded["volume"], 31);
 }
+
+TEST_F(PlayerTest, AnUnknownReasonLogsSpotifysMessage) {
+    // 2026-12-04: next on a Nest (Soloist) gave 403 and the log said only "UNKNOWN"
+    devices({device("solo", "Buddy", true)});
+    http.on("POST /me/player/next", 403,
+            R"({"error": {"status": 403, "message": "Player command failed: Restriction violated", "reason": "UNKNOWN"}})");
+    testing::internal::CaptureStdout();
+    const Result r = run({.action = "next"});
+    const std::string log = testing::internal::GetCapturedStdout();
+    EXPECT_FALSE(r.ok);
+    EXPECT_NE(log.find("HTTP 403 UNKNOWN (Player command failed: Restriction violated)"), std::string::npos) << log;
+}
