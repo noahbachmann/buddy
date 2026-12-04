@@ -57,7 +57,7 @@ Modelled 2026-12-03 (#118), nothing bought yet (parts per module: `parts/deck-di
 
 | Item | Details |
 |---|---|
-| **To buy** | BTT SKR Pico V1.0 + 12 V supply (all 4 drivers used); 3 × NEMA 17 pancake 17HS4023 + cables (bottom roller, comb, upper roller); 1 × 17HS4401 + TR8 lead screw 200 mm (lift); 3 × NBR O-ring 80 × 3 mm, 3 × NBR O-ring **50 × 3 mm** (upper roller); 7 × 685ZZ; 7 × Ø5 × 20 dowel pins; 1 endstop board like #100's (lift home); M2.5×6 × 4 (SKR Pico); M3 from the assortment |
+| **To buy** | BTT SKR Pico V1.0 + 12 V supply (3 of 4 drivers used); 2 × NEMA 17 pancake 17HS4023 + cables (bottom roller, which also drives the upper roller (#120); comb); 1 × 17HS4401 + TR8 lead screw 200 mm (lift); 4 × NBR O-ring 80 × 3 mm (3 bottom belts, 1 cross drive), 3 × NBR O-ring **50 × 3 mm** (upper roller); 8 × 685ZZ; 6 × Ø5 × 20 and 2 × Ø5 × 25 dowel pins; 1 endstop board like #100's (lift home); M2.5×6 × 4 (SKR Pico); M3 from the assortment |
 
 ## Motion controller (side project, `docs/motion-controller/`)
 
