@@ -8,6 +8,7 @@
 //
 //   Pi → board  <id> HELLO | PING | STATUS <axis>
 //               <id> DRIVER <axis> <run_ma> <hold_ma> <microsteps> <stall> <invert>   TMC2209 over UART
+//                                                          stall = SGTHRS; 0 = StallGuard off (a HOME runs all its steps)
 //               <id> LIMIT <axis> <min> <max>              soft limits, steps from home
 //               <id> MOVE <axis> <steps> <speed> <accel>   relative (signed), steps/s, steps/s²
 //               <id> HOME <axis> <steps> <speed>           towards the home (switch or stall), at most |steps|

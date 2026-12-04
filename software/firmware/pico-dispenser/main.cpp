@@ -66,7 +66,7 @@ std::string_view handle(std::string_view text, bd::Line& out) {
                                  .invert = r.e != 0};
             // a failed write can leave the driver half set (direction, current): no moves until a DRIVER succeeds
             const bool ok = tmc.configure(sockets[a].uart_addr, c);
-            axes.set_configured(a, ok);
+            axes.set_configured(a, ok, c.stall > 0);
             if (!ok) return err(bd::Error::driver);
             break;
         }

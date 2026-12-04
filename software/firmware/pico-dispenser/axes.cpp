@@ -105,7 +105,7 @@ void Axes::off(int a) {
 int Axes::poll(uint32_t now_ms, Ended& what) {
     for (int a = 0; a < 4; ++a) {
         State& s = state_[a];
-        if (ramp_[a].active() && !watch_[a] && role.axes[a].home == Home::stall &&
+        if (ramp_[a].active() && !watch_[a] && role.axes[a].home == Home::stall && s.stall &&
             now_ms - s.started_ms >= stall_blank_ms) {
             watch_[a] = true;  // homing or not: a pusher that stalls mid-move stops (jam alarm)
         }

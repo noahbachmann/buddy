@@ -31,7 +31,9 @@ public:
     static bool has_home(int a) { return role.axes[a].home == Home::sw || role.axes[a].home == Home::stall; }
 
     bool configured(int a) const { return state_[a].configured; }
-    void set_configured(int a, bool ok) { state_[a].configured = ok; }
+    // stall: StallGuard on (DRIVER's threshold > 0). Off, a stall axis never stops on DIAG: its HOME runs all its
+    // steps (tuning: read SG while it moves). SGTHRS 0 alone isn't off: SG_RESULT reads 0 while a move starts.
+    void set_configured(int a, bool ok, bool stall) { state_[a].configured = ok, state_[a].stall = ok && stall; }
     bool homed(int a) const { return state_[a].homed; }
     bool limited(int a) const { return state_[a].lim_min < state_[a].lim_max; }
     void limit(int a, int32_t lo, int32_t hi) { state_[a].lim_min = lo, state_[a].lim_max = hi; }
@@ -60,7 +62,7 @@ private:
     void start(int a, int32_t steps, uint32_t speed, uint32_t accel, bool homing, uint32_t now_ms);
 
     struct State {
-        bool configured = false, homed = false, enabled = false;
+        bool configured = false, homed = false, enabled = false, stall = false;
         int32_t lim_min = 0, lim_max = 0;  // equal: no LIMIT yet
         bool homing = false;
         uint32_t started_ms = 0;
