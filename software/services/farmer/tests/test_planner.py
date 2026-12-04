@@ -174,3 +174,20 @@ def test_at_the_last_session_the_step_that_spans_the_night_goes_first(gd):  # no
 def test_heroes_and_rule_1_are_never_moved(gd):  # noqa: F811
     p = timed(gd, {28000000: [(2, 1)], 12000000: [(1, 1), (2, 1)]}, 1, Timing(now=0, last=60, wake=10**6))
     assert names(p.builder) == [("Barbarian King", 3)] and p.later == []
+
+
+def test_progress_weighs_builder_and_lab_time_and_counts_wall_levels(gd):  # noqa: F811
+    from buddy_farmer.inventory import from_export
+    from buddy_farmer.planner import progress
+    # TH3 allows 2 Cannons (up to 4: 30 s + 5 min + 1 h), 1 Gold Storage (3), 1 Laboratory (3), 2 Bombs, 4 walls (3)
+    inv = from_export({"timestamp": 1, "buildings": [
+        {"data": 1000001, "lvl": 3}, {"data": 1000008, "lvl": 4}, {"data": 1000002, "lvl": 3},
+        {"data": 1000007, "lvl": 3}, {"data": 1000010, "lvl": 3, "cnt": 2}, {"data": 1000010, "lvl": 1, "cnt": 2}],
+        "traps": [{"data": 12000000, "lvl": 2, "cnt": 2}],
+        "units": [{"data": 4000000, "lvl": 1}]}, gd)
+    p = progress(inv, gd)
+    assert p["th"] == 3
+    assert p["walls"] == 100 * 8 // 12   # 3 + 3 + 1 + 1 of 4 × 3
+    assert p["lab"] < 100 and 0 < p["builders"] < 100   # one Cannon missing, heroes at 0, Barbarian at 1
+    inv.pieces = [q for q in inv.pieces if q.item.name != "Wall"]
+    assert progress(inv, gd)["walls"] == 0   # walls not built yet count at level 0

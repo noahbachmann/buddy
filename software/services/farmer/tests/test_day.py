@@ -7,7 +7,7 @@ from buddy_farmer import session as sess
 from buddy_farmer.config import Config
 from buddy_farmer.day import Day
 from buddy_farmer.hub import Hub
-from buddy_farmer.main import handle, state_payload
+from buddy_farmer.main import Shown, handle, state_payload
 from buddy_farmer.store import Store
 from buddy_shared import topics
 from buddy_shared.android import Stopped
@@ -166,10 +166,21 @@ def test_state_shows_counts_never_texts(cfg):
     d, _, _ = make_day(cfg, clock)
     d.step()
     hub = Hub(cfg, lambda t, m: None)
-    out = state_payload(cfg, {"day": d, "session": None, "died": False}, "ok", hub)
+    shown = Shown(cfg, Store(cfg.db_path))
+    out = state_payload(cfg, {"day": d, "session": None, "died": False}, "ok", hub, shown)
     assert out["state"] in ("break", "night") and out["plan"]["sessions"] > 0 and out["last_end"] == "planned"
-    assert set(out) <= {"state", "mode", "phone", "until", "plan", "last_end"}
-    assert state_payload(cfg, {"day": None, "session": None, "died": True}, "missing", hub)["state"] == "failed"
+    assert set(out) <= {"state", "mode", "phone", "until", "plan", "last_end", "reading"}
+    assert state_payload(cfg, {"day": None, "session": None, "died": True}, "missing", hub, shown)["state"] == "failed"
+
+
+def test_state_keeps_the_last_reading_between_sessions(cfg):
+    store = Store(cfg.db_path)
+    store.add_reading(None, {"gold": 5, "elixir": 6, "dark": None, "gems": 7, "builders": (1, 4)}, ts=1.0)
+    shown = Shown(cfg, store)
+    hub = Hub(cfg, lambda t, m: None)
+    out = state_payload(cfg, {"day": None, "session": None, "died": False}, "ok", hub, shown)
+    assert out["reading"] == {"gold": 5, "elixir": 6, "gems": 7, "builders": [1, 4]}   # an unread number left out
+    assert "village" not in out   # no Data Export yet
 
 
 def test_review_flags_holds_and_sessions_outside_the_hours(tmp_path):

@@ -245,3 +245,39 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     p.need = Need(gold=1.0 if "gold" in lack or not lack else 0.0, elixir=1.0 if "elixir" in lack or not lack else 0.0,
                   dark=100.0 if "dark" in lack else 0.0)
     return p
+
+
+def progress(inv: Inventory, gd: GameData) -> dict[str, int]:
+    """How far the village is at its Town Hall, in % (#122, the panel's farmer card): `builders` = builder time
+    done of what the TH allows (buildings, traps, heroes; pieces not built yet at level 0), `lab` = research time
+    done (the troops and spells unlocked), `walls` = wall levels done (instant: no time to weigh). A running
+    upgrade isn't done yet. 100 only when nothing is left."""
+    th = inv.th
+    acc = {k: [0, 0] for k in ("builders", "lab", "walls")}   # done, total
+
+    def add(key: str, item: Item, levels: list[int], top: int) -> None:
+        if key == "walls":
+            weights = [1] * top
+        else:   # the time to reach each level
+            weights = [item.level(n).seconds for n in range(1, top + 1)]
+        for lvl in levels:
+            acc[key][0] += sum(weights[:min(lvl, top)])
+            acc[key][1] += sum(weights)
+
+    for it in gd.items.values():
+        if it.deprecated or it.calendar:
+            continue
+        have = inv.levels(it.kind, it.name)
+        top = gd.max_level(it, th)
+        if top <= 0:
+            continue
+        if it.kind in ("building", "trap") and it.name != "Town Hall" and it.name not in NOT_PLACED:
+            n = gd.count(it.name, th)
+            levels = (sorted(have.elements(), reverse=True) + [0] * n)[:n]
+            add("walls" if it.name == "Wall" else "builders", it, levels, top)
+        elif it.kind == "hero":
+            add("builders", it, [max(have, default=0)], top)
+        elif it.kind in ("unit", "spell") and have:
+            add("lab", it, [max(have)], top)
+    return {"th": th, **{k: 100 if t == 0 else min(99, 100 * d // t) if d < t else 100
+                         for k, (d, t) in acc.items()}}

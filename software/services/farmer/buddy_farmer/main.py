@@ -286,7 +286,7 @@ def cmd_gems(cfg: Config, args: list[str]) -> None:
 
 def cmd_upgrades(cfg: Config, args: list[str]) -> None:
     from .inventory import from_export
-    from .planner import plan
+    from .planner import plan, progress
     gd = load_gamedata(cfg.gamedata_dir)
     if gd is None:
         raise SystemExit(f"no game data in {cfg.gamedata_dir}")
@@ -307,6 +307,8 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
     p = plan(inv, gd, have, free, lab_free=not researching, th_yes=inv.th + 1 <= th_yes, timing=tm)
     age = (time.time() - inv.ts) / 3600 if inv.ts else float("nan")
     print(f"TH{inv.th}, export {age:.1f} h old; {have}, {free} free builders")
+    pr = progress(inv, gd)
+    print(f"  done at TH{inv.th}: builders {pr['builders']} %, lab {pr['lab']} %, walls {pr['walls']} %")
     if tm is not None:
         last = time.strftime("%H:%M", time.localtime(tm.last)) if tm.last else "now"
         print(f"  timing: the day's last session {last}")
@@ -447,6 +449,7 @@ def service(cfg: Config) -> int:
         return 0
     hub = Hub(cfg, lambda topic, msg: events.put(("publish", (topic, msg))))
     store = Store(cfg.db_path)
+    shown = Shown(cfg, store)
     closed = store.close_open(time.time())
     if closed:
         mqtt.log(f"{closed} session(s) left open by a restart, closed")
@@ -498,7 +501,7 @@ def service(cfg: Config) -> int:
             st = adb.state()
             phone_state = "ok" if st == "device" else st
             next_check = time.monotonic() + cfg.check_s
-        state = state_payload(cfg, worker_state, phone_state, hub)
+        state = state_payload(cfg, worker_state, phone_state, hub, shown)
         if reason:
             state["reason"] = reason
         if state != published:
@@ -532,7 +535,44 @@ def service(cfg: Config) -> int:
     return 0
 
 
-def state_payload(cfg: Config, w: dict, phone: str, hub: Hub) -> dict:
+class Shown:
+    """What the panel keeps between sessions (#122): the last HUD reading (the store's at start, then each
+    session's) and the village's progress and caps from the last Data Export (worked out again when it changes)."""
+
+    def __init__(self, cfg: Config, store: Store):
+        self.cfg = cfg
+        r = store.last_reading() or {}
+        self.reading: dict = {k: r[k] for k in ("gold", "elixir", "dark", "gems") if r.get(k) is not None}
+        if r.get("builders_total"):
+            self.reading["builders"] = [r["builders_free"], r["builders_total"]]
+        self._mtime: float | None = None
+        self._village: dict | None = None
+
+    def update(self, reading: dict) -> None:
+        if reading:
+            self.reading = {k: reading[k] for k in ("gold", "elixir", "dark", "gems", "builders") if k in reading}
+
+    def village(self) -> dict | None:
+        """{th, builders, lab, walls (% done), caps: {gold, elixir, dark}}; None without an export or game data."""
+        try:
+            mtime = self.cfg.village_file.stat().st_mtime
+        except OSError:
+            return None
+        if mtime != self._mtime:
+            from .inventory import from_export
+            from .planner import progress
+            self._mtime, self._village = mtime, None
+            gd = load_gamedata(self.cfg.gamedata_dir)
+            if gd is not None:
+                try:
+                    inv = from_export(self.cfg.village_file.read_text(), gd)
+                except (OSError, ValueError, KeyError):
+                    return None
+                self._village = {**progress(inv, gd), "caps": inv.caps()}
+        return self._village
+
+
+def state_payload(cfg: Config, w: dict, phone: str, hub: Hub, shown: Shown) -> dict:
     """buddy/farmer/state: counts and kinds only, never a name or a screenshot (the panel has no login, D19)."""
     day: Day | None = w["day"]
     out: dict = {"state": "failed" if w["died"] else (day.state.state if day else "idle"), "mode": cfg.mode,
@@ -553,8 +593,11 @@ def state_payload(cfg: Config, w: dict, phone: str, hub: Hub) -> dict:
                           "searches": st.searches, "raids": st.raids}
         if st.battery:
             out["battery"] = st.battery
-        if st.reading:
-            out["reading"] = st.reading
+        shown.update(st.reading)
+    if shown.reading:
+        out["reading"] = shown.reading
+    if (v := shown.village()) is not None:
+        out["village"] = v
     return out
 
 
