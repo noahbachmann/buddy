@@ -446,7 +446,9 @@ previous and volume on that device, and the speaker list (tap one = move the mus
 whatever Spotify sees (DESKTOP-1, Pixel 8 while its app is open), never Soloist's "Buddy". Tab **Hue** (`#hue`): pick a room or zone, set its lights (live), name, Save →
 scene; scene list per room/zone: tap = recall and load for editing, ✕ = delete (asks first). Tab **Riftbound**
 (`#riftbound`, Phase 2.6): play Riftbound against Buddy with real cards (`software/services/web/CLAUDE.md` →
-Riftbound page). Fixed chips
+Riftbound page). Tab **Phone** (`#phone`, #122): the phone service's card (model, battery, storage, RAM, Wi-Fi,
+what's in front, who uses it), then a card per service on the phone (farmer: state, today's play, the village's TH
+progress and loot). Fixed chips
 `voice` (green = ears, brain and voice all online; shows listening/speaking), `hue`, `spotify`, `speakers`. The list lives in
 `SERVICE_CHIPS` in `app.js`: add new services there.
 

@@ -255,6 +255,7 @@ buddy/
 │   │   ├── system/          ← host metrics for the panel: CPU, RAM, disk, temp, fan, net, throttling (D23)
 │   │   ├── screener/        ← Python: a social app on a dedicated phone over adb (#66, side service)
 │   │   ├── farmer/          ← Python + a C++ phone helper: Clash of Clans bot on the same phone (#101)
+│   │   ├── phone/           ← Python: the phone's vitals over read-only adb for the panel's Phone tab (#122)
 │   │   ├── motion/          ← joints → Pico serial protocol, gestures (side project)
 │   │   ├── table/           ← Riftbound: Buddy's physical cards: piles, hand tracker, sim backend, soak (2.5)
 │   │   └── game/            ← Riftbound: riftbound/ lib (cards, decks, rules, AI), table moves, decks/ (Phase 2)
