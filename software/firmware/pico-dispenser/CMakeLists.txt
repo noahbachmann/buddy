@@ -51,6 +51,7 @@ target_compile_definitions(${target} PRIVATE
     BUDDY_DISPENSER_VERSION="${PROJECT_VERSION}"
     BUDDY_ROLE_${role_upper}
     USBD_PRODUCT="Buddy ${ROLE} dispenser"   # udev rule → /dev/buddy-${ROLE}
+    USBD_DESC_STR_MAX=32                      # SDK default 20 cuts strings at 19 chars ("…dispense": no udev match)
     PICO_STDIO_USB_STDOUT_TIMEOUT_US=20000   # port open but nobody reading: drop output, don't starve the watchdog
 )
 target_link_libraries(${target} PRIVATE pico_stdlib hardware_uart hardware_gpio hardware_sync hardware_watchdog)
