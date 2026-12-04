@@ -56,7 +56,7 @@ This file is the single source of truth for roadmap, architecture, decisions, pr
 | 1 – Voice (extra) | 1.16 messenger: Buddy's notices and questions in Dev's Telegram chat (D22, #68): done 2026-11-15: paired, verified on the Pi (notice, button answer across a restart, offline → back online alert) | ✅ |
 | 1 – Voice (extra) | 1.17 system monitor: host metrics (CPU, RAM, disk, temp, fan, net, throttle flags) as per-host cards on the panel (D23, #70): done 2026-11-16 | ✅ |
 | 2 – Riftbound | Software against a simulated table (#18, design: `docs/02-riftbound/design.md`): 2.1 card data & decks, 2.2 rules engine, 2.3 cards of both decks, 2.4 AI (greedy + ISMCTS, 2 s on 3 threads on the Pi), 2.5 `table` + sim (soak: 0 unrecovered), 2.6 `game` service + panel page (#46). Done 2026-11-28: Dev played a full live game with real cards on the panel (#53, Dev won 8–4 in 13 turns) | ✅ |
-| 3 – Hand dispenser | Hand pile + graveyard on one dispenser, a hold on top swaps the stacks (#93). `parts/dispenser`: roller, lift, pusher designed; plates being printed. Hold on top designed 2026-12-03 (#115): tray + garage on the left wall (moved from behind on Dev's word), a stop turning in its own plane, divider and push height raised 8.45 for it (case and borders need a reprint); its software in #116. Software skeleton (#114, D24): `firmware/pico-dispenser`, dispenser protocol, `table`'s hardware backend, tested on the VM; nothing run on the hardware yet | 🟨 |
+| 3 – Hand dispenser | Hand pile + graveyard on one dispenser, a hold on top swaps the stacks (#93). `parts/dispenser`: roller, lift, pusher designed; plates being printed. Hold on top designed 2026-12-03 (#115): tray + garage on the left wall (moved from behind on Dev's word), a stop turning in its own plane, divider and push height raised 8.45 for it (case and borders need a reprint); its software in #116. Software skeleton (#114, D24): `firmware/pico-dispenser`, dispenser protocol, `table`'s hardware backend, tested on the VM. First bench run 2026-12-04 (SKR Pico on the Pi, `/dev/rift-hand-disp`): roller, lift (home switch, up 20 mm) and pusher (StallGuard home) move the right way; the pusher tilts on its rail and can meet the lift: fix in the model | 🟨 |
 | 4 – Deck dispenser | Draw pile, inserts on top and bottom for recycled cards (#94). Modelled 2026-12-03 from Dev's sketch (#118, D25): `parts/deck-dispenser`, comb + lift interleaved, bottom roller (draw, put back), upper roller (recycle), plates ready; collision check through every step. Nothing bought or printed; its software: #119 | 🟨 |
 | 5 – Playfield & hand | A machine that moves over the mat and docks onto the dispensers; runes in it or in a small dispenser (#95) | ⬜ |
 | Side projects | Motion controller (Pico 2 + servos, motion service: code deployed, wiring and servo test open, `docs/motion-controller/`, D17) · screener (#66) · PC case (#87) · farmer: Clash of Clans bot (#101; spike #102 done, #104 farming runs in mode farm since 2026-11-30: mass Dragons (+ 3 Rage, 1 Poison since TH8), first raids 3 stars; #105 upgrades in every session since 2026-11-30; #108 done: obstacles and graves first in every session, new pieces and TH layouts placed by the bot (TH8 layout active since 2026-12-01); walls from the excess; TH8 since 2026-12-01 06:00, its follow-ups in #110; #109 cleanup done; #106 since 2026-11-30: Loot Cart and season free track collected every session, gem ledger, builder huts asked on Telegram; #117 since 2026-12-03: sessions move to builder/lab finishes, at a sale the window's real time; #105's Treasury (collected when it pays a step or nears its cap) and timing rule (long upgrades at the day's last session) since 2026-12-03, the drills' dark bubbles too) | 🟨 |
@@ -70,8 +70,8 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 **Dev** (needs the hardware, the voice or the room):
 
 1. **Dispenser prints and assembly**: the checkboxes in #93; the hold (#115): cardboard drop test first, buy a 17HS4023,
-   reprint case and borders (raised divider). Once the SKR Pico is on the Pi: `setup.sh pico` (udev
-   links), `deploy/deploy.sh --firmware=hand`, then `buddy-table --hw …` on the bench (#93 → Electronics).
+   reprint case and borders (raised divider). Bench (#93 → Electronics): pull JP3's cap, then currents, speeds and the
+   lift's full travel with Claude.
 2. **Live check** for #12: "Hey Jarvis, play Spotify" ducks, plays, and Buddy answers without delay (idle loops changed).
 3. **Deck dispenser** (#118): look over `parts/deck-dispenser` (README, `src/deck-dispenser.stl`); measure 40 sleeved
    cards' stack height; buy its parts (`buddy-hardware.md` → Deck dispenser) and print once the hand dispenser runs.
@@ -80,7 +80,7 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 
 **Claude** (code and guides):
 
-1. Phase 3 (#93): dispenser changes from Dev's prints; the hold's software (#116); the dispenser software (D24) against the real board once
+1. Phase 3 (#93): the pusher's clearance and rail play in the model (it tilts into the lift's path, bench 2026-12-04); dispenser changes from Dev's prints; the hold's software (#116); the dispenser software (D24) against the real board once
    it's wired (directions, currents, StallGuard, travel: #93 → Electronics); the card reader (`vision`, D24) from the
    test shots (#113).
 2. Phase 4 (#94): deck dispenser changes from Dev's review and prints (#118); its software (#119).
