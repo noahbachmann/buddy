@@ -9,7 +9,7 @@ let interacting = 0;            // > 0 while a slider is held: re-rendering woul
 let renderQueued = false;
 
 const $ = (id) => document.getElementById(id);
-const PAGES = ["dashboard", "hue", "riftbound"];  // #<page>, none = dashboard
+const PAGES = ["dashboard", "hue", "phone", "riftbound"];  // #<page>, none = dashboard
 const page = () => (PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "dashboard");
 
 function el(tag, attrs = {}, ...children) {
@@ -641,33 +641,93 @@ function systemCard(s, online) {
       s.disk.used_gb / s.disk.total_gb >= 0.9));
 }
 
-// --- farmer (#103) -----------------------------------------------------------------------------------------------
+// --- phone (#122) -----------------------------------------------------------------------------------------------
 
-// buddy/farmer/state: counts and kinds only. No buttons: buddy/farmer/cmd is off the panel (web: false, D19).
+// buddy/phone/state: the phone's vitals (phone service, read-only adb); then a card per service that uses the phone.
+// No buttons: the services' cmd topics are off the panel (web: false, D19).
+const PHONE_LINK = { offline: "adb offline", unauthorized: "adb not authorized", missing: "not connected", error: "read failed" };
+const PHONE_FRONT = { game: "game in front", screener: "screener's app in front", home: "home screen", lock: "lock screen",
+  other: "another app in front", none: "nothing in front" };
 const FARMER_STATE = {
-  off: "off", idle: "idle", stopped: "stopped", paused: "paused (Dev has the phone)", hold: "waits for you",
+  off: "off", idle: "idle", stopped: "stopped", paused: "paused (you have the phone)", hold: "waits for you",
   screener: "blocked: screener runs", night: "night", break: "break", charging: "charging", cooling: "cooling down",
   yield: "you play: backing off", maintenance: "game maintenance", retry: "retrying", playing: "playing",
   failed: "failed", offline: "offline",
 };
+// The phone's services, one card each in this order (screener's comes back once it runs again). user(state): who
+// has the phone by that service's state: its own name, "you" or "".
+const PHONE_SERVICES = [
+  { svc: "farmer", card: farmerCard,
+    user: (s) => (s.state === "playing" ? "farmer" : ["paused", "yield"].includes(s.state) ? "you" : "") },
+];
 const hm = (unix) => new Date(unix * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const num = (n) => (typeof n === "number" ? n.toLocaleString("de-CH") : "–");
-
-function renderFarmer() {
-  const s = state["buddy/farmer/state"];
-  const online = state["buddy/farmer/status"] === "online";
-  const box = $("farmer");
-  if (!s || !online) return keyed(box, [emptyNote("The farmer service isn't running.")]);
-  keyed(box, [["farmer", JSON.stringify(s), () => farmerCard(s)]]);
+const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 2 });
+function since(unix) {
+  const m = Math.max(0, Math.round(Date.now() / 60000 - unix / 60));
+  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+  return d ? `${d} d ${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
 }
 
+function phoneUser() {
+  for (const { svc, user } of PHONE_SERVICES) {
+    const s = state[`buddy/${svc}/state`];
+    const u = s && state[`buddy/${svc}/status`] === "online" ? user(s) : "";
+    if (u) return u;
+  }
+  return "";
+}
+
+function renderPhone() {
+  const s = state["buddy/phone/state"];
+  const online = state["buddy/phone/status"] === "online";
+  const user = phoneUser();
+  setText($("phone-user"), user === "you" ? "you have it" : user ? `${user} uses it` : "");
+  keyed($("phone"), s ? [["phone", JSON.stringify([s, online]), () => phoneCard(s, online)]]
+    : [emptyNote("The phone service isn't running.")]);
+  keyed($("phone-services"), PHONE_SERVICES.map(({ svc, card }) => {
+    const ss = state[`buddy/${svc}/state`];
+    if (!ss || state[`buddy/${svc}/status`] !== "online") return emptyNote(`The ${svc} service isn't running.`);
+    return [svc, JSON.stringify(ss), () => card(ss)];
+  }));
+}
+
+function phoneCard(s, online) {
+  const ok = s.link === "ok";
+  const b = s.battery;
+  const details = [s.android && `Android ${s.android}`, s.boot && `up ${since(s.boot)}`,
+    s.wifi_dbm != null && `Wi-Fi ${s.wifi_dbm} dBm`].filter(Boolean).join(" · ");
+  const rows = [el("div", { class: "row" },
+    el("div", { class: "name" }, s.model || "Phone",
+      el("small", {}, !online ? "phone service offline" : ok ? details || " " : PHONE_LINK[s.link] ?? s.link)),
+    ok && el("span", { class: "flag" }, s.screen === "on" ? PHONE_FRONT[s.front] ?? "screen on" : "screen off"))];
+  if (ok && b) {
+    rows.push(meter("Battery", b.level / 100,
+      `${b.level} % · ${b.temp_c.toFixed(1)} °C · ${b.charging ? "charging" : b.plugged ? "plugged in" : "on battery"}`,
+      b.level <= 20 || b.temp_c >= 40));
+  }
+  if (ok && s.storage) {
+    const used = s.storage.total_gb - s.storage.free_gb;
+    rows.push(meter("Storage", used / s.storage.total_gb, `${used.toFixed(1)} / ${s.storage.total_gb.toFixed(1)} GB`,
+      s.storage.free_gb < 2));
+  }
+  if (ok && s.ram) {
+    rows.push(meter("RAM", s.ram.used_mb / s.ram.total_mb,
+      `${(s.ram.used_mb / 1024).toFixed(1)} / ${(s.ram.total_mb / 1024).toFixed(1)} GB`, false));
+  }
+  return el("div", { class: `card${online && ok ? "" : " offline"}` }, rows);
+}
+
+// buddy/farmer/state: counts and kinds only. The village (TH, % done, storage caps) is from the last Data Export, the
+// loot from the last HUD reading: both kept between sessions.
 function farmerCard(s) {
-  const p = s.plan;
+  const p = s.plan, r = s.reading ?? {}, v = s.village;
   const head = [FARMER_STATE[s.state] ?? s.state, s.hold && `(${s.hold})`, s.until && `until ${hm(s.until)}`]
     .filter(Boolean).join(" ");
-  const rows = [el("div", { class: "row" }, el("div", { class: "name" }, head,
-    el("small", {}, [s.mode === "off" ? "mode off" : "", s.phone !== "ok" ? `phone ${s.phone}` : "",
-      s.last_end && `last session: ${s.last_end}`].filter(Boolean).join(" · ") || " ")))];
+  const rows = [el("div", { class: "row" },
+    el("div", { class: "name" }, "Farmer", el("small", {}, [s.mode === "off" && "mode off",
+      s.phone !== "ok" && `phone ${s.phone}`, s.last_end && `last session: ${s.last_end}`].filter(Boolean).join(" · ") || " ")),
+    el("span", { class: `flag${["hold", "failed"].includes(s.state) ? " bad" : ""}` }, head))];
   if (p) {
     rows.push(meter("Today", p.planned_min ? p.played_min / p.planned_min : 0,
       `${Math.round(p.played_min)} / ${Math.round(p.planned_min)} min`, false));
@@ -675,20 +735,22 @@ function farmerCard(s) {
       p.next && `next ${hm(p.next.start)}–${hm(p.next.end)}`].filter(Boolean).join(" · ")));
   }
   if (s.session) {
-    rows.push(el("p", { class: "muted" }, `session: ${s.session.phase}, ${s.session.screen || "…"} · ` +
-      `${s.session.inputs} inputs · ${s.session.collected} collected` +
-      (s.session.searches ? ` · ${s.session.searches} searched` : "") +
-      (s.session.raids ? ` · ${s.session.raids} raids` : "")));
+    const raids = s.session.raids;
+    rows.push(el("p", { class: "muted" }, [`session: ${s.session.phase}`, s.session.screen && `on ${s.session.screen}`,
+      raids && `${raids} raid${raids > 1 ? "s" : ""}`].filter(Boolean).join(" · ")));
   }
-  if (s.battery) {
-    rows.push(meter("Battery", s.battery.level / 100, `${s.battery.level} % · ${s.battery.temp_c.toFixed(1)} °C`,
-      s.battery.level <= 35 || s.battery.temp_c >= 40));
+  if (v) {
+    rows.push(meter(`TH${v.th}`, v.builders / 100, `${v.builders} % built`, false));
+    rows.push(el("p", { class: "muted" }, `research ${v.lab} % · walls ${v.walls} % (of what TH${v.th} allows)`));
   }
-  if (s.reading) {
-    const r = s.reading;
-    rows.push(el("p", { class: "muted" }, [`gold ${num(r.gold)}`, `elixir ${num(r.elixir)}`, `dark ${num(r.dark)}`,
-      `gems ${num(r.gems)}`, r.builders && `builders ${r.builders[0]}/${r.builders[1]}`].filter(Boolean).join(" · ")));
+  for (const [key, name] of [["gold", "Gold"], ["elixir", "Elixir"], ["dark", "Dark"]]) {
+    if (typeof r[key] !== "number") continue;
+    const cap = v?.caps?.[key];
+    rows.push(meter(name, cap ? r[key] / cap : 0, cap ? `${compact.format(r[key])} / ${compact.format(cap)}` : num(r[key]),
+      false));
   }
+  const extra = [typeof r.gems === "number" && `${num(r.gems)} gems`, r.builders && `builders ${r.builders[0]}/${r.builders[1]} free`];
+  if (extra.some(Boolean)) rows.push(el("p", { class: "muted" }, extra.filter(Boolean).join(" · ")));
   return el("div", { class: "card" }, rows);
 }
 
@@ -1192,11 +1254,20 @@ const SERVICE_CHIPS = [
   { name: "speakers", members: ["speakers"] },
   { name: "game", members: ["game", "table"], detail: gameDetail },
   { name: "messenger", members: ["messenger"], detail: messengerDetail },
+  { name: "phone", members: ["phone"], detail: phoneDetail },
   { name: "farmer", members: ["farmer"], detail: () => {
     const st = state["buddy/farmer/state"]?.state;
     return ["playing", "hold", "failed", "screener"].includes(st) ? FARMER_STATE[st].split(":")[0] : "";
   } },
 ];
+
+// The phone's link trouble, else a low battery off the charger.
+function phoneDetail() {
+  const s = state["buddy/phone/state"];
+  if (!s?.link) return "";
+  if (s.link !== "ok") return PHONE_LINK[s.link] ?? s.link;
+  return s.battery && s.battery.level <= 20 && !s.battery.charging ? `battery ${s.battery.level} %` : "";
+}
 
 // A Riftbound game running: what it waits for (buddy/game/state's status; table has no /state of its own).
 const GAME_DETAIL = { setup: "setup", dev_to_act: "your move", dev_to_reveal: "name a card", thinking: "thinking",
@@ -1237,11 +1308,12 @@ function render() {
     renderHue();
   } else if (current === "riftbound") {
     renderRiftbound();
+  } else if (current === "phone") {
+    renderPhone();
   } else {
     renderLights();
     renderMusic();
     renderSystem();
-    renderFarmer();
   }
 }
 

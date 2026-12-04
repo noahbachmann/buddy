@@ -20,6 +20,7 @@
     <nav class="tabs" aria-label="Pages">
       <a href="#" id="tab-dashboard">Dashboard</a>
       <a href="#hue" id="tab-hue">Hue</a>
+      <a href="#phone" id="tab-phone">Phone</a>
       <a href="#riftbound" id="tab-riftbound">Riftbound</a>
     </nav>
 
@@ -46,12 +47,22 @@
       </div>
       <div id="system" class="rooms"></div>
     </section>
+    </div>
 
-    <section aria-labelledby="farmer-title">
+    <div id="page-phone" hidden>
+    <section aria-labelledby="phone-title">
       <div class="section-head">
-        <h2 id="farmer-title">Farmer</h2>
+        <h2 id="phone-title">Phone</h2>
+        <span id="phone-user" class="muted"></span>
       </div>
-      <div id="farmer" class="rooms"></div>
+      <div id="phone"></div>
+    </section>
+
+    <section aria-labelledby="phone-services-title">
+      <div class="section-head">
+        <h2 id="phone-services-title">On the phone</h2>
+      </div>
+      <div id="phone-services" class="stack"></div>
     </section>
     </div>
 

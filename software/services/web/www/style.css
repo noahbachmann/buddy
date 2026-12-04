@@ -88,7 +88,7 @@ section { margin-top: 20px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .muted { color: var(--muted); font-size: 0.85rem; }
 
-.rooms { display: grid; gap: 12px; }
+.rooms, .stack { display: grid; gap: 12px; }
 @media (min-width: 640px) { .rooms { grid-template-columns: 1fr 1fr; } }
 
 .card {
@@ -211,7 +211,7 @@ input.warmth { accent-color: var(--muted); }
 
 /* system cards (1.17) */
 .card.offline { opacity: 0.55; }
-.meter-name { width: 2.8em; font-size: 0.85rem; color: var(--muted); }
+.meter-name { width: 3.6em; font-size: 0.85rem; color: var(--muted); }
 .meter { flex: 1; height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .meter-fill { height: 100%; border-radius: 4px; background: var(--on); transition: width 0.4s; }
 .meter-fill.warn { background: var(--bad); }

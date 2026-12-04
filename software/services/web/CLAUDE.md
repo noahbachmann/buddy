@@ -24,10 +24,10 @@ with their retained state. User-facing behaviour and troubleshooting: `docs/01-v
 | hue tab | `#hue`: scene editor and list (`scene_save` / `scene_delete`, `savingScene` toasts once the bridge reports it) |
 | music | Spotify card from `buddy/spotify/state`, progress bar runs locally from `progress.at`; `watchSpotify()` POSTs `{"action":"watch"}` every 20 s while the dashboard is visible (spotify only polls Spotify while watched) |
 | system | `renderSystem()`: one card per host from every `buddy/system(-<name>)?/state` (sorted by label; no fixed list: new hosts just appear), `meter()` bars for CPU/RAM/disk, throttle badges, card dims when that host's status isn't online. No chip in `SERVICE_CHIPS` (host names aren't fixed) |
-| farmer | `renderFarmer()`: one card from `buddy/farmer/state` (#103): state and wait, today's played/planned minutes, next session, the running session's screen and counts, battery, the last HUD reading. No buttons (`cmd` is `web: false`) |
+| phone | `#phone` (#122): `renderPhone()`: the phone card from `buddy/phone/state` (model, link, screen and the app in front by kind, battery/storage/RAM meters, Wi-Fi, uptime), who has the phone in the section head (`PHONE_SERVICES[].user`), then one card per entry of `PHONE_SERVICES` (fixed list like the chips; a new phone service = one entry). `farmerCard()` (#103): state flag, today's played/planned minutes, next session, the session's phase/screen/raids, the village (TH, % built, research, walls: `village` from the last export) and loot against the storages' caps (`reading`, kept between sessions). No buttons (`cmd` is `web: false`) |
 | services | `SERVICE_CHIPS`: fixed list of chips, each green when all its member services are `online`; beside the name the first member state that isn't `idle`, or the chip's own `detail()` (messenger: link trouble, else "2 open"; game (members game + table): the running game's status, "your move", "thinking", "paused") |
 | riftbound | `#riftbound` (#53), see below |
-| render | `render()` picks the page by `location.hash` (`PAGES`: dashboard / `#hue` / `#riftbound`; `page()`) |
+| render | `render()` picks the page by `location.hash` (`PAGES`: dashboard / `#hue` / `#phone` / `#riftbound`; `page()`) |
 
 `index.html` holds the static skeleton, including the forms: re-rendered inputs would lose typed text and focus.
 
