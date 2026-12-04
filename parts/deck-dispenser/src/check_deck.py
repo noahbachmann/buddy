@@ -13,7 +13,7 @@ Exports the placed pieces from assembly.scad and intersects (Manifold):
 - a card on the belts all the way in and out (draw, put back), a card on the lift under the comb, a card on the upper
   belts all the way in onto the deck.
 Exit 1 on any overlap. Canaries (must overlap): the lift 1 mm under its lowest (drum necks, bed grooves), the comb
-2 mm past out (garage's rear wall), the lift's fingers 11 mm wider (comb fingers), a card on the upper belts
+2 mm past out (garage's rear wall), the lift's fingers 7 mm wider (comb fingers, 3 off them), a card on the upper belts
 1 mm off centre (shelves), the cross drive's pulleys 1 mm into the front plates (frame, garage), the lever 4° past
 in (the comb: its slot ends there).
 """
@@ -145,7 +145,7 @@ def main() -> int:
             "lift 1 mm under its lowest vs drive drum + frame":
                 (piece("lift", lift_top=lo - 1) ^ (fixed["drive-drum"] + fixed["frame"])).volume(),
             "comb 2 mm past out vs garage": (piece("comb", comb=-2 / p["dk_stroke"]) ^ fixed["garage"]).volume(),
-            "lift fingers 11 wider vs comb in": (piece("lift", lift_top=rest, dk_lf_w=16) ^ combs[1.0]).volume(),
+            "lift fingers 7 wider vs comb in": (piece("lift", lift_top=rest, dk_lf_w=12) ^ combs[1.0]).volume(),
             "upper card 1 mm off centre vs the shelves": (box([p["dk_up_xout"], cy0 - 1, p["dk_up_belt"]],
                 [p["dk_up_xout"] + cw, cy0 - 1 + cd, p["dk_up_belt"] + p["card_t"]]) ^ fixed["garage"]).volume(),
             "cross pulleys 1 mm into the front plates": (piece("x-pulleys", dk_x_gap=-1) ^ (fixed["frame"] + fixed["garage"])).volume(),

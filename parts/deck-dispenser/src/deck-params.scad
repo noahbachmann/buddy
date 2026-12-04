@@ -41,8 +41,10 @@ dk_tab_x1   = dk_axis[0] + 21.5;          // tab out to the switch lever
 dk_wall_r   = dk_tab_x1 + 0.5;            // right wall's inner face: the lift motor fits between the rails
 
 // --- Comb: plate in the garage + fingers through the left wall; the hold's servo lever under the garage floor -----
-dk_cf_ys    = [for (o = [-40, -20, 0, 20, 40]) card_yc + o];
-dk_cf_w     = 5;
+// 3 fingers, 9 wide (Dev, 2026-12-04: fewer, thicker), at the centre and ± 20 (over the belt columns), 3 to the lift's
+// fingers (± 10, ± 30: they go down between the belts and can't move). The comb alone holds the deck to ± 24.5 of the card's 91.
+dk_cf_ys    = [for (o = [-20, 0, 20]) card_yc + o];
+dk_cf_w     = 9;
 dk_comb_in  = card_x0 + card[0] - 0.5;    // finger tips in: 1 short of the riser
 dk_comb_out = left_wall[1] - 0.5;         // out: inside the wall's slots, off the deck
 dk_stroke   = dk_comb_in - dk_comb_out;
