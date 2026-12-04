@@ -5,7 +5,9 @@
 Exports the placed pieces from assembly.scad, intersects the carriage and its nut (9 positions) with everything fixed
 (case with the border inserts, lift at push height, roller, motor, screw, a full pile (pile_max) on the lift), and the lift with
 its nut (lowest, 2 between, push height) and the pile with the box, the wall extension, motors, couplings, screw and
-the carriage at home. Exit 1 on any overlap.
+the carriage at home. The carriage at home also leans on its nut (the printed nut's play): LEAN mm at the plate's lower
+edge towards the lift, against the lift at every height (bench 2026-12-04: at 0.56 clearance the rising lift caught
+it). Exit 1 on any overlap.
 """
 
 from __future__ import annotations
@@ -30,6 +32,8 @@ FIXED = ["case", "border-h", "border-b", "frame", "back-plate", "gate-left", "dr
 HOME = ["case", "border-h", "border-b", "pusher-motor", "pusher-coupling", "pusher-screw", "pusher", "pusher-nut", "lift-motor",
         "lift-coupling", "lift-switch"]
 LIFT_BETWEEN = [50, 75]   # + lift_min and push_lift
+LEAN = 2.5                # mm, the plate's lower edge towards the lift (-X), carriage turned about its nut
+LEAN_CANARY = 3.5         # past the clearance (0.56 + push_clear): must hit
 
 
 def param(tmp: Path, expr: str) -> float:
@@ -50,6 +54,8 @@ def main() -> int:
         push_lift = param(tmp, "push_lift")
         lift_min = param(tmp, "lift_min")
         card_y = [param(tmp, "card_yc - card[1] / 2"), param(tmp, "card_yc + card[1] / 2")]
+        screw_z = param(tmp, "pu_screw_z")
+        nut_xc = param(tmp, "(nut_x[0] + nut_x[1]) / 2")
 
         def piece(name: str, **defs) -> m3.Manifold:
             out = tmp / f"{name}-{len(list(tmp.iterdir()))}.stl"
@@ -57,6 +63,15 @@ def main() -> int:
             mesh = trimesh.load_mesh(out)
             if not mesh.is_watertight:
                 sys.exit(f"{name}: not watertight, can't check it")
+            return solid(mesh)
+
+        def leaned(lean: float) -> m3.Manifold:
+            # carriage at home turned about a Y axis through its nut, lower edge `lean` towards -X
+            out = tmp / f"lean-{len(list(tmp.iterdir()))}.stl"
+            scad.export_stl(HERE / "assembly.scad", out, {"part": "pusher", "lift_top": push_lift})
+            mesh = trimesh.load_mesh(out)
+            angle = np.arcsin(lean / (screw_z - push_lift))
+            mesh.apply_transform(trimesh.transformations.rotation_matrix(angle, [0, 1, 0], [nut_xc, 0, screw_z]))
             return solid(mesh)
 
         def lift(top: float) -> m3.Manifold:
@@ -78,13 +93,19 @@ def main() -> int:
         lifts = [(f"lift at {t:.2f}", lift(t)) for t in [lift_min, *LIFT_BETWEEN, push_lift]]
         for (a, ma), (b, mb) in itertools.product([*lifts, ("pile", pile)], home.items()):
             hits.append((f"{a} x {b}", (ma ^ mb).volume()))
-        # self-test: 1 mm too high a lift must hit the plate
+        lean = leaned(LEAN)
+        for a, ma in lifts:
+            hits.append((f"{a} x pusher leaning {LEAN} mm", (ma ^ lean).volume()))
+        # self-tests: 1 mm too high a lift must hit the plate; so must the lift at push height under a plate leaning
+        # past the clearance (the plate's lower edge is level with the lift's top only at push height)
         canary = (piece("pusher", push=0.5) ^ lift(push_lift + 1)).volume()
+        lean_canary = (lifts[-1][1] ^ leaned(LEAN_CANARY)).volume()
     bad = [(n, v) for n, v in hits if v > 1e-3]
     for n, v in bad:
         print(f"{n}: {v:.2f} mm³")
-    print(f"{len(hits)} pairs, {len(bad)} overlapping; lift at z {push_lift:.2f}; canary (lift +1 mm) {canary:.0f} mm³")
-    return 1 if bad or canary < 1 else 0
+    print(f"{len(hits)} pairs, {len(bad)} overlapping; lift at z {push_lift:.2f}; canaries: lift +1 mm {canary:.0f} mm³, "
+          f"pusher leaning {LEAN_CANARY} mm {lean_canary:.1f} mm³")
+    return 1 if bad or canary < 1 or lean_canary < 1e-3 else 0
 
 
 if __name__ == "__main__":
