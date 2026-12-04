@@ -13,7 +13,8 @@ Exports the placed pieces from assembly.scad and intersects (Manifold):
   belts all the way in onto the deck.
 Rack and pinion mesh (no tooth phase in the model): checked by construction, not here. Exit 1 on any overlap.
 Canaries (must overlap): the lift 1 mm under its lowest (drum necks, bed grooves), the comb 2 mm past out (garage's
-rear wall), the lift's fingers 11 mm wider (comb fingers), a card on the upper belts 1 mm off centre (shelves).
+rear wall), the lift's fingers 11 mm wider (comb fingers), a card on the upper belts 1 mm off centre (shelves), the
+cross drive's pulleys 1 mm into the front plates (frame, garage).
 """
 
 from __future__ import annotations
@@ -33,14 +34,15 @@ from cad import scad
 HERE = Path(__file__).resolve().parent
 FIXED = ["case", "border", "frame", "back-plate", "drive-drum", "idler-drum", "motor-gear", "gate-left", "motor", "pins",
          "belts", "lift-motor", "lift-coupling", "lift-screw", "lift-switch", "garage", "pinion", "comb-motor",
-         "up-inner-drum", "up-outer-drum", "up-belts", "up-pins", "up-motor", "skr"]
+         "up-inner-drum", "up-outer-drum", "up-belts", "up-pins", "x-pulleys", "x-stubs", "x-belt", "skr"]
 # pairs that touch or mesh on purpose
 MESH = {frozenset(p) for p in [
     ("drive-drum", "motor-gear"), ("pins", "frame"), ("pins", "back-plate"), ("pins", "drive-drum"), ("pins", "idler-drum"),
     ("belts", "drive-drum"), ("belts", "idler-drum"), ("motor", "motor-gear"), ("motor", "back-plate"),
     ("lift-motor", "lift-coupling"), ("lift-coupling", "lift-screw"), ("pinion", "comb-motor"),
     ("up-pins", "garage"), ("up-pins", "up-inner-drum"), ("up-pins", "up-outer-drum"), ("up-belts", "up-inner-drum"),
-    ("up-belts", "up-outer-drum"), ("up-motor", "up-outer-drum"), ("up-motor", "garage"), ("comb-motor", "garage"),
+    ("up-belts", "up-outer-drum"), ("comb-motor", "garage"), ("x-stubs", "idler-drum"), ("x-stubs", "up-outer-drum"),
+    ("x-stubs", "x-pulleys"), ("x-belt", "x-pulleys"),
     ("gate-left", "frame"), ("gate-left", "back-plate"), ("lift-switch", "case"), ("lift-motor", "case")]}
 COMBS = [0, 0.25, 0.5, 0.75, 1.0]
 
@@ -144,6 +146,7 @@ def main() -> int:
             "lift fingers 11 wider vs comb in": (piece("lift", lift_top=rest, dk_lf_w=16) ^ combs[1.0]).volume(),
             "upper card 1 mm off centre vs the shelves": (box([p["dk_up_xout"], cy0 - 1, p["dk_up_belt"]],
                 [p["dk_up_xout"] + cw, cy0 - 1 + cd, p["dk_up_belt"] + p["card_t"]]) ^ fixed["garage"]).volume(),
+            "cross pulleys 1 mm into the front plates": (piece("x-pulleys", dk_x_gap=-1) ^ (fixed["frame"] + fixed["garage"])).volume(),
         }
     bad = [(k, v) for k, v in hits if v > 1e-3]
     for k, v in bad:
