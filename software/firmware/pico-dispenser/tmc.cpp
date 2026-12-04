@@ -15,6 +15,9 @@ namespace pico_dispenser {
 namespace {
 
 constexpr uint32_t byte_timeout_us = 2000;  // a byte at 115200 takes 87 µs; the reply starts within ~8 bit times
+// Quiet bus after every datagram, written or answered. Measured on the SKR Pico (2026-12-04): 100 µs lost 1–6 of
+// DRIVER's 6 writes and every read straight after a read; 1 ms: 60/60 DRIVERs clean. Costs ~9 ms per DRIVER.
+constexpr uint32_t datagram_gap_us = 1000;
 
 uart_inst_t* port() { return uart1; }
 
@@ -47,7 +50,7 @@ void Tmc::drain() {
 void Tmc::write(uint8_t addr, uint8_t reg, uint32_t value) {
     drain();
     send(tmc::write(addr, reg, value));
-    sleep_us(100);  // the driver needs a short pause between datagrams (SENDDELAY)
+    sleep_us(datagram_gap_us);
 }
 
 std::optional<uint32_t> Tmc::read(uint8_t addr, uint8_t reg) {
@@ -56,6 +59,7 @@ std::optional<uint32_t> Tmc::read(uint8_t addr, uint8_t reg) {
     tmc::Reply reply{};
     for (auto& b : reply)
         if (!get(b)) return std::nullopt;
+    sleep_us(datagram_gap_us);
     return tmc::parse_reply(reply, reg);
 }
 
