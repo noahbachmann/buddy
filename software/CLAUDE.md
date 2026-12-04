@@ -71,7 +71,7 @@ No unit tests on the Pico: the logic that can break (protocol) lives in the shar
 
 | File | What |
 |---|---|
-| `CMakeLists.txt` | Like pico-motion; `-DROLE=hand\|deck` (required) → `BUDDY_ROLE_*`, `USBD_PRODUCT` "Buddy <role> dispenser", `buddy-dispenser-<role>.uf2` |
+| `CMakeLists.txt` | Like pico-motion; `-DROLE=hand\|deck` (required) → `BUDDY_ROLE_*`, `USBD_PRODUCT` "rift-<role>-disp" (udev link of the same name; the SDK cuts USB strings at 19 chars), `buddy-dispenser-<role>.uf2` |
 | `board.hpp` | Sockets X/Y/Z/E (STEP/DIR/EN, UART address) from the wiring sheet; per role what each axis is and how it homes (`Home::sw` / `stall` / `none` / `absent`) |
 | `tmc.*` | The four TMC2209s on uart1 (GPIO8/9, single wire: every byte echoes): `configure()` writes 6 registers, checks IFCNT; `read()` |
 | `axes.*` | 40 kHz repeating timer: per axis `stepper::Ramp`, STEP pulse one tick high, stop pin watched (switch from the first step, DIAG after 150 ms blanking); `poll()` reports done / homed / stall / home timeout |

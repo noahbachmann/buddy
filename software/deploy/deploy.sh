@@ -5,7 +5,7 @@
 #   --setup     run deploy/pi/setup.sh on the Pi first (asks for your sudo password)
 #   --firmware  build the Pico firmware on the Pi and flash the boards; alone: no services. Boards: motion
 #               (firmware/pico-motion, D17), hand, deck (firmware/pico-dispenser per role, D24). Bare: every board
-#               that's connected (its /dev/buddy-* link). A board in BOOTSEL or with other firmware has no link yet:
+#               that's connected (its /dev/buddy-pico or /dev/rift-*-disp link). A board in BOOTSEL or with other firmware has no link yet:
 #               name it, alone (picotool then flashes the only Pico it finds).
 #   service     e.g. "ears"; default: all services in SERVICES (off ones like screener only when named)
 #
@@ -59,7 +59,7 @@ for b in ${named:-motion hand deck}; do
     if [[ "$b" == motion ]]; then
         src=src/firmware/pico-motion; build=build-pico; uf2=buddy-motion.uf2; dev=/dev/buddy-pico; role=()
     else
-        src=src/firmware/pico-dispenser; build="build-dispenser-$b"; uf2="buddy-dispenser-$b.uf2"; dev="/dev/buddy-$b"
+        src=src/firmware/pico-dispenser; build="build-dispenser-$b"; uf2="buddy-dispenser-$b.uf2"; dev="/dev/rift-$b-disp"
         role=(-DROLE="$b")
     fi
     if [[ -z "$named" && ! -e "$dev" ]]; then
@@ -79,7 +79,7 @@ for b in ${named:-motion hand deck}; do
 done
 [[ $flashed -gt 0 ]] || { echo "no board connected: name one (--firmware=hand) to flash a Pico in BOOTSEL"; exit 1; }
 REMOTE
-    [[ ${#services[@]} -gt 0 ]] || { echo "✓ firmware flashed. Check: ssh buddy ls -l /dev/buddy-*"; exit 0; }
+    [[ ${#services[@]} -gt 0 ]] || { echo "✓ firmware flashed. Check: ssh buddy ls -l /dev/buddy-pico /dev/rift-*"; exit 0; }
 fi
 
 echo "→ build, install, restart: ${services[*]}"

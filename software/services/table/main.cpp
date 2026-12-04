@@ -88,7 +88,7 @@ struct Config {
         return t;
     }();
     std::uint64_t seed = static_cast<std::uint64_t>(env_int("BUDDY_TABLE_SIM_SEED", 0));  // 0 = random
-    std::string hand_device = env_string("BUDDY_TABLE_HAND_DEVICE", "/dev/buddy-hand");
+    std::string hand_device = env_string("BUDDY_TABLE_HAND_DEVICE", "/dev/rift-hand-disp");
     std::string deck_device = env_string("BUDDY_TABLE_DECK_DEVICE", "");  // "": no deck dispenser yet (#94)
     // the drivers stay on (pinged) this long after the last command; then the boards turn them off and the next
     // command homes again

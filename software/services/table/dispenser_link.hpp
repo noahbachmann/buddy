@@ -1,5 +1,5 @@
 #pragma once
-// The Pi end of the dispenser protocol on /dev/buddy-hand or /dev/buddy-deck: a Board over the shared LineLink.
+// The Pi end of the dispenser protocol on /dev/rift-hand-disp or /dev/rift-deck-disp: a Board over the shared LineLink.
 // Opens on first use and after a lost link (HELLO: protocol version and role must match); a reconnect, `* BOOT` or
 // `* OFF` bumps epoch(). One request in flight; a move waits for its DONE/STALL/FAULT with a timeout from its length.
 

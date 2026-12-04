@@ -88,7 +88,7 @@ TEST(DispenserLink, TheWrongBoardIsRefused) {
 }
 
 TEST(DispenserLink, MissingDevice) {
-    DispenserLink link("hand", "/nonexistent/buddy-hand");
+    DispenserLink link("hand", "/nonexistent/rift-hand-disp");
     EXPECT_THROW(link.epoch(), HardwareError);
 }
 
