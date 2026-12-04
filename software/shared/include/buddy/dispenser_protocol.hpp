@@ -15,7 +15,7 @@
 //               <id> STOP <axis>|*                         at once, no ramp
 //               <id> OFF <axis>|*                          driver off; a homed axis forgets its home
 //   board → Pi  <id> OK | <id> OK buddy-dispenser <fw> <protocol> <role>
-//               <id> OK status <pos> <homed> <moving> <switch> <sg> | <id> ERR <reason>
+//               <id> OK status <pos> <homed> <moving> <pin> <sg> | <id> ERR <reason>   pin: switch or DIAG high
 //               * DONE <axis> <pos> | * HOMED <axis> | * STALL <axis> <pos> | * FAULT <axis> <reason>
 //               * OFF <reason> | * BOOT <fw> <role> [watchdog]
 //

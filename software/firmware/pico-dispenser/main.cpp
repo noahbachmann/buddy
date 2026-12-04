@@ -53,7 +53,7 @@ std::string_view handle(std::string_view text, bd::Line& out) {
             break;
         case bd::Op::status: {
             bd::AxisStatus s{.pos = axes.position(a), .homed = axes.homed(a), .moving = axes.moving(a),
-                             .sw = role.axes[a].home == Home::sw && axes.pin_high(a)};
+                             .sw = Axes::has_home(a) && axes.pin_high(a)};
             if (axes.configured(a)) {
                 if (const auto sg = tmc.read(sockets[a].uart_addr, buddy::tmc2209::reg::sg_result)) s.sg = static_cast<int>(*sg & 0x3FF);
             }
