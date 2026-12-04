@@ -31,7 +31,7 @@ public:
     static bool has_home(int a) { return role.axes[a].home == Home::sw || role.axes[a].home == Home::stall; }
 
     bool configured(int a) const { return state_[a].configured; }
-    void set_configured(int a) { state_[a].configured = true; }
+    void set_configured(int a, bool ok) { state_[a].configured = ok; }
     bool homed(int a) const { return state_[a].homed; }
     bool limited(int a) const { return state_[a].lim_min < state_[a].lim_max; }
     void limit(int a, int32_t lo, int32_t hi) { state_[a].lim_min = lo, state_[a].lim_max = hi; }

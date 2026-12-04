@@ -64,8 +64,10 @@ std::string_view handle(std::string_view text, bd::Line& out) {
             const DriverConfig c{.run_ma = static_cast<uint16_t>(r.a), .hold_ma = static_cast<uint16_t>(r.b),
                                  .microsteps = static_cast<uint16_t>(r.c), .stall = static_cast<uint8_t>(r.d),
                                  .invert = r.e != 0};
-            if (!tmc.configure(sockets[a].uart_addr, c)) return err(bd::Error::driver);
-            axes.set_configured(a);
+            // a failed write can leave the driver half set (direction, current): no moves until a DRIVER succeeds
+            const bool ok = tmc.configure(sockets[a].uart_addr, c);
+            axes.set_configured(a, ok);
+            if (!ok) return err(bd::Error::driver);
             break;
         }
         case bd::Op::limit:
