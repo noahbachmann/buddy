@@ -1,3 +1,11 @@
 # cad build playfield / cad render playfield (parts/CLAUDE.md). Built in the hand dispenser's frame; includes both
 # dispensers' libs: a param change there moves the docks here (check_reach.py).
 assembly = "assembly.scad"
+
+[parts.foot]
+[parts.mount]
+
+# Print plates (`parts/cad plate playfield` → the module root). Settings per plate: README → Print.
+[plates.1-head]
+note = "PETG · 0.20 mm · 4 walls · 25 % · no supports · textured PEI · foot (upside down) and the head's mount (on its back plate)"
+parts = ["foot", "mount"]

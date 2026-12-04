@@ -14,8 +14,10 @@ Checked (any overlap > 0.001 mm³ fails):
 - the bridge and the carriage over their whole travel;
 - the head low on the mat at its corners, turned 0, 45 and 90.
 Bury needs the hold's roof open (#125): reported, not counted; it's checked against everything but the hold's garage.
+Also the head against its own carriage over the stroke, and the stop pin: free from 0° to 90° in the mount.
 Canaries (must overlap): the foot 0.5 into the hand's garage floor at the take, the head 1 past the deck's garage at
-the put back, the recycled card 1 off centre (shelves), travel 5 lower (the deck's upper frame).
+the put back, the recycled card 1 off centre (shelves), the pin 3° past either stop (the servo's overdrive), travel 5
+lower (the deck's upper frame).
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ ROOT = HERE.parent.parent
 FIXED = ["field", "guides", "posts", "ybeams", "yrails"]
 BRIDGE = ["yblocks", "bridge", "xrail"]
 CARRIAGE = ["xblock", "cplate", "zblock", "zmotor", "zscrew"]
-HEAD = ["arm", "servo", "mount", "foot", "cup"]
+HEAD = ["arm", "servo", "mount", "foot", "pin", "cup"]
 WRAPS = {"yblocks": {"yrails"}}   # a block round its rail
 NAMES = ["pf_deck_dy", "pf_lanes[0]", "pf_lanes[1]", "pf_garage[0]", "pf_garage[1]", "pf_reach", "pf_tip", "pf_cup[0]",
          "pf_hz_low", "pf_hz_high", "pf_lift", "pf_top", "pf_take_x", "pf_put_x", "pf_recyc_x", "pf_bury_x",
@@ -100,6 +102,7 @@ def main() -> int:
         carriage = {k: piece(k) for k in CARRIAGE}
         head = {t: {k: piece(k, turn=t) for k in HEAD} for t in (0, 45, 90)}
         cards = {t: piece("card", turn=t) for t in (0, 45, 90)}
+        pins_past = {t: piece("pin", turn=t) for t in (-3, 93)}   # the servo's overdrive
         hand = bodies(ROOT / "dispenser/src/hand-dispenser.stl", 0, "hand")
         deck = bodies(ROOT / "deck-dispenser/src/deck-dispenser.stl", p["pf_deck_dy"], "deck")
         disp = {**hand, **deck}
@@ -201,6 +204,19 @@ def main() -> int:
     roof = sum(v for v in (((m ^ hand[g]).volume() for g in gar_body
                             for m in swept((ax, lanes[0], high, 0, True), (ax, lanes[0], bury_hz, 0, True)).values())))
 
+    # the head against its own carriage and bridge, over the whole stroke and both turns (the arm runs in its block)
+    for t in (0, 90):
+        for a, b in [(low, high)]:
+            for k, m in swept((0, 0, a, t, True), (0, 0, b, t, True)).items():
+                if k in HEAD or k == "card":
+                    own = {o: v for o, v in moved((0, 0, a, t, False)).items() if o in BRIDGE + CARRIAGE}
+                    check(f"stroke {t}° {k}", m, {o: v for o, v in own.items() if not (k == "arm" and o == "zblock")})
+
+    # the stops: the pin swings free from 0° to 90° and meets the mount's walls just past either end
+    for t in (0, 45, 90):
+        check(f"pin {t}°", head[t]["pin"], {"mount": head[0]["mount"]})
+    past = {t: (m ^ head[0]["mount"]).volume() for t, m in pins_past.items()}
+
     # canaries
     take_ax = p["pf_take_x"] - R
     into_floor = p["gar_floor[0]"] - p["pf_foot_top"] + 0.5
@@ -212,6 +228,8 @@ def main() -> int:
                 for m in moved((p["pf_put_x"] - R + 3, lanes[1], set_hz + lift, 0, False)).values()),
         "recycled card 1 off centre (shelves)":
             sum((moved((p["pf_recyc_x"] - R, lanes[1] + 1, rec_hz, 0, True))["card"] ^ v).volume() for v in deck.values()),
+        "pin 3° past 0° (left wall)": past[-3],
+        "pin 3° past 90° (right wall)": past[93],
         "travel 5 lower (the deck's upper frame)":
             sum((m ^ v).volume() for v in deck.values()
                 for m in swept((p["pf_cx[0][1]"] - R, p["pf_cy[0][0]"], high - 5, 0, True),

@@ -33,13 +33,24 @@ pf_cup      = [16, 16];      // bellows cup: diameter, tip .. foot's underside �
 pf_press    = 2;             // tip pressed under the card's top on a pick (the bellows give; the model's cup is rigid
                              // and stops at contact)
 pf_lift     = 3;             // card lifted this much before the head moves
-pf_foot_t   = 7;             // blade thickness (the tube in a groove on top)
+pf_foot_t   = 8;             // blade thickness (the air channel inside it)
 pf_foot_w   = 18;            // blade width
 pf_tip      = 12;            // blade past the cup's centre
-pf_hub_d    = 22;            // hub round the axis (the horn in a pocket in its top)
+pf_hub_d    = 24;            // hub round the axis: the horn in a pocket in its top, the tube's socket in its side
+pf_hub_z0   = 8;             // hub's underside over the cup tip (deeper than the blade: room for the socket)
+pf_stud     = [5, 6.5, 5];   // the cup's stud under the blade: shaft d, head d, length ⚠️ the cup's neck
+pf_chan     = 2.5;           // air channel: stud -> blade -> socket
+pf_sock     = [3.9, 8];      // tube socket (silicone 4 × 2, pressed in, a drop of silicone): d, depth ⚠️
+pf_sock_y   = 5;             // socket and channel off the axis (the horn screw's counterbore on it)
+pf_horn_cb  = [4.5, 12];     // horn screw (M2 × 8) from below: counterbore d, depth from the hub's underside
 pf_srv_clr  = 0.3;           // servo body in its mount, per side
-pf_mount_t  = 3;             // mount walls
+pf_mount_t  = 3;             // mount's back plate (screwed to the arm's lower end)
 pf_turns    = [0, 90];       // the hard stops (°, about +Z)
+// Stops: an M3 × 6 cap screw in the hub's top is the pin; it swings through the front, between the mount's two side
+// walls, and their front faces stop it at 0° and 90°. The servo is set 3° past each (it presses the pin on the face).
+pf_pin      = [10.5, 225, 5.5, 3];   // pin: radius, angle at 0°, head d, head height
+pf_wall_x   = [servo_body[1] / 2 + pf_srv_clr, 13.5];   // side walls (x, each side): beside the servo .. outside
+pf_rail_z   = [15, 35];      // the arm's M3 holes over its lower end (MGN9: 20 apart; cut it 15 before a hole) ⚠️
 
 // --- Z: the arm ---------------------------------------------------------------------------------------------------
 // The arm is an MGN9 rail that moves with the head; its block sits on the X carriage, above everything the head
@@ -64,18 +75,18 @@ pf_ybeam_z  = pf_hz_high + pf_cup[1] + pf_foot_t + 2;   // Y beams' underside: o
                                                      // foot reaches +X past the right beam)
 pf_bridge_z = pf_ybeam_z + pf_ext + pf_mgn12[3];  // bridge beam's underside: on the Y blocks
 pf_plate_t  = 5;             // X carriage plate
-// The servo's long side along Y, shaft at its front end (-Y): its body runs back from the axis to the mount's wall on
-// the arm's front face. Narrow in X (what goes towards a garage), the tabs to the front and back.
-pf_arm_dy   = servo_body[0] - servo_shaft + pf_srv_clr + pf_mount_t + pf_mgn9[3] + pf_plate_t + pf_mgn12[3];   // axis .. bridge's front face
+// The servo's long side along Y, shaft at its front end (-Y): its body runs back from the axis, its back tab 0.5 off
+// the mount's back plate on the arm's front face. Narrow in X (what goes towards a garage).
+pf_rail_face = servo_body[0] - servo_shaft + (servo_tabs[0] - servo_body[0]) / 2 + 0.5 + pf_mount_t;   // arm's front face (y)
+pf_arm_dy   = pf_rail_face + pf_mgn9[3] + pf_plate_t + pf_mgn12[3];   // axis .. bridge's front face
 pf_cplate_x = [-60, 15];     // carriage plate, relative to the axis (the Z motor on its -X side)
 pf_zmotor   = [42.3, 40];    // 17HS4401: square, body length
-pf_zmotor_x = -35;           // its axis, relative to the head's
+pf_zmotor_x = -38;           // its axis, relative to the head's (clear of the mount)
 pf_post_clr = 10;            // right posts .. the dispensers
 
 // Head positions (axis, x and y) the jobs need, from the cards' places:
 pf_take_x   = idler_x - card[0] / 2;                          // a taken card's centre: pushed out until it leaves the belts
-pf_head_px  = servo_body[1] / 2 + pf_srv_clr + pf_mount_t;  // head's +X extent from the axis over a garage's floor (the
-                                                            // hub, wider, passes under it)
+pf_head_px  = pf_wall_x[1];  // head's +X extent from the axis over a garage's floor (the hub, under it, is narrower)
 pf_put_x    = pf_garage[1] - 2 - pf_head_px + pf_reach;       // put back: cup as far in as the head clears the deck's garage
 pf_recyc_x  = (dk_up_xout + dk_up_xin) / 2;                   // recycle: the card's centre between the upper drums
 pf_bury_x   = gar_x[1] - 0.5 - card[0] / 2;                   // bury (proposal): set down 0.5 left of the wall, then slid

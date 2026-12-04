@@ -30,6 +30,7 @@ module piece(name) {
   else if (name == "servo")  pf_servo(ax, ay, hz);
   else if (name == "mount")  pf_mount(ax, ay, hz);
   else if (name == "foot")   pf_foot(ax, ay, hz, turn);
+  else if (name == "pin")    pf_pin(ax, ay, hz, turn);
   else if (name == "cup")    pf_cup(ax, ay, hz, turn);
   else if (name == "card")   if (carry) pf_card(ax, ay, hz, turn);
 }
@@ -44,7 +45,7 @@ else {
   color("dimgray") { piece("yrails"); piece("xrail"); piece("arm"); piece("zmotor"); piece("servo"); }
   color("steelblue") { piece("yblocks"); piece("xblock"); piece("zblock"); }
   color("orange") { piece("cplate"); piece("mount"); piece("foot"); }
-  color("black") piece("cup");
+  color("black") { piece("cup"); piece("pin"); }
   color("white") piece("card");
   color("silver") piece("zscrew");
 }
