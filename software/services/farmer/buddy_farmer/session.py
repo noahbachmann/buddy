@@ -32,6 +32,7 @@ from .store import Store
 from .templates import Templates
 
 GEM_SOURCE_S = 600   # a gem change is put down to what the session did this long before it
+NO_ATTACK_HOLD = 2   # My Army without Attack! this often in a session → hold (12-04: a tutorial hid it 2 days)
 RAID_ROOM = 300_000  # gold + elixir room a raid needs (offers ~530k, ~half won): less → no raid
 HUD_SETTLE = 10      # HUD read pairs tried until the numbers stop counting (0.3 s apart)
 ARMY = ("army_dragons10", "army_rage3", "army_poison1")   # My Army holding the farming army (#104)
@@ -137,6 +138,7 @@ class Session:
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
         self._blind = False             # offers stopped reading this session: no more searches (each costs gold)
         self._full_noted = False        # "storages full" stored once a session
+        self._no_attack = 0             # My Army opened without Attack! this session
         self._gold: int | None = None   # our gold, last two agreeing reads (HUD: village and scout view)
         self._builders: tuple[int, int] | None = None   # free/total, last reading
         self._lab: tuple[int, int] | None = None        # the lab's free/1, last reading
@@ -632,7 +634,10 @@ class Session:
         self.sleep(self.human.delay("read"))
         self.tap(menu, "find", farm=True)
         army = self.look()   # Find a Match opens My Army first: the search starts at its Attack! (seen 2026-11-30)
-        if army.kind != Kind.ARMY or "army_attack" not in army.hits:
+        if army.kind != Kind.ARMY:
+            return
+        if "army_attack" not in army.hits:
+            self._missing_attack()
             return
         if raid and not self._army_ok:
             army = self._ensure_army(army)
@@ -678,6 +683,19 @@ class Session:
                 return
             t0 = self.clock()
             self.tap(scout, "next", farm=True)
+
+    def _missing_attack(self) -> None:
+        """My Army from Find a Match without Attack!: something covers it (12-02 → 12-04: the Hero Hall's tutorial,
+        its guide over the button, every sitting closed quietly for two days). Stored with its frame; the second
+        time in a session holds for Dev."""
+        self._no_attack += 1
+        name = self._save_frame("no-attack")
+        self.store.add_event(self.sid, "no_attack", f"My Army without Attack!, frame unknown/{name}.png",
+                             ts=self.clock())
+        self.log("My Army without Attack!")
+        if self._no_attack >= NO_ATTACK_HOLD:
+            self._hold(hubmod.UNKNOWN, "My Army without Attack! (a tutorial over it?)")
+            raise End(HOLD, "no attack")
 
     # --- raids (#104) ---
 

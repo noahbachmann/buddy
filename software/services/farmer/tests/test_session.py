@@ -297,6 +297,18 @@ def test_a_scout_sitting_reads_each_base_then_ends_without_an_attack(tpl, tmp_pa
     assert all(r[5] > 0 for r in rows) and s.status.searches == 3
 
 
+def test_my_army_without_attack_is_stored_then_held_the_second_time(tpl, tmp_path):
+    covered = ["army_tab", "army_close"]   # 12-04: the Hero Hall's tutorial over Attack!
+    once = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], covered, VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path / "a", once, minutes=5, mode="scout", sitting_gap_s=(600, 600))
+    assert reason == sess.PLANNED and hub.holds == [] and s.store.searches() == []
+    assert [e[0] for e in s.store.db.execute("SELECT kind FROM events WHERE kind = 'no_attack'")] == ["no_attack"]
+    assert any("no-attack" in f.name for f in (tmp_path / "a" / "unknown").glob("*.png"))
+    twice = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], covered, VILLAGE, ["battle_find"], covered])
+    s, reason, hub, _ = run(tpl, tmp_path / "b", twice, minutes=30, mode="scout", sitting_gap_s=(60, 60))
+    assert reason == sess.HOLD and len(hub.holds) == 1 and ("army", "attack") not in acts(s)
+
+
 def test_idle_mode_never_searches(tpl, tmp_path):
     phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK] + scouting(3) + [VILLAGE])
     s, _, _, _ = run(tpl, tmp_path, phone, minutes=5, mode="idle")
