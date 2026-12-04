@@ -31,9 +31,9 @@ void Axes::init() {
             const uint8_t pin = role.axes[a].pin;
             gpio_init(pin);
             gpio_set_dir(pin, GPIO_IN);
-            // switch: NC to ground, the pull-up reads high once pressed (or a broken wire: also "home", safe side);
+            // switch: pull-up, NC reads high once pressed (a broken wire too: safe side), NO low (pin_high inverts);
             // DIAG: the driver drives it, a pull-down keeps a missing jumper from reading "stall"
-            if (role.axes[a].home == Home::sw) gpio_pull_up(pin);
+            if (is_switch(a)) gpio_pull_up(pin);
             else gpio_pull_down(pin);
         }
     }
@@ -42,7 +42,7 @@ void Axes::init() {
     add_repeating_timer_us(-static_cast<int64_t>(1'000'000 / buddy::stepper::tick_hz), on_timer, nullptr, &timer);
 }
 
-bool Axes::pin_high(int a) const { return has_home(a) && gpio_get(role.axes[a].pin); }
+bool Axes::pin_high(int a) const { return has_home(a) && gpio_get(role.axes[a].pin) != (role.axes[a].home == Home::sw_no); }
 
 bool Axes::any_enabled() const {
     for (const auto& s : state_)
@@ -70,7 +70,7 @@ void Axes::start(int a, int32_t steps, uint32_t speed, uint32_t accel, bool homi
     triggered_[a] = false;
     finished_[a] = false;
     // a switch is watched from the first step; a stall only after the blanking time (poll() arms it)
-    watch_[a] = role.axes[a].home == Home::sw && homing;
+    watch_[a] = is_switch(a) && homing;
     ramp_[a].start(static_cast<uint32_t>(steps < 0 ? -steps : steps), speed, accel);
     restore_interrupts(irq);
     state_[a].homing = homing;
@@ -141,7 +141,7 @@ void Axes::tick() {
             step_high_[a] = false;
         }
         if (!ramp_[a].active()) continue;
-        if (watch_[a] && gpio_get(role.axes[a].pin)) {
+        if (watch_[a] && pin_high(a)) {
             ramp_[a].stop();
             triggered_[a] = true;
             finished_[a] = true;

@@ -28,7 +28,8 @@ public:
     void init();  // pins, all disabled, the timer started
 
     static bool exists(int a) { return a >= 0 && a < 4 && role.axes[a].home != Home::absent; }
-    static bool has_home(int a) { return role.axes[a].home == Home::sw || role.axes[a].home == Home::stall; }
+    static bool is_switch(int a) { return role.axes[a].home == Home::sw || role.axes[a].home == Home::sw_no; }
+    static bool has_home(int a) { return is_switch(a) || role.axes[a].home == Home::stall; }
 
     bool configured(int a) const { return state_[a].configured; }
     // stall: StallGuard on (DRIVER's threshold > 0). Off, a stall axis never stops on DIAG: its HOME runs all its
@@ -44,7 +45,7 @@ public:
     bool any_enabled() const;
     bool any_moving() const;
     int32_t position(int a) const { return pos_[a]; }
-    bool pin_high(int a) const;  // the stop pin now (switch pressed / stall)
+    bool pin_high(int a) const;  // the stop pin active now (switch pressed, NO or NC / stall)
 
     void move(int a, int32_t steps, uint32_t speed, uint32_t accel, uint32_t now_ms);
     void home(int a, int32_t steps, uint32_t speed, uint32_t now_ms);

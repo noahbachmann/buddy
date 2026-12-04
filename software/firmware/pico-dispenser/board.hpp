@@ -27,7 +27,8 @@ inline constexpr uint32_t uart_baud = 115'200;      // TMC2209 detects the baud 
 enum class Home : uint8_t {
     absent,  // no motor on this socket for the role: bad-axis
     none,    // never homes, no limits (the roller: a belt that runs either way)
-    sw,      // a switch: high = pressed (NC to ground, pull-up)
+    sw,      // a switch, NC to ground, pull-up: high = pressed. A broken wire reads pressed: the safe side
+    sw_no,   // a switch, NO to ground, pull-up: low = pressed. A broken wire reads released ⚠️
     stall,   // StallGuard on the driver's DIAG pin (high = stall), with the socket's DIAG jumper fitted
 };
 
@@ -43,7 +44,8 @@ struct Role {
 
 // Hand dispenser (#93, parts/dispenser/README.md): pusher X homes against the right wall's skin by stall (X-DIAG →
 // GPIO4), roller Y never homes, lift Z homes down onto the switch on Z-STOP (GPIO25). E: the spare (graveyard hold, later).
-inline constexpr Role hand{"hand", {{{Home::stall, 4}, {Home::none, 0}, {Home::sw, 25}, {Home::absent, 0}}}};
+// Dev's endstop board (#100) closes S to − when pressed (bench 2026-12-04): NO.
+inline constexpr Role hand{"hand", {{{Home::stall, 4}, {Home::none, 0}, {Home::sw_no, 25}, {Home::absent, 0}}}};
 
 // Deck dispenser (#94, concept only): ⚠️ provisional, like the hand dispenser's roller and lift until it's designed.
 inline constexpr Role deck{"deck", {{{Home::absent, 0}, {Home::none, 0}, {Home::sw, 25}, {Home::absent, 0}}}};
