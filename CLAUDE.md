@@ -91,11 +91,12 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 3. Phase 5 (#95, #125): changes from Dev's review; gantry parts, field tiles, dowel blocks; then the follow-ups (#129
    firmware role `field`, #126 table's head sequences, #127 the hold's open roof, #128 the Pi under the field).
 4. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes").
-5. Farmer (#101): #110 first (TH8's follow-ups: the season ledger, the missing row templates, a clean day); #117's live checks (a session moved to a finish; a sale upgrade's end matches the game); live checks of the 12-02 fixes: the layout re-applied by the bot after its next new piece (#111: tray drop offset, walked by hand once), the TH8 pieces
-   placed (#108: zoomed ghost), the first raid with Rage + Poison and offers valued by storage room (#104);
-   `--cmd day 2026-12-03` clean → close #103 (12-02: 3 holds, all fixed); #105's live checks (the first Treasury
-   visit by the bot and its `treasury` event; a long step kept for the last session and started there); #106: a
-   week of sessions against its done-when (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000. #121's live checks: the bot claims the next shop gift (`shop_gift` event) and the Trader's next free deal (`trader`).
+5. Farmer (#101): #110 first (TH8's follow-ups: the season ledger, the missing row templates, a clean day). Live
+   checks: a sale upgrade's end against the game (#117); the next Treasury visit finds the castle again (`cc_empty`)
+   and a long step kept for the last session and started there (#105); 3 unattended days with raids for #104's
+   done-when (12-04: 8 raids, 102 s and 40 % of the offer each); #106: a week of sessions against its done-when
+   (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000; #121: the bot claims the next shop gift
+   (`shop_gift` event) and the Trader's next free deal (`trader`).
 
 Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice session, custom "Hey buddy", LLM brain).
 
