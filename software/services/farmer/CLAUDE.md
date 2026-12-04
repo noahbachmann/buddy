@@ -47,7 +47,7 @@ rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 | `loot.py` | Target rule (pure): `Need` weights → an offer's value, each resource capped at the storages' room (`session._space()`: caps − HUD; the threshold is redone per raid sitting with it); `best_threshold` = the scouted value that maximises net loot per hour (search cost and time against raid time and win share) |
 | `dayplan.py` | The day's plan (pure): night shifted, play time Beta over `DAY_H` capped by what fits, sessions/breaks/meals/away, the 2 h rule; `align` (#117): a builder or the lab freed in a break pulls the next session to 2–8 min after it (≥ a 10 min break, 20 after 2 h of play, never in the night, its length kept; `Session.moved` = the drawn start) |
 | `day.py` | Today's plan (stored, `plan-secret` seeds it) and every reason to wait between sessions; runs one session per step; in a break it aligns the next session to `finishes.json` and stores the moved plan |
-| `rewards.py` | Free rewards (#106), any active mode: the Loot Cart (tap → bar → Collect; at the session's start and after every upgrade round), achievements (the Town Hall icon's red badge → profile → My Profile → Claim Reward → close, again until the badge is gone; once a session when none showed) and the season track's free row (every 6 h across sessions: green tiles by colour, `colours.green_tiles`, left to right, then strokes back to the start; chests via the session's chest steps, Storage Full closed and the tile left, its amount and resource kept in the event: an upgrade round sends the bot back only once the room holds one). Reward rooms (chests, the Hoggy Bank) are known by their background: tapped through |
+| `rewards.py` | Free rewards (#106, #121), any active mode: the Trader (its bubble over the camp top left → Weekly Deals → the green FREE card, claimed in place) and the shop's free gift (the Shop button's "Free!" → the shop → Offers → the axes to the row's end → the Free Gift's FREE; the shop closes itself), each once a session while its sign shows, a day's pause after a visit that found nothing free; the Loot Cart (tap → bar → Collect; at the session's start and after every upgrade round), achievements (the Town Hall icon's red badge → profile → My Profile → Claim Reward → close, again until the badge is gone; once a session when none showed) and the season track's free row (every 6 h across sessions: green tiles by colour, `colours.green_tiles`, left to right, then strokes back to the start; chests via the session's chest steps, Storage Full closed and the tile left, its amount and resource kept in the event: an upgrade round sends the bot back only once the room holds one). Reward rooms (chests, the Hoggy Bank) are known by their background: tapped through |
 | `huts.py` | Builder's huts (#106): gems ≥ the next price (game data `WORKER_COST_*`) → `Hub.ask_hut` (Buy / Not now) → `huts.json`; on Buy: the hut row (`buy_hut`, `gems=True`) → ghost → ✓ → the HUD's total checked; screens after the row unseen ⚠️: anything else holds |
 | `gems.py` | The gem ledger read back (pure): income by source, per day, the next hut's price and ETA (`--cmd gems`) |
 | `store.py` | SQLite `farmer.db`: sessions, actions, events, readings, searches, raids, gems, battery (each check in a session: level, °C, charging; `--cmd day` sums it) (schema 5) |
@@ -76,8 +76,10 @@ first shows under the New filter (#112; until then that piece takes the first Ne
 ## Rules the code enforces
 
 - Act only on a screen read the same twice; unknown → hold for Dev (frame saved), never a blind tap.
-- Taps only via `screens.target()`; nothing in the shop, no gem button (but `buy_hut`, `gems=True`, after Dev's
-  Buy on Telegram: `huts.py`), never Boost Army or Surrender. A season claim only inside the free row's band (right
+- Taps only via `screens.target()`; nothing in the shop but its Offers tab, the axes to the row's end and the Free
+  Gift's FREE (only right under "Free Gift!", Dev 2026-12-04, #121); in the Trader only a FREE on a green card
+  (`screens._free`); no gem button (but `buy_hut`, `gems=True`, after Dev's Buy on Telegram: `huts.py`), never Boost
+  Army or Surrender. A season claim only inside the free row's band (right
   of the pass offer's CHF button, below the paid row); Storage Full's "Sell for gems" only with `BUDDY_FARMER_SELL_FULL=on` (Dev, 2026-12-03; never before), `gems=True`, from the season flow. Find a Match,
   Next (gold), the army edit and every drop are `FARM` actions: refused unless the session farms
   (`target(…, farm=True)`); a builder menu row and the upgrade window's Confirm are `SPEND` actions (`spend=True`,
@@ -204,6 +206,16 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   card left, elixir right, a red "Storage full!" over a card that doesn't fit. A stroke at the track's start changes ~3 % of the row (tile shine), a real
   one ~35 %. The window's first open in a season shows the Task Cards over it, with the girl's tutorial bubble ⚠️.
 - Snacks (bottom right) activate by themselves at expiry.
+- The Trader (walked 2026-12-04): a camp top left of the village, a speech bubble over it while a deal is new (gone
+  after the claim; the bubble's icon may change with the deal ⚠️). Weekly Deals: cards for gems (left tab) or raid
+  medals, the week's turn-over top left ("3d 23h"); that week's free card (Glowy Ore ×10) was green, top left, its
+  price FREE. Tapped, it turns beige under "Sold Out!" in place with FREE still printed: a FREE alone is no claim.
+- The shop's free gift (walked 2026-12-04): the Shop button reads "Free!" (seen for days in the frames: the bot never
+  took it). The shop opens on any tab (on Cosmetics with the button's red skins badge); its tabs: builder items,
+  gems, shields, cosmetics, events, Offers. Offers starts at the Welcome Back Bundle; a white crossed-axes button at
+  the right edge jumps to the row's end, where "Free Gift!" (115,000 elixir, green) is 2nd from the right. Its FREE
+  closes the shop at once: "Special Offer received!" over the village, the loot overfills a full storage. Every
+  other card costs gems or CHF.
 - The Treasury (walked 2026-12-03): the Clan Castle's bar (Info, Upgrade, a Hammer item's Upgrade, Slices, Clan,
   Treasury, Guard) → window: a bar per resource ("Gold: 847 629/2 000 000", the text over the bar: its bottom rows
   are clear) and Collect → "Collect resources? … transfer all resources" (Cancel / Okay) → back on the bar. Collect
