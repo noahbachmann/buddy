@@ -55,8 +55,13 @@ turned, the cable parts and the hold. It also holds bought parts as stand-ins (m
   floor falling towards B was tried and dropped, since the card's tail under pile H caps a stopped card's tilt at ~5°
   (gravity needs 17–22°). Shallow lead-in because pushing the edge down also presses the
   card onto the belts, so their grip grows with the push (at 45° the push would need ~2× what they give). The chamfer
-  pushes a card in pile B that rises past the opening (3.6 mm at the B face) back out instead of catching it. The left
-  gate stays square: taking a single card out never had the problem. ⚠️ Lead-in angle and height are estimates.
+  pushes a card in pile B that rises past the opening (3.6 mm at the B face) back out instead of catching it. ⚠️ Lead-in
+  angle and height are estimates.
+- **Left gate's profile (#123):** take had the same problem (Dev, 2026-12-04: a card not pressed down stops at the
+  square inner face). The left gate has the same lead-in (20°, 1 mm) and pinch (1 mm flat) from its inner face, mirrored;
+  behind the pinch only 1.25 mm of bar is left, so its relief rises just 0.5 to the outer face (open belts beyond, nothing
+  to catch). The second card's edge stops in the lead-in, ~1 mm in, instead of at the face. The deck dispenser's gate
+  stays square inside (its deck is always weighted).
 - **Right gate's lip:** between the drive drum's top (x 62) and the divider (x 72) the card has 10 mm without support,
   and its leading edge would droop into the gap and hit the divider under the slot. The right gate has a lip under the
   card path there: flat top a card + 0.2 below the belt top (z 64.79; the case cuts the divider's lower part down to
@@ -637,7 +642,7 @@ Why these settings:
   layers (elephant foot: keep Bambu's compensation on, the window has only 0.3 mm play). Why one piece and on its
   back: "Case" above.
 - **Borders** stand on their ends; border H is 72 mm tall on a 25 × 22 mm foot. Add a brim only if it wobbles.
-- The left gate prints on its side so the gap step lies in the XY plane, where the printer is most accurate.
+- The left gate prints on its side so the gap step lies in the XY plane, where the printer is most accurate; the profile's relief overhangs 22° there, the lead-in leans inwards (no supports).
 - **Lift and pusher: PLA.** Neither carries more than a few newtons. PLA is stiffer than PETG and holds the sliding
   edges and the lift's 0.44 / 0.56 mm side gaps more accurately. The limit is heat: PLA softens from ~55 °C, and at
   home the pusher's nut sits 1.5 mm from the coupling and its plate's top corner ~2 mm under the motor (through the

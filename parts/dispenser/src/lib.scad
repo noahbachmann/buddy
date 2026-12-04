@@ -110,7 +110,17 @@ module gate() {
   for (yr = [back_y, front_y]) box([0, gate_w], yr, [bed_top, gate_top]);
   for (y = plate_cy) translate([0, y - peg[1] / 2, bed_top - peg[2]]) cube(peg + [0, 0, eps]);
 }
-module gate_placed() translate([gate_xs[0], 0, 0]) gate();
+// Left gate (#123): the slit profile on the pile side, mirrored (take runs -X): lead-in from the inner face (x gate_w)
+// down to the pinch, relief to the outer face. Cut between the legs only. The deck's gate stays square inside (dk_gate).
+assert(gate_w - lead_l - slit_pinch > 0.5, "left gate: lead-in + pinch must leave a relief in the bar");
+module gate_left() let(bz = belt_top + gate_gap, e = 0.01, xp = gate_w - lead_l, m = 0.5) difference() {
+  gate();
+  translate([0, back_y[0] - m, 0]) rotate([90, 0, 0]) linear_extrude(back_y[0] - m - (front_y[1] + m))
+    polygon([[-1, bz + gate_relief * (1 + 1 / (xp - slit_pinch))], [0, bz + gate_relief], [xp - slit_pinch, bz - e],
+             [xp, bz - e], [gate_w, bz + slit_lead[0]], [gate_w + 1, bz + slit_lead[0]], [gate_w + 1, bz - 1],
+             [-1, bz - 1]]);
+}
+module gate_placed() translate([gate_xs[0], 0, 0]) gate_left();
 
 // Right gate, part of the box (Dev's change), x gate_in .. the divider: bar (underside = the divider block's underside,
 // gate_gap above the belts) with pile H's wedge on it (inner face from the bar's top up to the divider's top edge),
