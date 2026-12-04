@@ -1,4 +1,5 @@
-"""Free rewards (#106): the Loot Cart and the season track's free row. Every session, any active mode.
+"""Free rewards (#106, #121): the Loot Cart, achievements, the season track's free row, the Trader's free deal and the
+shop's free gift. Every session, any active mode.
 
 **Loot Cart** (left of the village at the start view): what defences lost, and a returning player's bonus (seen
 2026-11-30: 9M gold, 8M elixir, 80k dark). Its bar's Collect takes what fits and leaves the rest in the cart: tried
@@ -21,6 +22,13 @@ allows a claim only inside the free row's band. At most every 6 h, counted acros
 scrolls to the first claimable one when it opens (seen 2026-12-02, Dev's way): Claim Reward (gems and XP, in place),
 the window closed, opened again for the next, until the badge is gone or the tab shows no Claim Reward. A visit
 that found none (the badge counts other tabs' news too) isn't repeated in that session.
+
+**Trader** (#121, a camp top left; walked 2026-12-04): its speech bubble says a deal is new. Tapped: Weekly Deals,
+about once a week one card free (green, its price FREE): tapped, it turns into "Sold Out!" in place, the bubble goes.
+**Shop's free gift** (#121): the Shop button reads "Free!" → the shop (any tab) → Offers → the axes to the row's end
+→ the Free Gift's FREE: the shop closes by itself and the loot flies in (it overfills a full storage). Nothing else in
+either window is tapped (`screens._free`). Each once a session while its sign shows; a visit that found nothing to
+claim under its sign isn't repeated for a day.
 """
 
 import cv2
@@ -40,6 +48,7 @@ SAME_SHARE = 0.05    # share of the free row's pixels changed (blurred grey, by 
                      # nothing (measured: the same view 0.03 with its tiles' shine, a stroke 0.34–0.39)
 CHEST_STEPS = 30     # chest taps, items and Continues for one claim
 MAX_ACHIEVEMENTS = 12   # claims in one go (one per opening of the window)
+FREE_EMPTY_S = 24 * 3600   # the Trader or the shop showed its sign but had nothing free: not again for this long
 
 
 class Rewards:
@@ -50,6 +59,9 @@ class Rewards:
         self._season_checked = False   # this session looked (or found no button): not again
         self._season_retry = False     # an upgrade round made room for tiles left last time (unsold)
         self._ach_checked = False      # achievements looked at this session: not again
+        self._trader_checked = False   # the Trader's bubble followed this session (#121)
+        self._shop_checked = False     # the shop's Free! followed this session (#121)
+        self._signs: set[str] = set()  # the village's last look: its marks ("trader", "hud_shop_free")
 
     def after_spend(self) -> None:
         """An upgrade round spent loot: the cart may fit more now, and so may the season's resource tiles that
@@ -68,12 +80,34 @@ class Rewards:
     def _ach_due(self) -> bool:
         return not self._ach_checked and colours.has_badge(self.s._frame, PROFILE_BADGE)
 
-    def due(self) -> bool:
-        return self._cart_due() or self._ach_due() or self._season_due()
+    def _free_due(self, sign: str, checked: bool, kind: str) -> bool:
+        """The village shows `sign`, not followed this session, and the last visit under it found something."""
+        if checked or sign not in self._signs:
+            return False
+        s = self.s
+        last = s.store.events(s.clock() - FREE_EMPTY_S, kind)
+        return not last or not last[-1][2].startswith("none")
+
+    def _trader_due(self) -> bool:
+        return self._free_due("trader", self._trader_checked, "trader")
+
+    def _shop_due(self) -> bool:
+        return self._free_due("hud_shop_free", self._shop_checked, "shop_gift")
+
+    def due(self, village=None) -> bool:
+        """`village`: the village's screen just read (its signs: the Trader's bubble, the shop's Free!)."""
+        if village is not None:
+            self._signs = set(village.hits)
+        return (self._cart_due() or self._ach_due() or self._season_due() or self._trader_due()
+                or self._shop_due())
 
     def run(self) -> bool:
         """Whatever is due; True if anything was tapped."""
         did = False
+        if self._trader_due():
+            did = self.trader() or did
+        if self._shop_due():
+            did = self.shop() or did
         if self._cart_due():
             did = self.cart() or did
         if self._ach_due():
@@ -101,7 +135,7 @@ class Rewards:
         s.tap(b, "collect")
         after = s.look()
         got = s._hud()
-        delta = {k: got[k] - before[k] for k in got if k in before and got[k] != before[k]}
+        delta = _gain(before, got)
         # Collect only adds: a drop is a misread (12-02 06:12: elixir read 12.4M before, "+-8,230,179")
         gain = {k: v for k, v in delta.items() if v > 0}
         if len(gain) < len(delta):
@@ -112,6 +146,74 @@ class Rewards:
                           ts=s.clock())
         s.log(f"loot cart: {gain or 'nothing fitted'}")
         s.back(after)
+        return True
+
+    # --- the Trader and the shop's free gift (#121) ---
+
+    def trader(self) -> bool:
+        s = self.s
+        self._trader_checked = True
+        v = s.look()
+        if v.kind != Kind.VILLAGE or "trader" not in v.hits:
+            return False
+        s.sleep(s.human.delay("tap"))
+        s.tap(v, "trader")
+        w = s.look()
+        if w.kind != Kind.TRADER:
+            detail = f"no window ({w.kind.value})"
+        elif "trader_free" not in w.hits:
+            detail = "none free"
+        else:
+            s.sleep(s.human.delay("read"))
+            s.tap(w, "claim")
+            s.note_gems("trader")   # a free deal may be gems
+            w = s.look()
+            gone = w.kind == Kind.TRADER and "trader_free" not in w.hits   # Sold Out! in place
+            detail = "claimed" if gone else f"claim unseen ({w.kind.value})"
+            if not gone:
+                s._save_frame("trader")
+        s.store.add_event(s.sid, "trader", detail, ts=s.clock())
+        s.log(f"trader: {detail}")
+        s.back(w)
+        return True
+
+    def shop(self) -> bool:
+        s = self.s
+        self._shop_checked = True
+        v = s.look()
+        if v.kind != Kind.VILLAGE or "hud_shop_free" not in v.hits:
+            return False
+        before = s._hud()
+        s.sleep(s.human.delay("tap"))
+        s.tap(v, "shop")
+        w = s.look()
+        if w.kind == Kind.SHOP and "shop_offers" not in w.hits:   # opens on the tab it was left on, or a badge's
+            s.sleep(s.human.delay("tap"))
+            s.tap(w, "offers")
+            w = s.look()
+        if w.kind == Kind.SHOP and "shop_free" not in w.hits and "shop_end" in w.hits:
+            s.sleep(s.human.delay("tap"))
+            s.tap(w, "end")   # the gift sits 2nd from the row's end
+            w = s.look()
+        if w.kind != Kind.SHOP:
+            detail = f"no shop ({w.kind.value})"
+        elif "shop_offers" not in w.hits or "shop_free" not in w.hits:
+            detail = "none free"
+        else:
+            s.sleep(s.human.delay("read"))
+            s.tap(w, "claim")
+            s.note_gems("shop_gift")
+            w = s.look()
+            if w.kind == Kind.VILLAGE:   # the shop closed by itself: the loot lands within ~2 s
+                s.sleep(2.0)
+                gain = {k: n for k, n in _gain(before, s._hud()).items() if n > 0}
+                detail = "claimed" + "".join(f" {k} +{n:,}" for k, n in gain.items())
+            else:
+                detail = f"claim unseen ({w.kind.value})"
+                s._save_frame("shop")
+        s.store.add_event(s.sid, "shop_gift", detail, ts=s.clock())
+        s.log(f"shop gift: {detail}")
+        s.back(w)
         return True
 
     # --- achievements ---
@@ -270,6 +372,11 @@ class Rewards:
         """The free row's claimable tiles (green; full px), left to right. By colour: the Claim! text over each
         tile's own art matched 0.4–0.7 as a template (2026-11-30)."""
         return colours.green_tiles(self.s._frame, CLAIM_BAND)
+
+
+def _gain(before: dict, after: dict) -> dict[str, int]:
+    """What changed in each resource both readings have."""
+    return {k: after[k] - before[k] for k in after if k in before and after[k] != before[k]}
 
 
 def _left(detail: str) -> bool:

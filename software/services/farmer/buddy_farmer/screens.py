@@ -3,7 +3,8 @@
 `classify()`: a native dialog first (from the UI tree, #102), then the game's own screens by their marks, in order:
 the first rule whose marks all match wins. Nothing matches → `UNKNOWN`: the session holds, never a blind tap.
 `target()` is the tap allowlist: a screen's named actions only, at the mark that was found or a fixed box. Nothing
-in the shop and no gem or money button exists here, but `buy_hut` (#106): the Builder's Hut row, `gems=True` only. A
+in the shop and no gem or money button exists here, but `buy_hut` (#106): the Builder's Hut row, `gems=True` only, and
+the free ones (#121): the shop's Free Gift and the Trader's FREE card, each only on its own green (`_free`). A
 builder menu row and an upgrade window's resource Confirm spend loot (#105): `SPEND`, refused unless the caller
 upgrades. Find a Match and Next cost gold (350 each at TH7): `FARM` actions, refused unless the caller farms (#104), like editing
 the army and every drop. A drop's point is computed at runtime (`deploy`): `target(…, at=)` checks it's off the
@@ -18,7 +19,8 @@ import numpy as np
 
 from .layout import (WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
-                     NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB)
+                     NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB, GIFT_FREE, SHOP_OFFERS_TAB,
+                     TRADER_GREEN)
 from . import colours
 from .phone import Box, Dialog
 from .templates import Hit, Templates
@@ -57,6 +59,8 @@ class Kind(StrEnum):
     CC_BAR = "cc_bar"                 # the Clan Castle tapped: its bar with Treasury (#105)
     TREASURY = "treasury"             # the Treasury's window: its bars, Collect
     SEASON = "season"                 # the season's track: free Claim! tiles (#106)
+    TRADER = "trader"                 # the Trader's Weekly Deals: the green FREE card only (#121), X
+    SHOP = "shop"                     # the shop: Offers, the axes to its end, the Free Gift's FREE only (#121), X
     STORAGE_FULL = "storage_full"     # a reward that doesn't fit: X (never "Sell for gems")
     TH_UPGRADED = "th_upgraded"       # "Town Hall Upgraded!": the boosts it gives, X
     LEAGUE = "league"                 # "You've been placed in a League!": X
@@ -95,6 +99,7 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
     Kind.BUSY: (("busy_title",), "busy_close"),
     Kind.PASS_AD: (("passad_icon", "passad_close"), "passad_close"),   # its title changes each season
     Kind.TREASURY: (("treasury_title",), "treasury_close"),
+    Kind.TRADER: (("trader_title",), "trader_close"),
 }
 
 # The game's screens by their marks, most specific first: menus with their own red X before any popup, a popup
@@ -143,6 +148,8 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     *((k, marks) for k, (marks, _) in CLOSED_BY_X.items()),   # popups with their own X: before POPUP
     (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),
+    (Kind.SHOP, ("shop_tab", "shop_close")),     # one of the first two tabs unselected: never both open
+    (Kind.SHOP, ("shop_tab2", "shop_close")),
     (Kind.POPUP, ("popup_close",)),
     (Kind.LAYOUT_COPY, ("editor_title", "copy_hint")),
     (Kind.EDITOR, ("editor_title", "editor_home")),
@@ -176,12 +183,15 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
                    "profile": PROFILE, "cart": "cart", "season": "hud_season", "collect_dark": "bubble_dark",
-                   "clan_castle": "cc"},
+                   "clan_castle": "cc", "trader": "trader", "shop": "hud_shop_free"},
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.CC_BAR: {"treasury": "bar_treasury", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
     **{k: {"close": x} for k, (_, x) in CLOSED_BY_X.items()},
     Kind.TREASURY: {"close": "treasury_close", "collect": "treasury_collect"},
+    Kind.TRADER: {"close": "trader_close", "claim": "trader_free"},   # `_free`: only on its green card
+    Kind.SHOP: {"close": "shop_close", "offers": SHOP_OFFERS_TAB, "end": "shop_end", "claim": "shop_free",
+                "gift": "shop_gift", "on_offers": "shop_offers", "tab": "shop_tab", "tab2": "shop_tab2"},   # `_free`: the gift's FREE only
     Kind.STORAGE_FULL: {"close": "storage_close", "sell": "storage_sell"},
     Kind.CHOOSE: {"close": "choose_close", "gold": CHOICE_PICK["gold"], "elixir": CHOICE_PICK["elixir"]},
     # achievements (#106): My Profile's tab, its Home Village list (looked for, never tapped), Claim Reward
@@ -245,7 +255,7 @@ SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.W
 SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
 # Gems in or out: refused unless the caller passes `gems=True` (a reward sold, Dev 2026-12-03)
 GEMS = {(Kind.STORAGE_FULL, "sell")}
-LOOKS = {"village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
+LOOKS = {"gift", "on_offers", "tab", "tab2", "village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
            Kind.SEASON: SCROLL_SEASON}
@@ -265,6 +275,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.CART: (("grass",), "read", None),
     Kind.CC_BAR: (("grass",), "read", None),
     Kind.SEASON: (("close",), "read", None),
+    Kind.SHOP: (("close",), "read", None),
     **{k: (("close",), "read", None) for k in CLOSED_BY_X},
     Kind.CHOOSE: (("close",), "read", None),
     Kind.OBSTACLE: (("grass",), "read", None),
@@ -346,6 +357,21 @@ def _wall_upgrades(screen: Screen, frame: np.ndarray, tpl: Templates, mark: str,
             screen.hits[f"wall_upgrade_{r}"] = h
 
 
+def _free(screen: Screen, frame: np.ndarray) -> None:
+    """A free claim is kept only where it is one (#121): the Trader's FREE on a green card (a sold one is beige with
+    FREE still on it), the shop's FREE right under "Free Gift!" (every other card there costs gems or money)."""
+    if screen.kind == Kind.TRADER and (h := screen.hits.get("trader_free")) is not None:
+        g = TRADER_GREEN
+        if not colours.is_green(frame, Box(h.box.x + g.x, h.box.y + g.y, g.w, g.h)):
+            del screen.hits["trader_free"]
+    if screen.kind == Kind.SHOP and (h := screen.hits.get("shop_free")) is not None:
+        gift = screen.hits.get("shop_gift")
+        dy, off = GIFT_FREE
+        if (gift is None or abs(h.box.center[0] - gift.box.center[0]) > off
+                or abs(h.box.y - gift.box.y - dy) > off):
+            del screen.hits["shop_free"]
+
+
 def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = None,
              in_front: bool = True) -> Screen:
     if not in_front:
@@ -375,6 +401,8 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
                 _wall_multi(screen, frame, tpl)
             elif kind == Kind.WALL_BAR:   # the level's only wall: one hammer each (two on the multi bar's)
                 _wall_upgrades(screen, frame, tpl, "wall_upgrade_one", WALL_ONE_COIN)
+            elif kind in (Kind.TRADER, Kind.SHOP):
+                _free(screen, frame)
             return screen
     return Screen(Kind.UNKNOWN, scores=scores)
 

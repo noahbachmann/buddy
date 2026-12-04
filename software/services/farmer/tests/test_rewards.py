@@ -379,3 +379,97 @@ def test_claim_reward_only_in_the_profile(tpl):
     assert w.kind == Kind.PROFILE and "claim" in actions(w) and "village" not in actions(w, farm=True, spend=True)
     with pytest.raises(Forbidden):
         target(classify(frame(PROF), tpl), "claim")
+
+
+# The Trader (#121): its bubble over the village → Weekly Deals → the green FREE card → Sold Out! in place → X.
+# Synthetic frames carry no colour: the card's green is patched by screen name.
+TRADER = ["trader_title", "trader_close"]
+TRADE = {"home": VILLAGE + ["trader"], "deals": TRADER + ["trader_free"], "sold": TRADER + ["trader_free"],
+         "after": VILLAGE}
+TRADE_EDGES = {("home", "trader"): "deals", ("deals", "claim"): "sold", ("sold", "close"): "after"}
+
+
+def green_on(monkeypatch, names):
+    phones = []
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, box: bool(phones) and phones[0].name in names)
+    orig = FlowPhone.__init__
+    monkeypatch.setattr(FlowPhone, "__init__", lambda self, *a, **k: (orig(self, *a, **k), phones.append(self))[0])
+
+
+def test_the_traders_free_deal_is_claimed_once(tpl, tmp_path, monkeypatch):
+    green_on(monkeypatch, {"deals"})   # sold: the card beige, FREE still printed
+    s, phone, reason = run(tpl, tmp_path, TRADE, TRADE_EDGES)
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert [x for x in phone.trail if x[1] != "pinch" and x[0] in ("home", "deals", "sold")] == [
+        ("home", "trader"), ("deals", "claim"), ("sold", "close")]
+    assert events(s, "trader") == ["claimed"]
+
+
+def test_a_trader_without_a_free_card_is_left_and_not_visited_for_a_day(tpl, tmp_path, monkeypatch):
+    green_on(monkeypatch, set())   # FREE on a beige card: sold already
+    store = Store(tmp_path / "f.db")
+    s, phone, reason = run(tpl, tmp_path, {**TRADE, "after": VILLAGE + ["trader"]}, TRADE_EDGES, minutes=20,
+                           store=store)
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert ("deals", "claim") not in phone.trail and phone.trail.count(("home", "trader")) == 1
+    assert events(s, "trader") == ["none free"]
+    _, phone, _ = run(tpl, tmp_path, TRADE, TRADE_EDGES, store=store)   # the next session, the bubble still up
+    assert ("home", "trader") not in phone.trail
+
+
+def test_no_bubble_no_trader(tpl, tmp_path):
+    _, phone, _ = run(tpl, tmp_path, {"home": VILLAGE}, {})
+    assert not [x for x in phone.trail if x[1] in ("trader", "shop")]
+
+
+def test_the_traders_claim_is_only_a_free_on_green(tpl, monkeypatch):
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, box: False)
+    w = classify(frame(TRADER + ["trader_free"]), tpl)
+    assert w.kind == Kind.TRADER and actions(w, farm=True, spend=True) == ["close"]
+    with pytest.raises(Forbidden):
+        target(w, "claim")
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, box: True)
+    w = classify(frame(TRADER + ["trader_free"]), tpl)
+    assert actions(w, farm=True, spend=True) == ["close", "claim"]
+
+
+# The shop's free gift: "Free!" on the Shop button → the shop on Cosmetics → Offers → the axes to the row's end →
+# the Free Gift's FREE → the shop closes, the loot lands.
+SHOP = ["shop_tab", "shop_close"]
+GIFT = {"home": VILLAGE + ["hud_shop_free"], "skins": SHOP, "offers": SHOP + ["shop_offers", "shop_end"],
+        "end": SHOP + ["shop_offers", "shop_gift", "shop_free"], "after": VILLAGE}
+GIFT_EDGES = {("home", "shop"): "skins", ("skins", "offers"): "offers", ("offers", "end"): "end",
+              ("end", "claim"): "after"}
+
+
+def test_the_shops_free_gift_is_claimed_at_the_rows_end(tpl, tmp_path):
+    s, phone, reason = run(tpl, tmp_path, GIFT, GIFT_EDGES,
+                           effects={("end", "claim"): lambda p: p.hud.update(elixir=4_115_000)})
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert [x for x in phone.trail if x[1] != "pinch" and x[0] != "after"] == [
+        ("home", "shop"), ("skins", "offers"), ("offers", "end"), ("end", "claim")]
+    assert events(s, "shop_gift") == ["claimed elixir +115,000"]
+
+
+def test_a_shop_without_a_gift_is_closed_untouched(tpl, tmp_path):
+    s, phone, reason = run(tpl, tmp_path, {**GIFT, "end": SHOP + ["shop_offers"]},
+                           {**GIFT_EDGES, ("end", "close"): "after"}, minutes=20)
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert ("end", "close") in phone.trail and ("end", "claim") not in phone.trail
+    assert phone.trail.count(("home", "shop")) == 1 and events(s, "shop_gift") == ["none free"]
+
+
+def test_the_shops_claim_is_only_the_gifts_free(tpl):
+    from buddy_farmer.layout import MARKS
+    w = classify(frame(SHOP + ["shop_offers", "shop_gift", "shop_free"]), tpl)
+    assert w.kind == Kind.SHOP and "claim" in actions(w)
+    b = MARKS["shop_free"].box   # a FREE that isn't under the gift's title (another card): never tapped
+    moved = Box(b.x + 600, b.y, b.w, b.h)
+    for marks, at in ((SHOP + ["shop_offers", "shop_free"], None),
+                      (SHOP + ["shop_offers", "shop_gift", "shop_free"], {"shop_free": moved})):
+        w = classify(frame(marks, at=at), tpl)
+        assert w.kind == Kind.SHOP and "claim" not in actions(w, farm=True, spend=True)
+        with pytest.raises(Forbidden):
+            target(w, "claim")
+    w = classify(frame(SHOP + ["shop_offers", "shop_end"]), tpl)
+    assert actions(w, farm=True, spend=True) == ["close", "offers", "end"]

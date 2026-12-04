@@ -512,7 +512,7 @@ class Session:
             self.rewards.after_spend()   # spending made room: the cart, the season's resource tiles
             self._next_reading = 0.0   # loot and builders changed
             return
-        if self.rewards.due() and self.rewards.run():
+        if self.rewards.due(s) and self.rewards.run():
             self._next_reading = 0.0   # loot and gems changed
             return
         if self._scout_due():

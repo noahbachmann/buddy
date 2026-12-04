@@ -395,6 +395,31 @@ MARKS["room_scene"] = Mark(Box(940, 40, 400, 300))
 MARKS["hog_title"] = Mark(Box(820, 116, 640, 56))        # "Hoggy Bank Rewards" (the room dimmed behind): Continue
 MARKS["hog_continue"] = Mark(Box(1036, 956, 212, 44))
 
+# The Trader (#121, walked 2026-12-04): a camp top left of the village with a speech bubble over it while a deal is
+# new (gone once the free one was claimed). Tapped at the bubble: "Weekly Deals", cards for gems or raid medals and
+# about once a week one green card whose price reads FREE (top left that week). The claim is in place: the card
+# turns beige under "Sold Out!", its FREE stays printed. Only a FREE on green is tapped (`TRADER_GREEN`).
+MARKS["trader"] = Mark(Box(568, 258, 68, 68), margin=80)      # the bubble; a pinch shifts the view ~30 px
+MARKS["trader_title"] = Mark(Box(964, 76, 346, 56))           # "Weekly Deals"
+MARKS["trader_close"] = Mark(Box(1806, 80, 74, 70))
+MARKS["trader_free"] = Mark(Box(866, 524, 98, 36), search=Box(700, 160, 1220, 880))   # FREE on its card's green
+TRADER_GREEN = Box(-90, -40, 60, 30)   # the card left of the amount, from the FREE match: green, beige once sold
+# The shop's free gift (#121, walked 2026-12-04): the HUD's Shop button reads "Free!" (green, under the coins)
+# while one is up. The shop opens on any tab (12-04: Cosmetics, its badge's) → Offers (the last tab) → the crossed
+# axes at the right edge jump to the end of the row → "Free Gift!" (green, 2nd from the right) → its FREE: the
+# shop closes, "Special Offer received!" over the village, the loot flies in (overfills a full storage: 4.39M →
+# 5.42M elixir at a 4.4M cap). Everything else in the shop costs gems or money: only that FREE is tapped.
+MARKS["hud_shop_free"] = Mark(Box(2064, 562, 104, 36))
+MARKS["shop_close"] = Mark(Box(2100, 40, 84, 84))
+MARKS["shop_tab"] = Mark(Box(660, 44, 150, 120))    # the first tab's icon, unselected: the shop (any other tab open)
+MARKS["shop_tab2"] = Mark(Box(820, 44, 150, 120))   # the second's: the shop while the first is open
+MARKS["shop_offers"] = Mark(Box(1010, 214, 260, 60))   # the Offers tab's title
+MARKS["shop_end"] = Mark(Box(2080, 536, 108, 108), search=Box(1800, 300, 480, 700))   # the axes: to the row's end
+MARKS["shop_gift"] = Mark(Box(1336, 364, 240, 50), search=Box(0, 300, 2280, 140))    # "Free Gift!"
+MARKS["shop_free"] = Mark(Box(1392, 908, 128, 44), search=Box(0, 860, 2280, 140))    # its FREE (`GIFT_FREE`)
+SHOP_OFFERS_TAB = Box(1474, 36, 140, 120)
+GIFT_FREE = (544, 40)   # the gift's FREE under its title: dy, and how far off centre either way it may sit
+
 # Plain places to tap in My Army's panels that close them (an empty header strip)
 TRAIN_CLOSE = Box(1300, 500, 160, 30)
 SPELL_CLOSE = Box(1200, 290, 200, 30)
