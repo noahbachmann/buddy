@@ -661,6 +661,8 @@ class Session:
             cost = None
             if self._gold is not None and gold is not None:
                 cost, unpaid = round((self._gold - gold) / unpaid), 0
+                if cost < 0:   # a search never pays: our gold was stale (loot in since it was read)
+                    cost = None
             search = self.store.add_search(self.sid, offer.get("loot_gold"), offer.get("loot_elixir"),
                                            offer.get("loot_dark"), cost, round(self.clock() - t0, 2), ts=self.clock())
             self.status.searches += 1
@@ -875,6 +877,7 @@ class Session:
         for k in ("gold", "elixir", "dark"):
             if k in hud and k in after:
                 got[f"won_{k}"] = after[k] - hud[k]
+        self._gold = after.get("gold")   # the loot came in: a stale gold made the next search "cost" minus it
         self.store.add_raid(self.sid, search, side, offer, got, got.get("stars"), round(secs, 1), ended,
                             ts=self.clock())
         self.status.raids += 1

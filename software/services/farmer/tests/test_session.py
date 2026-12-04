@@ -401,6 +401,16 @@ def test_a_search_whose_gold_did_not_read_shares_the_next_cost(tpl, tmp_path):
     assert reason == sess.PLANNED and [r[4] for r in s.store.searches()] == [None, 350]
 
 
+def test_a_search_never_pays_a_stale_gold_stores_no_cost(tpl, tmp_path):
+    """Live 12-02/12-04: our gold read before a raid's loot came in made the next sitting's first search "cost"
+    −423,250. The village reads 300,000; the scout view 700,000."""
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK, "clouds", Scout(gold=700_000),
+                       Scout(gold=699_650), VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=10, mode="scout", sitting=(2, 2))
+    assert reason == sess.PLANNED and hub.holds == []
+    assert [r[4] for r in s.store.searches()] == [None, 350]
+
+
 def test_a_battle_with_troops_down_is_left_alone_until_its_results(tpl, tmp_path):
     phone = FakePhone([VILLAGE, ["battle_damage", "battle_surrender"]], )
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=1)
