@@ -63,22 +63,22 @@ Modelled 2026-12-03 (#118), nothing bought yet (parts per module: `parts/deck-di
 
 Modelled 2026-12-04, nothing bought yet. Where each part goes: `parts/playfield/README.md` → Parts.
 
-**Head: buy now** (2026-12-04, for a suction bench test by hand: pump, valve and cup on the printed foot, a sleeved
-card picked and dropped). Links checked by search only, not opened: check stock and the variant before ordering.
+**Head: buy now** (2026-12-04, for a bench test by hand: the gel's hold on a sleeved card's back and how it peels;
+then print `1-head` and `2-grip`). Links checked by search only, not opened: check stock and the variant before ordering.
 
 | Qty | Part | Link | Price | Note |
 |---|---|---|---|---|
-| 1 | MG90S metal-gear servo | [Bastelgarage](https://www.bastelgarage.ch/) (search "MG90S"), or [Digitec: WaveShare MG90S](https://www.digitec.ch/en/s1/product/waveshare-micro-servo-mg90s-with-metal-gearbox-development-boards-kits-24962704) | CHF 7.90 (Bastelgarage) | buy together with the hold's 2 and the deck comb's 1 (4 in all) |
-| 1 | 12 V micro diaphragm vacuum pump (YW11-DC12, 0.3 A) | [BerryBase.ch](https://www.berrybase.ch/mikro-membran-vakuumpumpe-fuer-gas-fluessigkeiten-12v) | CHF 11.40 | low flow (180 ml/min), fine for one sealed cup ⚠️ vacuum not specified: a card (2 g) on a Ø15 cup needs only ~−5 kPa, a weak pump (−40 kPa) holds 7 N |
-| 1–2 | 0520D mini solenoid valve, **12 V**, normally closed, 3.5 mm barb | [AliExpress](https://www.aliexpress.us/item/3256805593342434.html), [eBay](https://www.ebay.com/itm/127199280913) | ~USD 3.5 | vents the cup (fast release); < 120 mA. Pick the 12 V variant |
-| 2–4 | silicone bellows suction cup, Ø 15, 4 mm bore | [eBay](https://www.ebay.com/itm/325206517805) | | ⚠️ its neck decides the foot's stud (now Ø 5 / head Ø 6.5): measure it, I adjust the stud |
-| 1 m | silicone tube 4 × 2 mm | [eBay.de 2 × 4 mm](https://www.ebay.de/itm/406074196994) | | onto the valve's 3.5 mm barbs and into the foot's socket. BerryBase's 4 × 2 is out of stock |
-| 1 | vacuum sensor CFSensor **XGZP6847A100KPGN33** (−100 … 0 kPa, 3.3 V, 0.2 … 2.7 V out) | [DigiKey](https://www.digikey.ch/en/products/detail/cfsensor/XGZP6847A100KPGN33/22530823) | ~CHF 7 + shipping | marketplace part, ~14 days; the "33" is the 3.3 V version. Optional for the bench test |
-| | M2 × 5 (2), M2 × 8 (1), M3 × 6 cap (1), M3 × 10 (2) | — | | M2: not in the M3 assortment, needed for the hold's servos too |
+| 2 | MG90S metal-gear servo | [Bastelgarage](https://www.bastelgarage.ch/) (search "MG90S"), or [Digitec: WaveShare MG90S](https://www.digitec.ch/en/s1/product/waveshare-micro-servo-mg90s-with-metal-gearbox-development-boards-kits-24962704) | CHF 7.90 (Bastelgarage) | the head's turn and the gripper; buy with the hold's 2 and the deck comb's 1 (5 in all) |
+| 1 | washable PU gel tape ("nano tape", double-sided, ~2 mm) | Galaxus / Digitec (search "Nano Tape"), or any "nano gel tape" roll | ~CHF 5–10 | ⚠️ a 15 × 15 square under the pad; the model assumes 2 mm thick. Rinse with water when it loses tack |
+| 6 | M2 × 5 (4), M2 × 8 (1) | — | | the two servos' tabs, the turning horn's screw. M2: not in the M3 assortment, needed for the hold's servos too |
+| 3 | M3 × 6 cap (1), M3 × 10 (2) | assortment | | stop pin, arm |
+
+Dropped 2026-12-04 with the suction (Dev's gripper instead): pump, vent valve, silicone tube, bellows cup, vacuum
+sensor.
 
 **Gantry: after Dev's review of #125** (lengths from the model, stand-ins so far; no links yet, no Swiss stock found
 for MGN rails; 2020 profile: [waerchzueg.ch](https://www.waerchzueg.ch/en/products/aluminum-profile-20mm-x-20mm-1850mm-long-with-groove-b-black)):
-BTT SKR Pico + 12 V supply (X, Y, Z; E free; pump FAN1, valve FAN2, sensor TH0); 3 × 17HS4401 (Z with an integrated
+BTT SKR Pico + 12 V supply (X, Y, Z; E free; turning servo on SERVOS, grip servo on the RGB header (GPIO24)); 3 × 17HS4401 (Z with an integrated
 TR8 lead 2 screw + brass nut); 2020 profile: 4 posts ~236, 2 Y beams ~387, bridge ~423; MGN12: 2 rails ~387 + 2 H
 blocks, 1 rail ~400 + 1 H block; MGN9: 1 rail 150 + 1 H block; GT2 6 mm belt, 20T pulleys, idlers; Ø 8 cross shaft
 ~430 + 2 bearings; 3 endstop switches.
