@@ -741,7 +741,7 @@ function farmerCard(s) {
   }
   if (v) {
     rows.push(meter(`TH${v.th}`, v.builders / 100, `${v.builders} % built`, false));
-    rows.push(el("p", { class: "muted" }, `research ${v.lab} % · walls ${v.walls} % (of what TH${v.th} allows)`));
+    rows.push(el("p", { class: "muted" }, `research ${v.lab} % · walls ${v.walls} %`));
   }
   for (const [key, name] of [["gold", "Gold"], ["elixir", "Elixir"], ["dark", "Dark"]]) {
     if (typeof r[key] !== "number") continue;
