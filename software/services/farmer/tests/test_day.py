@@ -219,6 +219,26 @@ def test_review_of_a_clean_day(tmp_path):
     assert r.lines()[-1] == "clean" and round(r.played_min) == 60
 
 
+def test_review_lists_dev_s_manual_session_apart_from_the_bot_s(tmp_path):
+    from buddy_farmer.day import review
+    from buddy_farmer.dayplan import Plan, Session
+    store = Store(tmp_path / "f.db")
+    wake = dt.datetime(2026, 12, 3, 6, 30).timestamp()
+    bed = wake + 15 * 3600
+    p = Plan("2026-12-03", wake, bed, 6.0, [Session(wake + 3600, wake + 7200)])
+    a = store.start_session(bed + 1800, bed + 2700)              # 23:00 `--cmd session`
+    store.add_event(a, "manual", ts=bed + 1800)
+    store.end_session(a, bed + 2700, "planned")
+    since = wake - 3600
+    r = review(p, store.sessions(since), store.session_events(since, bed + 6 * 3600))
+    assert r.outside == [] and len(r.manual) == 1 and r.lines()[-1] == "clean"
+    assert any(line.startswith("  manual: session") for line in r.lines())
+    b = store.start_session(bed + 3600, bed + 4000)              # the bot at night: still a fault
+    store.end_session(b, bed + 4000, "planned")
+    r = review(p, store.sessions(since), store.session_events(since, bed + 6 * 3600))
+    assert len(r.outside) == 1 and f"session {b} " in r.outside[0]
+
+
 def test_a_break_ends_at_an_upgrade_s_finish_and_the_moved_plan_is_stored(cfg):
     from buddy_farmer.day import read_finishes
     clock = in_first_session(cfg)

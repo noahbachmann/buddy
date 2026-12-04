@@ -421,7 +421,7 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
             if mode not in ("idle", "scout", "farm"):
                 raise SystemExit("--cmd session <minutes> [idle|scout|farm]")
             s = make_session(cfg, make_phone(cfg, dev_ok=False), store, hub, mode=mode)
-            reason = s.run(time.time() + float(args.args[0]) * 60)
+            reason = s.run(time.time() + float(args.args[0]) * 60, manual=True)
             print(f"ended: {reason}; {s.status.inputs} inputs, {s.status.collected} collections, "
                   f"{s.status.searches} searches, {s.status.raids} raids, last reading {s.status.reading}")
         else:

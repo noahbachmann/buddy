@@ -215,15 +215,17 @@ class Review:
     played_min: float
     sessions: int
     ends: dict[str, int]                         # reason → count
-    outside: list[str]                           # sessions outside the awake window
+    outside: list[str]                           # the bot's sessions outside the awake window
     holds: list[str]                             # one line per hold: time, why, unknown frame
     open: int                                    # sessions without an end (a running one counts)
+    manual: list[str] = field(default_factory=list)   # Dev's `--cmd session` runs: listed, never a fault
 
     def lines(self) -> list[str]:
         out = [f"{self.day}: {self.sessions} sessions, played {self.played_min / 60:.1f} h of "
                f"{self.planned_min / 60:.1f} h planned; ends: "
                + ", ".join(f"{k} {v}" for k, v in sorted(self.ends.items()))]
         out += [f"  outside the hours: {o}" for o in self.outside]
+        out += [f"  manual: {m}" for m in self.manual]
         out += [f"  hold: {h}" for h in self.holds]
         if self.open:
             out.append(f"  {self.open} session(s) not ended")
@@ -237,11 +239,15 @@ def review(plan: Plan, sessions: list, events: list[tuple[float, int | None, str
     hhmm = lambda t: time.strftime("%H:%M", time.localtime(t))   # noqa: E731
     mine = [s for s in sessions if plan.wake - SLACK_S <= s.start < plan.bed + 6 * 3600]
     ends: dict[str, int] = {}
-    outside, holds = [], []
+    outside, holds, manual = [], [], []
+    by_hand = {sid for _, sid, k, _ in events if k == "manual"}
     for s in mine:
         ends[s.reason or "open"] = ends.get(s.reason or "open", 0) + 1
-        if s.start < plan.wake or (s.end or s.start) > plan.bed + SLACK_S:
-            outside.append(f"session {s.id} {hhmm(s.start)}–{hhmm(s.end) if s.end else '…'}")
+        span = f"session {s.id} {hhmm(s.start)}–{hhmm(s.end) if s.end else '…'}"
+        if s.id in by_hand:
+            manual.append(span)
+        elif s.start < plan.wake or (s.end or s.start) > plan.bed + SLACK_S:
+            outside.append(span)
         if s.reason == "hold":
             why = next((d for _, sid, k, d in events if sid == s.id and k == "end"), "")
             frame = next((d.split()[0] for _, sid, k, d in events if sid == s.id and k == "unknown"), "")
@@ -249,4 +255,4 @@ def review(plan: Plan, sessions: list, events: list[tuple[float, int | None, str
                          + (f", frame unknown/{frame}.png" if frame else ""))
     played = sum(((s.end or s.start) - s.start) / 60 for s in mine)
     return Review(plan.day, plan.planned_min, played, len(mine), ends, outside, holds,
-                  sum(1 for s in mine if s.end is None))
+                  sum(1 for s in mine if s.end is None), manual)

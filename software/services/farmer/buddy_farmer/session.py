@@ -280,9 +280,12 @@ class Session:
 
     # --- the session ---
 
-    def run(self, until: float) -> str:
+    def run(self, until: float, manual: bool = False) -> str:
+        """`manual`: Dev's `--cmd session`, not the day plan's (the day review keeps it apart)."""
         now = self.clock()
         self.sid = self.store.start_session(now, until)
+        if manual:
+            self.store.add_event(self.sid, "manual", ts=now)
         reason, detail = PLANNED, ""
         try:
             self._open()

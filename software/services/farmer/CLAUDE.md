@@ -60,7 +60,7 @@ rule 1 is done (`townhall.json`), or ahead of it `BUDDY_FARMER_TH_YES`.
 
 `phone`, `shot [name]`, `look [png…]`, `template <mark> [png]`, `glyphs <number> <text> [png]`, `fixtures`,
 `fixture <name> <kind> [number=text…] [png]`, `plan [date]` (a moved session: "(from HH:MM)", #117), `day [date]` (that day's sessions against its plan:
-ends, sessions outside the hours, every hold with its why and frame; exit 1 unless clean), `open`, `tap <x> <y>`, `pinch`, `close`,
+ends, the bot's sessions outside the hours, every hold with its why and frame, Dev's `--cmd session` runs as `manual` (a `manual` event, never a fault); exit 1 unless clean), `open`, `tap <x> <y>`, `pinch`, `close`,
 `swipe <x0> <y0> <x1> <y1>`, `session <minutes> [idle|scout|farm]`, `gems [days]` (the ledger: changes with their
 source, gems a day, when the next Builder's Hut is paid), `upgrades [g e d free]` (the plan for the stored
 `village.json`), `loot [days] [g e d]` (scouted offers: percentiles, gold and seconds per search,
