@@ -1,4 +1,5 @@
 :root {
+  --page-w: 720px;   /* main's width; the tab bar keeps it on wider pages (riftbound) */
   --bg: #f4f2ee;
   --card: #ffffff;
   --text: #1d1f23;
@@ -78,7 +79,7 @@ h2 { margin: 0; font-size: 1.05rem; }
 .link.up { color: var(--ok); }
 
 main {
-  max-width: 720px;
+  max-width: var(--page-w);
   margin: 0 auto;
   padding: 8px 16px max(80px, calc(env(safe-area-inset-bottom) + 64px));
 }
@@ -222,7 +223,7 @@ input.warmth { accent-color: var(--muted); }
 .flag.bad { color: var(--bad); border-color: var(--bad); }
 
 /* pages */
-.tabs { display: flex; gap: 4px; margin-top: 12px; padding: 4px; background: var(--track); border-radius: 12px; }
+.tabs { display: flex; gap: 4px; max-width: calc(var(--page-w) - 32px); margin: 12px auto 0; padding: 4px; background: var(--track); border-radius: 12px; }
 .tabs a {
   flex: 1;
   padding: 8px 12px;

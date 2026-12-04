@@ -37,7 +37,7 @@ Everything from `buddy/game/state` (public cards only, `services/game/CLAUDE.md`
 `buddy/game/cmd`. Buddy's side on top, battlefields in the middle (units one compact line each), Dev's side below.
 - A side (`rbSide`): runes, then base objects on the left (`rb-play`), legend over the champion (while in its zone)
   on the right (`rb-zones`). Tiles show `effects` per source ("Vault Breaker: Assault 2 · Ganking", `rbEffects`).
-- ≥ 1024 px: `main` widens to 1180 px on this page and the log section (`rb-log-sec`) becomes a sticky left column
+- ≥ 1024 px: `main` widens to 1180 px on this page (the tab bar stays at `--page-w`, the other pages' width) and the log section (`rb-log-sec`) becomes a sticky left column
   (CSS grid on `#page-riftbound`); narrower, it stays below. Log names from `l.cards` are links to the sheet
   (`rbLinked`).
 - "↶ Undo my last step" beside Concede while the payload's `undo` is true (`undo {v}`, #97). The runes prompt names
