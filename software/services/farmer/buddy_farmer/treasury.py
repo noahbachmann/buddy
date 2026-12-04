@@ -69,11 +69,12 @@ class Treasury:
         s = self.s
         self._visited = True
         v = s.look()
-        if v.kind != Kind.VILLAGE or "cc" not in v.hits:
+        tap = next((t for m, t in (("cc", "clan_castle"), ("cc_empty", "clan_castle_empty")) if m in v.hits), None)
+        if v.kind != Kind.VILLAGE or tap is None:
             s.store.add_event(s.sid, "treasury", f"no Clan Castle in view ({v.kind.value})", ts=s.clock())
             return False
         s.sleep(s.human.delay("tap"))
-        s.tap(v, "clan_castle")
+        s.tap(v, tap)
         bar = s.look()
         if bar.kind != Kind.CC_BAR:
             s.store.add_event(s.sid, "treasury", f"the castle opened {bar.kind.value}", ts=s.clock())

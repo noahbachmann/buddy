@@ -57,6 +57,15 @@ def test_a_nearly_full_treasury_is_collected_and_what_is_left_stored(tpl, tmp_pa
     assert detail.startswith("gold 120000 elixir 120000 dark 0; for gold, elixir")   # TH3's cap 400k × 0.3
 
 
+def test_the_castle_is_found_with_an_empty_treasury_too(tpl, tmp_path, gd, storages, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.5)
+    screens = {**SCREENS, "home": VILLAGE + ["cc_empty"]}   # 12-04: bare roof after a Collect, `cc` missed it
+    edges = {**EDGES, ("home", "clan_castle_empty"): "ccbar"}
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=screens, edges=edges, minutes=30)
+    assert ("home", "clan_castle_empty") in phone.trail and ("vault", "close") in phone.trail
+    assert events(s, "treasury") == ["gold 200000 elixir 200000 dark 1000"]
+
+
 def test_a_half_full_treasury_is_looked_at_and_left(tpl, tmp_path, gd, storages, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.5)
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=SCREENS, edges=EDGES, minutes=30)

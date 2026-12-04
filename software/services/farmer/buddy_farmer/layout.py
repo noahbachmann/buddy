@@ -341,6 +341,8 @@ MARKS["cart_collect"] = Mark(Box(1086, 876, 124, 34), search=Box(300, 700, 1700,
 # clan badge and name are in the cut, so a new clan or a castle level needs a new one) → its bar's Treasury → the
 # window: three bars (gold, elixir, dark), Collect → "Collect resources?" Okay → back on the bar.
 MARKS["cc"] = Mark(Box(540, 676, 84, 108), search=Box(200, 60, 1600, 880))
+# the castle with an empty Treasury: bare roof, no badge (cc scored 0.70 on it, 12-04)
+MARKS["cc_empty"] = Mark(Box(608, 754, 84, 108), search=Box(200, 60, 1600, 880))
 MARKS["cc_title"] = Mark(Box(880, 694, 296, 48), search=Box(300, 560, 1700, 300))   # "Clan Castle" over its bar
 MARKS["bar_treasury"] = Mark(Box(1476, 874, 168, 40), search=Box(300, 700, 1700, 340))   # the button's label
 MARKS["treasury_title"] = Mark(Box(1054, 146, 228, 48))

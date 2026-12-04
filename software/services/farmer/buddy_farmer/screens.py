@@ -183,7 +183,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
                    "profile": PROFILE, "cart": "cart", "season": "hud_season", "collect_dark": "bubble_dark",
-                   "clan_castle": "cc", "trader": "trader", "shop": "hud_shop_free"},
+                   "clan_castle": "cc", "clan_castle_empty": "cc_empty", "trader": "trader", "shop": "hud_shop_free"},
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.CC_BAR: {"treasury": "bar_treasury", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
