@@ -78,7 +78,7 @@ What's left right now, in order. Update it with the progress table; GitHub issue
    cards' stack height; buy its parts (`buddy-hardware.md` → Deck dispenser) and print once the hand dispenser runs.
 4. **Playfield** (#125): look over `parts/playfield` (README, `src/playfield.stl`) and its ⚑ points (fixed rails instead of
    legs, servo + stops instead of a 360° servo, the hold's roof open for bury, the Pi under the field); buy the head's
-   parts (2 MG90S, gel tape) and bench-test the gel by hand on a sleeved card's textured back (hold, peel).
+   parts (2 MG90S, gel tape; everything to buy: #130) and bench-test the gel by hand on a sleeved card's textured back (hold, peel).
 5. Side projects when wanted: screener to-dos in #66; motion controller wiring (`docs/motion-controller/pico.md` steps
    1–3, 9, then `service.md` Verify).
 

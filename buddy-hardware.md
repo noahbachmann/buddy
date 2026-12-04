@@ -2,6 +2,8 @@
 
 Current hardware and software used for the Buddy desk robot. Roadmap, architecture, decisions and progress live in `CLAUDE.md`.
 
+**Shopping list** (everything still to buy, grouped by shop, with links): #130.
+
 ---
 
 ## 3D printing & design
