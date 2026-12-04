@@ -49,7 +49,7 @@ All bought 2026-11-26 (parts per module: `parts/dispenser/README.md` → Parts).
 | Roller | 3 × NBR O-ring 80 × 3 mm (belts), 4 × 685ZZ bearing, Ø5 × 20 dowel pins (drum axles), M3 grub screw |
 | Power | 12 V 4 A plug-in supply (5.5/2.1) + DC socket with screw terminals |
 | Screws | M3 stainless assortment (340 pcs) |
-| Hold on top (#115) | **To buy:** 1 × NEMA 17 pancake 17HS4023 + cable (the tray, driver E). Servo: an MG90S (the motion controller's servo 2 is the only spare: buy a third if both are wanted); M2×5 for its tabs; 4× M3×10 + nuts for the garage; a 15 cm servo extension (JR, 3-pin): the MG90S's lead doesn't reach the SKR Pico |
+| Hold on top (#115) | **To buy:** 2 × MG90S metal-gear servo: the stop (SERVOS) and the tray (#124: a servo lever, no 4023; RGB header). The motion controller's servo 2 is a spare for one of them. 4 × M2×5 for their tabs; 4× M3×10 + nuts for the garage; servo extensions (JR, 3-pin) 15 cm (stop) and 30 cm (tray): the leads don't reach the SKR Pico |
 
 ## Deck dispenser (Phase 4, `parts/deck-dispenser`, #94)
 
@@ -57,7 +57,7 @@ Modelled 2026-12-03 (#118), nothing bought yet (parts per module: `parts/deck-di
 
 | Item | Details |
 |---|---|
-| **To buy** | BTT SKR Pico V1.0 + 12 V supply (3 of 4 drivers used); 2 × NEMA 17 pancake 17HS4023 + cables (bottom roller, which also drives the upper roller (#120); comb); 1 × 17HS4401 + TR8 lead screw 200 mm (lift); 4 × NBR O-ring 80 × 3 mm (3 bottom belts, 1 cross drive), 3 × NBR O-ring **50 × 3 mm** (upper roller); 8 × 685ZZ; 6 × Ø5 × 20 and 2 × Ø5 × 25 dowel pins; 1 endstop board like #100's (lift home); M2.5×6 × 4 (SKR Pico); M3 from the assortment |
+| **To buy** | BTT SKR Pico V1.0 + 12 V supply (2 of 4 drivers used, the comb servo on SERVOS); 1 × NEMA 17 pancake 17HS4023 + cable (bottom roller, which also drives the upper roller (#120)); 1 × MG90S metal-gear servo (comb, #124) + 2 × M2×5; 1 × 17HS4401 + TR8 lead screw 200 mm (lift); 4 × NBR O-ring 80 × 3 mm (3 bottom belts, 1 cross drive), 3 × NBR O-ring **50 × 3 mm** (upper roller); 8 × 685ZZ; 6 × Ø5 × 20 and 2 × Ø5 × 25 dowel pins; 1 endstop board like #100's (lift home); M2.5×6 × 4 (SKR Pico); M3 from the assortment |
 
 ## Motion controller (side project, `docs/motion-controller/`)
 

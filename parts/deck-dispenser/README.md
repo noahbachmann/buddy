@@ -14,7 +14,7 @@ is read at the hand dispenser.
 
 Built in the hand dispenser's frame (`deck.scad` includes its `lib.scad`): card x 0.5…67, y −131.4…−40.4, belt top
 z 65.49, left wall x −3…0. So the bottom roller, its drums, gears, pins, the left gate, the lift's TR8 nut and plug
-coupling and the hold's pinion are the hand's parts, and a fit tuned there is tuned here. **A param change in
+coupling and the hold's servo lever are the hand's parts, and a fit tuned there is tuned here. **A param change in
 `parts/dispenser/src/params.scad` rebuilds parts here too**: `cad build deck-dispenser` after it, commit both.
 
 `src/deck-dispenser.stl` is the whole dispenser (`make_model.py`), deck at rest, bought parts as stand-ins.
@@ -26,18 +26,18 @@ coupling and the hold's pinion are the hand's parts, and a fit tuned there is tu
                     upper roller (50×3 O-rings)                      riser (lift)
   z 152  ═══(outer drum)════════════════(inner)═▶ slot ┃ · · · · · · · · ┃│
          ┌──────────────────────────────────────┐       ┃  deck (≤ 40      ┃│ ← its left face stops every card
-         │ garage: comb plate, rack, pinion     │       ┃  cards, ~47 mm)  ┃│
+         │ garage: comb plate                   │       ┃  cards, ~47 mm)  ┃│
   z 104  │ ════ comb ═══════════════════════════│═══════╋══ comb fingers ══╋┷━━━━ tab ━━(nut)━━━━┓
          └──────────────────────────────────────┘       ┃  + lift fingers  ┃   (TR8 screw)        ┃ right wall
-               └ comb's 4023 under the floor            ┃                  ┃                      ┃
+               └ comb's servo + lever under the floor   ┃                  ┃                      ┃
   z 66   ══════ outer belts ════ gate ▕══════════ bottom roller (80×3 O-rings) ═══(drive drum)    ┃
             (idler)                                     left wall           lift motor under the floor
   in front of both: the cross drive, an 80×3 O-ring from the bottom idler up to the upper outer drum
 ```
 
-- **The two combs.** The deck rests on two sets of fingers along X at the same height (z 103.99): the **comb's** 5
-  (from the left, over the belt columns and at the card's edges: y = card centre ± 0, 20, 40) and the **lift's** 4
-  (from the right, between the belts: ± 10, 30). They interleave with 5 mm between neighbours, so either can hold the
+- **The two combs.** The deck rests on two sets of fingers along X at the same height (z 103.99): the **comb's** 3
+  (from the left, 9 wide, over the belt columns: y = card centre ± 0, 20) and the **lift's** 4 (from the right, 5
+  wide, between the belts: ± 10, 30). They interleave with 3 mm between neighbours, so either can hold the
   deck alone and either can pass the other. The comb never goes lower than its own height; the lift goes down
   between the belts until the deck sits on them.
 - **Draw:** comb out → lift down to z 64.49 (fingers 1 under the belt top, the deck on the belts) → roller −X: the
@@ -82,16 +82,21 @@ The card fed in stops against the riser (z from 64.49: it clears the belt wrappi
 
 ### Comb and garage
 
-- **Comb** (PLA, 2.5 thick): a plate in the garage, the 5 fingers through 5.6 wide slots in the left wall, and the
-  **rack bar** along its back edge, which runs through the wall into a **closed channel** in the back block (y −38.05…
-  −31.5, 1.85 behind the cards' face): no slot opens towards the cards. Stroke 67: in, the finger tips stop 1 short of
-  the riser; out, 0.5 inside the wall.
-- **Drive:** the hold's: 16T pinion on a 4023 under the garage floor at (−31, −24.9), rack module 1, 50 mm per pinion
-  turn. Homes by StallGuard against the garage's rear wall (0.5 behind the plate out).
+- **Comb** (PLA, 2.5 thick): a plate in the garage and **3 fingers, 9 wide** (Dev, 2026-12-04: fewer, thicker; were
+  5 × 5) through 9.6 wide slots in the left wall. Stroke 67: in, the finger tips stop 1 short of the riser; out, 0.5
+  inside the wall. The lift's fingers can't move (they go down between the belts), so the comb's sit over the belt
+  columns, 3 off them. While the comb alone holds the deck (put back), it carries it from y −24.5 to +24.5 of the
+  card's ± 45.5; the 9 wide fingers sag about as much as the 5 thin ones did under a share of the deck.
+- **Drive (#124):** the hold's servo lever (the hand's README → How the hold works → Drive): an MG90S under the garage
+  floor, shaft at (x −65, y −11.9), a 42 mm lever on its horn at −53° … +53° (comb out … in), its pin up through an
+  arc slot in the floor into a slot along Y in the comb's back-left corner (x −37…−26 in, y −56.2…−34.9). Stall
+  force at the pin 4.2 N mid-stroke, ~7 N at the ends; the comb needs well under 1 N. No homing: the out and in pulse
+  widths are calibrated. Until #124 a 4023 drove a rack bar that ran through the left wall into a channel in the back
+  block; both are gone.
 - **Garage** (PETG, one part with the upper roller's frame): floor 35.8 over the outer belts (the hand, Phase 5, takes a
-  drawn card from under it ⚠️), the rail over the comb's hold-down tabs, the 4023's mount under the floor. The pinion's
-  hub goes through the roof and the back plate's foot; its set screw is reached from behind. 4 ears: 2 M3 + nuts in
-  front (the nuts inside the box, in front of the border), 2 M3 into pilots in the back block.
+  drawn card from under it ⚠️), the rail over the comb's hold-down tabs, the servo's mount under the floor (ring on its
+  tabs, back wall to the floor), the lever's arc slot. 4 ears: 2 M3 + nuts in front (the nuts inside the box, in front
+  of the border), 2 M3 into pilots in the back block.
 
 ### Upper roller
 
@@ -117,9 +122,9 @@ speed, the firmware picks it per move (a draw slow, a recycle fast).
   drum's end runs on the inner race. The back end is unchanged (bearing in the drum on the pressed back pin).
 - **Pulleys** (Ø31.9, 7 wide, PETG): pressed onto the dowels 1 mm in front of the front plates (y −142.4…−149.4).
   Centre distance 89.8; the cord sits half in a teardrop groove like the drums'.
-- **Why there:** the inner upper drum (closer to the motor) has no free path: in front the case's corner and the
-  garage's ears, behind the comb's 4023 and the pinion. Behind the outer drum the cord would graze the comb's 4023.
-  In front of the outer drum nothing is in the way.
+- **Why there:** the inner upper drum (closer to the motor) had no free path: in front the case's corner and the
+  garage's ears, behind the comb's 4023 and pinion (until #124). Behind the outer drum the cord would have grazed that
+  4023. In front of the outer drum nothing is in the way.
 - **Load:** the upper roller (one card, 4 bearings, 3 belts bending) takes a few mNm; the bottom belts grip the drums
   with ~100 mNm. If a card jams up top, the cross O-ring slips first.
 - The frame's bearing seat breaks 0.05 through its top (the plate ends 5.5 over the axis): that face is on the bed.
@@ -129,7 +134,7 @@ speed, the firmware picks it per move (a draw slow, a recycle fast).
 - **Case** (PETG, one piece, on its back like the hand's): floor, left wall (open under z 70: the gate and the
   roller), right wall, back wall (the bottom roller's 4023 window, the hand's), **back block** behind the cards (solid:
   the slicer's infill; on its back a thinner wall would be a roof), and two rails 42 high (the lift motor hangs
-  between them). The left wall carries the comb's slots, the rack bar's slot and channel, the upper slot (z 151.66…
+  between them). The left wall carries the comb's slots, the upper slot (z 151.66…
   156.16) and the garage's bolts.
 - **Front border** (PETG, flat): 3 mm plate in front of the deck and the lift tab, slides down into grooves in both
   side walls (1.5 deep, 0.2 play). It also ties the left wall's front to the right wall against the garage's pull.
@@ -138,12 +143,12 @@ speed, the firmware picks it per move (a draw slow, a recycle fast).
 
 ## Motors (one SKR Pico, D24)
 
-| Driver | Motor | Homes |
+| Output | Motor | Homes |
 |---|---|---|
 | X | bottom roller, 4023 | — |
 | Y | lift, 17HS4401 + TR8 | endstop board (#100), at the lowest |
-| Z | comb, 4023 + pinion | StallGuard, comb out against the garage's rear wall |
-| E | spare | — (the upper roller runs off X through the cross drive) |
+| Z, E | spare | — (the upper roller runs off X through the cross drive) |
+| SERVOS | comb, MG90S + lever (#124) | — (absolute: calibrated pulse widths for in and out) |
 
 The table's `DeckDispenser` sequences and the firmware's deck role: follow-up issue (see #118).
 
@@ -151,7 +156,8 @@ The table's `DeckDispenser` sequences and the firmware's deck role: follow-up is
 
 | Qty | Part | Note |
 |---|---|---|
-| 2 | NEMA 17 pancake 17HS4023 + cable | Bottom roller (both rollers), comb |
+| 1 | NEMA 17 pancake 17HS4023 + cable | Bottom roller (both rollers) |
+| 1 | MG90S micro servo (metal gears) | Comb (#124), on SERVOS ⚠️ the board's 5 V rail (hand's wiring sheet) |
 | 1 | 17HS4401 + TR8x8 lead screw 200 mm | Lift (uncut: its top end turns 61 mm above the case top, z 226: keep it free) |
 | 4 | NBR O-ring 80 × 3 mm | Bottom belts (as the hand's) 3, cross drive 1 |
 | 3 | NBR O-ring 50 × 3 mm | Upper belts ⚠️ to buy; stretched 7 % like the bottom ones |
@@ -159,21 +165,21 @@ The table's `DeckDispenser` sequences and the firmware's deck role: follow-up is
 | 6 | Dowel pin Ø5 × 20 | Bottom roller 3 (the idler has no front pin), upper roller 3 (pressed into the garage's plates) |
 | 2 | Dowel pin Ø5 × 25 | Stubs: pressed into the stub drums' front ends, the pulleys pressed on ⚠️ to buy |
 | 1 | Endstop board (#100's kind) | Lift home |
-| 1 | BTT SKR Pico + 12 V supply | All 3 motors (driver E spare) |
+| 1 | BTT SKR Pico + 12 V supply | 2 steppers (drivers Z and E spare) and the comb servo |
 | 4 | M3×6 | Lift motor through the floor, from inside (the left two before the roller frame goes in) |
 | 4 | M3×12 | Roller frame and back plate to the floor, from below (the hand's) |
 | 3 | M3×6 | Bottom 4023 to the back plate (the hand's) |
-| 4 | M3×6 | Comb 4023 under the garage floor, heads sunk (front two through the roof's holes) |
+| 2 | M2×5 | Comb servo's tabs up into the ring under the garage ⚠️ not in the M3 assortment |
 | 2 | M3×10 + nut | Garage's front ears |
 | 2 | M3×16 | Garage's back ears, into pilots in the back block |
-| 3 | M3×5 set screw + nut | Motor gear, pinion (and a spare) |
+| 2 | M3×5 set screw + nut | Motor gear (and a spare) |
 | 4 | M2.5×6 | SKR Pico onto its standoffs |
 
 ## Print (Bambu X2D)
 
 | Plate | Parts | Filament | Settings |
 |---|---|---|---|
-| `1-petg-fine.stl` | drive drum, idler drum (upper inner), 2 stub drums, 2 cross pulleys, motor gear, pinion, left gate, lift nut | PETG | 0.12 mm, 4 walls, 15 %, no supports, **brim: outer only** (drums stand 107 mm) |
+| `1-petg-fine.stl` | drive drum, idler drum (upper inner), 2 stub drums, 2 cross pulleys, motor gear, lever, left gate, lift nut | PETG | 0.12 mm, 4 walls, 15 %, no supports, **brim: outer only** (drums stand 107 mm) |
 | `1b-coupling.stl` | plug coupling | PETG | 0.12 mm, 4 walls, **100 %**, no supports |
 | `2-petg.stl` | roller frame, back plate | PETG | 0.20 mm, 4 walls, 15 %, no supports, **brim** (the back plate stands on its 6 mm edge) |
 | `2b-border.stl` | front border (flat), 2 switch pins | PETG | 0.20 mm, 4 walls, 15 %, no supports |
@@ -182,13 +188,14 @@ The table's `DeckDispenser` sequences and the firmware's deck role: follow-up is
 | `stl/case.stl` | case, on its back (112 × 205 on the plate, 146 high) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 
 - Why 0.12, the brims, PETG for nuts and gears, PLA for the sliding parts: the hand's README → Print. The lift and the comb
-  slide and stay away from the motors (the comb's 4023 is under the garage floor, 3 mm of PETG between).
-- **Case:** 672 cm³ solid (the hand's: 466), mostly the back block, which prints with the infill. Its rack channel
-  and slots print as short bridges (≤ 9 mm).
-- **Garage** on its rear wall: plates, shelves, floor and roof grow straight up; the ears and the motor mount have 45°
-  backs; every hole along Y or Z is a teardrop pointing up.
+  slide and stay away from the motors. The lever is PETG (on the servo).
+- **Case:** 675 cm³ solid (the hand's: 466), mostly the back block, which prints with the infill. Its finger slots
+  print as short bridges (≤ 10 mm).
+- **Garage** on its rear wall: plates, shelves, floor and roof grow straight up; the ears have 45° backs; the servo's
+  back wall grows from the bed, its ring's low end runs back to it at 45°; every hole along Y or Z is a teardrop
+  pointing up.
 - Every part was sliced in 0.2 mm layers before it went out: no floating islands, no slivers (2026-12-03; the cross
-  drive's parts, frame and garage again 2026-12-04).
+  drive's parts, frame and garage again 2026-12-04; garage, comb, lever and case after #124).
 
 ## Assembly
 
@@ -204,13 +211,16 @@ The table's `DeckDispenser` sequences and the firmware's deck role: follow-up is
 4. **Lift:** press the nut's 4 pegs into the tab from below (flange against the tab). Lower the lift in from above, fingers
    between the belts, nut onto the screw; turn the screw by hand to run it down.
 5. **Front border:** down into the two grooves until it stands on the floor.
-6. **Garage:** comb 4023 under the floor (boss in the pocket, 4 × M3×6), pinion on its shaft (set screw from behind,
-   through the well in the back plate's foot). Comb into the garage from its open end, tabs under the front rail.
+6. **Garage:** comb into the garage from its open end, tabs under the front rail, to mid-stroke. Comb servo (#124)
+   as the hold's (the hand's README → Assembly → Hold, step 2): horn into the lever's pocket, lever in from the front
+   under the floor, its pin up through the arc slot into the comb's slot, pointing straight to the front; the servo
+   centred, pushed up into the ring into the horn, 2 × M2×5.
 7. **Upper roller:** a 685ZZ into the garage's front plate at the outer drum (from the inside against the lip). Press
    the outer drum's 5 × 25 dowel in, put the three 50 × 3 O-rings round both upper drums (bearings in), hold the bundle
    between the plates (the stub through the front bearing), press the inner drum's two pins and both back pins in from
    outside.
-8. **Garage onto the case:** comb fully out, fingers and rack bar into the left wall's slots, 2 × M3×10 + nuts in
+8. **Garage onto the case:** comb fully out (servo at its out angle, or turned slowly by hand), fingers into the left
+   wall's slots, 2 × M3×10 + nuts in
    front, 2 × M3×16 into the back block's pilots.
 9. **Cross drive:** press a pulley onto each stub (1 mm off the front plate), roll the 80 × 3 O-ring into both grooves.
 
@@ -239,6 +249,9 @@ cd parts/tools && uv run python ../deck-dispenser/src/check_deck.py && uv run py
   inner drum closer (it's 0.5 off the wall now).
 - **The deck dropping 3.5 mm onto a put-back card** lands square (the walls are 0.5 off the cards).
 - **The comb sliding under a 40-card deck** 0.5 above it: the tips are chamfered; a bowed bottom card may still catch.
+- **The deck on the comb alone** (put back) with its edges 21 mm past the outer fingers: the bottom card's edges droop
+  onto the card fed in under it (0.5 below the comb)? If so, the lift's outer fingers go up with the card first.
+- **Comb servo:** as the hold's (the hand's README → untested): the horn in the lever's pocket, the range over ±53°.
 - **Necked drum:** Ø7.6 PETG carries the belts' torque.
 - **Cross drive:** the bottom belts turn the idler hard enough to run the upper roller (a few mNm against ~100), and
   the printed press fits (dowel in drum, pulley on dowel, 4.95 vertical holes) hold the torque. The frame's and the
@@ -247,5 +260,5 @@ cd parts/tools && uv run python ../deck-dispenser/src/check_deck.py && uv run py
   the hand (Phase 5) reaches in from the front or the left. A guard if fingers get near.
 - **Pins pressed into the garage's plates** (Ø4.95 holes, horizontal in print): nothing else holds them.
 - **O-ring 50 × 3** in stock in that size; the upper roller's span follows `dk_up_oring`.
-- **The drawn card under the garage:** 35.8 mm over the outer belts, the comb's 4023 5.8 mm over a card's back edge
-  (as on the hand): whether the hand (Phase 5) gets there.
+- **The drawn card under the garage:** 35.8 mm over the outer belts; the comb's lever 28 mm over the card, reaching
+  18 mm in over its back edge mid-stroke; the servo behind the card: whether the hand (Phase 5) gets there.

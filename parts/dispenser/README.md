@@ -208,7 +208,7 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
         │                                             │ ┊ ┃         ║   pile on the tray x 5.5…72
   z 104 │ ═══ tray (tab under the rail) ══════════════════════════════╪═ comb, slots open at its right edge ══┃
   z 101 └──── floor ──────────────────────────────────┘ ┊ ┃ window  ║ pile H (≤ 35 mm) under it         ┃
-         └ 4023 under the floor, shaft up: pinion on the rack along the tray's back edge
+         └ MG90S under the floor, shaft up: its lever's pin up through the floor into a slot in the tray (#124)
   x −112                                         x −3 ┊ 0  2  5                                     71 72
 ```
 
@@ -240,20 +240,33 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
   (x 11.5…34.2, y −31.1…−18.9, z 111.6…134.4). Its tabs rest against two arms from the back wall (case, x 15.3…18.3,
   M2 pilots at z 109.09 / 136.89). The horn's arm sits in a pocket in the stop's hub (pointing up), pressed in; no
   centre screw: the left wall, 2 off the stop, keeps it on the spline ⚠️ (horn and body from the data sheet: check).
-- **Drive:** rack (module 1, 27 teeth, 6 high) on the tray's back strip (y −37.25…−32, teeth to the back), pinion 16T
-  at (x −31, y −24.9), z 104.49…109.49 over the plate, hub up to the shaft's tip (z 120.39). The 4023 hangs under the
-  garage floor, shaft up (face z 95.29, body x −52.2…−9.9, y −46.1…−3.8: inside the box's footprint in Y). 50 mm per
-  pinion turn. Homes by **StallGuard** against the garage's rear wall (0.5 left of the tray in); E0-STOP and Dev's
-  spare switch stay free for it if stall detection proves unreliable.
+- **Drive (#124, a servo instead of a 4023 + rack, Dev 2026-12-04):** an MG90S hangs under the garage floor, shaft up
+  at (x −67.75, y −11.9), body to +X (x −73.65…−50.85, y −18…−5.8, z 66.6…89.3). A **lever** (PETG, 42 mm shaft → pin,
+  4 thick, z 93.79…97.79, 0.5 under the floor) sits on its horn: the horn's arm presses into a pocket in its underside,
+  no centre screw (the floor keeps it on the spline, as the stop's). A Ø4 **pin** on its end goes up through an **arc
+  slot** in the floor (5 wide) into a **slot along Y** in the tray's back-left corner (x −38…−27 out, y −56.2…−32.4,
+  0.3 per side): pin in slot, only X reaches the tray. Tray in … out = the lever at −57° … +57° about −Y; mid-stroke the
+  pin is 42 in front of the shaft (y −53.9), at the ends 22.8 (y −34.7). The slot's corner never leaves the garage.
+  - Force: MG90S stall 1.8 kg·cm (4.8 V) → 4.2 N at the pin mid-stroke, 7.7 N at the ends (T / (L·cos φ)); the tray
+    with a full pile needs < 1 N.
+  - Position: no homing, the servo knows its angle. 1° is 0.4 mm at the ends, 0.7 mm mid-stroke; the in and out pulse
+    widths are calibrated once (#116).
+  - Mount: a **ring** on the servo's tabs (z 82.49…85.49, 2 × M2 up into it, the body through it from below) on a
+    **back wall** (y −5.5…−2.5) that runs from the garage's rear wall to the ring and up into the floor, which runs out
+    behind the garage to it. It prints with the garage on its rear wall: the back wall grows from the bed, the ring's
+    low end runs back to it at 45°, the body's hole is a 13 mm bridge.
+  - Why not a gear: 70.5 mm in 180° needs Ø48. Flat behind the rack it sticks 15 mm out the back; upright on the
+    rack it would cut the deck's upper belts (same drive there). A crank-slider needs ~4 × its radius in X.
 - **Garage** (PETG): inside x −109…−3, y −145…−14.9, z 101.29…140.49 (a full pile + 1.5); outside to x −112 (109
-  from the left wall), y −148…−11.9. The rail over the tab along its front wall; the motor's mount under the floor
-  (floor + 3), the 4 screws' heads sunk in it (the front two reached through 2 holes in the roof). 4 ears on the
+  from the left wall), y −148…−11.9. The rail over the tab along its front wall; the servo's mount under the floor,
+  the lever's arc slot through it. 4 ears on the
   left wall, M3 bolts through it at y −151 / −8.9, z 112 / 136, nuts inside the box (in front of border H's top and
   behind the servo's arms: clear of the cards, the borders and the pusher's bar). Prints on its rear wall, 109 high.
 - **Case:** window in the left wall y −140…−31.5, z 101.29…140.49 (in the print a 39 mm bridge); 4 bolt holes; H's back
   border cut down to z 101.29; the servo's 2 arms; the servo's cable slot (Cables). `case-spares` leaves a post in
   H's back-wall window behind the arms. **Border H:** cut down to z 101.29 from y −140.5 to the cards' front edge (the tray's ledge).
-- `check_hold.py`: tray stroke and the pile on it, stop swing, piles, against everything (0 overlapping), 3 self-tests.
+- `check_hold.py`: tray stroke and the pile on it, stop swing, piles, the lever with the tray (pin through the floor,
+  pin in its slot), the servo and its mount, against everything (0 overlapping), 4 self-tests.
 
 ## Case
 
@@ -368,16 +381,15 @@ the back the bay gets one USB, one camera ribbon (≤ 300 mm, Pi 5 CAM0) and giv
   first (sleeve glare decides where LEDs go).
 - **Hold cables (#115):** both go down the back to the floor space and on to the board with the roller's cable.
   - *Servo:* from the body's lower end down onto H's back border (z 101.29), back along its top behind the servo
-    (y > −31: the tray's rack runs in front of y −32) and out through a **slot in the back wall** at x 20…25,
+    (y > −31: the tray's back edge runs in front of y −32) and out through a **slot in the back wall** at x 20…25,
     z 97.29…106.29 (the border notched 4 deep there): the plug passes on edge. Down the back wall's outer face (x 20…25,
     left of the roller's 4023, which sticks out 5 mm at x 28.8…71.2), under the floor, forward beside the roller's
     cable to SERVOS. ~280 mm in all: the MG90S's ~250 mm lead needs a **15 cm servo extension** ⚠️ measure the lead.
-  - *Tray motor:* the 4023's **connector to the back (+Y)**: it sits at y −3.8, the plug sticks out behind the box.
-    The cable drops behind the box's back-left corner (x −39…−23, behind the roller frame, which ends at y −20.5)
-    to the table, along the bay's front strip (between the rail ends and the Pi, crossing the ribbon at a right
-    angle) to x ~40, into the floor space and forward beside the roller's cable to driver E. Tie it to the servo's
-    and the roller's cable. Its other sides are taken: the left wall 5 mm off (+X), the roller frame under the front
-    and left.
+  - *Tray servo (#124):* its lead leaves the body under the garage (y −18…−5.8, behind the roller frame, which ends
+    at y −20.5), drops behind the box's back-left corner to the table, along the bay's front strip (between the
+    rail ends and the Pi, crossing the ribbon at a right angle) to x ~40, into the floor space and forward beside the
+    roller's cable to the RGB header (wiring sheet ⚠️). ~350 mm: a **30 cm servo extension** ⚠️ measure. Tie it to the
+    stop servo's and the roller's cable.
   - Nothing runs over the mat side (left): the hand (Phase 5) works there.
 - **Pusher cable:** down the right wall's outer face, tied to 2 blocks (y −112, z 20 and 60; tie slot along Y, 45°
   on their back), into the rail window over the sled.
@@ -428,10 +440,10 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `pi-bay.scad` | Pi bay behind the dispenser, before the deck dispenser: plate, rail-end prongs, Pi standoffs, tie slots | plate down, no supports |
 | `camera-mount.scad` | Camera Module 3 Wide under the floor: plate, 4 standoffs, 2 posts to the floor ("Cables") | plate down, no supports |
 | `check_cables.py` | Collisions of the sled (seated, pulled out) and the Pi bay with the case and the motors ("Cables") | – |
-| `hold-tray.scad` | Hold tray (#115): comb plate, rack on its back strip, hold-down tab | plate down |
+| `hold-tray.scad` | Hold tray (#115): comb plate, the lever's slot in its back-left corner (#124), hold-down tab | plate down |
 | `hold-stop.scad` | Hold stop: bar, fingers, strut, hub on the servo's horn | on its left face |
-| `hold-pinion.scad` | Hold pinion: 16T module 1, D-bore, M3 set screw | gear down |
-| `hold-garage.scad` | Hold garage: tray's room, rail, the 4023's mount under the floor, bolt ears | on its rear wall (x −112), no supports |
+| `hold-lever.scad` | Hold lever (#124): on the tray servo's horn, Ø4 pin into the tray's slot | as placed: horn pocket down, pin up |
+| `hold-garage.scad` | Hold garage: tray's room, rail, the tray servo's mount under the floor, the lever's arc slot, bolt ears | on its rear wall (x −112), no supports |
 | `check_hold.py` | Collisions of the hold: tray stroke with its pile, stop swing, a full pile on H ("How the hold works") | – |
 | `check_pusher.py` | Collisions over the pusher's stroke with the lift at push height and a full pile, and of the lift with its nut (lowest, 2 between, push height) with the box, the pusher at home and its own motor and coupling | – |
 
@@ -470,13 +482,11 @@ the ends; nothing may be mounted there.
 
 | Qty | Part | Note |
 |---|---|---|
-| 1 | NEMA 17 pancake 17HS4023 + cable (6p PH2.0 → 4p XH2.54) | The tray's motor, driver E. **To buy** (as the roller's) |
-| 1 | MG90S micro servo | The stop, on SERVOS (5 V: wiring sheet ⚠️). The spare from the motion controller |
-| 4 | M3×6 socket head | 4023 under the garage floor, heads sunk |
-| 1 | M3×5 set screw + M3 nut | Pinion onto the shaft's flat |
+| 2 | MG90S micro servo (metal gears) | The stop on SERVOS, the tray (#124) on the RGB header (5 V: wiring sheet ⚠️). One is the motion controller's spare: **buy one** |
 | 4 | M3×10 + M3 nut | Garage ears through the left wall, nuts inside the box |
-| 2 | M2×5 | Servo tabs into the arms' pilots ⚠️ not in the M3 assortment |
-| 1 | Servo extension 15 cm (JR, 3-pin) | The MG90S's lead doesn't reach SERVOS (~280 mm route) ⚠️ |
+| 4 | M2×5 | Servo tabs: the stop's into the arms' pilots, the tray's into the ring's ⚠️ not in the M3 assortment |
+| 1 | Servo extension 15 cm (JR, 3-pin) | The stop's lead doesn't reach SERVOS (~280 mm route) ⚠️ |
+| 1 | Servo extension 30 cm (JR, 3-pin) | The tray servo's lead to the board (~350 mm route) ⚠️ |
 
 **Cables (#113)**
 
@@ -615,7 +625,7 @@ parts (for reprints, e.g. only the left gate). `parts/cad plate dispenser` rebui
 | `4-cables.stl` | sled (SKR Pico), Pi bay, camera mount (#113) | PETG | 0.20 mm, 4 walls, 15 %, no supports |
 | `5-hold-pla.stl` | hold tray, stop (#115) | PLA | 0.20 mm, 4 walls, 15 %, no supports |
 | `5b-hold-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
-| `5c-hold-pinion.stl` | hold pinion (#115) | PETG | 0.12 mm, 4 walls, 15 %, no supports |
+| `5c-hold-lever.stl` | hold lever (#124) | PETG | 0.12 mm, 4 walls, 15 %, no supports |
 | `stl/case.stl` | case (a plate of its own). Since #115 with the raised divider, the hold's window in the left wall, the servo's arms and cable slot: a case printed before needs a reprint (borders H and B too, plate 2d). Since #99 with the slit profile in the right gate and divider, since #100 with the home switch's pocket, pad and cable slot, since #113 with the sled's rail window, lane tie holes, the camera's lens and screw holes and the pusher cable's tie blocks: a case printed before needs a reprint for them | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
@@ -720,12 +730,13 @@ coupling's thread, turn it in until it jams, tighten.
 
 **Hold (#115)**, after the pusher:
 
-1. **Garage:** 4023 under the floor, shaft up through its hole, boss in its pocket, connector to the box's back (+Y,
-   the side with the set screw's hole), cable plugged in;
-   4× M3×6 from inside, heads sunk (the front two through the roof's holes). Pinion onto the shaft from inside,
-   gear down, its hub's top flush with the shaft's tip, set screw onto the flat through the hole in the back wall.
-2. **Tray into the garage** from its open end, tab under the front rail, until the rack meets the pinion; turn the
-   pinion by hand to pull it all the way in.
+1. **Tray into the garage** from its open end, tab under the front rail, all the way in (against the rear wall).
+2. **Tray servo (#124):** horn's long arm pressed into the lever's pocket. Tray to mid-stroke; lever in from the
+   front under the garage, its pin up through the floor's arc slot into the tray's slot, lever pointing straight to
+   the front (−Y). Centre the servo (1.5 ms, or turn the spline by hand to the middle of its range) and push it up
+   into the ring from below (the lever can't pass the ring, so it goes in first): the spline into the horn, tabs
+   against the ring, 2× M2×5 up into the pilots. The floor (0.5 over the lever) keeps the horn on the spline: no
+   centre screw.
 3. **Stop and servo** (in the case): horn's arm pressed into the stop's hub pocket. Set the stop in its place from
    above (x 2…5, bar along the cards' left edges, fingers down), hub to the back. Servo at its closed end, slid in
    from the right between the arms, shaft to the left, until its spline is in the horn and its tabs rest on the
@@ -751,11 +762,11 @@ come out from below, the mount stays.
    cable and the lift motor).
 3. **Sled in:** through the right rail's window, lift its tab over the chord, set it down: the tooth outside. Plug
    the 6 cables (pusher through the window over the sled, roller from the 4023's channel, lift, switch from the back,
-   the hold's tray motor (driver E) and servo (SERVOS) from the back, "Cables") and USB; leave each a loop of ~100 mm so the sled comes out without unplugging; coil the rest on the sled's tie
+   the hold's tray servo (RGB) and stop servo (SERVOS) from the back, "Cables") and USB; leave each a loop of ~100 mm so the sled comes out without unplugging; coil the rest on the sled's tie
    slots. Tie the USB cable 15 mm from its plug (the board's USB-C socket takes no pull).
 4. **Pusher cable:** tied to the 2 blocks on the right wall, away from the pusher screw's end (it turns).
-   **Hold cables:** both tied to the roller's cable under the floor; the 4023's crosses the ribbon behind the box at a
-   right angle, nowhere else near it.
+   **Hold cables:** both tied to the roller's cable under the floor; the tray servo's crosses the ribbon behind the box
+   at a right angle, nowhere else near it.
 5. **Pi bay:** behind the dispenser, prongs around both back rail ends (the cut-out under the lift motor), Pi on its standoffs (4× M2.5×6), ribbon to
    CAM0, USB to the hub on the right. Check: pull the sled out with everything plugged; nothing tight, nothing near
    a turning screw end.
@@ -880,9 +891,12 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
   stop's bar gives a few tenths under the pile's push out of its plane (3 mm PLA); the MG90S's body, tabs and horn are
   data-sheet values, and the left wall keeping the stop on the spline needs the horn's real height; the comb's middle
   tines are cantilevered 71 mm from the tray's root (the outer edges ride on the borders). The open stop stands up to
-  z ~234, 47 over the box top. StallGuard homing with a pancake motor on a light load: switch on E0-STOP as the
-  fallback. Cables: the servo's slot passes a JR plug on edge (~7.6 × 3.5, not measured) and its lead is taken as
-  ~250 mm (extension in the BOM); the 4023's plug sticks out ~10 mm behind the box.
+  z ~234, 47 over the box top. Cables: the servo's slot passes a JR plug on edge (~7.6 × 3.5, not measured) and its
+  lead is taken as ~250 mm (extensions in the BOM).
+- Tray servo (#124): the MG90S's full range covers ±57° (any servo's does, but its end pulse widths are calibrated, not
+  read from a data sheet); the horn's hub fits the lever's 1.8 mm pocket (as the stop's); the lever's 0.5 gap under
+  the floor keeps the horn on the spline under the pin's push; the 13 mm bridge over the ring's body hole prints flat
+  enough for the tabs to sit on it.
 
 - Cables (#113): the SKR Pico's holes are taken as a Pi's (BTT: "same holes as a Pi"; check against BTT's SIZE pdf),
   its tallest part with a plug in as 13 mm (Dev measures: the window has ~6 mm left above it), the DC socket as
