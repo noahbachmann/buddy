@@ -52,7 +52,7 @@ from .digits import Reader
 from .human import DELAYS, Human
 from .hub import Hub
 from .layout import MARKS, NUMBERS
-from .loot import MIN_SAMPLE, Need, Offer, best_threshold, percentiles
+from .loot import MIN_SAMPLE, Need, Offer, best_threshold, percentiles, raid_stats
 from .phone import Box, Phone
 from .screens import actions, classify
 from .session import Limits, Session
@@ -234,8 +234,6 @@ def battery_line(rows: list[tuple], pause_c: float) -> str | None:
             f"≥ {pause_c - 2:g} °C {near}×, ≥ {pause_c:g} °C (pause) {at}×")
 
 
-RAID_S = 180      # ⚠️ mass Dragons, first drop to home: until the raids table measures it
-WIN = 0.8         # ⚠️ share of the offer a raid takes home: likewise
 
 
 def cmd_loot(cfg: Config, args: list[str]) -> None:
@@ -260,15 +258,17 @@ def cmd_loot(cfg: Config, args: list[str]) -> None:
     # a search in a farming loop: the measured tap → offer read, then the look at the offer
     # median like the service's threshold: one stale gold reading made a search "cost" −400k (12-02, 12-04)
     cost, search_s = percentiles(costs, (50,))[50], sum(secs) / len(secs) + DELAYS["offer"][0]
+    rs = raid_stats(Store(cfg.db_path).raids(time.time() - days * 86400))
     for cap in (None, 60):
-        t = best_threshold([need.value(Offer(r[1], r[2], r[3])) for r in read], cost, search_s, RAID_S, WIN,
+        t = best_threshold([need.value(Offer(r[1], r[2], r[3])) for r in read], cost, search_s, rs.raid_s, rs.win,
                            cost_weight=need.gold, max_search_s=cap)
         if t is None:
             print(f"no threshold (needs ≥ {MIN_SAMPLE} read offers, and one that pays)")
             return
         print(f"threshold{f' (search ≤ {cap} s)' if cap else ''}: value ≥ {t.value:,.0f} (top {t.share:.0%}), "
               f"{t.searches:.1f} searches = {t.search_s:.0f} s per raid, net {t.net:,.0f} per raid, "
-              f"{t.per_hour:,.0f} per hour (raid {RAID_S} s, win {WIN:.0%} ⚠️ assumed)")
+              f"{t.per_hour:,.0f} per hour (raid {rs.raid_s:.0f} s, win {rs.win:.0%}"
+              f"{f' over {rs.raids} raids' if rs.raids else ' ⚠️ assumed: no raid stored'})")
 
 
 def cmd_gems(cfg: Config, args: list[str]) -> None:

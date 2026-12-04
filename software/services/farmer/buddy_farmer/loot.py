@@ -8,8 +8,9 @@ Attacking every base whose value is ≥ `x`, with `p = P(value ≥ x)` over the 
     time per raid       n · search_s + raid_s
 
 The threshold maximises net / time: loot per hour of play, the number #104 is judged on. It's picked among the
-scouted values themselves (empirical, no fitted distribution). `win` is the share of the offer a raid takes home
-(⚠️ assumed until the raids table measures it), `raid_s` a raid's length from the first drop to back home.
+scouted values themselves (empirical, no fitted distribution). `win` is the share of the offer a raid takes home,
+`raid_s` a raid's length from the first drop to back home: both measured over the stored raids (`raid_stats`),
+assumed (`RAID_S`, `WIN`) until there are any.
 
 Value weights come from what the upgrades need (#105's planner later): gold and elixir both feed walls, dark elixir
 the King. Units are gold-equivalents; the search cost is gold, weighed like gold. Only what fits counts: with
@@ -21,6 +22,26 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 MIN_SAMPLE = 50   # fewer scouted offers than this: no threshold (a percentile of 20 bases is noise)
+RAID_S = 180.0    # a raid's length until one is stored (mass Dragons, first drop to home)
+WIN = 0.8         # the share of the offer a raid takes home, likewise
+
+
+@dataclass(frozen=True)
+class RaidStats:
+    raid_s: float
+    win: float
+    raids: int    # 0: both assumed
+
+
+def raid_stats(raids: Sequence[tuple]) -> RaidStats:
+    """Mean length and gold + elixir won over offered, from `Store.raids()` rows (offer_gold 1, offer_elixir 2,
+    won_gold 4, won_elixir 5, secs 8); raids without a length or an offer read don't count."""
+    rs = [r for r in raids if r[8] and r[1] is not None and r[4] is not None]
+    if not rs:
+        return RaidStats(RAID_S, WIN, 0)
+    offered = sum((r[1] or 0) + (r[2] or 0) for r in rs)
+    won = sum((r[4] or 0) + (r[5] or 0) for r in rs)
+    return RaidStats(sum(r[8] for r in rs) / len(rs), min(1.0, won / offered) if offered else WIN, len(rs))
 
 
 @dataclass(frozen=True)

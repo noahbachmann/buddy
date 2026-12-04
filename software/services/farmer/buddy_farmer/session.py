@@ -25,7 +25,7 @@ from . import deploy
 from .digits import Reader
 from .human import Human
 from .layout import COLOURED, DEFENSE_STARS, NUMBERS, STAR_BRIGHT, STARS
-from .loot import Need, Offer, best_threshold
+from .loot import Need, Offer, best_threshold, raid_stats
 from .screens import LEAVE, Forbidden, Kind, Screen, actions, classify, stroke, target
 from .rewards import Rewards
 from .store import Store
@@ -712,10 +712,8 @@ class Session:
         rows = [r for r in self.store.searches(since) if r[1] is not None and r[2] is not None]
         costs = [r[4] for r in self.store.searches(since) if r[4]]
         secs = [r[5] for r in self.store.searches(since) if r[5]]
-        raids = [r for r in self.store.raids(since) if r[8] and r[1] is not None and r[4] is not None]
-        raid_s = sum(r[8] for r in raids) / len(raids) if raids else 180.0
-        offered = sum((r[1] or 0) + (r[2] or 0) for r in raids)
-        win = min(1.0, sum((r[4] or 0) + (r[5] or 0) for r in raids) / offered) if offered else 0.8
+        rs = raid_stats(self.store.raids(since))
+        raid_s, win = rs.raid_s, rs.win
         t = None
         if rows and costs and secs:
             values = [_value({"loot_gold": r[1], "loot_elixir": r[2], "loot_dark": r[3]}, room) for r in rows]

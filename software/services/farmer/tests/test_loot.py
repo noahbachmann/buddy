@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from buddy_farmer.loot import MIN_SAMPLE, Need, Offer, best_threshold, percentiles
+from buddy_farmer.loot import MIN_SAMPLE, RAID_S, WIN, Need, Offer, best_threshold, percentiles, raid_stats
 
 
 def test_value_weighs_what_is_needed_and_dark_may_be_missing():
@@ -73,3 +73,14 @@ def test_percentiles_are_offered_values():
     vs = list(range(1, 101))
     assert percentiles(vs) == {10: 10, 25: 25, 50: 50, 75: 75, 90: 90, 95: 95}
     assert percentiles([]) == {}
+
+
+def test_raid_stats_measure_length_and_win_share():
+    # (ts, offer_gold, offer_elixir, offer_dark, won_gold, won_elixir, won_dark, stars, secs, ended)
+    raids = [(0, 400_000, 300_000, 0, 399_000, 299_000, 0, 2, 60.0, "stall"),
+             (0, 600_000, 100_000, 0, 300_000, 0, 0, 1, 120.0, "stall"),
+             (0, None, None, None, 5, 5, 0, 1, 90.0, "stall"),          # offer unread: left out
+             (0, 1, 1, 0, 1, 1, 0, 0, None, "stall")]                   # no length: left out
+    s = raid_stats(raids)
+    assert s.raids == 2 and s.raid_s == 90.0 and s.win == pytest.approx(998_000 / 1_400_000)
+    assert raid_stats([]) == raid_stats(raids[2:]) and raid_stats([]).raid_s == RAID_S and raid_stats([]).win == WIN
