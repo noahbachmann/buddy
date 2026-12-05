@@ -183,7 +183,11 @@ m44_boss   = [22, 2];
 m44_shaft  = [5, 24];        // from the face
 m44_holes  = 31;
 nut_d      = 11;             // TR8 nut: body, length incl. flange, flange, screw circle
-nut_len    = 15;
+nut_len    = 15;             // lift nut (its weight sits on the tab, it can't rock)
+pu_nut_len = 25;             // pusher nut: the carriage hangs on it alone, so it rocks by its thread's radial gap
+                             // (nut_flank / sin 15° per side): lean at the plate's lower edge = 2 gap / length · 59.
+                             // 15 leaned 3.0 of 3.06 clearance (bench 2026-12-04: the plate met the lift); 25: 1.8.
+                             // At the stroke's end its left end stays 9.5 inside the left wall
 nut_flange = [22, 3.5];
 nut_pcd    = 16;
 nut_starts = 4;              // TR8x8: pitch 2, 4 starts = 8 per turn
@@ -206,7 +210,7 @@ shaft_tip  = m44_face - m44_shaft[1];
 coup_x     = [shaft_tip - plug_cpl[1] / 2, shaft_tip + plug_cpl[1] / 2];
 bar_h      = 10;
 tab_t      = thin;           // nut tabs (pusher and lift); pushing / the lift's weight press the flange onto them
-nut_x      = [coup_x[0] - 1.5 - nut_len, coup_x[0] - 1.5];   // at home; flange on the right
+nut_x      = [coup_x[0] - 1.5 - pu_nut_len, coup_x[0] - 1.5];   // at home; flange on the right
 tab_x      = [nut_x[1] - nut_flange[1] - tab_t, nut_x[1] - nut_flange[1]];
 bar_x      = [tab_x[0], push_home + push_t];
 lead_len   = 200;            // both screws: stock length, not cut (Dev can't cut metal), end in the coupling at the shaft tip

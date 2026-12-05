@@ -146,8 +146,10 @@ turned, the cable parts and the hold. It also holds bought parts as stand-ins (m
   resting on the notch floor 0.3 below the lift's push height, so it can only step *down* onto the lift. The notch is
   5.5 mm deep: through the 3 mm wall and 2.5 out of it; a 2 mm skin behind it is the home stop. The plate's lower edge
   clears the lift plate's edge (x 142.44) by 3.06 mm: the carriage leans on its screw by the printed nut's play, and
-  with the plate flush (0.56 mm, until 2026-12-04) the rising lift caught it on the bench. `check_pusher.py` leans it
-  2.5 mm against the lift at every height. Homed against the skin by StallGuard (SGTHRS 60 at 400 mA, 10 mm/s on the
+  with the plate flush (0.56 mm, until 2026-12-04) the rising lift caught it on the bench. The lean is the thread's
+  radial gap (0.39 per side at `nut_flank` 0.10) over the nut's length: 3.0 mm with the 15 mm nut, so the pusher nut
+  is 25 long (`pu_nut_len`, 2026-12-05; the lift nut stays 15): 1.8 mm. `check_pusher.py` derives the lean from both
+  and tilts the carriage by it against the lift at every height. Homed against the skin by StallGuard (SGTHRS 60 at 400 mA, 10 mm/s on the
   bench).
 - **Push:** lift plate top to **z 105.49** (`push_lift` = divider top + 1). The plate travels **73.5 mm** (x 145.5 → 72,
   ~9.2 screw turns; the first 2.5 mm reach the pile), stepping down 1 mm from the lift onto the divider; at the end it stands on the divider and the
@@ -441,7 +443,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `border-h.scad`, `border-b.scad` | Front borders of piles H and B, slide in from the front | on their end (as in the file) |
 | `pusher.scad` | Pusher carriage: plate, bar, nut tab | as placed, bottom down |
 | `lift.scad` | Lift: plate, slope, Dev's nut tab (replaces Dev's lift) | as placed, plate down, auto supports under the tab |
-| `pusher-nut.scad` | TR8x8 nut (4 starts) of the pusher: brass nut's flange, body Ø11, 4 pegs into the tab | flange down |
+| `pusher-nut.scad` | TR8x8 nut (4 starts) of the pusher: brass nut's flange, body Ø11 × 25 (the lift nut: 15), 4 pegs into the tab | flange down |
 | `plug-coupling.scad` | Rigid coupling without bolts: D-bore pressed onto the 5 mm shaft, TR8x8 thread the screw turns into (used) | motor end down |
 | `lift-nut.scad` | TR8x8 nut of the lift: body Ø11, 45° cone up to the flange, 4 pegs into the tab | body down |
 | `border-pin.scad` | Pin with a head, 11×: holds the borders through the case's screw holes (9) and the lift's home switch (2) | head down |
@@ -679,7 +681,7 @@ Why these settings:
 - **TR8 nuts: PETG**, not PLA: it wears less on the steel screw. Test each on the screw by hand before assembly: it
   should turn along the whole screw without binding and without wobble. Binds → `nut_flank` + 0.05, wobbles → − 0.05
   (per flank, `params.scad`; from the thread test: 0.10). A printed nut drags more than brass: set the pusher's StallGuard threshold
-  with these nuts.
+  with these nuts (again with the 25 mm pusher nut: SGTHRS 60 was found on the 15 mm one).
 
 ## Assembly
 

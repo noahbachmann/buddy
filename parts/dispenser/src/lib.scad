@@ -747,7 +747,7 @@ module lift_nut(top) translate([lift_axis[0], lift_axis[1], top + stop_h - tab_t
 // Outside only (stand-ins for the checks: no thread, no pegs)
 module nut_outside() {
   cylinder(d = nut_flange[0], h = nut_flange[1]);
-  cylinder(d = nut_d, h = nut_len);
+  cylinder(d = nut_d, h = pu_nut_len);
 }
 lift_cone = (nut_flange[0] - nut_d) / 2;   // 45°: prints without support
 module lift_nut_outside() {
@@ -771,7 +771,7 @@ module pusher_nut() difference() {
     nut_outside();
     for (a = [0 : 90 : 270]) rotate(a) translate([nut_pcd / 2, 0, nut_flange[1] - eps]) peg_z(nut_peg_h + eps);
   }
-  tr8_thread();
+  tr8_thread(pu_nut_len);
 }
 module lift_nut_part() difference() {
   union() {
