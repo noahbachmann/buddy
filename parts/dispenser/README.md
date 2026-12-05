@@ -431,7 +431,6 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `lift.scad` | Lift: plate, slope, Dev's nut tab (replaces Dev's lift) | as placed, plate down, auto supports under the tab |
 | `pusher-nut.scad` | TR8x8 nut (4 starts) of the pusher: brass nut's flange, body Ø11, 4 pegs into the tab | flange down |
 | `plug-coupling.scad` | Rigid coupling without bolts: D-bore pressed onto the 5 mm shaft, TR8x8 thread the screw turns into (used) | motor end down |
-| `coupling.scad` | Older clamp coupling (round bores, 2× M3×12 across a slot): kept as the fallback | motor end down |
 | `lift-nut.scad` | TR8x8 nut of the lift: body Ø11, 45° cone up to the flange, 4 pegs into the tab | body down |
 | `border-pin.scad` | Pin with a head, 11×: holds the borders through the case's screw holes (9) and the lift's home switch (2) | head down |
 | `fit-test.scad` | Fit test for the printed joints: peg holes (vertical, horizontal), steel pin holes | as in the file |
@@ -589,16 +588,14 @@ opens the holes in soft PETG, no machine needed.
 **Couplings: printed and rigid** (2026-11-17). The Purecrea flexible couplings let the screws flop: a flexible
 coupling only works when the screw has its own bearing at the far end, and the lift's screw has none (its top is
 free). A rigid coupling lets the motor's bearings hold the screw straight. No bought rigid coupling fit, so it's
-printed: Ø22 × 25 PETG, round bores (5 and 8, `cpl_gap` 0.15 per side) meeting at a step in the middle (the screw
-stops on it), one slot along the whole length, and per end one M3×12 across the slot that clamps the bore shut
-(the clamp centres the shaft along its whole length, a grub screw would tilt it). `check_pusher.py`: no collisions at Ø22.
+printed: first a clamp coupling (Ø22 × 25, round bores, 2 × M3×12 across a slot), since 2026-11-19 the plug coupling.
 
 **Plug coupling** (2026-11-19, replaces the clamp coupling): Ø16 × 25 PETG, no bolts. Lower half a D-bore pressed
 onto the shaft (`plug_bore` 0.10 per side: the D-bore press fit from the thread test), upper half a TR8x8 internal
 thread (`plug_flank` 0.10, as the nuts) the screw turns into until its end jams on the step in the middle (12.5 mm
 each). The shaft and screw ends sit where they did with the clamp coupling; `check_pusher.py`: no collisions.
 ⚠️ Assumes the 17HS4401's shaft has a D-flat (4.5 mm across, as the 4023's) along its last 12.5 mm: check before
-printing; a round shaft needs the clamp coupling. ⚠️ The jam is the only thing that keeps the screw from turning
+printing; a round shaft needs a clamp coupling (removed 2026-12-05; in Git: `git show 6e1af26:parts/dispenser/src/lib.scad`, `rigid_coupling()`). ⚠️ The jam is the only thing that keeps the screw from turning
 out: it holds while the screw's torque stays below the tightening torque. Torque in the screw's unscrewing
 direction (the motor reversing against a load or a stall) is what can loosen it. Tighten firmly; if a screw works loose
 in use, the fix is a cross pin through coupling and screw, not tighter threads.

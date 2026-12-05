@@ -19,7 +19,6 @@ assembly = "assembly.scad"
 [parts.fit-test]
 [parts.thread-test]
 [parts.pilot-test]
-[parts.coupling]
 [parts.plug-coupling]
 [parts.sled]
 [parts.pi-bay]

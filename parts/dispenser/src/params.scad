@@ -182,11 +182,6 @@ m44_body   = 40;
 m44_boss   = [22, 2];
 m44_shaft  = [5, 24];        // from the face
 m44_holes  = 31;
-coupling   = [22, 25];       // printed rigid clamp coupling: diameter, length (half on the shaft, half on the screw).
-                             // Rigid: the lift's screw has no top support, the motor's bearings hold it straight
-cpl_gap    = 0.15;           // bores (round 5 and 8), per side: the clamp closes the rest
-cpl_slot   = 1.5;            // slot along the whole length, one side
-cpl_bolt   = [6.7, 4.5];     // M3x12 clamp bolts, one per end: distance from the axis, head and nut faces at +-x
 nut_d      = 11;             // TR8 nut: body, length incl. flange, flange, screw circle
 nut_len    = 15;
 nut_flange = [22, 3.5];
@@ -196,9 +191,10 @@ nut_flank  = 0.10;           // gap per flank, PETG on the steel screw. Flanks c
                              // radial gap r opens each flank only r·sin 15° (old nut_slop 0.2 radial = 0.05 flank: bound).
                              // Thread test 2026-11-17: ring 1 (0.10) turns by hand without rocking
 lead       = 8;
-plug_cpl   = [16, 25];       // plug coupling (plug-coupling.scad): diameter, length; same length as `coupling`, so the
-                             // shaft and screw ends stay where they were. No bolts: press-fit D-bore on the shaft,
-                             // the screw turned into a TR8 thread until it jams on the shaft's tip
+plug_cpl   = [16, 25];       // plug coupling (plug-coupling.scad): diameter, length (half on the shaft, half on the
+                             // screw). Rigid: the lift's screw has no top support, the motor's bearings hold it
+                             // straight. No bolts: press-fit D-bore on the shaft, the screw turned into a TR8 thread
+                             // until it jams on the shaft's tip
 plug_bore  = 0.10;           // D-bore per side: press (Fits table: the 0.10 ring was too tight for the slip gear)
 plug_flank = nut_flank;      // thread per flank: 0.10 turns by hand without rocking
 
@@ -207,7 +203,7 @@ pu_y       = box_front + 8.5;
 pu_screw_z = push_lift + (push_h + notch_play) + notch_skin + m44_sq / 2;   // motor sits on the notch's skin
 m44_face   = right_wall[0] + wall_t;   // on the thinned wall's outer face
 shaft_tip  = m44_face - m44_shaft[1];
-coup_x     = [shaft_tip - coupling[1] / 2, shaft_tip + coupling[1] / 2];
+coup_x     = [shaft_tip - plug_cpl[1] / 2, shaft_tip + plug_cpl[1] / 2];
 bar_h      = 10;
 tab_t      = thin;           // nut tabs (pusher and lift); pushing / the lift's weight press the flange onto them
 nut_x      = [coup_x[0] - 1.5 - nut_len, coup_x[0] - 1.5];   // at home; flange on the right
