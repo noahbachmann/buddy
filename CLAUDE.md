@@ -70,9 +70,9 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 
 **Dev** (needs the hardware, the voice or the room):
 
-1. **Dispenser prints and assembly**: the checkboxes in #93; the hold (#115): cardboard drop test first, buy an MG90S (the tray's servo, #124),
-   reprint case and borders (raised divider). Bench (#93 → Electronics): currents, speeds and the lift's full travel with
-   Claude; reprint case and pusher (deeper pusher home).
+1. **Dispenser prints and assembly**: what to print is one list in #93 → Prints (case, borders, pusher, left gate, the
+   hold; plates cleaned up 2026-12-05); the hold (#115): cardboard drop test first, buy an MG90S (the tray's servo, #124).
+   Bench (#93 → Electronics): currents, speeds and the lift's full travel with Claude.
 2. **Live check** for #12: "Hey Jarvis, play Spotify" ducks, plays, and Buddy answers without delay (idle loops changed).
 3. **Deck dispenser** (#118): look over `parts/deck-dispenser` (README, `src/deck-dispenser.stl`); measure 40 sleeved
    cards' stack height; buy its parts (`buddy-hardware.md` → Deck dispenser) and print once the hand dispenser runs.
