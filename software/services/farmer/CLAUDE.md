@@ -116,6 +116,8 @@ first shows under the New filter (#112; until then that piece takes the first Ne
 - The scout view starts the battle by itself after 30 s: a sitting reads the offer and taps within ~15 s.
 - Clouds between two bases can pass between two reads (seen): a new base = our gold dropped by the search, or
   clouds seen, or other loot.
+- Next takes touches well left of its picture (drawn from x 1894 full px): 12-05 a drop at (1813, 695) searched on,
+  the rest fell on the clouds (Defeat, 0 %, `hold: drops`); `deploy.HUD` keeps drops off (1700, 600) → the corner.
 - Held on a scout view, the game starts the battle at 30 s (Battle ends in, Overall Damage): End Battle goes home.
 - `loot_dark`'s box is a guess from the rows' 60 px step ⚠️: check it on the first base with dark elixir.
 - Loot events (12-01: cupcakes, "Loot Available 2x") draw the offer's loot in **yellow** with the event's icon and
