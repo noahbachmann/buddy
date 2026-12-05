@@ -1139,26 +1139,25 @@ module garage() difference() {
         polygon([[x1, yw - d], [x1, yw + d * e], [x1 - t, yw + d * e], [x1 - t - e - 1, yw - d]]);
     lev_mount(tray_lx, x0, gar_out_y[1]);
   }
-  // inside, the rail over the tabs left standing at the front
+  // inside, the rail over the tabs left standing at the front; no roof (Dev 2026-12-05: nothing needs it, bury comes
+  // from above, #127): the walls stand wall_t over the inside's top
   box([gar_x[0], x1 + 1], gar_y, [slide_z, rz]);
   box([gar_x[0], x1 + 1], [tray_yf - 0.5, gar_y[1]], [slide_z, gar_top]);
-  box([gar_x[0], x1 + 1], gar_y, [rz + rail[0], gar_top]);
+  box([gar_x[0], x1 + 1], gar_y, [rz + rail[0], gar_roof[1] + 1]);
   lev_floor_slot(tray_lx, tray_stroke);
   // bolts through the ears (vertical in print)
   for (y = gar_bolt_y, z = gar_bolt_z) translate([x1 - gar_ear[1] - 1, y, z]) rotate([0, 90, 0]) cylinder(d = screw_clear, h = gar_ear[1] + 2);
 }
 // Garage spares: the same garage minus what carries nothing (hold-garage-spares.scad). Kept solid: the floor (the tray
 // slides on it, the lever's slot and mount under it), the rail, the ears and a rim round every window. Prints on its
-// rear wall like the garage: that wall's window lies on the bed; roof and side walls stand, so their windows are
-// diamonds (45° roofs in print, no bridges), only whole ones in the print's up direction (+X).
+// rear wall like the garage: that wall's window lies on the bed; the side walls stand, so their windows are diamonds
+// (45° roofs in print, no bridges), only whole ones in the print's up direction (+X).
 module garage_spares() difference() {
   garage();
   garage_spare_cuts();
 }
 module garage_spare_cuts() let(r = spare_rim, x1 = lw_out, ear = gar_ear[1] + gar_ear[0] + 1,
                                side_x = [gar_x[0] + r, x1 - ear - r]) {
-  translate([0, 0, gar_roof[0] - 1]) linear_extrude(wall_t + 2) swap_uv()
-    diamond_windows([gar_y[0] + r, gar_y[1] - r], [gar_x[0] + r, x1 - r]);
   // front wall above the rail, back wall above the floor; both clear of the ears
   for (w = [[gar_y[0] + 1, [tray_top + rail[1] + rail[0] + r, gar_top - r]], [gar_out_y[1] + 1, [slide_z + r, gar_top - r]]])
     translate([0, w[0], 0]) rotate([90, 0, 0]) linear_extrude(wall_t + 2) swap_uv() diamond_windows(w[1], side_x);

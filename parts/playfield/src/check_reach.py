@@ -260,7 +260,7 @@ def main() -> int:
     for k in bury_bad:
         print(f"  bury: {k}")
     print(f"bury (proposal): {'clear' if not bury_bad else 'blocked'} but for the hold's garage, "
-          f"{roof:.0f} mm³ into it (its roof, #125)")
+          f"{roof:.0f} mm³ into it (#127)")
     print(f"{len(hits)} pairs, {len(bad)} overlapping; canaries: " + ", ".join(f"{k} {v:.0f} mm³" for k, v in canaries.items()))
     return 1 if bad or min(canaries.values()) < 1 else 0
 

@@ -95,7 +95,7 @@ Lowering the recycle input would shorten everything.
 | **take** (both) | down outside the garage, in at 3 over the card, pick, out with the card until it clears the garage, up | card centre x −88.9 (pushed out until it leaves the belts), axis −138.9 |
 | **put back** (deck) | in with the card at 3 over the belts, set down, out | pad as far in as the mount clears the deck's garage by 2 (pad x −73): 16 of the card on the belts |
 | **recycle** (deck) | over the upper roller at travel height, down until the card is 1 over its belts, release | card centre x −45.5, between the shelves (±0.5) |
-| **bury** (proposal) | down onto the hold's pile in its garage, slide 3.5 +X through the left wall's window into line | needs the hold garage's roof open (#125); checked against everything else |
+| **bury** (proposal) | down onto the hold's pile in its garage, slide 3.5 +X through the left wall's window into line | the hold garage is open on top since 2026-12-05; its rear wall (x −89…−86, since the garage got shorter) still meets the head's servo, mount and hub on the way down (#127); checked against everything else |
 | mat | anywhere on the mat at 0° and 90°, cards to its edges | |
 
 Run it after any change here or in a dispenser:
@@ -172,7 +172,7 @@ Bought (the head; the gantry's list is in `buddy-hardware.md` → Playfield):
 - The gel's hold on the Katana sleeves' textured back (cards from the dispensers lie face down), and how cleanly it
   peels. Bench test by hand before printing the head.
 - The gel's thickness (2 assumed): thicker lowers the frame's lead in release; adjust `pf_gel`.
-- The dispenser changes the model asks for: the hold garage's roof open (bury); the Pi under the field (both lanes in
+- The dispenser changes the model asks for: bury past the hold garage's rear wall (#127; the roof is gone); the Pi under the field (both lanes in
   the 260). Separate issues.
 - Gantry parts, field tiles and dowel blocks; Z drive: TR8 lead 2 (self-locking) on a 17HS4401 with an integrated
   screw, nut on the arm's top; Z home switch.

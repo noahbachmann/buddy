@@ -204,7 +204,7 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
 ```
   seen from the front (−Y), tray out
                  garage (on the left wall)                 left wall   stop (x 2…5)       divider
-  z 140 ┌─────────────────────────────────────────────┐ ┊ ┃         ║ ┌ servo behind ┐       ┃
+  z 140 │                 open on top                 │ ┊ ┃         ║ ┌ servo behind ┐       ┃
         │                                             │ ┊ ┃         ║   pile on the tray x 5.5…72
   z 104 │ ═══ tray (tab under the rail) ══════════════════════════════╪═ comb, slots open at its right edge ══┃
   z 101 └──── floor ──────────────────────────────────┘ ┊ ┃ window  ║ pile H (≤ 35 mm) under it         ┃
@@ -259,14 +259,15 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
     low end runs back to it at 45°, the body's hole is a 13 mm bridge.
   - Why not a gear: 70.5 mm in 180° needs Ø48. Flat behind the rack it sticks 15 mm out the back; upright on the
     rack it would cut the deck's upper belts (same drive there). A crank-slider needs ~4 × its radius in X.
-- **Garage** (PETG): inside x −86…−3, y −145…−14.9, z 101.29…140.49 (a full pile + 1.5); outside to x −89 (86
+- **Garage** (PETG): inside x −86…−3, y −145…−14.9, z 101.29…140.49 (a full pile + 1.5), **open on top** (no roof:
+  nothing needs one, and bury comes from above, #127; Dev 2026-12-05), the walls up to 143.49; outside to x −89 (86
   from the left wall), y −148…−11.9. The rail over the tab along its front wall; the servo's mount under the floor,
   the lever's arc slot through it. 4 ears on the
   left wall, M3 bolts through it at y −151 / −8.9, z 112 / 136, nuts inside the box (in front of border H's top and
   behind the servo's arms: clear of the cards, the borders and the pusher's bar). Prints on its rear wall, 86 high.
-- **Garage spares** (`hold-garage-spares.scad`): the same garage with ~30 cm³ less solid volume (114.2 → 84.7 cm³,
-  ≈ 37 g PETG), same print; print either one. Windows where nothing rides or bolts, a 6 mm rim round each: the roof
-  and both side walls get diamonds (20 across, 3 mm struts at 45°: their tops are 45° in print, no bridges; only whole
+- **Garage spares** (`hold-garage-spares.scad`): the same garage with ~14 cm³ less solid volume (81.8 → 67.4 cm³,
+  ≈ 18 g PETG), same print; print either one. Windows where nothing rides or bolts, a 6 mm rim round each: both side
+  walls get diamonds (20 across, 3 mm struts at 45°: their tops are 45° in print, no bridges; only whole
   tips in the print's up direction, clipped at the sides and bottom), the front wall only above the rail, both side
   walls clear of the ears; the rear wall (on the bed) one window. Solid: the floor (the tray slides on it, the lever's
   slot and the servo's mount under it), the rail, the ears.
@@ -629,7 +630,7 @@ another job at the same layer height (other infill or brim, or parts that change
 | `3-pla.stl` | pusher, lift | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
 | `3b-hold.stl` | hold tray, stop (#115) | PLA | 0.20 mm, 4 walls, 15 %, no supports |
 | `4-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
-| `stl/hold-garage-spares.stl` | or this one instead: the garage with ~37 g less PETG ("Garage spares") | PETG | as `4-garage` |
+| `stl/hold-garage-spares.stl` | or this one instead: the garage with ~18 g less PETG ("Garage spares") | PETG | as `4-garage` |
 | `stl/case.stl` | case, on its back (a job of its own) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
