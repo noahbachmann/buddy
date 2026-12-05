@@ -330,6 +330,11 @@ rail        = [3, 0.2];       // rail over the tabs (garage front wall): height,
 gar_top     = tray_top + pile_max + 1.5;   // inside: over a full pile
 gar_rear    = 0.5;            // tray in .. the rear wall
 gar_ear     = [6, 3];         // bolt ears: out from the walls, thickness (on the left wall)
+// Bury (#127): the playfield's head comes down into the open garage to set a card onto the pile on the tray in. Its
+// hub, servo and mount sit over the rear wall then and the foot crosses it 2 over the card, so the rear wall has a slot
+// across the head's section there (y -12.5 .. +31.7 off the lane, the arm the back end; its lowest z 107: playfield
+// check_reach), 1 clear each side, open to the top
+gar_slot    = [[card_yc - 13.5, card_yc + 32.7], tray_top + 1.5];   // y range, bottom (z): 1.5 under the foot on an empty tray
 gar_bolt_z  = [112, 136];     // 2 front and 2 back: inside the box clear of the cards, borders and the pusher's bar
 // MG90S on the stop's axis inside the box, behind the cards, shaft to the left (-X), body hanging down; held by two
 // arms from the back wall (case) ⚠️ measure

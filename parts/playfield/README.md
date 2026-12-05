@@ -35,8 +35,8 @@ names (`pf-params.scad`).
 | Aprons | per lane, the field runs on under the garage to 0.5 off the roller frame (x −66.7), 100 wide |
 | Lanes | 3 × 3 guides along each card edge (0.5 off), 45° lead-in on their inner top edge, from 20 out on the mat to the apron's end |
 | Deck | right behind the hand dispenser, y +154.4 (`pf_pi_bay = false`, the proposal: the Pi under the field). With #113's Pi bay between them (`pf_pi_bay = true`): +221 |
-| Frame | 4 posts (2020), Y beams at z 193.2 … 213.2 (MGN12 on top), the bridge on their blocks (z 226.2 … 246.2); footprint 418 (X) × 386.5 (Y), 286 tall over the table; the arm sticks up to 383 over the table at its highest |
-| Travel | the head's axis x −366.25 … −83.25 (bury's slide), y −155.5 … 75.8; Z stroke 105 (contact plane 65.49 on a card on the field … 170.5: a carried card 4 over the deck's upper frame, the highest thing under the travel) |
+| Frame | 4 posts (2020), Y beams at z 193.2 … 213.2 (MGN12 on top), the bridge on their blocks (z 226.2 … 246.2); footprint 419.5 (X) × 386.5 (Y), 286 tall over the table; the arm sticks up to 383 over the table at its highest |
+| Travel | the head's axis x −366.25 … −81.75 (bury's slide), y −155.5 … 75.8; Z stroke 105 (contact plane 65.49 on a card on the field … 170.5: a carried card 4 over the deck's upper frame, the highest thing under the travel) |
 
 ⚑ **Fixed raised rails on 4 posts, not legs on floor rails** (Dev's sketch). A floor rail between the field and the
 dispensers would cross the card exits. One beyond the dispensers would make the bridge ~550 long and over 230 tall.
@@ -95,7 +95,7 @@ Lowering the recycle input would shorten everything.
 | **take** (both) | down outside the garage, in at 3 over the card, pick, out with the card until it clears the garage, up | card centre x −88.9 (pushed out until it leaves the belts), axis −138.9 |
 | **put back** (deck) | in with the card at 3 over the belts, set down, out | pad as far in as the mount clears the deck's garage by 2 (pad x −73): 16 of the card on the belts |
 | **recycle** (deck) | over the upper roller at travel height, down until the card is 1 over its belts, release | card centre x −45.5, between the shelves (±0.5) |
-| **bury** (proposal) | down onto the hold's pile in its garage, slide 3.5 +X through the left wall's window into line | the hold garage is open on top since 2026-12-05; its rear wall (x −89…−86, since the garage got shorter) still meets the head's servo, mount and hub on the way down (#127); checked against everything else |
+| **bury** (#127) | down into the hold's open garage onto its pile (tray in), the card 2 left of the box's left wall; slide 6.5 +X through the wall's window onto the pile's footprint; release, up | the garage has no roof and a slot in its rear wall where the head's hub, servo and mount come down; checked from the empty tray (the lowest), canary: the head 2 to the front meets the slot's edge |
 | mat | anywhere on the mat at 0° and 90°, cards to its edges | |
 
 Run it after any change here or in a dispenser:
@@ -172,8 +172,7 @@ Bought (the head; the gantry's list is in `buddy-hardware.md` → Playfield):
 - The gel's hold on the Katana sleeves' textured back (cards from the dispensers lie face down), and how cleanly it
   peels. Bench test by hand before printing the head.
 - The gel's thickness (2 assumed): thicker lowers the frame's lead in release; adjust `pf_gel`.
-- The dispenser changes the model asks for: bury past the hold garage's rear wall (#127; the roof is gone); the Pi under the field (both lanes in
-  the 260). Separate issues.
+- The dispenser change the model asks for: the Pi under the field (both lanes in the 260, #128).
 - Gantry parts, field tiles and dowel blocks; Z drive: TR8 lead 2 (self-locking) on a 17HS4401 with an integrated
   screw, nut on the arm's top; Z home switch.
 - The grip servo's lead runs along the blade to the hub and up beside the mount: a loop that allows the 90° turn.

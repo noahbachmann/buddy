@@ -14,10 +14,12 @@ Checked (any overlap > 0.001 mm³ fails):
 - travel at pf_hz_high with a card (0° and 90°) along X at both lanes and the ends of y, along Y at the ends of x;
 - the bridge and the carriage over their whole travel;
 - the head low on the mat at its corners, turned 0, 45 and 90.
-Bury needs the hold's roof open (#125): reported, not counted; it's checked against everything but the hold's garage.
+- bury (#127): down into the open hold garage (the head over its rear wall's slot) onto the empty tray in, slid into
+  line with the pile through the left wall's window, back up without the card.
 Also the head against its own carriage over the stroke, the stop pin (free from 0° to 90° in the mount) and the
 gripper's own motion (rocker, pad and frame against each other, the foot and the grip servo from release to pick).
-Canaries (must overlap): the foot 0.5 into the hand's garage floor at the take, the rocker 1 lower at release (onto
+Canaries (must overlap): the foot 0.5 into the hand's garage floor at the take, the head 2 to the front at the bury
+(the rear wall's slot), the rocker 1 lower at release (onto
 the pad's block), the head 1 past the deck's garage at
 the put back, the recycled card 1 off centre (shelves), the pin 3° past either stop (the servo's overdrive), travel 5
 lower (the deck's upper frame).
@@ -203,16 +205,13 @@ def main() -> int:
                     check(f"mat {t}° card ({cx:.0f}, {cy:.0f}) {k}", m,
                           {o: v for o, v in everything.items() if o not in WRAPS.get(k, set())})
 
-    # bury (proposal): down onto the empty hold in its garage, slid into line; everything but the hold's garage
+    # 7. bury: down into the open hold garage onto the empty tray in (the lowest), slid into line, up without the card
     gar_body = [k for k in hand if f"[{p['pf_garage[0]']:.0f}..-3," in k]   # the hold's garage, by its x range
     ax = p["pf_bury_x"] - R
     bury_hz = p["tray_top"] + 0.5 + ct
-    without = {k: v for k, v in everything.items() if k not in gar_body}
-    nb = len(hits)
     path("bury (card)", [(ax, lanes[0], high, 0, True), (ax, lanes[0], bury_hz, 0, True),
-                         (ax + p["pf_bury_dx"], lanes[0], bury_hz, 0, True)], against=without)
-    roof = sum(v for v in (((m ^ hand[g]).volume() for g in gar_body
-                            for m in swept((ax, lanes[0], high, 0, True), (ax, lanes[0], bury_hz, 0, True)).values())))
+                         (ax + p["pf_bury_dx"], lanes[0], bury_hz, 0, True)])
+    path("bury", [(ax + p["pf_bury_dx"], lanes[0], bury_hz, 0, False), (ax + p["pf_bury_dx"], lanes[0], high, 0, False)])
 
     # the head against its own carriage and bridge, over the whole stroke and both turns (the arm runs in its block)
     for t in (0, 90):
@@ -239,6 +238,8 @@ def main() -> int:
     canaries = {
         "foot 0.5 into the hand's garage floor (take)":
             sum((m ^ hand[g]).volume() for g in gar_body for m in moved((take_ax, lanes[0], into_floor, 0, False)).values()),
+        "head 2 to the front at the bury (the rear wall's slot)":
+            sum((m ^ hand[g]).volume() for g in gar_body for m in moved((ax, lanes[0] - 2, bury_hz, 0, False)).values()),
         "head 1 past the deck's garage (put back)":
             sum((m ^ v).volume() for k, v in deck.items()
                 for m in moved((p["pf_put_x"] - R + 3, lanes[1], set_hz + lift, 0, False)).values()),
@@ -256,11 +257,6 @@ def main() -> int:
     bad = [(k, v) for k, v in hits if v > 1e-3]
     for k, v in bad:
         print(f"{k}: {v:.2f} mm³")
-    bury_bad = [k for k, v in hits[nb:] if v > 1e-3]
-    for k in bury_bad:
-        print(f"  bury: {k}")
-    print(f"bury (proposal): {'clear' if not bury_bad else 'blocked'} but for the hold's garage, "
-          f"{roof:.0f} mm³ into it (#127)")
     print(f"{len(hits)} pairs, {len(bad)} overlapping; canaries: " + ", ".join(f"{k} {v:.0f} mm³" for k, v in canaries.items()))
     return 1 if bad or min(canaries.values()) < 1 else 0
 

@@ -214,8 +214,9 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
 
 - **Sequences** (table, #116). *Swap*: feed H → B until H is empty (all of the active pile on the lift); stop closed,
   tray out, tray in: the held pile drops onto H; stop open, tray out; lift to the push height, push; pusher home,
-  lift down; tray in with the new pile. *Bury* (a card into the graveyard, no swap): stop open, tray out, the hand
-  (#95) drops the card onto the pile, tray in.
+  lift down; tray in with the new pile. *Bury* (a card into the graveyard, no swap, #127): tray in, the playfield's
+  head (#95) comes down into the open garage, sets the card on the pile 2 left of the box's left wall, slides it 6.5
+  +X through the wall's window onto the pile's footprint (right edge x 1.5) and lets go.
 - **Push height raised for it:** the pusher pushes at one height only (its carriage pivots on the screw, the guide
   ridge stops it lifting). So the divider block goes up to z 104.49 = belt top + a full pile (35) + 1 + the tray
   (2.5) + 0.5, and the pusher, borders and case moved up 8.45 with it. A full pile on H fits under the tray out;
@@ -260,13 +261,17 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
   - Why not a gear: 70.5 mm in 180° needs Ø48. Flat behind the rack it sticks 15 mm out the back; upright on the
     rack it would cut the deck's upper belts (same drive there). A crank-slider needs ~4 × its radius in X.
 - **Garage** (PETG): inside x −86…−3, y −145…−14.9, z 101.29…140.49 (a full pile + 1.5), **open on top** (no roof:
-  nothing needs one, and bury comes from above, #127; Dev 2026-12-05), the walls up to 143.49; outside to x −89 (86
+  nothing needs one, and bury comes from above, #127; Dev 2026-12-05), the walls up to 143.49. **Slot in the rear wall** for
+  the bury (#127): at the bury the head's hub, servo and mount sit over the rear wall and its foot crosses it 2 over the
+  card, so the wall is open from z 105.49 (1.5 under the foot on an empty tray) to the top over y −99.4…−53.2 (the
+  head's section there + 1 each side: playfield `check_reach.py`, whose canary moves the head 2 to the front into the
+  slot's edge). Outside to x −89 (86
   from the left wall), y −148…−11.9. The rail over the tab along its front wall; the servo's mount under the floor,
   the lever's arc slot through it. 4 ears on the
   left wall, M3 bolts through it at y −151 / −8.9, z 112 / 136, nuts inside the box (in front of border H's top and
   behind the servo's arms: clear of the cards, the borders and the pusher's bar). Prints on its rear wall, 86 high.
-- **Garage spares** (`hold-garage-spares.scad`): the same garage with ~14 cm³ less solid volume (81.8 → 67.4 cm³,
-  ≈ 18 g PETG), same print; print either one. Windows where nothing rides or bolts, a 6 mm rim round each: both side
+- **Garage spares** (`hold-garage-spares.scad`): the same garage with ~11 cm³ less solid volume (76.6 → 65.9 cm³,
+  ≈ 14 g PETG), same print; print either one. Windows where nothing rides or bolts, a 6 mm rim round each: both side
   walls get diamonds (20 across, 3 mm struts at 45°: their tops are 45° in print, no bridges; only whole
   tips in the print's up direction, clipped at the sides and bottom), the front wall only above the rail, both side
   walls clear of the ears; the rear wall (on the bed) one window. Solid: the floor (the tray slides on it, the lever's
@@ -630,7 +635,7 @@ another job at the same layer height (other infill or brim, or parts that change
 | `3-pla.stl` | pusher, lift | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
 | `3b-hold.stl` | hold tray, stop (#115) | PLA | 0.20 mm, 4 walls, 15 %, no supports |
 | `4-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
-| `stl/hold-garage-spares.stl` | or this one instead: the garage with ~18 g less PETG ("Garage spares") | PETG | as `4-garage` |
+| `stl/hold-garage-spares.stl` | or this one instead: the garage with ~14 g less PETG ("Garage spares") | PETG | as `4-garage` |
 | `stl/case.stl` | case, on its back (a job of its own) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 

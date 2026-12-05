@@ -1145,6 +1145,7 @@ module garage() difference() {
   box([gar_x[0], x1 + 1], [tray_yf - 0.5, gar_y[1]], [slide_z, gar_top]);
   box([gar_x[0], x1 + 1], gar_y, [rz + rail[0], gar_roof[1] + 1]);
   lev_floor_slot(tray_lx, tray_stroke);
+  box([gar_x[0] - wall_t - 1, gar_x[0] + 1], gar_slot[0], [gar_slot[1], gar_roof[1] + 1]);   // the head's slot (bury, #127)
   // bolts through the ears (vertical in print)
   for (y = gar_bolt_y, z = gar_bolt_z) translate([x1 - gar_ear[1] - 1, y, z]) rotate([0, 90, 0]) cylinder(d = screw_clear, h = gar_ear[1] + 2);
 }
