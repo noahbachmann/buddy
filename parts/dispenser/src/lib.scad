@@ -1147,6 +1147,33 @@ module garage() difference() {
   // bolts through the ears (vertical in print)
   for (y = gar_bolt_y, z = gar_bolt_z) translate([x1 - gar_ear[1] - 1, y, z]) rotate([0, 90, 0]) cylinder(d = screw_clear, h = gar_ear[1] + 2);
 }
+// Garage spares: the same garage minus what carries nothing (hold-garage-spares.scad). Kept solid: the floor (the tray
+// slides on it, the lever's slot and mount under it), the rail, the ears and a rim round every window. Prints on its
+// rear wall like the garage: that wall's window lies on the bed; roof and side walls stand, so their windows are
+// diamonds (45° roofs in print, no bridges), only whole ones in the print's up direction (+X).
+module garage_spares() difference() {
+  garage();
+  garage_spare_cuts();
+}
+module garage_spare_cuts() let(r = spare_rim, x1 = lw_out, ear = gar_ear[1] + gar_ear[0] + 1,
+                               side_x = [gar_x[0] + r, x1 - ear - r]) {
+  translate([0, 0, gar_roof[0] - 1]) linear_extrude(wall_t + 2) swap_uv()
+    diamond_windows([gar_y[0] + r, gar_y[1] - r], [gar_x[0] + r, x1 - r]);
+  // front wall above the rail, back wall above the floor; both clear of the ears
+  for (w = [[gar_y[0] + 1, [tray_top + rail[1] + rail[0] + r, gar_top - r]], [gar_out_y[1] + 1, [slide_z + r, gar_top - r]]])
+    translate([0, w[0], 0]) rotate([90, 0, 0]) linear_extrude(wall_t + 2) swap_uv() diamond_windows(w[1], side_x);
+  box([gar_x[0] - wall_t - 1, gar_x[0] + 1], [gar_y[0] + r, gar_y[1] - r], [slide_z + r, gar_top - r]);   // rear wall: on the bed
+}
+// 2D, (u, v) with v = up in print: diamond windows (half diagonal a, struts s between them) over ur × vr. A window's
+// top tip stays inside vr (no flat roof); its sides and bottom may be clipped (vertical and floor edges print fine).
+module diamond_windows(ur, vr, a = spare_dia, s = spare_strut)
+  let(p = 2 * a + s * sqrt(2), um = (ur[0] + ur[1]) / 2, nv = floor((vr[1] - a - vr[0]) / (p / 2)), nu = ceil((ur[1] - ur[0]) / p))
+  intersection() {
+    translate([ur[0], vr[0]]) square([ur[1] - ur[0], vr[1] - vr[0]]);
+    for (i = [0:max(0, nv)], j = [-nu:nu]) let(vc = vr[1] - a - i * p / 2, uc = um + (j + (i % 2) / 2) * p)
+      if (uc >= ur[0] && uc <= ur[1] && vc >= vr[0]) translate([uc, vc]) rotate(45) square(a * sqrt(2), center = true);
+  }
+module swap_uv() multmatrix([[0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]) children();   // 2D (u, v) → (v, u)
 // Case changes for the hold: window in the left wall, holes for the garage's bolts, the servo arms' pilots, its cable slot
 // (arms: hold_case_add; H's back border cut to the tray's slide: h_back_border; border H's front: h_insert)
 module hold_case_cuts() {

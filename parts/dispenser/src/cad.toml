@@ -27,6 +27,7 @@ assembly = "assembly.scad"
 [parts.hold-stop]
 [parts.hold-lever]
 [parts.hold-garage]
+[parts.hold-garage-spares]
 
 # Print plates (`parts/cad plate dispenser` → the module root): one STL per print job, drag into Bambu Studio and print.
 # Every plate is the current full set, never a "reprint" plate: a reprint is a plate or single parts from stl/.

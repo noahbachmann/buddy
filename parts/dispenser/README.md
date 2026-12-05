@@ -264,6 +264,12 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
   the lever's arc slot through it. 4 ears on the
   left wall, M3 bolts through it at y −151 / −8.9, z 112 / 136, nuts inside the box (in front of border H's top and
   behind the servo's arms: clear of the cards, the borders and the pusher's bar). Prints on its rear wall, 86 high.
+- **Garage spares** (`hold-garage-spares.scad`): the same garage with ~30 cm³ less solid volume (114.2 → 84.7 cm³,
+  ≈ 37 g PETG), same print; print either one. Windows where nothing rides or bolts, a 6 mm rim round each: the roof
+  and both side walls get diamonds (20 across, 3 mm struts at 45°: their tops are 45° in print, no bridges; only whole
+  tips in the print's up direction, clipped at the sides and bottom), the front wall only above the rail, both side
+  walls clear of the ears; the rear wall (on the bed) one window. Solid: the floor (the tray slides on it, the lever's
+  slot and the servo's mount under it), the rail, the ears.
 - **Case:** window in the left wall y −140…−31.5, z 101.29…140.49 (in the print a 39 mm bridge); 4 bolt holes; H's back
   border cut down to z 101.29; the servo's 2 arms; the servo's cable slot (Cables). `case-spares` leaves a post in
   H's back-wall window behind the arms. **Border H:** cut down to z 101.29 from y −140.5 to the cards' front edge (the tray's ledge).
@@ -445,6 +451,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `hold-stop.scad` | Hold stop: bar, fingers, strut, hub on the servo's horn | on its left face |
 | `hold-lever.scad` | Hold lever (#124): on the tray servo's horn, Ø4 pin into the tray's slot | as placed: horn pocket down, pin up |
 | `hold-garage.scad` | Hold garage: tray's room, rail, the tray servo's mount under the floor, the lever's arc slot, bolt ears | on its rear wall (x −89), no supports |
+| `hold-garage-spares.scad` | The garage with less filament ("Garage spares") | as the garage |
 | `check_hold.py` | Collisions of the hold: tray stroke with its pile, stop swing, a full pile on H ("How the hold works") | – |
 | `check_pusher.py` | Collisions over the pusher's stroke with the lift at push height and a full pile, and of the lift with its nut (lowest, 2 between, push height) with the box, the pusher at home and its own motor and coupling | – |
 
@@ -622,6 +629,7 @@ another job at the same layer height (other infill or brim, or parts that change
 | `3-pla.stl` | pusher, lift | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
 | `3b-hold.stl` | hold tray, stop (#115) | PLA | 0.20 mm, 4 walls, 15 %, no supports |
 | `4-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
+| `stl/hold-garage-spares.stl` | or this one instead: the garage with ~37 g less PETG ("Garage spares") | PETG | as `4-garage` |
 | `stl/case.stl` | case, on its back (a job of its own) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
