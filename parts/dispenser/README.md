@@ -525,7 +525,7 @@ the left wall and 2 through the divider into border H, 3 through the right wall 
 fit there by design. Border B's pins hold against gravity: a pin that slides out of B means its hole is
 too big, not a pin that's too short.
 
-**Fit test first** (`0-fit-test.stl`, PETG 0.2 mm, 10 % infill, ~15 min). Holes 1…6 count from the chamfered corner:
+**Fit test first** (on `0-tests.stl`, PETG 0.2 mm, ~15 min). Holes 1…6 count from the chamfered corner:
 
 | Hole | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|
@@ -565,9 +565,9 @@ its number: it goes into `nut_flank` / `bore_gap`, and that part is reprinted fr
 
 **Result (Dev, 2026-11-17):** nut ring 1 fits (0.10 per flank), so `nut_flank` = 0.10. Bore ring 1 (0.10) is too tight,
 ring 2 (0.15) very slightly loose, so `bore_gap` = 0.125 ⚠️ (between two tested steps). The gear and nuts from 1b
-(bore 0.10, nuts 0.15) are replaced by `1c-reprint.stl`.
+(bore 0.10, nuts 0.15) were reprinted with these values.
 
-**Pilot test** (`0c-pilot-test.stl`, PETG 0.2 mm, ~10 min). The first roller plates had Ø2.5 pilots: an M3
+**Pilot test** (on `0-tests.stl`, PETG 0.2 mm, ~10 min). The first roller plates had Ø2.5 pilots: an M3
 machine screw (core Ø2.39) can't be turned into them by hand (Dev, 2026-11-25). Vertical holes print ~0.1 small, so
 that hole was the screw's core: the thread had to push aside its full depth of PETG, and a machine screw has no
 cutting edge. 2.5 is the pilot for screws made for plastic (PT/K30 type), not for M3 machine screws. The test block
@@ -580,11 +580,11 @@ corner:
 
 Turn an M3×12 into each hole with an Allen key or a screwdriver, all the way, then tighten it gently. Pick the
 **tightest hole it goes into without a fight** that still grips: the screw doesn't spin freely when tightened and
-doesn't pull out by hand. Tell Claude the number: it goes into `screw_pilot` and `2b-roller-reprint.stl`
-is rebuilt and reprinted. Already printed plates: a drill bit of that size turned by hand (fingers or a pin vise)
+doesn't pull out by hand. Tell Claude the number: it goes into `screw_pilot` and the roller plates
+(`2-petg.stl`) are rebuilt and reprinted. Already printed plates: a drill bit of that size turned by hand (fingers or a pin vise)
 opens the holes in soft PETG, no machine needed.
 
-**Result (Dev, 2026-11-25):** hole 2 (Ø2.7) is right for M3, so `screw_pilot` = 2.7; plate 2b is rebuilt with it.
+**Result (Dev, 2026-11-25):** hole 2 (Ø2.7) is right for M3, so `screw_pilot` = 2.7; plate 2 is rebuilt with it.
 
 **Couplings: printed and rigid** (2026-11-17). The Purecrea flexible couplings let the screws flop: a flexible
 coupling only works when the screw has its own bearing at the far end, and the lift's screw has none (its top is
@@ -606,29 +606,26 @@ in use, the fix is a cross pin through coupling and screw, not tighter threads.
 ## Print (Bambu X2D)
 
 **Print the `.stl` files in this folder**: one per print job, parts already in print orientation, laid out and spaced, centred.
-Drag one file into Bambu Studio, pick the filament and the settings in its row, slice, print. `stl/` holds the single
-parts (for reprints, e.g. only the left gate). `parts/cad plate dispenser` rebuilds them from `src/cad.toml`.
+Drag one file into Bambu Studio, pick the filament and the settings in its row, slice, print. Every plate is the
+**current full set**, never a "reprint" plate: to reprint, print the plate again or only the changed parts from `stl/`
+(one part alone needs no arranging). What changed since Dev's last prints is in #93. `parts/cad plate dispenser`
+rebuilds the plates from `src/cad.toml`.
+
+Numbers: **0** tests, **1** PETG 0.12 mm, **2** PETG 0.20 mm, **3** PLA, **4** PETG on textured PEI; a letter is
+another job at the same layer height (other infill or brim, or parts that change together).
 
 | Plate | Parts | Filament | Settings (rest: Bambu's preset) |
 |---|---|---|---|
-| `0-fit-test.stl` | fit test, 2 test pins: **print first** ("Printed joints") | PETG | 0.20 mm, 4 walls, 10 %, no supports |
-| `0c-pilot-test.stl` | M3 pilot holes for the roller's floor screws ("Pilot test"): before plate 2b | PETG | 0.20 mm, 4 walls, 15 %, no supports |
-| `1-petg-fine.stl` | drive drum, idler drum, motor gear, left gate, pusher nut, lift nut, 2 couplings, 4 border pins | PETG | 0.12 mm, 4 walls, 15 %, no supports, **brim: outer only** (the drums stand 107 mm on Ø15–18) |
-| `1d-plug-couplings.stl` | 2 plug couplings | PETG | 0.12 mm, 4 walls, **100 % infill**, no supports |
-| `1c-reprint.stl` | motor gear, pusher nut, lift nut with the thread test's values ("Thread test") | PETG | 0.12 mm, 4 walls, 15 %, no supports, **brim: outer only** (the lift nut) |
-| `1e-pusher-nut.stl` | pusher nut with 4 pegs (2026-11-27), replaces 1c's | PETG | 0.12 mm, 4 walls, 15 %, no supports |
-| `2-petg.stl` | roller frame, back plate, border H, border B: **after the fit test** | PETG | 0.20 mm, 4 walls, 15 %, no supports, **brim** (the back plate stands on its 6 mm edge) |
-| `2b-roller-reprint.stl` | roller frame, back plate: the split roller (2026-11-24) with Ø5.05 pin holes, Ø2.7 M3 pilots | PETG | as plate 2 |
-| `2c-borders.stl` | border H, border B with the tie slots and B's right-wall holes, 3 more border pins (2026-11-26) | PETG | as plate 2 (no brim needed) |
-| `2d-borders.stl` | border H held at the divider by 2 border pins (no tie slots), border B without tie slots, 2 more border pins (2026-11-27) | PETG | as plate 2 (no brim needed) |
-| `2e-switch-pins.stl` | 2 border pins for the lift's home switch (#100) | PETG | as plate 2 |
-| `3-pla.stl` | pusher, lift: **after the fit test** | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
-| `3b-pusher.stl` | pusher with 4 nut peg holes and the tighter guide groove (2026-11-27), replaces plate 3's | PLA | 0.20 mm, 4 walls, 15 %, no supports |
-| `4-cables.stl` | sled (SKR Pico), Pi bay, camera mount (#113) | PETG | 0.20 mm, 4 walls, 15 %, no supports |
-| `5-hold-pla.stl` | hold tray, stop (#115) | PLA | 0.20 mm, 4 walls, 15 %, no supports |
-| `5b-hold-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
-| `5c-hold-lever.stl` | hold lever (#124) | PETG | 0.12 mm, 4 walls, 15 %, no supports |
-| `stl/case.stl` | case (a plate of its own). Since #115 with the raised divider, the hold's window in the left wall, the servo's arms and cable slot: a case printed before needs a reprint (borders H and B too, plate 2d). Since #99 with the slit profile in the right gate and divider, since #100 with the home switch's pocket, pad and cable slot, since #113 with the sled's rail window, lane tie holes, the camera's lens and screw holes and the pusher cable's tie blocks: a case printed before needs a reprint for them | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
+| `0-tests.stl` | fit test + 2 test pins ("Printed joints"), pilot test ("Pilot test"): after a printer or filament change. The thread test is `stl/thread-test.stl` (0.12 mm) | PETG | 0.20 mm, 4 walls, 15 %, no supports |
+| `1-petg-fine.stl` | drive drum, idler drum, motor gear, left gate, pusher nut, lift nut, hold lever | PETG | 0.12 mm, 4 walls, 15 %, no supports, **brim: outer only** (the drums stand 107 mm on Ø15–18) |
+| `1b-couplings.stl` | 2 plug couplings (lift, pusher) | PETG | 0.12 mm, 4 walls, **100 % infill**, no supports |
+| `2-petg.stl` | roller frame, back plate | PETG | 0.20 mm, 4 walls, 15 %, no supports, **brim** (the back plate stands on its 6 mm edge) |
+| `2b-borders.stl` | border H, border B, 11 border pins (9 hold the borders, 2 the lift's home switch). The borders change with the case: print them together | PETG | 0.20 mm, 4 walls, 15 %, no supports |
+| `2c-cables.stl` | sled (SKR Pico), Pi bay, camera mount (#113) | PETG | 0.20 mm, 4 walls, 15 %, no supports |
+| `3-pla.stl` | pusher, lift | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
+| `3b-hold.stl` | hold tray, stop (#115) | PLA | 0.20 mm, 4 walls, 15 %, no supports |
+| `4-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
+| `stl/case.stl` | case, on its back (a job of its own) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
 Why these settings:
@@ -636,7 +633,7 @@ Why these settings:
 - **Plate 1 at 0.12 mm:** fits and teeth (bearing seats, gear mesh, the nut's thread, the left gate's gap step). The
   nut needs 0.12 most: the 1.3 mm under its thread root is all perimeters. One layer height for the whole plate (a
   plate prints as one object); the drums only cost time at 0.12, not accuracy.
-- **Brim on plates 1 and 1c:** the file is one object, so Bambu's "auto" brim judges the whole plate and leaves the drums
+- **Brim on plate 1:** the file is one object, so Bambu's "auto" brim judges the whole plate and leaves the drums
   and the lift nut without one. The lift nut stands on its Ø11 body (~30 mm², 16 mm² in the first layer: the thread's
   lead-in) with the Ø22 flange 15 mm up: without a brim it came loose on the 1b reprint (2026-11-17, spaghetti). Outer brim, 5 mm,
   Bambu's 0.1 mm gap: it peels off the gear teeth.

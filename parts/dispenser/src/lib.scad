@@ -834,7 +834,7 @@ module fit_test() {
   }
 }
 
-// --- Pilot test (plate 0c): M3 pilot holes at pilot_steps in a 6 mm wall like the roller plates' feet ----------
+// --- Pilot test (plate 0): M3 pilot holes at pilot_steps in a 6 mm wall like the roller plates' feet ----------
 // Printed as the feet are: mouth at the top (feet print last, the plates are upside down), 10 deep, same lead-in.
 // Hole 1 at the chamfered corner.
 module pilot_test() {
@@ -848,7 +848,7 @@ module pilot_test() {
   }
 }
 
-// --- Thread test (plate 0b): TR8 nut rings at nut_flank_steps, D-bore rings at bore_steps -------------------------
+// --- Thread test (stl/thread-test.stl, no plate): TR8 nut rings at nut_flank_steps, D-bore rings at bore_steps
 // Ring i has i ribs on its outside. Print at 0.12 like plate 1.
 module thread_test() {
   ring_h = 8;

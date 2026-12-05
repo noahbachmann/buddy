@@ -10,7 +10,7 @@ Dev opens a module to print: its root holds only the plates.
 
 ```
 <module>/
-├── 0-fit-test.stl …   ← print plates (`cad plate`): nothing else .stl here (a full `cad plate` deletes strays)
+├── 0-tests.stl …      ← print plates (`cad plate`): nothing else .stl here (a full `cad plate` deletes strays)
 ├── README.md
 ├── stl/               ← single parts (`cad build`)
 ├── skeleton/          ← pc-case only: the fit-test skeleton, a module of its own with the same layout

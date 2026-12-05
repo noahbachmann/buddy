@@ -29,73 +29,44 @@ assembly = "assembly.scad"
 [parts.hold-lever]
 [parts.hold-garage]
 
-# Print plates (`parts/cad plate dispenser` → plates/): one STL per print job, drag into Bambu Studio and print.
-# The case prints alone from stl/case.stl (or stl/case-spares.stl, less filament). Settings per plate: dispenser README → Print.
-[plates.0-fit-test]
-note = "PETG · 0.20 mm · 4 walls · 10 % · no supports · print first, fits → params.scad, rebuild plates 2 and 3"
-parts = ["fit-test", "border-pin", "border-pin"]
-
-[plates.0c-pilot-test]
-note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · M3 pilot holes 1..5 (2.6..3.0), ~10 min: hole 2 (2.7) won, 2026-11-25"
-parts = ["pilot-test"]
+# Print plates (`parts/cad plate dispenser` → the module root): one STL per print job, drag into Bambu Studio and print.
+# Every plate is the current full set, never a "reprint" plate: a reprint is a plate or single parts from stl/.
+# Number = layer height and filament (0 tests, 1 PETG 0.12, 2 PETG 0.20, 3 PLA, 4 PETG on textured PEI), a letter =
+# another job at the same layer height (other infill or brim, or parts that change together). The case prints alone
+# from stl/case.stl (or stl/case-spares.stl, less filament). Settings per plate: dispenser README → Print.
+[plates.0-tests]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · fit test + 2 test pins, pilot test: after a printer or filament change"
+parts = ["fit-test", "border-pin", "border-pin", "pilot-test"]
 
 [plates.1-petg-fine]
-note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · outer brim"
-parts = ["drive-drum", "idler-drum", "motor-gear", "gate-left", "pusher-nut", "lift-nut", "coupling", "coupling",
-         "border-pin", "border-pin", "border-pin", "border-pin"]
+note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · outer brim · drums, motor gear, left gate, both nuts, hold lever"
+parts = ["drive-drum", "idler-drum", "motor-gear", "gate-left", "pusher-nut", "lift-nut", "hold-lever"]
 
-[plates.1c-reprint]
-note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · outer brim (lift nut) · reprint after the thread test (2026-11-17): motor gear, both nuts"
-parts = ["motor-gear", "pusher-nut", "lift-nut"]
-
-[plates.2-petg]
-note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · brim on (the back plate stands on its 6 mm edge)"
-parts = ["roller-frame", "back-plate", "border-h", "border-b"]
-
-[plates.2b-roller-reprint]
-note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · brim on (the back plate stands on its 6 mm edge) · roller split 2026-11-24: frame with the front plate, back plate alone, pin holes Ø5.05, M3 pilots Ø2.7 (pilot test)"
-parts = ["roller-frame", "back-plate"]
-
-[plates.2c-borders]
-note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · borders held at both ends (2026-11-26): tie slots, B's right-wall pin holes, 3 more border pins"
-parts = ["border-h", "border-b", "border-pin", "border-pin", "border-pin"]
-
-[plates.3-pla]
-note = "PLA · 0.20 mm · 4 walls · 15 % · supports on (tree auto, build plate only): the lift's tab"
-parts = ["pusher", "lift"]
-
-[plates.1d-plug-couplings]
-note = "PETG · 0.12 mm · 4 walls · 100 % infill · no supports · the 2 plug couplings (replace the clamp couplings)"
+[plates.1b-couplings]
+note = "PETG · 0.12 mm · 4 walls · 100 % infill · no supports · 2 plug couplings (lift, pusher)"
 parts = ["plug-coupling", "plug-coupling"]
 
-[plates.2d-borders]
-note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · 2026-11-27: border H held at the divider by 2 border pins (blind holes, no tie slots), border B without tie slots and its floor holes −0.025, 2 more border pins"
-parts = ["border-h", "border-b", "border-pin", "border-pin"]
+[plates.2-petg]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · brim on (the back plate stands on its 6 mm edge) · roller frame, back plate"
+parts = ["roller-frame", "back-plate"]
 
-[plates.1e-pusher-nut]
-note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · pusher nut with 4 pegs (2026-11-27)"
-parts = ["pusher-nut"]
+[plates.2b-borders]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · border H, border B, 11 border pins (9 for the borders, 2 for the lift switch): they change with the case"
+parts = ["border-h", "border-b", "border-pin", "border-pin", "border-pin", "border-pin", "border-pin", "border-pin",
+         "border-pin", "border-pin", "border-pin", "border-pin", "border-pin"]
 
-[plates.2e-switch-pins]
-note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · 2 border pins for the lift's home switch (#100)"
-parts = ["border-pin", "border-pin"]
-
-[plates.3b-pusher]
-note = "PLA · 0.20 mm · 4 walls · 15 % · no supports · pusher: 4 nut pegs, tighter groove (2026-11-27)"
-parts = ["pusher"]
-
-[plates.4-cables]
+[plates.2c-cables]
 note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · sled (SKR Pico), Pi bay, camera mount (#113)"
 parts = ["sled", "pi-bay", "camera-mount"]
 
-[plates.5-hold-pla]
-note = "PLA · 0.20 mm · 4 walls · 15 % · no supports · hold (#115): tray (comb, the lever's slot #124), stop"
+[plates.3-pla]
+note = "PLA · 0.20 mm · 4 walls · 15 % · supports on (tree auto, build plate only): the lift's tab · pusher, lift"
+parts = ["pusher", "lift"]
+
+[plates.3b-hold]
+note = "PLA · 0.20 mm · 4 walls · 15 % · no supports · hold tray, stop (#115)"
 parts = ["hold-tray", "hold-stop"]
 
-[plates.5b-hold-garage]
-note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · textured PEI · hold garage (#115), on its rear wall"
+[plates.4-garage]
+note = "PETG · 0.20 mm · 4 walls · 15 % · no supports · textured PEI · hold garage on its rear wall (86 high)"
 parts = ["hold-garage"]
-
-[plates.5c-hold-lever]
-note = "PETG · 0.12 mm · 4 walls · 15 % · no supports · hold lever (#124), as placed: horn pocket down, pin up"
-parts = ["hold-lever"]
