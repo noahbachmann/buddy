@@ -24,19 +24,19 @@ names (`pf-params.scad`).
           ║ post                      ▓ mount + servo                     ║   │                     │
   z 65    ║ ══════════ field (mat 240) ══ foot ══ grip servo ═ pad ═ card ══╫═══╪═ apron ══ belts ════╪═▶
   z −40   ║ table                       └ hub on the horn   (reach 50)    ║   └ the take tunnel 32.8 high
-       x −451                       x −354 … −114 mat              x −112 garage           x −3
+       x −446                       x −349.5 … −109.5 mat          x −89 garage            x −3
 ```
 
 ## Layout
 
 | | |
 |---|---|
-| Field | top z 64.99 (0.5 under the belts: a card leaving a dispenser drops onto it), the mat x −354 … −114 (left of the garages), y centred between the two lanes |
+| Field | top z 64.99 (0.5 under the belts: a card leaving a dispenser drops onto it), the mat x −349.5 … −109.5 (left of the garages: the deck's reaches out to −107.5, the hold's to −89), y centred between the two lanes |
 | Aprons | per lane, the field runs on under the garage to 0.5 off the roller frame (x −66.7), 100 wide |
 | Lanes | 3 × 3 guides along each card edge (0.5 off), 45° lead-in on their inner top edge, from 20 out on the mat to the apron's end |
 | Deck | right behind the hand dispenser, y +154.4 (`pf_pi_bay = false`, the proposal: the Pi under the field). With #113's Pi bay between them (`pf_pi_bay = true`): +221 |
-| Frame | 4 posts (2020), Y beams at z 193.2 … 213.2 (MGN12 on top), the bridge on their blocks (z 226.2 … 246.2); footprint 422.5 (X) × 386.5 (Y), 286 tall over the table; the arm sticks up to 383 over the table at its highest |
-| Travel | the head's axis x −370.75 … −83.25 (bury's slide), y −155.5 … 75.8; Z stroke 105 (contact plane 65.49 on a card on the field … 170.5: a carried card 4 over the deck's upper frame, the highest thing under the travel) |
+| Frame | 4 posts (2020), Y beams at z 193.2 … 213.2 (MGN12 on top), the bridge on their blocks (z 226.2 … 246.2); footprint 418 (X) × 386.5 (Y), 286 tall over the table; the arm sticks up to 383 over the table at its highest |
+| Travel | the head's axis x −366.25 … −83.25 (bury's slide), y −155.5 … 75.8; Z stroke 105 (contact plane 65.49 on a card on the field … 170.5: a carried card 4 over the deck's upper frame, the highest thing under the travel) |
 
 ⚑ **Fixed raised rails on 4 posts, not legs on floor rails** (Dev's sketch). A floor rail between the field and the
 dispensers would cross the card exits. One beyond the dispensers would make the bridge ~550 long and over 230 tall.

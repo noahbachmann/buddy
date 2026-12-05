@@ -9,7 +9,7 @@ pf_pi_bay   = false;          // true: the deck behind the Pi bay as built (#113
 pf_gap      = 2;              // hand dispenser's back (the 4023, 5 out) .. the deck's front ears
 pf_deck_dy  = pf_pi_bay ? bay_y[1] - dk_front : back_out + 5 + pf_gap - (dk_front - 1.4);   // deck frame -> this one
 pf_lanes    = [card_yc, card_yc + pf_deck_dy];   // card lanes' centres (y): hand dispenser, deck dispenser
-pf_garage   = [gar_x[0] - wall_t, dk_gar_x[0] - wall_t];   // garages' outer ends (x): hand (-112), deck (-107.5)
+pf_garage   = [gar_x[0] - wall_t, dk_gar_x[0] - wall_t];   // garages' outer ends (x): hand (-89), deck (-107.5)
 
 // --- Field --------------------------------------------------------------------------------------------------------
 // Raised to the belts: a card leaving a dispenser drops 0.5 onto it. The mat (Dev: 240 × 260) lies left of the

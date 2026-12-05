@@ -314,7 +314,6 @@ stop_bar_h  = 6.5;
 // pin in slot, only X reaches the tray. ±57° for the stroke (any servo's range); 1° ≈ 0.4 mm at the ends, which are
 // calibrated in µs: no homing. A gear for 70 mm in 180° (Ø48) doesn't fit: over the plate it sticks 15 mm out the
 // back, standing on the rack it cuts the deck's upper roller.
-tray_x0     = -38;            // tray's left end, out: the garage's length
 gar_back    = -14.9;          // garage inside .. its back wall: the ears and the case's bolt holes stay where #115 put them
 lev_l       = 42;             // lever: shaft .. pin
 lev_t       = 4;              // arm: the horn's pocket 1.8 in its underside
@@ -328,6 +327,8 @@ servo_clr   = 0.3;            // servo body in its mount's ring, per side
 ring_t      = 3;              // the mount's ring over the servo's tabs (M2 up into it), on a back wall to the floor
 tab_w       = 5;              // hold-down tabs at the tray's left end, out to the front
 tab_len     = 10;
+tray_x0     = lw_out - 1 - max(tab_len, lev_tongue);   // tray's left end, out: just its tabs and the lever's slot
+                              // left of the wall (-15). The tray and garage are 86 long: the pile's 70.5 stroke + 15.5
 rail        = [3, 0.2];       // rail over the tabs (garage front wall): height, play over the tab
 // garage: walls 3, its open end on the left wall's outer face, bolted through it (nuts inside the box)
 gar_top     = tray_top + pile_max + 1.5;   // inside: over a full pile

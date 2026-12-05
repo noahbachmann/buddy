@@ -204,7 +204,7 @@ def main() -> int:
                           {o: v for o, v in everything.items() if o not in WRAPS.get(k, set())})
 
     # bury (proposal): down onto the empty hold in its garage, slid into line; everything but the hold's garage
-    gar_body = [k for k in hand if "[-112..-3," in k]   # the hold's garage
+    gar_body = [k for k in hand if f"[{p['pf_garage[0]']:.0f}..-3," in k]   # the hold's garage, by its x range
     ax = p["pf_bury_x"] - R
     bury_hz = p["tray_top"] + 0.5 + ct
     without = {k: v for k, v in everything.items() if k not in gar_body}
