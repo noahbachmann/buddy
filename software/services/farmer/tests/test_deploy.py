@@ -48,6 +48,14 @@ def test_no_drop_point_rounds_onto_the_hud():
             assert not any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in HUD), (seed, x, y)
 
 
+def test_no_drop_point_near_next():
+    # 12-05 18:59: bottom_right's first drops (1813–1828, ~695) hit Next: another search, the Dragons on the clouds
+    assert in_hud(1813, 695) and in_hud(1828, 698) and in_hud(1720, 620)
+    for seed in range(2000):
+        pts = drop_points("bottom_right", 10, random.Random(seed))
+        assert len(pts) == 10 and all(x < 1700 or y < 600 for x, y in pts), (seed, pts)
+
+
 def test_rage_goes_on_the_base_centre():
     x, y = base_centre(grass((1300, 400)))
     assert abs(x - 1300) < 60 and abs(y - 400) < 60

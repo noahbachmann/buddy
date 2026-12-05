@@ -25,8 +25,9 @@ IN = 2 * TILE              # the first Rage this far past the edge: its 5-tile r
                            # from their 2.5-tile range and still holds them 3 tiles in
 DRAGON_SPEED = 2.0         # tiles/s ⚠️ (data Speed 200, 100 units a tile; not timed in the game)
 # Where a tap isn't a drop, with a margin: loot and resources (top corners), End Battle + Boost Army (Boost spends
-# potions or gems: never near it), Next, and the troop bar
-HUD = ((0, 0, 420, 320), (1780, 0, 2280, 260), (0, 720, 720, 1080), (1840, 660, 2280, 1080), (0, 860, 2280, 1080))
+# potions or gems: never near it), Next, and the troop bar. Next takes touches well left of its picture (drawn from
+# x 1894): 12-05 a drop at (1813, 695) searched on (550 gold, the rest fell on clouds); 1807 had gone in (12-04)
+HUD = ((0, 0, 420, 320), (1780, 0, 2280, 260), (0, 720, 720, 1080), (1700, 600, 2280, 1080), (0, 860, 2280, 1080))
 
 
 def _centre() -> np.ndarray:
