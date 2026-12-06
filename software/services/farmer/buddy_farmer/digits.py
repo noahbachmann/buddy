@@ -37,14 +37,15 @@ class Glyph:
     mask: np.ndarray     # CELL, float32 0..1
 
 
-def components(region: np.ndarray, coloured: bool = False) -> list[tuple[int, int, int, int, np.ndarray]]:
+def components(region: np.ndarray, coloured: bool = False,
+               white: int = WHITE) -> list[tuple[int, int, int, int, np.ndarray]]:
     """Text-like blobs left to right: (x, y, w, h, cell) in region px, the cell already scaled. Blobs touching the
     left or right edge are cut-off neighbours (an icon, the bar's end): dropped. `coloured`: white or yellow text
     (a 2x loot event's digits, 2026-12-01): min of red and green, and blobs touching the top or bottom edge are
     dropped too (the event's icon right of the number, a cupcake, spans the box; digits
-    never touch it)."""
+    never touch it). `white`: a text pixel's floor (the Journey's light grey times: 140)."""
     grey = region[..., 1:].min(axis=2) if coloured else region.min(axis=2)
-    mask = (grey > WHITE).astype(np.uint8)
+    mask = (grey > white).astype(np.uint8)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     blobs = []
     for i in range(1, n):
@@ -107,10 +108,10 @@ def _split(own: np.ndarray, w: int, h: int) -> list[tuple[int, int]]:
 
 
 class Reader:
-    def __init__(self, directory: Path, fallback: Path | None = None):
+    def __init__(self, directory: Path, fallback: Path | None = None, white: int = WHITE):
         """`fallback`: another font's glyphs, used only for characters `directory` has none of (the upgrade
-        window's time: its own digits where learned, the HUD's for the rest, #117)."""
-        self.dir, self.fallback = directory, fallback
+        window's time: its own digits where learned, the HUD's for the rest, #117). `white`: see `components`."""
+        self.dir, self.fallback, self.white = directory, fallback, white
         self.glyphs: list[Glyph] = []
         self.load()
 
@@ -125,7 +126,7 @@ class Reader:
         `components` (never on a yellow bar: the HUD's gold would be one blob)."""
         if not self.glyphs:
             return None
-        blobs = components(box.crop(frame), coloured)
+        blobs = components(box.crop(frame), coloured, self.white)
         if not blobs:
             return None
         if coloured and not _grouped(blobs):
@@ -151,7 +152,7 @@ class Reader:
         if not self.glyphs:
             return None
         digits = ""
-        for _, _, _, _, c in components(box.crop(frame)):
+        for _, _, _, _, c in components(box.crop(frame), white=self.white):
             char = self._char(c)
             if char == "x" and digits:
                 return int(digits)
@@ -177,7 +178,7 @@ class Reader:
         a glyph of that character already looks the same. Returns how many were saved; raises if the blob count
         doesn't match the text."""
         chars = [c for c in text if not c.isspace()]
-        blobs = components(box.crop(frame))
+        blobs = components(box.crop(frame), white=self.white)
         if len(blobs) != len(chars):
             raise ValueError(f"{len(blobs)} blobs in the box, {len(chars)} characters in {text!r}")
         self.dir.mkdir(parents=True, exist_ok=True, mode=0o700)
