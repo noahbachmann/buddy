@@ -258,7 +258,7 @@ def cmd_loot(cfg: Config, args: list[str]) -> None:
     # a search in a farming loop: the measured tap → offer read, then the look at the offer
     # median like the service's threshold: one stale gold reading made a search "cost" −400k (12-02, 12-04)
     cost, search_s = percentiles(costs, (50,))[50], sum(secs) / len(secs) + DELAYS["offer"][0]
-    rs = raid_stats(Store(cfg.db_path).raids(time.time() - days * 86400))
+    rs = raid_stats(Store(cfg.db_path).raids(time.time() - days * 86400), need)
     for cap in (None, 60):
         t = best_threshold([need.value(Offer(r[1], r[2], r[3])) for r in read], cost, search_s, rs.raid_s, rs.win,
                            cost_weight=need.gold, max_search_s=cap)

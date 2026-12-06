@@ -12,8 +12,9 @@ scouted values themselves (empirical, no fitted distribution). `win` is the shar
 `raid_s` a raid's length from the first drop to back home: both measured over the stored raids (`raid_stats`),
 assumed (`RAID_S`, `WIN`) until there are any.
 
-Value weights come from what the upgrades need (#105's planner later): gold and elixir both feed walls, dark elixir
-the King. Units are gold-equivalents; the search cost is gold, weighed like gold. Only what fits counts: with
+Value weights: gold and elixir 1, dark elixir what a full dark storage is worth against a full gold or elixir one
+(`Need.of_caps`: TH8 6M / 6M / 80k → 75; Dev 12-06: raid for dark once gold and elixir are full: the King, the
+Queen, dark research). Units are gold-equivalents; the search cost is gold, weighed like gold. Only what fits counts: with
 `room` each resource is capped at the storages' room (12-01: gold overfilled at 4.75M of 4.5M, elixir 1.55M free,
 gold-heavy bases still passed the threshold).
 """
@@ -33,14 +34,16 @@ class RaidStats:
     raids: int    # 0: both assumed
 
 
-def raid_stats(raids: Sequence[tuple]) -> RaidStats:
-    """Mean length and gold + elixir won over offered, from `Store.raids()` rows (offer_gold 1, offer_elixir 2,
-    won_gold 4, won_elixir 5, secs 8); raids without a length or an offer read don't count."""
+def raid_stats(raids: Sequence[tuple], need: "Need | None" = None) -> RaidStats:
+    """Mean length and the value won over the value offered (`need`'s weights, default gold + elixir), from
+    `Store.raids()` rows (offer_gold 1, offer_elixir 2, offer_dark 3, won_gold 4, won_elixir 5, won_dark 6, secs 8);
+    raids without a length or an offer read don't count."""
+    need = need or Need()
     rs = [r for r in raids if r[8] and r[1] is not None and r[4] is not None]
     if not rs:
         return RaidStats(RAID_S, WIN, 0)
-    offered = sum((r[1] or 0) + (r[2] or 0) for r in rs)
-    won = sum((r[4] or 0) + (r[5] or 0) for r in rs)
+    offered = sum(need.value(Offer(r[1] or 0, r[2] or 0, r[3])) for r in rs)
+    won = sum(need.value(Offer(r[4] or 0, r[5] or 0, r[6])) for r in rs)
     return RaidStats(sum(r[8] for r in rs) / len(rs), min(1.0, won / offered) if offered else WIN, len(rs))
 
 
@@ -57,6 +60,12 @@ class Need:
     gold: float = 1.0
     elixir: float = 1.0
     dark: float = 0.0
+
+    @staticmethod
+    def of_caps(caps: dict[str, int]) -> "Need":
+        """Dark weighed so a full dark storage counts like a full gold or elixir one (no dark storage: 0)."""
+        dark = caps.get("dark") or 0
+        return Need(dark=(caps.get("gold", 0) + caps.get("elixir", 0)) / 2 / dark if dark else 0.0)
 
     def value(self, o: Offer, room: dict[str, int] | None = None) -> float:
         """The offer in gold-equivalents; `room` (per resource, a missing one unlimited): only what fits."""

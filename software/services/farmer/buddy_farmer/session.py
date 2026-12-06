@@ -34,7 +34,7 @@ from .templates import Templates
 
 GEM_SOURCE_S = 600   # a gem change is put down to what the session did this long before it
 NO_ATTACK_HOLD = 2   # My Army without Attack! this often in a session → hold (12-04: a tutorial hid it 2 days)
-RAID_ROOM = 300_000  # gold + elixir room a raid needs (offers ~530k, ~half won): less → no raid
+RAID_ROOM = 300_000  # room a raid needs, gold-equivalents (offers ~530k, ~half won; dark by `Need.of_caps`)
 HUD_SETTLE = 10      # HUD read pairs tried until the numbers stop counting (0.3 s apart)
 ARMY = ("army_dragons10", "army_rage3", "army_poison1")   # My Army holding the farming army (#104)
 UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
@@ -599,19 +599,26 @@ class Session:
         caps = inv.caps()
         return {k: max(0, caps[k] - r[k]) for k in ("gold", "elixir", "dark") if r.get(k) is not None}
 
+    def _need(self) -> Need:
+        """The offers' weights: dark by the storages' caps (`Need.of_caps`); no export yet: gold + elixir only."""
+        inv = self.village.upgrades.inv if self.village is not None and self.village.upgrades is not None else None
+        return Need() if inv is None else Need.of_caps(inv.caps())
+
     def _room(self) -> bool:
-        """Gold and elixir room in the storages for a raid's loot (Dev, 2026-12-01: no raids into full storages).
-        Unknown caps (no export yet) or a HUD not read yet this session: room assumed."""
+        """Room in the storages for a raid's loot, dark included by its weight (Dev, 2026-12-01: no raids into full
+        storages; 12-06: full gold and elixir still raid for dark). Unknown caps (no export yet) or a HUD not read
+        yet this session: room assumed."""
         space = self._space()
         if space is None:
             return True
-        room = space["gold"] + space["elixir"]
+        need = self._need()
+        room = need.value(Offer(space["gold"], space["elixir"], space.get("dark")))
         if room >= RAID_ROOM:
             return True
         if not self._full_noted:
             self._full_noted = True
-            self.store.add_event(self.sid, "raid_skip", f"storages full: room {room:,} of gold and elixir",
-                                 ts=self.clock())
+            self.store.add_event(self.sid, "raid_skip", f"storages full: room {space['gold']:,} gold "
+                                 f"{space['elixir']:,} elixir {space.get('dark', 0):,} dark", ts=self.clock())
         return False
 
     def _sitting(self, village: Screen, until: float, raid: bool = False) -> None:
@@ -624,9 +631,10 @@ class Session:
             self._next_sitting = self.clock() + rng.uniform(*lim.raid_gap_s)
             left = lim.raid_searches
             room = self._space()   # offers count only what fits: the threshold too, so per sitting (raids fill)
-            threshold = self._attack_threshold(room)
+            need = self._need()
+            threshold = self._attack_threshold(room, need)
         else:
-            room, threshold = None, 0.0
+            room, threshold, need = None, 0.0, Need()
             self._next_sitting = self.clock() + rng.uniform(*lim.sitting_gap_s)
             left = min(rng.randint(*lim.sitting), lim.scout_day - self.store.searches_since(self.clock() - 86400))
         self.sleep(self.human.delay("read"))
@@ -679,7 +687,7 @@ class Session:
                 self.log(f"searches: {unread} offers unread in a row, none more this session")
                 self.tap(scout, "end")
                 return
-            if raid and _readable(offer) and _value(offer, room) >= threshold:
+            if raid and _readable(offer) and _value(offer, room, need) >= threshold:
                 self._attack(scout, offer, search)
                 return
             self.sleep(min(self.human.delay("offer"), lim.offer_max_s))
@@ -705,24 +713,25 @@ class Session:
 
     # --- raids (#104) ---
 
-    def _attack_threshold(self, room: dict[str, int] | None = None) -> float:
+    def _attack_threshold(self, room: dict[str, int] | None = None, need: Need = Need()) -> float:
         """Per raid sitting: the offer value with the most net loot per hour over the last 14 days' searches,
-        each valued by what fits in `room` now, with the raids' own length and win share (assumed 180 s / 80 %
-        until raids are stored); `min_offer` until there's enough scouted. Searching stays ≤ 90 s per raid."""
+        each valued by `need` and what fits in `room` now, with the raids' own length and win share (assumed 180 s /
+        80 % until raids are stored); `min_offer` until there's enough scouted. Searching stays ≤ 90 s per raid."""
         since = self.clock() - 14 * 86400
         rows = [r for r in self.store.searches(since) if r[1] is not None and r[2] is not None]
         costs = [r[4] for r in self.store.searches(since) if r[4]]
         secs = [r[5] for r in self.store.searches(since) if r[5]]
-        rs = raid_stats(self.store.raids(since))
+        rs = raid_stats(self.store.raids(since), need)
         raid_s, win = rs.raid_s, rs.win
         t = None
         if rows and costs and secs:
-            values = [_value({"loot_gold": r[1], "loot_elixir": r[2], "loot_dark": r[3]}, room) for r in rows]
+            values = [_value({"loot_gold": r[1], "loot_elixir": r[2], "loot_dark": r[3]}, room, need) for r in rows]
             t = best_threshold(values,
                                sorted(costs)[len(costs) // 2], sum(secs) / len(secs) + 2.2, raid_s, win,
                                max_search_s=90)
         value = t.value if t is not None else float(self.lim.min_offer)
-        fits = "" if room is None else f", room {room.get('gold', 0):,} gold {room.get('elixir', 0):,} elixir"
+        fits = "" if room is None else (f", room {room.get('gold', 0):,} gold {room.get('elixir', 0):,} elixir "
+                                        f"{room.get('dark', 0):,} dark × {need.dark:.0f}")
         self.store.add_event(self.sid, "threshold", f"{value:.0f} ({len(rows)} offers, "
                              f"raid {raid_s:.0f} s, win {win:.2f}{fits})", ts=self.clock())
         self.log(f"attack threshold {value:,.0f} from {len(rows)} offers{fits}")

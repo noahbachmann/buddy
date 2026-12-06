@@ -19,6 +19,20 @@ def test_value_counts_only_what_fits_the_storages():
     assert Need().value(o, {"elixir": 0}) == 600_000   # gold's room unknown: unlimited
 
 
+def test_dark_weighs_a_full_storage_like_a_full_gold_one():
+    assert Need.of_caps({"gold": 6_000_000, "elixir": 6_000_000, "dark": 80_000}) == Need(dark=75)
+    assert Need.of_caps({"gold": 1_000_000, "elixir": 1_000_000, "dark": 0}) == Need()   # no dark storage yet
+    # 12-06: gold and elixir full, 46k dark free: a dark-rich base is worth its dark
+    assert Need(dark=75).value(Offer(500_000, 400_000, 2_000), {"gold": 0, "elixir": 0, "dark": 46_000}) == 150_000
+
+
+def test_the_win_share_weighs_dark_by_the_need():
+    #        ts offer g, e, d     won g, e, d       stars secs ended
+    rows = [(0, 100_000, 100_000, 1_000, 50_000, 50_000, 1_000, 2, 100.0, "all")]
+    assert raid_stats(rows).win == pytest.approx(0.5)
+    assert raid_stats(rows, Need(dark=100)).win == pytest.approx(200_000 / 300_000)
+
+
 def test_too_few_offers_give_no_threshold():
     assert best_threshold([100_000.0] * (MIN_SAMPLE - 1), 350, 5, 180) is None
 

@@ -551,6 +551,22 @@ def test_no_raid_into_full_storages(tpl, tmp_path):
     assert s._room() and s._space() is None          # no export yet: room assumed
 
 
+def test_full_gold_and_elixir_still_raid_for_dark(tpl, tmp_path):
+    # Dev 12-06: 6M / 6M full, 34k of 80k dark, every builder busy: the bot sat idle all afternoon
+    from types import SimpleNamespace
+    from buddy_farmer.gamedata import Item, Level
+    from buddy_farmer.inventory import Inventory, Piece
+    s, _, _, _ = run(tpl, tmp_path, FakePhone(["loading", VILLAGE, VILLAGE]), minutes=1)
+    th = Item("building", "Town Hall", 1, [Level(1, stores=(6_000_000, 6_000_000, 80_000))])
+    s.village = SimpleNamespace(upgrades=SimpleNamespace(inv=Inventory([Piece(th, 1)])))
+    assert s._need().dark == 75
+    s.status.reading = {"gold": 6_000_000, "elixir": 6_000_000, "dark": 33_744}
+    assert s._room()                                  # 46k dark × 75
+    s.status.reading = {"gold": 6_000_000, "elixir": 6_000_000, "dark": 78_000}
+    assert not s._room()                              # 2k dark × 75 = 150k: not worth a raid
+    assert "2,000 dark" in s.store.events(0, "raid_skip")[0][-1]
+
+
 def test_a_number_read_differently_twice_keeps_its_last_value_for_the_room_check(tpl, tmp_path):
     # 12-02 10:31: gold unread → room assumed → a raid with 120k room
     from types import SimpleNamespace
