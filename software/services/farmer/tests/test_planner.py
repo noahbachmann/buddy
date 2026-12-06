@@ -1,7 +1,7 @@
 from test_gamedata import gd  # noqa: F401  (fixture: the synthetic game data)
 
 from buddy_farmer.inventory import from_export
-from buddy_farmer.planner import Timing, plan
+from buddy_farmer.planner import Timing, plan, th_waits
 
 
 def village(extra=None):
@@ -88,14 +88,36 @@ def test_walls_get_only_the_excess_from_the_richer_resource(gd):  # noqa: F811
     assert p.walls == []   # walls need a free builder, if only for a moment
 
 
-def test_the_next_town_hall_is_asked_once_rule_1_is_done(gd):  # noqa: F811
+def test_the_next_town_hall_is_asked_once_the_village_is_done(gd):  # noqa: F811
     v = village()
     v["buildings"] = [b if b["data"] != 1000001 else {"data": 1000001, "lvl": 2} for b in v["buildings"]]
     inv = from_export(v, gd)
     p = plan(inv, gd, {"gold": 10**6, "elixir": 10**6, "dark": 10**6}, 2)
     assert p.th_question is not None and p.th_question.to == 3 and p.builder == []
     p = plan(inv, gd, {"gold": 10**6, "elixir": 10**6, "dark": 10**6}, 2, th_yes=True)
-    assert names(p.builder) == [("Town Hall", 3)] and p.th_question is None
+    assert names(p.builder) == [("Town Hall", 3)] and p.th_question is None and p.th_waits == []
+
+
+def test_the_next_town_hall_waits_for_buildings_heroes_the_army_and_research(gd, monkeypatch):  # noqa: F811
+    # Dev 12-06: TH9 was asked with defences and research behind. A trap or a wall behind doesn't hold it
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**6}
+
+    def waits(extra, **kw):
+        v = village(extra)
+        v["buildings"] = [b if b["data"] != 1000001 else {"data": 1000001, "lvl": 2} for b in v["buildings"]]
+        p = plan(from_export(v, gd), gd, have, 2, **kw)
+        assert (p.th_question is None) == bool(p.th_waits)
+        return p.th_waits
+
+    assert waits({12000000: [(1, 2)], 1000010: [(1, 4)]}) == []
+    assert waits({1000008: [(2, 1), (3, 1)]}) == ["Cannon (1 levels)"]   # TH2: a defence one level behind
+    assert waits({1000008: [(3, 1)]}) == ["Cannon (1 to build, 0 levels)"]
+    assert waits({1000008: [(2, 1), (3, 1)]}, th_yes=True) == ["Cannon (1 levels)"]   # a yes given ahead waits too
+    # TH3 (the data's top: no next TH to plan, the rule alone)
+    assert th_waits(from_export(village({28000000: [(2, 1)]}), gd), gd) == ["Barbarian King"]
+    monkeypatch.setattr("buddy_farmer.planner.FARM_SPELLS", ["Rage"])
+    # the army's spell behind; research by time: Barbarian maxed, Rage 1 of 2
+    assert th_waits(from_export(village({26000002: [(1, 1)]}), gd), gd) == ["Rage", "research 20 % < 90 %"]
 
 
 def test_new_pieces_are_planned_but_new_walls_are_the_flow_s(gd):  # noqa: F811

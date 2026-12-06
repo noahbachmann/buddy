@@ -4,8 +4,8 @@ The builders' list (Dev, 2026-12-02, #112): every free builder walks it and take
 a step that isn't there or is too expensive is passed over and the builder goes on down the list (two free
 builders, loot for one hero upgrade → the second takes a storage, or the next group):
 
-1. the Laboratory (then the Town Hall, only with Dev's yes: asked on Telegram once the Laboratory, the heroes and
-   the army buildings are done)
+1. the Laboratory (then the Town Hall, only with Dev's yes: asked on Telegram once the village is done at its TH,
+   `th_waits`)
 2. new walls (free and instant: placed by `upgrades`/`pieces`, `place["Wall"]`, not a step here)
 3. new storages
 4. new buildings (traps too)
@@ -44,6 +44,7 @@ NOT_PLACED = {"Builders Hut", "BOBs Hut"}   # gems (#106) and the Builder Base (
 # #104: the farming army's troops researched first, then its spells (Dev, 2026-12-02), then the rest
 FARM_TROOPS = ["Dragon"]
 FARM_SPELLS = ["Rage", "Poison"]
+TH_LAB_PCT = 90   # research done (`progress()`'s lab) before the next Town Hall (Dev, 2026-12-06)
 ON_TIME = ("Laboratory", "Town Hall")   # rule 1 with the heroes: never moved by the timing rule
 
 
@@ -89,6 +90,7 @@ class Plan:
     waiting: dict[str, Step] = field(default_factory=dict)   # resource → the next step that lacks it
     later: list[Step] = field(default_factory=list)       # long steps kept for the day's last session (loot reserved)
     th_question: Step | None = None                        # the next Town Hall: ask Dev first
+    th_waits: list[str] = field(default_factory=list)      # what the next Town Hall waits for (`th_waits`)
     place: dict[str, int] = field(default_factory=dict)    # name → new pieces the TH allows
     need: Need = field(default_factory=Need)
 
@@ -182,11 +184,13 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     nxt_th = inv.th + 1
     town_hall = gd.get("building", "Town Hall")
     if nxt_th <= town_hall.top and not any(p_.item is town_hall for p_ in inv.running()):
-        th_step = _step("builder", town_hall, nxt_th, 1)
-        if th_yes:
-            queue.append(th_step)
-        elif not lab and not heroes and not army:
-            p.th_question = th_step
+        p.th_waits = th_waits(inv, gd)
+        if not p.th_waits:   # a yes given ahead (`BUDDY_FARMER_TH_YES`) waits for it too
+            th_step = _step("builder", town_hall, nxt_th, 1)
+            if th_yes:
+                queue.append(th_step)
+            else:
+                p.th_question = th_step
     # 3., 4. new pieces (2., the walls, are placed by the flow): storages, then the rest in the list's order
     if new:
         order = {n: i for i, n in enumerate(STORAGES + ARMY + OTHERS + TRAPS)}
@@ -245,6 +249,33 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     p.need = Need(gold=1.0 if "gold" in lack or not lack else 0.0, elixir=1.0 if "elixir" in lack or not lack else 0.0,
                   dark=100.0 if "dark" in lack else 0.0)
     return p
+
+
+def th_waits(inv: Inventory, gd: GameData) -> list[str]:
+    """What the next Town Hall still waits for (Dev, 2026-12-06: TH9 was asked with defences and research behind);
+    empty: ready to ask. Every building at the TH's count and top level (traps and walls aside), the heroes at what
+    the Hero Hall allows, the farming army's troops and spells at the lab's top, and `TH_LAB_PCT` of the research
+    time done. A running upgrade counts as done (it ends on its own), except in the research share (`progress()`)."""
+    out = []
+    for it in gd.items.values():
+        if it.deprecated or it.calendar:
+            continue
+        if (it.kind == "building" and it.name not in ("Town Hall", "Wall") and it.name not in NOT_PLACED
+                and gd.max_level(it, inv.th) > 0):
+            missing = gd.count(it.name, inv.th) - inv.count(it.kind, it.name)
+            ups = len(_steps(inv, gd, "building", it.name, 0))
+            if missing > 0 or ups:
+                out.append(f"{it.name} ({missing} to build, {ups} levels)" if missing > 0 else
+                           f"{it.name} ({ups} levels)")
+        elif it.kind == "hero" and gd.max_level(it, inv.th) >= 1 and inv.levels("hero", it.name):
+            if _steps(inv, gd, "hero", it.name, 0):
+                out.append(it.name)
+    for kind, names in (("unit", FARM_TROOPS), ("spell", FARM_SPELLS)):
+        out += [n for n in names if _steps(inv, gd, kind, n, 0, "lab")]
+    lab = progress(inv, gd)["lab"]
+    if lab < TH_LAB_PCT:
+        out.append(f"research {lab} % < {TH_LAB_PCT} %")
+    return out
 
 
 def progress(inv: Inventory, gd: GameData) -> dict[str, int]:

@@ -327,6 +327,8 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
         print(f"  walls: {len(p.walls)} pieces")
     if p.th_question:
         print(f"  ask Dev (rule 3): {p.th_question}")
+    if p.th_waits:
+        print(f"  TH{inv.th + 1} waits for: {', '.join(p.th_waits)}")
     if p.place:
         print(f"  new pieces to place: {p.place}")
 
