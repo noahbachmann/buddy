@@ -470,3 +470,24 @@ SALE_STRIKE = Box(1400, 964, 220, 28)
 # Read as white or yellow text (a 2x loot event, 2026-12-01: yellow digits, the event's icon (a cupcake) and "2x"
 # after them)
 COLOURED = frozenset({"loot_gold", "loot_elixir", "loot_dark"})
+
+# The Hero Hall's Journey (Dev 2026-12-06, walked that day): the Hero Hall (its building at the start view, beside
+# the Dragons' camp; a white "!" bubble over it while news waits) → its bar's "Hero Hall" → the window's two tabs,
+# Heroes and Journey (the open one on a lighter brown, R ~120 against ~83: `colours.brighter` on the tabs' plain
+# parts; the label scored 0.97 on either). The Journey tab carries a red "!" (it stayed after every claim was taken). Journey: a track along the
+# hero levels (2 … 25 at King 15 + Queen 10), its view opens at the levels reached; each reward node has a green
+# Claim! over it with the time it is kept ("5d 15h", "20h 20m": the oldest node 20 h from gone), Hero Quests a task
+# box instead. A claim goes in place (grey, ✓); equipment shows "<name> Unlocked!" over the dimmed track for ~2 s.
+# Strokes to the right reach the track's start. Magic items over their cap go to temporary storage (Supercell).
+MARKS["hero_hall"] = Mark(Box(1490, 458, 96, 80), search=Box(260, 0, 1760, 1040), threshold=0.75)
+MARKS["bar_hero_hall"] = Mark(Box(1378, 874, 150, 30), search=Box(300, 700, 1700, 300))   # the button's label
+MARKS["hh_close"] = Mark(Box(2078, 62, 70, 66))
+MARKS["hh_journey"] = Mark(Box(1320, 80, 260, 60))     # the "Journey" tab's label, open or not
+HH_HEROES_BG = Box(580, 80, 60, 20)    # each tab's plain brown left of its label
+HH_JOURNEY_BG = Box(1200, 80, 60, 20)
+HH_JOURNEY_TAB = Box(1250, 76, 420, 64)
+JOURNEY_BADGE = Box(1708, 60, 48, 48)    # the tab's red "!" (`colours.has_badge`)
+JOURNEY_BAND = Box(130, 270, 2020, 140)  # the nodes' Claim! buttons (`colours.green_buttons`)
+JOURNEY_TIMER = Box(-36, 50, 160, 44)    # a Claim!'s time under it, from the button's centre (full-size frame)
+JOURNEY_NODES = Box(130, 440, 2020, 300)   # the nodes' art: unchanged by a stroke = the track's start
+SCROLL_JOURNEY = ((600, 640), (1700, 640))   # towards the track's start (over the nodes)

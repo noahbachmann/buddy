@@ -23,6 +23,16 @@ scrolls to the first claimable one when it opens (seen 2026-12-02, Dev's way): C
 the window closed, opened again for the next, until the badge is gone or the tab shows no Claim Reward. A visit
 that found none (the badge counts other tabs' news too) isn't repeated in that session.
 
+**Hero Journey** (the Hero Hall's Journey tab, Dev 2026-12-06): rewards along the hero levels, each claimable for a
+limited time (the oldest one seen had 20 h left). The Hero Hall → its bar's Hero Hall → the Journey tab while it
+shows its red "!" (it stays up with nothing left: every visit looks) → every green Claim! in the opening view (the
+levels reached), then stroke by stroke back to the track's start. Items always claim (over their cap Supercell keeps
+them in temporary storage). A resource that doesn't fit (Storage Full ⚠️ unseen here, the season's popup assumed):
+left while the node has more than a day (Dev: wait for room); on its last day sold for gems with
+`BUDDY_FARMER_SELL_FULL` on, as on the season. The time is read off a full-size screenshot under each Claim! before
+its tap (the stream draws it ~7 px high; own glyphs, `glyphs-journey/`): unread counts as the last day (a reward
+sold beats one lost). Every 6 h across sessions; an upgrade round that made room for one left sends the bot back.
+
 **Trader** (#121, a camp top left; walked 2026-12-04): its speech bubble says a deal is new. Tapped: Weekly Deals,
 about once a week one card free (green, its price FREE): tapped, it turns into "Sold Out!" in place, the bubble goes.
 **Shop's free gift** (#121): the Shop button reads "Free!" → the shop (any tab) → Offers → the axes to the row's end
@@ -35,7 +45,10 @@ import cv2
 import numpy as np
 
 from . import colours
-from .layout import CHOICE_FULL, CLAIM_BAND, FULL_AMOUNT, FULL_ICON, PROFILE_BADGE
+from . import digits
+from .layout import (CHOICE_FULL, CLAIM_BAND, FULL_AMOUNT, FULL_ICON, JOURNEY_BADGE, JOURNEY_BAND, JOURNEY_NODES,
+                     JOURNEY_TIMER, PROFILE_BADGE)
+from .phone import Box
 from .screens import Kind
 
 SEASON_EVERY_S = 6 * 3600
@@ -49,6 +62,10 @@ SAME_SHARE = 0.05    # share of the free row's pixels changed (blurred grey, by 
 CHEST_STEPS = 30     # chest taps, items and Continues for one claim
 MAX_ACHIEVEMENTS = 12   # claims in one go (one per opening of the window)
 FREE_EMPTY_S = 24 * 3600   # the Trader or the shop showed its sign but had nothing free: not again for this long
+JOURNEY_EVERY_S = 6 * 3600
+LAST_DAY_S = 24 * 3600     # a Journey node with less left: what doesn't fit is sold (Dev 12-06: wait until then)
+JOURNEY_WHITE = 140        # the times' light grey: ≤ 185 at full size (the HUD's white cut, 170, broke them up)
+UNLOCK_S = 2.5             # equipment's "Unlocked!" over the track after its claim (~2 s)
 
 
 class Rewards:
@@ -61,6 +78,8 @@ class Rewards:
         self._ach_checked = False      # achievements looked at this session: not again
         self._trader_checked = False   # the Trader's bubble followed this session (#121)
         self._shop_checked = False     # the shop's Free! followed this session (#121)
+        self._journey_checked = False  # the Hero Journey looked at this session
+        self._journey_retry = False    # an upgrade round made room for a node left last time
         self._signs: set[str] = set()  # the village's last look: its marks ("trader", "hud_shop_free")
 
     def after_spend(self) -> None:
@@ -73,6 +92,9 @@ class Rewards:
         if (last and _left(last[-1][2]) and s.clock() - last[-1][0] >= RETRY_S
                 and (s.lim.sell_full or _fits(last[-1][2], s._space()))):   # sold now if it still doesn't fit
             self._season_retry = True
+        last = s.store.events(s.clock() - JOURNEY_EVERY_S, "journey")
+        if last and _left(last[-1][2]) and s.clock() - last[-1][0] >= RETRY_S and _fits(last[-1][2], s._space()):
+            self._journey_retry = True
 
     def _cart_due(self) -> bool:
         return self._cart_pending and self.s.clock() >= self._cart_after
@@ -99,7 +121,7 @@ class Rewards:
         if village is not None:
             self._signs = set(village.hits)
         return (self._cart_due() or self._ach_due() or self._season_due() or self._trader_due()
-                or self._shop_due())
+                or self._shop_due() or self._journey_due())
 
     def run(self) -> bool:
         """Whatever is due; True if anything was tapped."""
@@ -114,6 +136,8 @@ class Rewards:
             did = self.achievements() or did
         if self._season_due():
             did = self.season() or did
+        if self._journey_due():
+            did = self.journey() or did
         return did
 
     # --- Loot Cart ---
@@ -350,6 +374,121 @@ class Rewards:
             s.back(s.look())
         return True
 
+    # --- the Hero Journey ---
+
+    def _journey_due(self) -> bool:
+        if self._journey_retry:
+            return True
+        if self._journey_checked:
+            return False
+        s = self.s
+        return not s.store.events(s.clock() - JOURNEY_EVERY_S, "journey")
+
+    def journey(self) -> bool:
+        s = self.s
+        self._journey_checked, self._journey_retry = True, False
+        v = s.look()
+        if v.kind != Kind.VILLAGE or "hero_hall" not in v.hits:
+            s.log("journey: no Hero Hall in view")   # tried again next session (a dragon over it)
+            return False
+        s.sleep(s.human.delay("tap"))
+        s.tap(v, "hero_hall")
+        w = s.look()
+        if w.kind == Kind.BUILDING and "bar_hero_hall" in w.hits:
+            s.sleep(s.human.delay("read"))
+            s.tap(w, "hero_hall")
+            w = s.look()
+        if w.kind == Kind.HERO_HALL and colours.has_badge(s._frame, JOURNEY_BADGE):
+            s.sleep(s.human.delay("tap"))
+            s.tap(w, "journey")
+            w = s.look()
+        if w.kind != Kind.JOURNEY:
+            detail = "none: no ! on Journey" if w.kind == Kind.HERO_HALL else f"none: no window ({w.kind.value})"
+            s.store.add_event(s.sid, "journey", detail, ts=s.clock())
+            s.log(f"journey: {detail}")
+            s.back(w)
+            return True
+        claimed, strokes, full = 0, 0, 0
+        left: list[str] = []                 # Storage Full's "<resource> <amount>" and the node's time
+        sold: list[str] = []
+        selling = False
+        tried: list[tuple[int, int]] = []    # claims in this view that didn't go
+        last: tuple[int, int] | None = None
+        last_left: int | None = None         # the node's time, s (None: unread)
+        while claimed < MAX_CLAIMS:
+            if w.kind == Kind.STORAGE_FULL:
+                what = self._full_left()
+                final = last_left is None or last_left <= LAST_DAY_S
+                if s.lim.sell_full and final and "storage_sell" in w.hits and not selling and _resource(what):
+                    selling = True
+                    sold.append(what)
+                    s.sleep(s.human.delay("read"))
+                    s.tap(w, "sell", gems=True)
+                    s.note_gems("journey")
+                    w = s.look()
+                    continue
+                if selling:
+                    sold.pop()
+                selling = False
+                full += 1
+                left.append(f"{what} ({_hours(last_left)})")
+                if last is not None:
+                    tried.append(last)
+                s.sleep(s.human.delay("read"))
+                s.tap(w, "close")
+                w = s.look()
+                continue
+            if w.kind in (Kind.UNKNOWN, Kind.OTHER_APP):
+                w = s._wait_known(s.lim.unknown_s)   # "Unlocked!" over the dimmed track; else a hold
+                continue
+            if w.kind != Kind.JOURNEY:
+                break   # anything else: `_step` deals with it
+            s._loops["rewards"] = 0
+            selling = False
+            pts = [p for p in colours.green_buttons(s._frame, JOURNEY_BAND)
+                   if all(abs(p[0] - a) > 30 or abs(p[1] - b) > 30 for a, b in tried)]
+            if pts:
+                last = pts[0]
+                last_left = self._node_left(last)
+                s.sleep(s.human.delay("tap"))
+                s.tap(w, "claim_node", at=last)
+                s.note_gems("journey")
+                claimed += 1
+                s.sleep(UNLOCK_S)
+                w = s.look()
+                continue
+            if strokes >= MAX_STROKES:
+                break
+            before = s._frame
+            s.scroll(w)
+            strokes += 1
+            tried = []
+            w = s.look()
+            if w.kind == Kind.JOURNEY and _same(before, s._frame, JOURNEY_NODES):
+                break   # the track's start
+        s.store.add_event(s.sid, "journey", f"{claimed - full} claimed, {full} didn't fit, scrolled {strokes}×"
+                          + "".join(f", left {x}" for x in left) + "".join(f", sold {x}" for x in sold), ts=s.clock())
+        s.log(f"journey: {claimed - full} claimed, {full} didn't fit")
+        if w.kind == Kind.JOURNEY:
+            s.sleep(s.human.delay("read"))
+            s.tap(w, "close")
+            s.back(s.look())
+        return True
+
+    def _node_left(self, at: tuple[int, int]) -> int | None:
+        """The time a Journey node is kept, under its Claim! at `at`, in s; None unread (its frame saved for the
+        glyphs: `--cmd glyphs` can't place this box, `Reader.learn` on the saved frame can)."""
+        s = self.s
+        frame = s.phone.screencap()   # full size: the stream's half frame draws it ~7 px high
+        t = JOURNEY_TIMER
+        box = Box(at[0] + t.x, at[1] + t.y, t.w, t.h)
+        got = digits.duration(journey_reader(s).read(frame, box))
+        if got is None:
+            name = s._save_frame("journey-timer", frame)
+            s.store.add_event(s.sid, "journey_timer", f"unread at {at[0]},{at[1]}, frame unknown/{name}.png",
+                              ts=s.clock())
+        return got
+
     def _choice(self) -> str | None:
         """"Choose your reward!": the side whose card doesn't say "Storage full!"; both free → the resource the HUD
         holds less of; both full → that one too when selling is on (its Storage Full sells it), else None."""
@@ -411,10 +550,23 @@ def _fits(detail: str, space: dict[str, int] | None) -> bool:
     return False
 
 
-def _same(a, b) -> bool:
-    """The free row looks the same in both frames: the stroke hit the track's start."""
+def journey_reader(s) -> "digits.Reader":
+    """The Journey's times have their own font: `glyphs-journey/` beside the HUD's, nothing borrowed."""
+    r = getattr(s, "_journey_reader", None)
+    if r is None:
+        r = s._journey_reader = digits.Reader(s.reader.dir.with_name("glyphs-journey"), white=JOURNEY_WHITE)
+    return r
+
+
+def _hours(secs: int | None) -> str:
+    return "time unread" if secs is None else f"{secs / 3600:.0f} h left"
+
+
+def _same(a, b, band: Box = CLAIM_BAND) -> bool:
+    """`band` (the season's free row, the Journey's nodes) looks the same in both frames: the stroke hit the
+    track's start."""
     if a is None or b is None or a.shape != b.shape:
         return False
-    ra, rb = (cv2.GaussianBlur(cv2.cvtColor(CLAIM_BAND.crop(f), cv2.COLOR_BGR2GRAY), (0, 0), 3).astype(np.int16)
+    ra, rb = (cv2.GaussianBlur(cv2.cvtColor(band.crop(f), cv2.COLOR_BGR2GRAY), (0, 0), 3).astype(np.int16)
               for f in (a, b))
     return float(np.mean(np.abs(ra - rb) > 30)) < SAME_SHARE

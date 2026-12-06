@@ -473,3 +473,138 @@ def test_the_shops_claim_is_only_the_gifts_free(tpl):
             target(w, "claim")
     w = classify(frame(SHOP + ["shop_offers", "shop_end"]), tpl)
     assert actions(w, farm=True, spend=True) == ["close", "offers", "end"]
+
+
+# The Hero Journey (Dev 12-06): the Hero Hall → its bar → Heroes tab with Journey's "!" → Journey opens on two
+# claims (equipment: "Unlocked!" for a moment, unknown; then an item), a stroke back shows a resource that doesn't
+# fit (Storage Full), the next stroke doesn't move: the start. Then the window's X. (Synthetic frames of one kind
+# look the same: a stroke counts as moved unless it lands on "start".)
+J_HOME = VILLAGE + ["hero_hall"]
+JOURNEY = ["hh_journey", "hh_close"]   # the Heroes tab open too: the tabs' colour decides (patched)
+J_SCREENS = {"home": J_HOME, "bar": VILLAGE + ["bar_info", "bar_hero_hall"], "hall": JOURNEY,
+             "j1": JOURNEY, "unlocked": [], "j2": JOURNEY, "j3": JOURNEY, "j4": JOURNEY,
+             "full": ["storage_title", "storage_close", "storage_sell"], "start": JOURNEY}
+J_CLAIMS = {"j1": [(865, 344), (1379, 344)], "j2": [(1379, 344)], "j3": [(316, 344)], "j4": []}
+J_EDGES = {("home", "hero_hall"): "bar", ("bar", "hero_hall"): "hall", ("hall", "journey"): "j1",
+           ("j1", "tap"): "unlocked", ("j2", "tap"): "j4", ("j4", "drag"): "j3", ("j3", "tap"): "full",
+           ("full", "close"): "j3x", ("j3x", "drag"): "start", ("start", "close"): "home"}
+
+
+def _journey(tpl, tmp_path, monkeypatch, left=5 * 86400, sell=False, badge=True, store=None, sold_to="j3x"):
+    phones = []
+    J_SCREENS["j3x"] = JOURNEY
+    claims = {**J_CLAIMS, "j3x": [(316, 344)]}
+    monkeypatch.setattr("buddy_farmer.colours.green_buttons",
+                        lambda f, band: claims.get(phones[0].name, []) if phones else [])
+    monkeypatch.setattr("buddy_farmer.colours.has_badge", lambda f, box: badge and phones and phones[0].name == "hall")
+    monkeypatch.setattr("buddy_farmer.colours.brighter", lambda f, a, b: not phones or phones[0].name != "hall")
+    monkeypatch.setattr("buddy_farmer.colours.reward", lambda f, box: "dark")
+    monkeypatch.setattr("buddy_farmer.rewards.Rewards._node_left", lambda self, at: left)
+    monkeypatch.setattr("buddy_farmer.rewards._same", lambda a, b, band=None: phones[0].name == "start")
+    orig = FlowPhone.__init__
+
+    def init(self, *a, **k):
+        orig(self, *a, **k)
+        self.full_amount = 10_000
+        phones.append(self)
+    monkeypatch.setattr(FlowPhone, "__init__", init)
+
+    def unlocked(p):   # the overlay goes by itself
+        p.name = "j2"
+    edges = {**J_EDGES, ("full", "sell"): sold_to}
+    s, phone, reason = run(tpl, tmp_path, J_SCREENS, edges, effects={("j1", "tap"): lambda p: None},
+                           sell=sell, store=store)
+    return s, phone, reason
+
+
+def test_the_journey_claims_every_node_and_leaves_a_resource_with_days_left(tpl, tmp_path, monkeypatch):
+    import buddy_farmer.session as S
+    real = S.Session._wait_known
+    monkeypatch.setattr(S.Session, "_wait_known",
+                        lambda self, secs: (setattr(self.phone, "name", "j2") if self.phone.name == "unlocked"
+                                            else None, real(self, secs))[1])
+    s, phone, reason = _journey(tpl, tmp_path, monkeypatch, sell=True)
+    assert reason == sess.PLANNED and s.hub.holds == []
+    t = phone.trail
+    assert [x for x in t if x[1] == "tap"] == [("j1", "tap"), ("j2", "tap"), ("j3", "tap")]
+    assert ("full", "close") in t and ("full", "sell") not in t   # 5 days left: wait for room (Dev)
+    assert ("start", "close") in t and t.count(("home", "hero_hall")) == 1
+    assert events(s, "journey") == ["2 claimed, 1 didn't fit, scrolled 2×, left dark 10000 (120 h left)"]
+    taps = s.store.db.execute("SELECT x, y FROM actions WHERE action = 'claim_node'").fetchall()
+    assert all(abs(y - 344) < 20 for _, y in taps)
+
+
+@pytest.mark.parametrize("left", [20 * 3600, None])
+def test_on_its_last_day_a_resource_that_does_not_fit_is_sold(tpl, tmp_path, monkeypatch, left):
+    import buddy_farmer.session as S
+    real = S.Session._wait_known
+    monkeypatch.setattr(S.Session, "_wait_known",
+                        lambda self, secs: (setattr(self.phone, "name", "j2") if self.phone.name == "unlocked"
+                                            else None, real(self, secs))[1])
+    s, phone, reason = _journey(tpl, tmp_path, monkeypatch, left=left, sell=True, sold_to="start")
+    assert reason == sess.PLANNED and ("full", "sell") in phone.trail and ("full", "close") not in phone.trail
+    assert events(s, "journey") == ["3 claimed, 0 didn't fit, scrolled 2×, sold dark 10000"]
+
+
+def test_without_selling_the_last_day_is_left_too(tpl, tmp_path, monkeypatch):
+    import buddy_farmer.session as S
+    real = S.Session._wait_known
+    monkeypatch.setattr(S.Session, "_wait_known",
+                        lambda self, secs: (setattr(self.phone, "name", "j2") if self.phone.name == "unlocked"
+                                            else None, real(self, secs))[1])
+    s, phone, _ = _journey(tpl, tmp_path, monkeypatch, left=3600, sell=False)
+    assert ("full", "sell") not in phone.trail and ("full", "close") in phone.trail
+
+
+def test_no_journey_badge_no_journey_tab(tpl, tmp_path, monkeypatch):
+    s, phone, reason = _journey(tpl, tmp_path, monkeypatch, badge=False)
+    assert reason == sess.PLANNED and ("hall", "journey") not in phone.trail and ("hall", "close") in phone.trail
+    assert events(s, "journey") == ["none: no ! on Journey"]
+
+
+def test_the_journey_waits_six_hours_across_sessions(tpl, tmp_path, monkeypatch):
+    store = Store(tmp_path / "f.db")
+    store.add_event(1, "journey", "2 claimed, 0 didn't fit, scrolled 1×", ts=Clock()() - 3600)
+    _, phone, _ = _journey(tpl, tmp_path, monkeypatch, store=store)
+    assert ("home", "hero_hall") not in phone.trail
+
+
+def test_a_claim_node_is_allowed_only_on_the_journey_in_its_band(tpl, monkeypatch):
+    journey_open = [True]
+    monkeypatch.setattr("buddy_farmer.colours.brighter", lambda f, a, b: journey_open[0])
+    j = classify(frame(JOURNEY), tpl)
+    assert j.kind == Kind.JOURNEY and actions(j, farm=True, spend=True) == ["close"]
+    assert target(j, "claim_node", at=(865, 344))
+    for at in ((865, 600), (865, 100), None):
+        with pytest.raises(Forbidden):
+            target(j, "claim_node", at=at)
+    with pytest.raises(Forbidden):
+        target(classify(frame(TRACK), tpl), "claim_node", at=(865, 344))
+    journey_open[0] = False
+    hall = classify(frame(JOURNEY), tpl)
+    assert hall.kind == Kind.HERO_HALL and actions(hall, farm=True, spend=True) == ["close", "journey"]
+    bar = classify(frame(VILLAGE + ["bar_info", "bar_hero_hall"]), tpl)
+    assert bar.kind == Kind.BUILDING and "hero_hall" in actions(bar)
+    assert "hero_hall" in actions(classify(frame(J_HOME), tpl))
+
+
+def test_the_open_tab_is_the_brighter_one():
+    from buddy_farmer.colours import brighter
+    from buddy_farmer.layout import HH_HEROES_BG, HH_JOURNEY_BG
+    f = np.zeros((540, 1140, 3), np.uint8)
+    for box, red in ((HH_HEROES_BG, 83), (HH_JOURNEY_BG, 120)):   # measured 12-06: closed vs open
+        x, y, w, h = box.scaled(1140)
+        f[y:y + h, x:x + w] = (52, 76, red)
+    assert brighter(f, HH_JOURNEY_BG, HH_HEROES_BG) and not brighter(f, HH_HEROES_BG, HH_JOURNEY_BG)
+
+
+def test_green_buttons_are_the_claims_whole_and_left_to_right():
+    from buddy_farmer.colours import green_buttons
+    from buddy_farmer.layout import JOURNEY_BAND
+    f = np.full((540, 1140, 3), 60, np.uint8)
+    lime = (60, 230, 150)   # BGR: hue ~45, the Claim! button
+    for x in (500, 160):   # half px
+        cv2.rectangle(f, (x, 152), (x + 126, 191), lime, -1)
+    cv2.rectangle(f, (30, 110), (64, 134), lime, -1)   # a quest's green flag: not a button
+    got = green_buttons(f, JOURNEY_BAND)
+    assert [(round(x, -1), round(y, -1)) for x, y in got] == [(450, 340), (1130, 340)]

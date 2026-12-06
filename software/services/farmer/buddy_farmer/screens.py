@@ -20,7 +20,7 @@ import numpy as np
 from .layout import (WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB, GIFT_FREE, SHOP_OFFERS_TAB,
-                     TRADER_GREEN)
+                     TRADER_GREEN, HH_HEROES_BG, HH_JOURNEY_BG, HH_JOURNEY_TAB, JOURNEY_BAND, SCROLL_JOURNEY)
 from . import colours
 from .phone import Box, Dialog
 from .templates import Hit, Templates
@@ -61,6 +61,8 @@ class Kind(StrEnum):
     SEASON = "season"                 # the season's track: free Claim! tiles (#106)
     TRADER = "trader"                 # the Trader's Weekly Deals: the green FREE card only (#121), X
     SHOP = "shop"                     # the shop: Offers, the axes to its end, the Free Gift's FREE only (#121), X
+    HERO_HALL = "hero_hall"           # the Hero Hall's window on its Heroes tab: the Journey tab, X
+    JOURNEY = "journey"               # its Journey tab: the nodes' green Claim! only, X
     STORAGE_FULL = "storage_full"     # a reward that doesn't fit: X (never "Sell for gems")
     TH_UPGRADED = "th_upgraded"       # "Town Hall Upgraded!": the boosts it gives, X
     LEAGUE = "league"                 # "You've been placed in a League!": X
@@ -148,6 +150,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     *((k, marks) for k, (marks, _) in CLOSED_BY_X.items()),   # popups with their own X: before POPUP
     (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),
+    (Kind.JOURNEY, ("hh_journey", "hh_close")),   # HERO_HALL unless its tab is the open one (`_tab`); X: before POPUP
     (Kind.SHOP, ("shop_tab", "shop_close")),     # one of the first two tabs unselected: never both open
     (Kind.SHOP, ("shop_tab2", "shop_close")),
     (Kind.POPUP, ("popup_close",)),
@@ -183,10 +186,13 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
                    "profile": PROFILE, "cart": "cart", "season": "hud_season", "collect_dark": "bubble_dark",
-                   "clan_castle": "cc", "clan_castle_empty": "cc_empty", "trader": "trader", "shop": "hud_shop_free"},
+                   "clan_castle": "cc", "clan_castle_empty": "cc_empty", "trader": "trader", "shop": "hud_shop_free",
+                   "hero_hall": "hero_hall"},
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.CC_BAR: {"treasury": "bar_treasury", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
+    Kind.HERO_HALL: {"close": "hh_close", "journey": HH_JOURNEY_TAB},
+    Kind.JOURNEY: {"close": "hh_close"},        # + "claim_node" at a green Claim! (`target(…, at=)`)
     **{k: {"close": x} for k, (_, x) in CLOSED_BY_X.items()},
     Kind.TREASURY: {"close": "treasury_close", "collect": "treasury_collect"},
     Kind.TRADER: {"close": "trader_close", "claim": "trader_free"},   # `_free`: only on its green card
@@ -209,7 +215,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.TH_WARNING: {"continue": TH_CONTINUE, "close": "popup_close"},
     Kind.UPGRADE: {"confirm": "upgrade_confirm", "close": "popup_close",
                    "coin_gold": "coin_gold", "coin_elixir": "coin_elixir", "coin_dark": "coin_dark"},
-    Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS},
+    Kind.BUILDING: {"info": "bar_info", "grass": VILLAGE_GRASS, "hero_hall": "bar_hero_hall"},
     Kind.OBSTACLE: {"remove": "bar_remove", "grass": VILLAGE_GRASS},
     Kind.PLACE: {"ok": "place_ok", "cancel": "place_cancel", "blocked": "place_grey"},
     Kind.LAYOUT_COPY: {"slot2": COPY_SLOTS[2], "slot3": COPY_SLOTS[3], "close": COPY_CANCEL},
@@ -258,7 +264,7 @@ GEMS = {(Kind.STORAGE_FULL, "sell")}
 LOOKS = {"gift", "on_offers", "tab", "tab2", "village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
-           Kind.SEASON: SCROLL_SEASON}
+           Kind.SEASON: SCROLL_SEASON, Kind.JOURNEY: SCROLL_JOURNEY}
 DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go
 UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a yes answers
          "yes": ("confirm_chest",),   # spend gold: only a farming session asks for these
@@ -275,6 +281,8 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.CART: (("grass",), "read", None),
     Kind.CC_BAR: (("grass",), "read", None),
     Kind.SEASON: (("close",), "read", None),
+    Kind.HERO_HALL: (("close",), "read", None),
+    Kind.JOURNEY: (("close",), "read", None),
     Kind.SHOP: (("close",), "read", None),
     **{k: (("close",), "read", None) for k in CLOSED_BY_X},
     Kind.CHOOSE: (("close",), "read", None),
@@ -403,6 +411,8 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
                 _wall_upgrades(screen, frame, tpl, "wall_upgrade_one", WALL_ONE_COIN)
             elif kind in (Kind.TRADER, Kind.SHOP):
                 _free(screen, frame)
+            elif kind == Kind.JOURNEY and not colours.brighter(frame, HH_JOURNEY_BG, HH_HEROES_BG):
+                screen.kind = Kind.HERO_HALL   # the Heroes tab open
             return screen
     return Screen(Kind.UNKNOWN, scores=scores)
 
@@ -451,6 +461,12 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
                 or not (b.x <= at[0] < b.x + b.w and b.y <= at[1] < b.y + b.h)):
             raise Forbidden(f"{screen.kind}: claim_tile at {at} isn't allowed")
         return Box(at[0] - 40, at[1] - 14, 81, 29)
+    if action == "claim_node":   # a Journey reward's Claim! (`at`: a green button's centre), only in their band
+        b = JOURNEY_BAND
+        if (screen.kind != Kind.JOURNEY or at is None
+                or not (b.x <= at[0] < b.x + b.w and b.y <= at[1] < b.y + b.h)):
+            raise Forbidden(f"{screen.kind}: claim_node at {at} isn't allowed")
+        return Box(at[0] - 60, at[1] - 18, 121, 37)
     if action == "drop":
         from .deploy import in_hud
         if not farm or screen.kind not in DROPS or at is None or in_hud(*at):

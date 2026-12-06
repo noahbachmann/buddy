@@ -359,13 +359,15 @@ class Session:
         self._hold(hubmod.UNKNOWN, why, image=s.kind != Kind.OTHER_APP)
         raise End(HOLD, "unknown screen")
 
-    def _save_frame(self, tag: str = "") -> str:
-        """The last frame read → the unknown dir (host only; the newest 50 kept). Returns its name."""
+    def _save_frame(self, tag: str = "", frame=None) -> str:
+        """The last frame read (or `frame`: a full-size screenshot) → the unknown dir (host only; the newest 50
+        kept). Returns its name."""
         name = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.clock())) + (f"-{tag}" if tag else "")
-        if self._frame is not None:
+        frame = self._frame if frame is None else frame
+        if frame is not None:
             self.unknown_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
             path = self.unknown_dir / f"{name}.png"
-            cv2.imwrite(str(path), self._frame)
+            cv2.imwrite(str(path), frame)
             self._saved = (self.clock(), path)
             files = sorted(self.unknown_dir.glob("*.png"))
             for old in files[:-50]:

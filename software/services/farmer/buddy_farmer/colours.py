@@ -111,6 +111,29 @@ def green_tiles(frame, band, min_w: int = 120, min_area: int = 4800) -> list[tup
     return out
 
 
+def green_buttons(frame, band, min_w: int = 200, min_h: int = 60) -> list[tuple[int, int]]:
+    """Green buttons in `band` (the Journey's Claim!: a lighter green than the season's tiles, hue 38–48, its top
+    highlight down to saturation 72), centres in full px, left to right. Measured 2026-12-06: each 254 × 80 full px;
+    the quests' green flags (~70 × 50) and a dimmed track (an "Unlocked!" over it) give none."""
+    if frame is None:
+        return []
+    k = frame.shape[1] / SCREEN_W
+    bx, by, _, _ = band.scaled(frame.shape[1])
+    hsv = cv2.cvtColor(band.crop(frame), cv2.COLOR_BGR2HSV)
+    m = ((hsv[..., 0] >= 35) & (hsv[..., 0] <= 55) & (hsv[..., 1] >= 100) & (hsv[..., 2] >= 150)).astype(np.uint8)
+    n, _, st, _ = cv2.connectedComponentsWithStats(m)
+    out = [(round((bx + st[i, 0] + st[i, 2] / 2) / k), round((by + st[i, 1] + st[i, 3] / 2) / k))
+           for i in range(1, n) if st[i, 2] / k >= min_w and st[i, 3] / k >= min_h]
+    return sorted(out)
+
+
+def brighter(frame, a, b, by: float = 15) -> bool:
+    """`a`'s red channel brighter than `b`'s by `by` on average (the Hero Hall's open tab: R ~120 vs ~83)."""
+    if frame is None:
+        return False
+    return float(a.crop(frame)[..., 2].mean()) > float(b.crop(frame)[..., 2].mean()) + by
+
+
 def has_badge(frame, box) -> bool:
     """A red count badge in `box` (the Town Hall icon's: achievements to claim). Measured 2026-12-02: 0.17–0.22 of
     the box saturated red with one, 0.0 on 7 village frames without; dimmed behind a window it reads 0 too."""
