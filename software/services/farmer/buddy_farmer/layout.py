@@ -378,6 +378,8 @@ MARKS["thup_close"] = Mark(Box(1604, 422, 68, 66))
 # "You've been placed in a League!" (after TH8, 2026-12-01; Back/Next pages): its X (popup_close 0.79 on it)
 MARKS["league_title"] = Mark(Box(766, 256, 754, 56))
 MARKS["league_close"] = Mark(Box(2052, 48, 72, 72))
+# the same window after a TH upgrade (12-07, TH9): "You've been promoted due to your Town Hall upgrade!"
+MARKS["league_promoted"] = Mark(Box(370, 228, 1550, 56))
 MARKS["lab_title"] = Mark(Box(856, 36, 564, 54))      # "Choose what to upgrade"
 MARKS["lab_close"] = Mark(Box(1746, 24, 80, 76))
 # "All builders are busy!" after a new piece's ✓ (pieces bought earlier still building, 2026-12-01): its X, never

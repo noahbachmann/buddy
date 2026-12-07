@@ -148,6 +148,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.DEFENSE, ("defense_home", "defense_loot")),
     (Kind.ATTACKED, ("attack_banner",)),   # after DEFENSE: the results win if both show
     *((k, marks) for k, (marks, _) in CLOSED_BY_X.items()),   # popups with their own X: before POPUP
+    (Kind.LEAGUE, ("league_promoted",)),   # the league window's other title (12-07): the same X
     (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),
     (Kind.JOURNEY, ("hh_journey", "hh_close")),   # HERO_HALL unless its tab is the open one (`_tab`); X: before POPUP
