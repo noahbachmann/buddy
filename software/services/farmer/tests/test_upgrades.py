@@ -12,7 +12,8 @@ from test_session import VILLAGE, Clock, FakeHub
 from buddy_farmer import pieces
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
-from buddy_farmer.layout import FILTER_BUTTON, FILTERS, GHOST_BELOW, GHOST_ZOOM, MARKS, NUMBERS, WALL_PRICE, row_mark
+from buddy_farmer.layout import (FILTER_BUTTON, FILTERS, GHOST_BELOW, GHOST_ZOOM, MARKS, NEW_COIN, NEW_PRICE, NUMBERS,
+                                 WALL_PRICE, row_mark)
 from buddy_farmer.phone import Box, parse_clip_parcel
 from buddy_farmer.screens import Forbidden, Kind, classify, stroke, target
 from buddy_farmer.session import Limits, Session
@@ -55,7 +56,7 @@ class Game(FlowPhone):
     last = None   # the game of the running test: the patched colour check reads its filter
 
     def __init__(self, tpl, export, clock, screens=None, edges=None, effects=None, at=None, free=2,  # noqa: F811
-                 wall_price=1000, lab=0, filters=()):
+                 wall_price=1000, lab=0, filters=(), new_price=(500, "gold")):
         fx = {("more_export", "copy"): lambda p: setattr(p, "clip", json.dumps({**export, "timestamp": int(clock())})),
               ("window", "confirm"): lambda p: setattr(p, "free", p.free - 1),
               **{("filter", n): (lambda p, n=n: p.filters.symmetric_difference_update({n})) for n in FILTERS}}
@@ -63,6 +64,7 @@ class Game(FlowPhone):
                          {**fx, **(effects or {})}, at)
         self.free, self.lab, self.filters = free, lab, set(filters)
         self.wall_price = wall_price   # one "Wall x N" row's price (synthetic data: level 1 → 2 costs 1000)
+        self.new_price = new_price     # every "New" row's price and coin ((None, None): unread)
         Game.last = self
 
 
@@ -77,6 +79,14 @@ def filter_colours(monkeypatch):
             return bool(g.filters) and g.name == "menu"
         return g.name == "filter" and any(FILTERS[n] == box for n in g.filters)
     monkeypatch.setattr("buddy_farmer.colours.is_yellow", yellow)
+    coin = __import__("buddy_farmer.colours", fromlist=["coin"]).coin
+
+    def new_coin(frame, box):   # a "New" row's coin: the game's; any other the real check
+        g = Game.last
+        if g is not None and (box.w, box.h) == (NEW_COIN.w, NEW_COIN.h):
+            return g.new_price[1]
+        return coin(frame, box)
+    monkeypatch.setattr("buddy_farmer.colours.coin", new_coin)
     yield
     Game.last = None
 
@@ -90,6 +100,8 @@ class Reader:
     def read_int(self, frame, box, coloured=False):
         if (box.w, box.h) == (WALL_PRICE.w, WALL_PRICE.h):   # a "Wall x N" row's price
             return self.phone.wall_price
+        if (box.w, box.h) == (NEW_PRICE.w, NEW_PRICE.h):    # a "New" row's price
+            return self.phone.new_price[0]
         return 10**6
 
     def read_ratio(self, frame, box):
@@ -277,6 +289,30 @@ def test_a_new_piece_without_its_name_template_takes_the_first_new_row(tpl, tmp_
                       edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"},
                       effects={("ghost", "ok"): _sold_out(1)})
     assert phone.trail.count(("ghost", "ok")) == 1 and s.village.upgrades._no_new
+
+
+@pytest.mark.parametrize("price", [(10**6 + 1, "gold"), (None, "elixir"), (500, None)])
+def test_an_unnamed_new_row_is_taken_only_when_its_price_reads_and_fits(tpl, tmp_path, gd, monkeypatch, price):  # noqa: F811
+    # 12-07: a 300-elixir Gold Storage planned, the first New row cost 180,000 elixir with 179,424 in store: its ✓
+    # brought "You need more Elixir" (a gem offer) and a hold. The HUD reads 10**6 of each here.
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    monkeypatch.setattr(tpl, "known", lambda: set(MARKS) - {"new_bomb"})
+    s, phone, reason = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_AT}, new_price=price,
+                           screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},
+                           edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"})
+    assert reason != sess.HOLD and ("menu", "tap") not in phone.trail
+    assert events(s, "new_skip") == ["no New row read within the loot"] and not s.village.upgrades._no_new
+    assert "new:Bomb" not in s.village.upgrades._skip   # it waits for the loot, not skipped for the session
+
+
+def test_an_unnamed_new_row_leaves_the_other_steps_their_loot(tpl, tmp_path, gd):  # noqa: F811
+    from buddy_farmer.planner import Plan, Step
+    s, _, _ = run(tpl, tmp_path, gd, BOMBS, minutes=0)
+    u = s.village.upgrades
+    u._have = {"gold": 1000, "elixir": 500}
+    item = gd.get("trap", "Bomb")
+    new, up = Step("new", item, 1, 400, "gold", 1, 4), Step("builder", item, 2, 700, "gold", 1, 7)
+    assert u._budget(Plan(builder=[new, up]), new) == {"gold": 300, "elixir": 500}
 
 
 def test_a_new_piece_whose_row_is_not_there_is_passed_over(tpl, tmp_path, gd, monkeypatch):  # noqa: F811

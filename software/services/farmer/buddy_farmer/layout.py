@@ -243,6 +243,10 @@ MARKS["row_new"] = Mark(Box(1712, 286, 46, 22), search=ROW_SEARCH, margin=14, th
 MARKS["new_builders_hut"] = Mark(Box(1712, 354, 184, 28), search=ROW_SEARCH, margin=14, threshold=0.85,
                                  column=True)
 NEW_NAME_DY = 34   # the name sits this far above its "New"
+# A "New" row's price and its coin, from the "New" mark's top-left (12-07, TH9 menu: "125 000" ends ~14 px left of
+# the coin; 7 digits reach ~300 px right of "New"). The time sits a line higher, outside the box.
+NEW_PRICE = Box(270, -12, 188, 34)
+NEW_COIN = Box(460, -8, 30, 30)
 
 
 def new_mark(name: str) -> str:

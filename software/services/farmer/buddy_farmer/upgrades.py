@@ -86,6 +86,7 @@ class Upgrades:
         self._skip: set[str] = set()   # items whose row opened something else (locked): not again this session
         self._no_new = False           # no "New" row left to buy this session
         self._no_new_walls = False     # no new walls left to place this session
+        self._new_later = False        # no unnamed "New" row fitted this round
         self.plan: Plan | None = None
         self.inv: Inventory | None = None   # kept current by our own steps between exports
         self._inv_at = 0.0
@@ -111,6 +112,7 @@ class Upgrades:
             self.bases.apply(inv.th)   # the export left the village in front: the copy link needs it
         self._treasury(inv)
         self._raised = False   # the excess into walls this round: before the steps if a builder was free
+        self._new_later = False
         moved = self._research(inv)
         moved = self._steps(inv) or moved
         if not self._raised:
@@ -176,7 +178,7 @@ class Upgrades:
         self._have = have
         self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=s.lab_free() == 1,
                          th_yes=inv.th + 1 <= self.th_yes(),
-                         skip=frozenset(self._skip), new=not self._no_new,
+                         skip=frozenset(self._skip), new=not (self._no_new or self._new_later),
                          timing=timing(self.cfg.plan_file, s.clock(), self.pace.of("builder")))
         self._free = free
         return self.plan
@@ -229,11 +231,13 @@ class Upgrades:
                   + (f", to place {p.place}" if p.place else ""))
             moved = True
             if step.who == "new":
-                n, left = pieces.buy(s, 1, name=step.item.name)
+                n, left = pieces.buy(s, 1, name=step.item.name, budget=self._budget(p, step))
                 if not left:
                     self._no_new = True      # no "New" row in the menu: none planned again this session
-                elif n == 0:
+                elif n == 0 and pieces.named(s, step.item.name):
                     self._skip.add(NEW + step.item.name)   # too dear, busy, no spot: the list goes on (#112)
+                elif n == 0:
+                    self._new_later = True   # unnamed: every new step meets the same rows; the next round
                 continue
             got = builder.start(s, step, self._skip, self.pace)
             if got == builder.STARTED:
@@ -241,6 +245,12 @@ class Upgrades:
             elif got == builder.STOP:
                 break
         return moved
+
+    def _budget(self, p: Plan, step) -> dict[str, int]:
+        """What `step` may spend: the HUD's loot less what the plan's other steps reserve (an unnamed "New" row is
+        any piece: its own price, read off the row, must leave theirs)."""
+        others = [x for x in p.builder if x is not step] + list(p.later) + ([p.lab] if p.lab else [])
+        return {r: v - sum(x.cost for x in others if x.resource == r) for r, v in self._have.items()}
 
     def _walls(self, inv: Inventory) -> bool:
         """Rule 2: the excess into walls, a level at a time (one free builder is enough)."""
