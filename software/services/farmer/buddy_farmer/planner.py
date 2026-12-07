@@ -54,6 +54,7 @@ class Timing:
     now: float
     last: float | None   # the day's last session's start; None: this session is the last
     wake: float          # about when tomorrow's first session starts
+    pace: float = 1.0    # the game's time ÷ the data's (`pace.Pace`, the builders')
 
     def fixed(self, s: "Step") -> bool:
         return s.item.kind == "hero" or s.item.name in ON_TIME
@@ -61,11 +62,11 @@ class Timing:
     def waits(self, s: "Step") -> bool:
         """Before the last session: a step that would end after it starts, so its builder's next one would wait for
         the night anyway."""
-        return self.last is not None and not self.fixed(s) and self.now + s.seconds > self.last
+        return self.last is not None and not self.fixed(s) and self.now + s.seconds * self.pace > self.last
 
     def after(self, s: "Step") -> bool:
         """At the last session: a step that ends in the night (before tomorrow's first session)."""
-        return self.last is None and not self.fixed(s) and self.now + s.seconds < self.wake
+        return self.last is None and not self.fixed(s) and self.now + s.seconds * self.pace < self.wake
 
 
 @dataclass(frozen=True)
@@ -75,8 +76,9 @@ class Step:
     to: int             # the level it reaches (1 = build a new piece)
     cost: int
     resource: str
-    seconds: int
+    seconds: int        # the data's: the game's pace scales it
     rule: int
+    alone: bool = False   # every piece of the name at this level, none running: any window of the name is this step's
 
     def __str__(self) -> str:
         return f"{self.item.name} → {self.to} ({self.cost:,} {self.resource}, {self.seconds / 3600:.1f} h, rule {self.rule})"
@@ -120,15 +122,16 @@ def _steps(inv: Inventory, gd: GameData, kind: str, name: str, rule: int, who: s
         # research: the lab built now, not the TH's top lab (12-07: Poison 2 at lab 6 read as behind, 3 needs 7)
         lab = max(inv.levels("building", "Laboratory"), default=0)
         top = max([1] + [lv.level for lv in item.levels[1:top] if lv.lab <= lab])
+    alone = len(have) == 1 and not busy
     for lvl in sorted(have):
         if lvl < top and lvl not in busy:
-            out += [_step(who, item, lvl + 1, rule)] * (have[lvl] if kind in ("building", "trap") else 1)
+            out += [_step(who, item, lvl + 1, rule, alone)] * (have[lvl] if kind in ("building", "trap") else 1)
     return out
 
 
-def _step(who: str, item: Item, to: int, rule: int) -> Step:
+def _step(who: str, item: Item, to: int, rule: int, alone: bool = False) -> Step:
     lv = item.level(to)
-    return Step(who, item, to, lv.cost, lv.resource, lv.seconds, rule)
+    return Step(who, item, to, lv.cost, lv.resource, lv.seconds, rule, alone)
 
 
 def _new(gd: GameData, item: Item, rule: int) -> Step:
@@ -196,7 +199,7 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     if nxt_th <= town_hall.top and not any(p_.item is town_hall for p_ in inv.running()):
         p.th_waits = th_waits(inv, gd)
         if not p.th_waits:   # a yes given ahead (`BUDDY_FARMER_TH_YES`) waits for it too
-            th_step = _step("builder", town_hall, nxt_th, 1)
+            th_step = _step("builder", town_hall, nxt_th, 1, alone=True)
             if th_yes:
                 queue.append(th_step)
             else:

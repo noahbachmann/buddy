@@ -166,6 +166,20 @@ def test_the_laboratory_goes_up_before_any_research(gd):  # noqa: F811
     assert plan(inv, gd, have, 2).lab is None   # going up: no research either
 
 
+def test_a_step_is_alone_when_its_window_can_be_no_other_level_s(gd):  # noqa: F811
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+    assert [s.alone for s in run(gd, have, {1000008: [(3, 2)]}).builder] == [True, True]      # both Cannons at 3
+    assert [s.alone for s in run(gd, have, {1000008: [(3, 1), (4, 1)]}).builder] == [False]   # 3 and 4
+
+
+def test_the_timing_rule_runs_at_the_game_s_pace(gd):  # noqa: F811
+    # Cannon 3 → 4 is 1 h in the data: at half pace it ends before a last session 40 min away
+    p = timed(gd, LONG_SHORT, 1, Timing(now=0, last=2400, wake=10**6))
+    assert names(p.builder) == [("Bomb", 2)] and names(p.later) == [("Cannon", 4)]
+    p = timed(gd, LONG_SHORT, 1, Timing(now=0, last=2400, wake=10**6, pace=0.5))
+    assert names(p.builder) == [("Cannon", 4)] and p.later == []
+
+
 def test_a_skipped_lab_item_makes_way_for_the_next(gd):  # noqa: F811
     p = plan(from_export(village({4000000: [(1, 1)], 26000002: [(1, 1)]}), gd), gd,
              {"gold": 10**6, "elixir": 10**6, "dark": 10**5}, 2, skip=frozenset({"Barbarian"}))

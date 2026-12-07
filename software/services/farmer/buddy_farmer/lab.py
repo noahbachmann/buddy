@@ -7,9 +7,10 @@ coin is the step's resource (never the left one: it spends a Hammer item) → th
 Finish Now (gems) where Confirm was: its X → the counter reads 0/1.
 """
 
-from . import builder, hub
+from . import builder, colours, hub
 from .gamedata import Item
-from .layout import MARKS, row_mark
+from .layout import MARKS, SALE_STRIKE, row_mark
+from .pace import Pace
 from .planner import Step
 from .screens import Kind
 
@@ -19,8 +20,9 @@ def row_name(item: Item) -> str:
     return f"{item.name} Spell" if item.kind == "spell" else item.name
 
 
-def start(s, step: Step, skip: set[str]) -> str:
-    """STARTED (the lab counter went to 0), SKIPPED (the item joins `skip`) or STOP (lab busy, unread or unsure)."""
+def start(s, step: Step, skip: set[str], pace: Pace | None = None) -> str:
+    """STARTED (the lab counter went to 0), SKIPPED (the item joins `skip`) or STOP (lab busy, unread or unsure).
+    A research window is always its item's next level: its time teaches `pace` (the lab's)."""
     from .session import HOLD, End
     if s.lab_free() != 1:
         return builder.STOP
@@ -40,7 +42,12 @@ def start(s, step: Step, skip: set[str]) -> str:
     if f"coin_{step.resource}" not in w.hits:
         return builder.skipped(s, step, skip, w, f"no {step.resource} price")
     s.sleep(s.human.delay("read"))
-    s.window_seconds = builder.window_seconds(s, step)
+    pace = pace or Pace(None)
+    s.window_seconds = builder.window_seconds(s, step, pace.of("lab"))
+    if (s.window_read is not None and not colours.struck(s._frame, SALE_STRIKE)
+            and pace.learn("lab", s.window_read, step.seconds)):
+        s.store.add_event(s.sid, "pace", f"lab {pace.of('lab')} ({step.item.name} → {step.to}: {s.window_read:,} s, "
+                          f"data {step.seconds:,} s)", ts=s.clock())
     s.tap(w, "confirm", spend=True)
     after = s.look()
     if after.kind != Kind.RESEARCHING:   # a gem offer for missing loot, the lab busy after all: never answered

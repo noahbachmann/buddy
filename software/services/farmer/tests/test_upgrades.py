@@ -104,7 +104,8 @@ def run(tpl, tmp_path, gd, extra=None, th_yes=0, minutes=3, bases=None, **game):
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
     s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json", th_yes,
-                                                        finishes_file=tmp_path / "finishes.json"),
+                                                        finishes_file=tmp_path / "finishes.json",
+                                                        pace_file=tmp_path / "pace.json"),
                                           bases(phone) if bases else None))
     return s, phone, s.run(clock() + minutes * 60)
 
@@ -133,8 +134,25 @@ def test_at_a_sale_the_window_s_time_is_the_end(tpl, tmp_path, gd, monkeypatch, 
     real_fits.texts = ["30S", "30S"]   # Bomb 1 → 2 is 60 s in the data: a sale halves it
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
     (end, name), = json.loads((tmp_path / "finishes.json").read_text())
-    assert "Bomb" in name and s.window_seconds == 30 and events(s, "sale_time") == []
+    assert "Bomb" in name and s.window_seconds == 30 and events(s, "window_time") == []
     assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 30 s in the window)"]
+
+
+def test_a_step_alone_takes_its_window_and_teaches_the_pace(tpl, tmp_path, gd, real_fits):  # noqa: F811
+    # 12-07: Laboratory → 7 read 12 h, the data 24 h, no sale (a content patch): skipped as another level's
+    real_fits.texts = ["30S", "30S"]   # both Bombs at 1: any Bomb window is 1 → 2 (60 s in the data)
+    s, phone, _ = run(tpl, tmp_path, gd, {12000000: [(1, 2)]})
+    assert events(s, "upgrade")[0] == "Bomb → 2, 1,000 gold (data price, 30 s in the window)"
+    assert json.loads((tmp_path / "pace.json").read_text()) == {"builder": 0.5}
+    assert events(s, "pace") == ["builder 0.5 (Bomb → 2: 30 s, data 60 s)"]
+
+
+def test_the_learned_pace_tells_the_levels_apart(tpl, tmp_path, gd, real_fits):  # noqa: F811
+    (tmp_path / "pace.json").write_text('{"builder": 0.5}')
+    real_fits.texts = ["30S", "30S"]   # Bombs at 1 and 2: the time must fit 1 → 2's 60 s × 0.5
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
+    assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 30 s in the window)"]
+    assert events(s, "upgrade_level") == [] and events(s, "pace") == []
 
 
 def test_a_window_time_that_does_not_read_starts_nothing(tpl, tmp_path, gd, real_fits):  # noqa: F811
@@ -697,7 +715,7 @@ def test_a_free_lab_researches_through_army_upgrades(tpl, tmp_path, gd):  # noqa
                            effects={("rwindow", "confirm"): _researched})
     assert reason == sess.PLANNED and s.hub.holds == []
     assert phone.trail.index(("rwindow", "confirm")) < phone.trail.index(("running", "close"))
-    assert events(s, "research") == ["Barbarian → 2, 10,000 elixir (data price)"]
+    assert events(s, "research") == ["Barbarian → 2, 10,000 elixir (data price, 60 s in the window)"]
     assert phone.trail.count(("rwindow", "confirm")) == 1   # never a second tap: Finish Now (gems) is there now
 
 

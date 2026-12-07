@@ -10,6 +10,7 @@ from collections.abc import Callable
 
 from . import colours, digits, hub
 from .layout import FILTER_BUTTON, FILTERS, MARKS, NEW_NAME_DY, NUMBERS, SALE_STRIKE, row_mark
+from .pace import Pace
 from .planner import Step
 from .screens import Kind, Screen
 
@@ -93,10 +94,11 @@ def upgrade_row(s, row: str):
     return next(iter(upgrade_rows(s, row)), None)
 
 
-def start(s, step: Step, skip: set[str]) -> str:
+def start(s, step: Step, skip: set[str], pace: Pace | None = None) -> str:
     """One planner step: its row → the upgrade window → the resource Confirm (only when the window's coin is the
     step's resource; the Town Hall's warning answered Continue: Dev's yes). STARTED (the HUD's free builders
-    dropped), SKIPPED (the item joins `skip`: left out of this session's plans) or STOP."""
+    dropped), SKIPPED (the item joins `skip`: left out of this session's plans) or STOP. `pace`: the game's
+    times against the data's, learned here from a window that can only be the step's."""
     from .session import HOLD, End
     free = s.free_builders()
     if free is None or free < 1:
@@ -107,12 +109,12 @@ def start(s, step: Step, skip: set[str]) -> str:
     got = open_row(s, lambda m: upgrade_rows(s, row) or None)
     if got is None:
         return skipped(s, step, skip, None, "row not found")
-    found = window_of_level(s, step, row, *got)
+    pace = pace or Pace(None)
+    found = window_of_level(s, step, row, *got, pace=pace)
     if isinstance(found, str):
         return skipped(s, step, skip, None, found)
     w, sale, read = found
-    s.window_read = read
-    s.window_seconds = read if sale and read is not None else window_seconds(s, step, sale)
+    s.window_read = s.window_seconds = read   # the game's own time: the end (#117)
     s.tap(w, "confirm", spend=True)
     after = s.look()
     if after.kind == Kind.TH_WARNING and step.item.name == "Town Hall":
@@ -136,11 +138,14 @@ def start(s, step: Step, skip: set[str]) -> str:
 MAX_WINDOWS = 6   # windows opened looking for one step's row: a name has a few pieces at most
 
 
-def window_of_level(s, step: Step, row: str, m: Screen, rows: list):
+def window_of_level(s, step: Step, row: str, m: Screen, rows: list, pace: Pace | None = None):
     """The upgrade window of the step's own piece: rows of the name opened one by one, top to bottom over the whole
     menu (12-03: the level-1 Wizard Tower sat views below the level-4 and 5 ones), until the window's time `fits`
     the step. (window, sale, time read) or why not (back in the village). A time that doesn't read never starts
-    anything (12-03 17:02: Archer Tower → 2 unread, the level-8 one went up): its frame is saved for the glyphs."""
+    anything (12-03 17:02: Archer Tower → 2 unread, the level-8 one went up): its frame is saved for the glyphs.
+    A step `alone` takes its first window whatever its time and teaches `pace` with it (12-07: Laboratory → 7 read
+    12 h, the data 24 h, no sale: skipped as another level's)."""
+    pace = pace or Pace(None)
     seen: set[int] = set()   # times of other levels' windows: the same time again is another such piece
     opened, done = 0, 0      # windows opened; rows of the current view already tried
     for _ in range(SCROLLS + 1):
@@ -163,7 +168,12 @@ def window_of_level(s, step: Step, row: str, m: Screen, rows: list):
                 s._save_frame("window_time")
                 s.back(w)
                 return "window time unread"
-            if fits(read, step, sale):
+            if step.alone:
+                if not sale and pace.learn("builder", read, step.seconds):
+                    s.store.add_event(s.sid, "pace", f"builder {pace.of('builder')} ({step.item.name} → {step.to}: "
+                                      f"{read:,} s, data {step.seconds:,} s)", ts=s.clock())
+                return w, sale, read
+            if fits(read, step, sale, pace=pace.of("builder")):
                 return w, sale, read
             if read not in seen:
                 seen.add(read)
@@ -204,27 +214,29 @@ def window_time(s) -> int | None:
     return a if a is not None and a == b else None
 
 
-def fits(seconds: int, step: Step, sale: bool) -> bool:
-    """The window's time is the step's level: near the data's (half at a sale; 12-03's sale windows ran 0.375–0.48
-    of the data, so a wide band). Another piece of that name at another level is far off (Wizard Tower 1 → 2 is
-    1.5 h, 4 → 5 10 h)."""
-    want = step.seconds / 2 if sale else step.seconds
-    return want <= 0 or 0.6 * want <= seconds <= 1.25 * want
+def fits(seconds: int, step: Step, sale: bool, pace: float = 1.0) -> bool:
+    """The window's time is the step's level: near the data's × the game's `pace`; at a sale that or half of it (a
+    sale halved the times on top 12-03, or not: the pace may be what it was). A wide band: 12-03's sale windows ran
+    0.375–0.48 of the data. Another piece of that name at another level is far off (Wizard Tower 1 → 2 is 1.5 h,
+    4 → 5 10 h)."""
+    want = step.seconds * pace
+
+    def near(w: float) -> bool:
+        return w <= 0 or 0.6 * w <= seconds <= 1.25 * w
+    return near(want) or (sale and near(want / 2))
 
 
-def window_seconds(s, step: Step, sale: bool | None = None) -> int:
-    """How long the step in the open window takes (#117): outside a sale the data's (exact); at a sale (the old
-    price struck through: `colours.struck`) the window's own (`window_time`; `s.window_read` if already read),
-    unread → half the data's (every sale seen at least halved), an event says so."""
-    if sale is None:
-        sale = colours.struck(s._frame, SALE_STRIKE)
-        s.window_read = window_time(s) if sale else None
-    if not sale:
-        return step.seconds
+def window_seconds(s, step: Step, pace: float = 1.0) -> int:
+    """How long the step in the open window takes (#117): the window's own time (`window_time`, also kept in
+    `s.window_read`); unread → the data's × the game's `pace`, halved at a sale (the old price struck through:
+    `colours.struck`), an event says so."""
+    s.window_read = window_time(s)
     if s.window_read is not None:
         return s.window_read
-    s.store.add_event(s.sid, "sale_time", f"{step.item.name}: time unread, half the data's", ts=s.clock())
-    return step.seconds // 2
+    sale = colours.struck(s._frame, SALE_STRIKE)
+    s.store.add_event(s.sid, "window_time", f"{step.item.name}: time unread, the data's × {pace}"
+                      f"{' / 2 (sale)' if sale else ''}", ts=s.clock())
+    return int(step.seconds * pace / (2 if sale else 1))
 
 
 def priced(s) -> str:

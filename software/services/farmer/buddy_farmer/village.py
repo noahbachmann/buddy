@@ -28,7 +28,8 @@ class Village:
         ups = None if gd is None else Upgrades(session, UpgradeConfig(gd, cfg.village_file, cfg.th_yes,
                                                                           Question.of(cfg.data_dir, TOWN_HALL),
                                                                           finishes_file=cfg.finishes_file,
-                                                                          plan_file=cfg.plan_file),
+                                                                          plan_file=cfg.plan_file,
+                                                                          pace_file=cfg.pace_file),
                                                Bases(session, cfg.data_dir / "bases-state.json"))
         huts = None if gd is None else Huts(session, gd.hut_price, cfg.data_dir / HUT.file)
         return cls(Obstacles(session), ups, huts)

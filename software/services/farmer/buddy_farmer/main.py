@@ -304,7 +304,8 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
     th_yes = max(cfg.th_yes, Question.of(cfg.data_dir, TOWN_HALL).yes())
     researching = any(x.item.kind in ("unit", "spell") for x in inv.running())   # the export's view of the lab
     from .upgrades import timing
-    tm = timing(cfg.plan_file, time.time())
+    from .pace import Pace
+    tm = timing(cfg.plan_file, time.time(), Pace(cfg.pace_file).of("builder"))
     p = plan(inv, gd, have, free, lab_free=not researching, th_yes=inv.th + 1 <= th_yes, timing=tm)
     age = (time.time() - inv.ts) / 3600 if inv.ts else float("nan")
     print(f"TH{inv.th}, export {age:.1f} h old; {have}, {free} free builders")

@@ -36,6 +36,7 @@ from .dayplan import Plan as DayPlan
 from .dayplan import plan_day
 from .gamedata import GameData
 from .inventory import Inventory
+from .pace import Pace
 from .planner import NEW, Plan, Timing, plan
 from .questions import Question
 from .treasury import Treasury
@@ -49,7 +50,7 @@ FIRST = ("Laboratory", "Town Hall")   # before the new walls (Dev, #108, #112)
 DAY_S = 24 * 3600
 
 
-def timing(plan_file: Path | None, now: float) -> Timing | None:
+def timing(plan_file: Path | None, now: float, pace: float = 1.0) -> Timing | None:
     """Where `now` sits in today's stored day plan: the last session's start (None: this one is the last) and
     tomorrow's about (today's wake + a day: tomorrow's plan is drawn in the morning). No plan: None."""
     if plan_file is None:
@@ -62,7 +63,7 @@ def timing(plan_file: Path | None, now: float) -> Timing | None:
     if p is None:
         return None
     later = [s.start for s in p.sessions if s.start > now]
-    return Timing(now, max(later) if later else None, p.wake + DAY_S)
+    return Timing(now, max(later) if later else None, p.wake + DAY_S, pace)
 
 
 @dataclass
@@ -74,11 +75,13 @@ class UpgradeConfig:
     every_s: float = 900      # a round at most this often
     finishes_file: Path | None = None   # the running upgrades' ends, for the day plan (#117)
     plan_file: Path | None = None       # the stored day plans: the timing rule (#105); None: the list's order only
+    pace_file: Path | None = None       # the game's times against the data's (`pace.Pace`); None: in memory
 
 
 class Upgrades:
     def __init__(self, session, cfg: UpgradeConfig, bases=None):
         self.s, self.cfg, self.bases = session, cfg, bases
+        self.pace = Pace(cfg.pace_file)
         self._next = 0.0
         self._skip: set[str] = set()   # items whose row opened something else (locked): not again this session
         self._no_new = False           # no "New" row left to buy this session
@@ -174,7 +177,7 @@ class Upgrades:
         self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=s.lab_free() == 1,
                          th_yes=inv.th + 1 <= self.th_yes(),
                          skip=frozenset(self._skip), new=not self._no_new,
-                         timing=timing(self.cfg.plan_file, s.clock()))
+                         timing=timing(self.cfg.plan_file, s.clock(), self.pace.of("builder")))
         self._free = free
         return self.plan
 
@@ -186,7 +189,7 @@ class Upgrades:
             if p is None or p.lab is None:
                 break
             moved = True
-            got = lab.start(self.s, p.lab, self._skip)
+            got = lab.start(self.s, p.lab, self._skip, self.pace)
             if got == builder.STARTED:
                 inv.started(p.lab.item, p.lab.to - 1, self.s.clock(), self.s.window_seconds)
             if got != builder.SKIPPED:
@@ -232,7 +235,7 @@ class Upgrades:
                 elif n == 0:
                     self._skip.add(NEW + step.item.name)   # too dear, busy, no spot: the list goes on (#112)
                 continue
-            got = builder.start(s, step, self._skip)
+            got = builder.start(s, step, self._skip, self.pace)
             if got == builder.STARTED:
                 inv.started(step.item, step.to - 1, self.s.clock(), s.window_seconds)
             elif got == builder.STOP:

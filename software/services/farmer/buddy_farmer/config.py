@@ -138,6 +138,11 @@ class Config:
         return self.data_dir / "finishes.json"
 
     @property
+    def pace_file(self) -> Path:
+        """The game's upgrade times against the data's (`pace.Pace`, learned from the upgrade windows)."""
+        return self.data_dir / "pace.json"
+
+    @property
     def db_path(self) -> Path:
         return self.data_dir / "farmer.db"
 

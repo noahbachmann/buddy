@@ -34,7 +34,7 @@ def window_time(monkeypatch):
     (then unread once they run out) and puts `builder.fits` back (`real_fits`)."""
     t = WindowTime(["1M"] * 1000)
     monkeypatch.setattr("buddy_farmer.builder.time_reader", lambda s: t)
-    monkeypatch.setattr("buddy_farmer.builder.fits", lambda seconds, step, sale: True)
+    monkeypatch.setattr("buddy_farmer.builder.fits", lambda seconds, step, sale, pace=1.0: True)
     return t
 
 
