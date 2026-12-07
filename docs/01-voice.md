@@ -502,6 +502,8 @@ from the Jabra.
   `BUDDY_SPOTIFY_DEVICE`), links `buddy_music.output` to it, sets the Nest to `BUDDY_SPEAKERS_VOLUME` (80 %) 3 s later
   (the Nest syncs its own volume first); voice to the Nest at `BUDDY_SPEAKERS_VOICE_PERCENT` (60 %). A gap under 2 s
   ("next") isn't a pause. No music for `BUDDY_SPEAKERS_IDLE_S` (600) → disconnects. Ducking as in 1.11, locally.
+  `buddy_music` and `buddy_voice` volumes are read back and set again when they drift (WirePlumber restores the last
+  saved volume when the sinks appear: after a boot right after a duck, music stayed at 30 %, 2026-12-07).
   No polling: `pactl subscribe` wakes it.
 - **One Nest at a time:** the Pi refuses a second A2DP connection, even idle. Switching releases the old Nest's audio
   profile (15 ms), connects the new one (Main 1.2–2.4 s, Mini ~3.5 s), and disconnects the old one in the background
@@ -527,6 +529,7 @@ panel → Bathroom speaker moves it, panel → DESKTOP-1 puts the voice back on 
 | Music or voice on the wrong device | `ssh buddy pactl list sink-inputs short`; `setup.sh audio` if `buddy_music`/`buddy_voice` are missing |
 | `br-connection-profile-unavailable` | WirePlumber without its Bluetooth monitor: `buddy-bluetooth.conf` missing (`setup.sh audio`) |
 | A Nest became the default sink | `wpctl set-default <Jabra id>`; check `buddy-bluetooth.conf` is installed |
+| Music too quiet on a Nest | `ssh buddy pactl list sinks \| grep -E "Name\|Volume:"`: `buddy_music` should be 100 % (speakers puts it back), the Nest's `bluez_output` sink is its own volume (`BUDDY_SPEAKERS_VOLUME`, set once per connection; the Nest's buttons change it) |
 | Voice too loud / quiet on a Nest | `BUDDY_SPEAKERS_VOICE_PERCENT` |
 | Crackling on the Nest Mini, e.g. with a phone in between | Weak 2.4 GHz link (−69 dBm through walls): phone on 5 GHz Wi-Fi; for good a USB Bluetooth adapter with an external antenna (CLAUDE.md → Deferred) |
 
