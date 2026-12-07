@@ -35,7 +35,7 @@ from .inventory import Inventory
 from .loot import Need
 
 STORAGES = ["Gold Storage", "Elixir Storage", "Dark Elixir Storage"]
-ARMY = ["Barracks", "Army Camp", "Spell Factory", "Dark Barracks", "Hero Hall", "Clan Castle"]
+ARMY = ["Barracks", "Army Camp", "Spell Factory", "Dark Barracks", "Clan Castle"]
 OTHERS = ["Air Defense", "Wizard Tower", "Hidden Tesla", "Archer Tower", "Cannon", "Air Sweeper", "Mortar",
           "Gold Mine", "Elixir Collector", "Dark Elixir Drill"]
 TRAPS = ["Bomb", "Spring Trap", "Giant Bomb", "Air Bomb", "Seeking Air Mine"]
@@ -45,7 +45,7 @@ NOT_PLACED = {"Builders Hut", "BOBs Hut"}   # gems (#106) and the Builder Base (
 FARM_TROOPS = ["Dragon"]
 FARM_SPELLS = ["Rage", "Poison"]
 TH_LAB_PCT = 90   # research done (`progress()`'s lab) before the next Town Hall (Dev, 2026-12-06)
-ON_TIME = ("Laboratory", "Town Hall")   # rule 1 with the heroes: never moved by the timing rule
+ON_TIME = ("Laboratory", "Hero Hall", "Town Hall")   # rule 1 with the heroes: never moved by the timing rule
 
 
 @dataclass(frozen=True)
@@ -188,12 +188,17 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
             if n > 0:
                 p.place[it.name] = n
 
-    # 1. the Laboratory, then the Town Hall with Dev's yes
+    # 1. the Laboratory and the Hero Hall (Dev 12-07: each gates its own; the heroes wait for the Hall like research
+    # for the lab), then the Town Hall with Dev's yes
     lab = _steps(inv, gd, "building", "Laboratory", 1)
-    heroes = [s for it in gd.items.values() if it.kind == "hero" and not it.deprecated
-              and gd.max_level(it, inv.th) >= 1 for s in _steps(inv, gd, "hero", it.name, 5)]
+    hall = [s for s in _steps(inv, gd, "building", "Hero Hall", 1) if "Hero Hall" not in skip]
+    hall_item = gd.get("building", "Hero Hall")
+    hall_first = bool(hall) or any(p_.item is hall_item for p_ in inv.running())
+    heroes = [] if hall_first else [
+        s for it in gd.items.values() if it.kind == "hero" and not it.deprecated
+        and gd.max_level(it, inv.th) >= 1 for s in _steps(inv, gd, "hero", it.name, 5)]
     army = [s for n in ARMY for s in _steps(inv, gd, "building", n, 7)]
-    queue = list(lab)
+    queue = lab + hall
     nxt_th = inv.th + 1
     town_hall = gd.get("building", "Town Hall")
     if nxt_th <= town_hall.top and not any(p_.item is town_hall for p_ in inv.running()):

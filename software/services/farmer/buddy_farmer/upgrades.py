@@ -46,7 +46,7 @@ MAX_RESEARCH = 3          # lab steps tried in one round (one starts; skipped on
 MAX_WALL_LEVELS = 8       # wall levels raised per round
 MAX_NEW = 60              # new walls placed in one round (50 at TH7 → 8)
 EXPORT_MAX_AGE_S = 3600   # the export read again at least this often
-FIRST = ("Laboratory", "Town Hall")   # before the new walls (Dev, #108, #112)
+FIRST = ("Laboratory", "Hero Hall", "Town Hall")   # before the new walls (Dev, #108, #112)
 DAY_S = 24 * 3600
 
 

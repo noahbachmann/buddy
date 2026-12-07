@@ -38,9 +38,21 @@ def test_a_hero_comes_with_the_hero_hall_and_levels_wait_for_it(gd):  # noqa: F8
     v = village()
     v["heroes"] = [h for h in v["heroes"] if h["data"] != 28000001]   # no Archer Queen yet: no unlock step
     assert names(plan(from_export(v, gd), gd, have, 1).builder) == []
-    # Queen 3 needs Hero Hall 1 (the TH allows it): passed over without the Hall, planned with it
+    # Queen 3 needs Hero Hall 1 (the TH allows it): passed over without the Hall, planned with it (at its top)
     assert names(run(gd, have, {28000001: [(2, 1)]}).builder) == []
-    assert names(run(gd, have, {28000001: [(2, 1)], 1000071: [(1, 1)]}).builder) == [("Archer Queen", 3)]
+    assert names(run(gd, have, {28000001: [(2, 1)], 1000071: [(2, 1)]}).builder) == [("Archer Queen", 3)]
+
+
+def test_the_hero_hall_goes_up_before_any_hero(gd):  # noqa: F811
+    # Dev 12-07: the Hall gates the heroes like the lab the research: rule 1, the heroes wait while it can go up
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+    v = {1000071: [(1, 1)], 28000000: [(2, 1)]}   # Hall 1 of 2, King 2 → 3 open
+    assert names(run(gd, have, v).builder) == [("Hero Hall", 2)]
+    inv = from_export(village(v), gd)
+    p = plan(inv, gd, have, 2, skip=frozenset({"Hero Hall"}))   # the game refused it: the heroes go on
+    assert ("Barbarian King", 3) in names(p.builder)
+    inv.started(gd.get("building", "Hero Hall"), 1)
+    assert "Barbarian King" not in [s.item.name for s in plan(inv, gd, have, 2).builder]   # going up: none
 
 
 def test_a_step_too_dear_is_passed_over_and_walls_get_what_the_found_steps_leave(gd):  # noqa: F811
