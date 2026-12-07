@@ -124,16 +124,15 @@ class Upgrades:
             s.reopen()
 
     def _treasury(self, inv: Inventory) -> None:
-        """The Treasury when it pays a waiting step or is nearly full (`treasury`), with the storages' room."""
+        """The Treasury whenever the storages take a real share of it (`treasury`, Dev 12-07): spent below."""
         if self.treasury is None:
             self.treasury = Treasury(self.s, self.cfg.gamedata.treasury(inv.th))
         p = self._plan(inv)
         if p is None:
             return
         room = {r: max(0, cap - self._have[r]) for r, cap in inv.caps().items() if r in self._have}
-        short = p.short(self._have)
-        if self.treasury.due(room, short):
-            self.treasury.run(room, short)
+        if self.treasury.due(room):
+            self.treasury.run(room)
 
     def _save_finishes(self, inv: Inventory) -> None:
         """The running upgrades' ends for `day`: the next session moves to the first (#117)."""

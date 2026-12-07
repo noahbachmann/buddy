@@ -10,18 +10,17 @@ from buddy_farmer.treasury import amounts, wanted
 CAP = {"gold": 2_000_000, "elixir": 2_000_000, "dark": 10_000}   # TH8's
 
 
-@pytest.mark.parametrize("held,room,short,want", [
-    # 12-03 after the walk: 847,629 gold left, a step lacks 500k of it, 1.09M room → paid
-    ({"gold": 847_629}, {"gold": 1_092_371}, {"gold": 500_000}, ["gold"]),
-    ({"gold": 847_629}, {"gold": 1_092_371}, {"gold": 830_000}, []),     # within what the bars over-read: not surely there
-    ({"gold": 847_629}, {"gold": 400_000}, {"gold": 500_000}, []),       # the room holds less than the step lacks
-    ({"elixir": 1_940_000}, {"elixir": 2_000_000}, {}, ["elixir"]),     # nearly full: Star Bonus would be lost
-    ({"elixir": 1_940_000}, {"elixir": 100_000}, {}, []),               # … but the storages take little of it
-    ({"elixir": 1_000_000}, {"elixir": 2_000_000}, {}, []),             # half full, nothing waits: stays safe
-    ({"dark": 9_700}, {"dark": 0}, {"dark": 100}, []),                  # no room
+@pytest.mark.parametrize("held,room,want", [
+    # 12-07: 1.86M gold and elixir held while the storages ran down to 30k: collected, the round spends it (Dev)
+    ({"gold": 1_859_779, "elixir": 1_859_779}, {"gold": 6_200_000, "elixir": 6_000_000}, ["gold", "elixir"]),
+    ({"elixir": 1_940_000}, {"elixir": 100_000}, ["elixir"]),          # the storages take 5 % of the cap: worth it
+    ({"elixir": 1_940_000}, {"elixir": 90_000}, []),                   # … less: not worth the walk
+    ({"gold": 90_000}, {"gold": 5_000_000}, []),                       # a little in the Treasury: left
+    ({"dark": 9_700}, {"dark": 0}, []),                                # no room
+    ({"dark": 9_700}, {"dark": 3_000}, ["dark"]),
 ])
-def test_what_is_worth_collecting(held, room, short, want):
-    assert wanted(held, CAP, room, short) == want
+def test_what_is_worth_collecting(held, room, want):
+    assert wanted(held, CAP, room) == want
 
 
 def test_a_visit_s_event_reads_back():
@@ -58,25 +57,25 @@ def test_a_nearly_full_treasury_is_collected_and_what_is_left_stored(tpl, tmp_pa
 
 
 def test_the_castle_is_found_with_an_empty_treasury_too(tpl, tmp_path, gd, storages, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.5)
+    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.04)
     screens = {**SCREENS, "home": VILLAGE + ["cc_empty"]}   # 12-04: bare roof after a Collect, `cc` missed it
     edges = {**EDGES, ("home", "clan_castle_empty"): "ccbar"}
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=screens, edges=edges, minutes=30)
     assert ("home", "clan_castle_empty") in phone.trail and ("vault", "close") in phone.trail
-    assert events(s, "treasury") == ["gold 200000 elixir 200000 dark 1000"]
+    assert events(s, "treasury") == ["gold 16000 elixir 16000 dark 80"]
 
 
-def test_a_half_full_treasury_is_looked_at_and_left(tpl, tmp_path, gd, storages, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.5)
+def test_a_nearly_empty_treasury_is_looked_at_and_left(tpl, tmp_path, gd, storages, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.04)
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=SCREENS, edges=EDGES, minutes=30)
     assert ("vault", "collect") not in phone.trail and ("vault", "close") in phone.trail
-    assert events(s, "treasury") == ["gold 200000 elixir 200000 dark 1000"]   # once: the next look in 6 h
+    assert events(s, "treasury") == ["gold 16000 elixir 16000 dark 80"]   # once: the next look in 6 h
 
 
 def test_a_castle_out_of_the_start_view_is_found_with_the_map_panned(tpl, tmp_path, gd,  # noqa: F811
                                                                      storages, monkeypatch):
     # 12-07: TH9's layout put the castle under the bottom HUD: "no Clan Castle in view" every visit
-    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.5)
+    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.04)
     monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [(1000, 400), (1000, 700)])
     screens = {**SCREENS, "home": VILLAGE, "panned": HOME_CC}
     edges = {**EDGES, ("home", "drag"): "panned", ("panned", "clan_castle"): "ccbar", ("ccbar", "grass"): "panned",
@@ -84,7 +83,7 @@ def test_a_castle_out_of_the_start_view_is_found_with_the_map_panned(tpl, tmp_pa
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=screens, edges=edges, minutes=30)
     assert phone.trail.index(("home", "drag")) < phone.trail.index(("panned", "clan_castle"))
     assert phone.trail.index(("vault", "close")) < phone.trail.index(("panned", "drag"))   # panned back after
-    assert events(s, "treasury") == ["gold 200000 elixir 200000 dark 1000"]
+    assert events(s, "treasury") == ["gold 16000 elixir 16000 dark 80"]
 
 
 def test_no_castle_even_panned_saves_the_frame_and_pans_back(tpl, tmp_path, gd, storages, monkeypatch):  # noqa: F811
