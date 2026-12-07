@@ -215,6 +215,16 @@ class Session:
         self._input("drag", screen, "ghost", frm[0], frm[1])
         self.sleep(self.human.delay("result"))
 
+    def pan(self, screen: Screen, frm: tuple[int, int], to: tuple[int, int]) -> None:
+        """The village's map dragged from open grass (VILLAGE only, both ends on the playfield): a piece out of the
+        start view brought in (12-07: TH9's layout put the Clan Castle under the bottom HUD)."""
+        from .layout import on_playfield
+        if screen.kind != Kind.VILLAGE or not (on_playfield(*frm) and on_playfield(*to)):
+            raise Forbidden(f"{screen.kind}: no pan {frm} → {to}")
+        self.phone.touch.run(self.human.path(frm, to, 520, hold_end_ms=round(self.human.rng.uniform(250, 400))))
+        self._input("drag", screen, "pan", frm[0], frm[1])
+        self.sleep(self.human.delay("result"))
+
     def drag_wall(self, screen: Screen, frm: tuple[int, int], to: tuple[int, int]) -> None:
         """A selected wall's arrow dragged out: a row of new walls (BUILDING only, both ends on the playfield)."""
         from .layout import on_playfield

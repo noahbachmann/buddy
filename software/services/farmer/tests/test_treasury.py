@@ -71,3 +71,27 @@ def test_a_half_full_treasury_is_looked_at_and_left(tpl, tmp_path, gd, storages,
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=SCREENS, edges=EDGES, minutes=30)
     assert ("vault", "collect") not in phone.trail and ("vault", "close") in phone.trail
     assert events(s, "treasury") == ["gold 200000 elixir 200000 dark 1000"]   # once: the next look in 6 h
+
+
+def test_a_castle_out_of_the_start_view_is_found_with_the_map_panned(tpl, tmp_path, gd,  # noqa: F811
+                                                                     storages, monkeypatch):
+    # 12-07: TH9's layout put the castle under the bottom HUD: "no Clan Castle in view" every visit
+    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.5)
+    monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [(1000, 400), (1000, 700)])
+    screens = {**SCREENS, "home": VILLAGE, "panned": HOME_CC}
+    edges = {**EDGES, ("home", "drag"): "panned", ("panned", "clan_castle"): "ccbar", ("ccbar", "grass"): "panned",
+             ("panned", "drag"): "home"}
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=screens, edges=edges, minutes=30)
+    assert phone.trail.index(("home", "drag")) < phone.trail.index(("panned", "clan_castle"))
+    assert phone.trail.index(("vault", "close")) < phone.trail.index(("panned", "drag"))   # panned back after
+    assert events(s, "treasury") == ["gold 200000 elixir 200000 dark 1000"]
+
+
+def test_no_castle_even_panned_saves_the_frame_and_pans_back(tpl, tmp_path, gd, storages, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("buddy_farmer.colours.grass_spots", lambda f, **k: [(1000, 400), (1000, 700)])
+    screens = {**SCREENS, "home": VILLAGE, "panned": VILLAGE}
+    edges = {**EDGES, ("home", "drag"): "panned", ("panned", "drag"): "home"}
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=screens, edges=edges, minutes=30)
+    assert ("panned", "drag") in phone.trail
+    assert events(s, "treasury")[0] == "no Clan Castle in view (village)"
+    assert any("treasury" in p.name for p in (tmp_path / "unknown").glob("*.png"))
