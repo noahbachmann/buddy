@@ -390,6 +390,10 @@ MARKS["lab_close"] = Mark(Box(1746, 24, 80, 76))
 # the gem button
 MARKS["busy_title"] = Mark(Box(890, 282, 490, 54))
 MARKS["busy_close"] = Mark(Box(1484, 280, 96, 96))
+# "You need more <resource> / Buy the missing N <resource>?" (a gem button) after paying more than the storage holds
+# (12-07, a new piece's ✓): its X, never the gems (Dev: out, not buy). Title's first line only: the resource changes
+MARKS["need_title"] = Mark(Box(900, 284, 476, 50))
+MARKS["need_close"] = Mark(Box(1484, 280, 96, 96))
 # A new season's Gold Pass ad (2026-12-01 after the Hoggy Bank; its title changes each season, the pass shield top
 # left doesn't): only its X, never the CHF button
 MARKS["passad_icon"] = Mark(Box(412, 88, 160, 150))

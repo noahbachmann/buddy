@@ -90,8 +90,10 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   only `upgrades.py`). A drop's point is checked against the HUD's buttons. Okay answers only "Remove troops /
   Spells" (farm), "End Battle?" (`end_okay`, any session) and "Collect resources?" (`collect_okay`, the Treasury), Yes
   only "Skip Chest opening"; any other question is cancelled, one during a raid holds.
-- Confirm only when the upgrade window's coin is the step's resource; after it anything but the builder menu (a gem
-  offer for missing loot) holds. Never a tap on a remembered spot: Finish Now (gems) takes Upgrade's place.
+- Confirm only when the upgrade window's coin is the step's resource; after it anything but the builder menu holds,
+  but "You need more <resource>" (`NEED_MORE`, a gem offer for the missing loot: Dev 12-07, out, never buy): its X,
+  a ghost under it cancelled (`builder.leave_short`), the step skipped (`upgrade_skip`/`new_skip`/`walls_skip` "short
+  of …"); the same after a new piece's ✓, the walls' Upgrade and a research's Confirm. Never a tap on a remembered spot: Finish Now (gems) takes Upgrade's place.
 - The bot places new pieces itself (Dev, 2026-11-30: no layout choices for Dev): where the game puts the ghost,
   later moved by the TH's layout (`bases.json`, #108). Never the Builder's Hut row (gems): refused in `target()`.
 - An obstacle is removed only when its own bar shows Remove; a spot tap must be on the playfield, off the HUD.
@@ -284,7 +286,7 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   Laboratory → 7 read 12 h against the data's 24 h and was skipped as another level's until the pace came in.
 - An unnamed "New" row is any piece, not the planned one (12-07, TH9: a 300-elixir Gold Storage planned, the first
   row was the Dark Elixir Drill at 180,000 elixir with 179,424 in store; its ✓ brought "You need more Elixir / Buy
-  the missing 576 Elixir?" for 3 gems: a hold). A row's price the loot can't pay is drawn **red** (no white blobs:
+  the missing 576 Elixir?" for 3 gems: a hold; now `NEED_MORE`, left by its X). A row's price the loot can't pay is drawn **red** (no white blobs:
   reads None), so only rows that read are taken. "100 000" (Wizard Tower, TH8 shot) doesn't read yet: its glyphs
   in the menu font are missing ⚠️, so such a row waits.
 - Laboratory 6 needs TH8 (400k elixir, 16 h; half at a sale). A Laboratory that can't start no longer holds new

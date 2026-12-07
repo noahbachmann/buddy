@@ -79,7 +79,9 @@ def raise_level(s, level: int, n: int, resource: str, cost: int, costs: set[int]
     s.sleep(s.human.delay("read"))
     s.tap(w, up, spend=True)
     c = s.look()
-    if c.kind != Kind.WALL_CONFIRM:   # not enough loot asks for gems, or anything else: never answered
+    if c.kind == Kind.NEED_MORE:
+        return _short(s, c, level)
+    if c.kind != Kind.WALL_CONFIRM:   # anything else: never answered
         s._save_frame("walls")
         s._hold(hub.UNKNOWN, f"after the walls' Upgrade: {c.kind.value}")
         raise End(HOLD, "walls")
@@ -101,14 +103,24 @@ def _single(s, b: Screen, level: int, resource: str) -> int:
     s.tap(w, "confirm", spend=True)
     after = s.look()
     # ⚠️ unseen after a paid one: the builder menu like other upgrades, or the wall's own bar
-    if after.kind not in (Kind.BUSY, Kind.BUILDER_MENU, Kind.VILLAGE, Kind.BUILDING, Kind.WALL_BAR):
+    if after.kind not in (Kind.BUSY, Kind.NEED_MORE, Kind.BUILDER_MENU, Kind.VILLAGE, Kind.BUILDING, Kind.WALL_BAR):
         s._save_frame("walls")
         s._hold(hub.UNKNOWN, f"after the wall's Confirm: {after.kind.value}")
         raise End(HOLD, "walls")
     return _done(s, after, 1, level, resource)
 
 
+def _short(s, screen: Screen, level: int) -> int:
+    """"You need more …" (gems for the rest): out, nothing went up."""
+    s._save_frame("short")
+    builder.leave_short(s, screen)
+    s.store.add_event(s.sid, "walls_skip", f"level {level}: short of loot, the game asked for gems", ts=s.clock())
+    return 0
+
+
 def _done(s, after: Screen, n: int, level: int, resource: str) -> int:
+    if after.kind == Kind.NEED_MORE:
+        return _short(s, after, level)
     if after.kind == Kind.BUSY:   # no free builder after all (12-01: 0/4): its gem offer is closed, nothing went up
         s.sleep(s.human.delay("read"))
         s.tap(after, "close")

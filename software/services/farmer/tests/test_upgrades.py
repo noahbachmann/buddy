@@ -315,6 +315,29 @@ def test_an_unnamed_new_row_leaves_the_other_steps_their_loot(tpl, tmp_path, gd)
     assert u._budget(Plan(builder=[new, up]), new) == {"gold": 300, "elixir": 500}
 
 
+NEED = ["need_title", "need_close"]
+
+
+def test_a_new_piece_the_storage_can_t_pay_is_left_by_the_gem_offer_s_x(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    # 12-07: "You need more Elixir / Buy the missing 576 Elixir?" after a ✓ held the bot (Dev: out, not buy)
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    s, phone, reason = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_BOMB_AT},
+                           screens={"menu": MENU + NEW_BOMB, "ghost": PLACE_OK, "need": NEED},
+                           edges={("menu", "tap"): "ghost", ("ghost", "ok"): "need", ("need", "close"): "ghost",
+                                  ("ghost", "cancel"): "home"})
+    assert reason != sess.HOLD and s.hub.holds == [] and phone.trail.count(("ghost", "ok")) == 1
+    assert phone.trail.index(("need", "close")) < phone.trail.index(("ghost", "cancel"))
+    assert "short of loot: the game asked for gems" in events(s, "new_skip") and "new:Bomb" in s.village.upgrades._skip
+
+
+def test_an_upgrade_the_storage_can_t_pay_is_left_and_skipped(tpl, tmp_path, gd):  # noqa: F811
+    s, phone, reason = run(tpl, tmp_path, gd, BOMBS, screens={"need": NEED},
+                           edges={("window", "confirm"): "need", ("need", "close"): "menu"})
+    assert reason != sess.HOLD and s.hub.holds == [] and ("need", "close") in phone.trail
+    assert phone.trail.count(("window", "confirm")) == 1 and "Bomb" in s.village.upgrades._skip
+    assert events(s, "upgrade_skip") == ["Bomb: short of gold: the game asked for gems"]
+
+
 def test_a_new_piece_whose_row_is_not_there_is_passed_over(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     s, phone, _ = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_AT},   # a New row, not the Bomb's

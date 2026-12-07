@@ -52,7 +52,9 @@ def start(s, step: Step, skip: set[str], pace: Pace | None = None) -> str:
                           f"data {step.seconds:,} s)", ts=s.clock())
     s.tap(w, "confirm", spend=True)
     after = s.look()
-    if after.kind != Kind.RESEARCHING:   # a gem offer for missing loot, the lab busy after all: never answered
+    if after.kind == Kind.NEED_MORE:
+        return builder.short(s, step, skip, after)
+    if after.kind != Kind.RESEARCHING:   # the lab busy after all, anything else: never answered
         s._save_frame("research")
         s._hold(hub.UNKNOWN, f"after Confirm on {step.item.name}: {after.kind.value}")
         raise End(HOLD, "research")

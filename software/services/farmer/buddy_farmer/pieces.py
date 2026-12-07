@@ -147,6 +147,11 @@ def buy(s, limit: int, walls: int = 0, name: str | None = None,
             s.tap(after, "cancel")   # the planner plans the next one itself: its loot reserved
             s.back(s.look())
             break
+        if after.kind == Kind.NEED_MORE:   # 12-07: the piece cost more than the storage held (Dev: out, never buy)
+            s._save_frame("short")
+            builder.leave_short(s, after)
+            s.store.add_event(s.sid, "new_skip", "short of loot: the game asked for gems", ts=s.clock())
+            break
         if after.kind not in (Kind.VILLAGE, Kind.BUILDING):
             s._save_frame("new")
             s._hold(hub.UNKNOWN, f"after placing a new piece: {after.kind.value}")

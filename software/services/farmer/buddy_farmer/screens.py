@@ -71,6 +71,7 @@ class Kind(StrEnum):
     RESEARCHING = "researching"       # a research's window after Confirm: Finish Now (gems) where Confirm was, X
     MENU_FILTER = "menu_filter"       # the builder menu's filter popup: toggles, closed by its button
     BUSY = "busy"                     # "All builders are busy!" (finish one for gems): X
+    NEED_MORE = "need_more"           # "You need more <resource>" (buy the missing loot for gems): X
     PASS_AD = "pass_ad"               # a new season's Gold Pass ad (CHF button): X only
     CHOOSE = "choose"                 # a season tile's "Choose your reward!": the side with room, else X
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
@@ -99,6 +100,7 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
     Kind.LAB: (("lab_title",), "lab_close"),
     Kind.RESEARCHING: (("research_left",), "popup_close"),
     Kind.BUSY: (("busy_title",), "busy_close"),
+    Kind.NEED_MORE: (("need_title",), "need_close"),
     Kind.PASS_AD: (("passad_icon", "passad_close"), "passad_close"),   # its title changes each season
     Kind.TREASURY: (("treasury_title",), "treasury_close"),
     Kind.TRADER: (("trader_title",), "trader_close"),

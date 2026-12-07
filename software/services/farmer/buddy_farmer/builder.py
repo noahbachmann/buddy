@@ -138,8 +138,10 @@ def start(s, step: Step, skip: set[str], pace: Pace | None = None) -> str:
         s.sleep(s.human.delay("read"))
         s.tap(after, "continue", spend=True)
         after = s.look()
+    if after.kind == Kind.NEED_MORE:
+        return short(s, step, skip, after)
     if after.kind not in (Kind.BUILDER_MENU, Kind.VILLAGE):
-        # not enough loot asks for gems, or anything else: never answered here
+        # anything else: never answered here
         s._save_frame("confirm")
         s._hold(hub.UNKNOWN, f"after Confirm on {step.item.name}: {after.kind.value}")
         raise End(HOLD, "upgrade")
@@ -212,6 +214,25 @@ def window_of_level(s, step: Step, row: str, m: Screen, rows: list, pace: Pace |
         rows, done = upgrade_rows(s, row), 0
     s.back(m)
     return "no row of its level"
+
+
+def leave_short(s, screen: Screen) -> None:
+    """Out of "You need more …" (a gem offer for the missing loot; Dev 12-07: out, never buy): its X, a ghost
+    left under it cancelled, back to the village."""
+    s.sleep(s.human.delay("read"))
+    s.tap(screen, "close")
+    g = s.look()
+    if g.kind == Kind.PLACE:
+        s.tap(g, "cancel")
+        g = s.look()
+    s.back(g)
+
+
+def short(s, step: Step, skip: set[str], screen: Screen) -> str:
+    """The step cost more than the storage holds (the data's price was off): out (`leave_short`), skipped."""
+    s._save_frame("short")
+    leave_short(s, screen)
+    return skipped(s, step, skip, None, f"short of {step.resource}: the game asked for gems")
 
 
 def skipped(s, step: Step, skip: set[str], screen: Screen | None, why: str) -> str:
