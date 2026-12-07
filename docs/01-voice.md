@@ -498,8 +498,8 @@ from the Jabra.
   (`PULSE_SINK`), sandboxed, build updated weekly (builds expire after 90 days). spotify replaces "Buddy" in every
   device list with one entry per Nest (`id: bt:<mac>`); a command to a Nest goes to Soloist, and playing on one first
   sends `buddy/speakers/cmd {output}`. Nest to Nest while Soloist plays is only that output change.
-- **speakers** (`buddy@speakers`): music starts → connects the selected Nest (`BUDDY_SPEAKERS_DEFAULT`, else
-  `BUDDY_SPOTIFY_DEVICE`), links `buddy_music.output` to it, sets the Nest to `BUDDY_SPEAKERS_VOLUME` (80 %) 3 s later
+- **speakers** (`buddy@speakers`): music starts → connects the selected Nest (the last one chosen, kept in
+  `~/buddy/data/speakers/selected`; never chosen: `BUDDY_SPEAKERS_DEFAULT`, else `BUDDY_SPOTIFY_DEVICE`), links `buddy_music.output` to it, sets the Nest to `BUDDY_SPEAKERS_VOLUME` (80 %) 3 s later
   (the Nest syncs its own volume first); voice to the Nest at `BUDDY_SPEAKERS_VOICE_PERCENT` (60 %). A gap under 2 s
   ("next") isn't a pause. No music for `BUDDY_SPEAKERS_IDLE_S` (600) → disconnects. Ducking as in 1.11, locally.
   `buddy_music` and `buddy_voice` volumes are read back and set again when they drift (WirePlumber restores the last

@@ -14,6 +14,8 @@
 #include <chrono>
 #include <csignal>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <optional>
@@ -60,6 +62,40 @@ struct Config {
         .voice_percent = env_int("BUDDY_SPEAKERS_VOICE_PERCENT", defaults.voice_percent),
     };
 };
+
+// The chosen Nest survives restarts and reboots: one line, its id. Written only when the choice changes.
+const std::filesystem::path kSelectedFile =
+    std::filesystem::path(env_string("HOME", ".")) / "buddy/data/speakers/selected";
+
+std::string load_selected() {
+    std::ifstream in(kSelectedFile);
+    std::string id;
+    std::getline(in, id);
+    return id;
+}
+
+void save_selected(const std::string& id) {
+    std::error_code ec;
+    std::filesystem::create_directories(kSelectedFile.parent_path(), ec);
+    const auto tmp = kSelectedFile.string() + ".tmp";
+    {
+        std::ofstream out(tmp, std::ios::trunc);
+        out << id << '\n';
+        if (!out.flush()) {
+            std::cout << "[speakers] cannot write " << tmp << std::endl;
+            return;
+        }
+    }
+    std::filesystem::rename(tmp, kSelectedFile, ec);  // atomic: never a half-written file
+    if (ec) std::cout << "[speakers] cannot write " << kSelectedFile << ": " << ec.message() << std::endl;
+}
+
+// Router with the saved choice, else the configured default (a saved Nest that was unpaired since is ignored)
+Router make_router(const Config& cfg, std::vector<Speaker> speakers) {
+    Router router(std::move(speakers), cfg.router, cfg.default_speaker);
+    if (const auto saved = load_selected(); !saved.empty()) router.select(saved);
+    return router;
+}
 
 struct Output {
     int status = -1;  // exit code; -1 = couldn't start or killed after the timeout
@@ -395,9 +431,10 @@ int main(int argc, char** argv) {
     if (cmd) return offline({args.begin() + 1, args.end()}, *cfg);
     if (pairing) return pair(args.size() == 2 ? args[1] : "");
 
-    Router router(load_speakers(), cfg->router, cfg->default_speaker);
+    Router router = make_router(*cfg, load_speakers());
     std::cout << "[speakers] " << router.speakers().size() << " speaker(s)"
-              << (router.selected() ? ", default " + router.selected()->name : "") << std::endl;
+              << (router.selected() ? ", selected " + router.selected()->name : "") << std::endl;
+    std::string saved = router.selected() ? router.selected()->id : "";
 
     BlockingQueue<Event> queue;
     on_stop([&] { queue.close(); });
@@ -461,7 +498,11 @@ int main(int argc, char** argv) {
         if (!running()) break;
         if (router.speakers().empty() && std::chrono::steady_clock::now() - last_reload > 60s) {  // bluetoothd late
             last_reload = std::chrono::steady_clock::now();
-            if (auto list = load_speakers(); !list.empty()) router = Router(std::move(list), cfg->router, cfg->default_speaker);
+            if (auto list = load_speakers(); !list.empty()) router = make_router(*cfg, std::move(list));
+        }
+        if (const Speaker* s = router.selected(); s && s->id != saved) {
+            save_selected(s->id);
+            saved = s->id;
         }
         if (pulse) snap = read_pipewire(router.speakers());
         for (const auto& mac : execute(router.step(snap.world, Clock::now()), snap, router)) {
