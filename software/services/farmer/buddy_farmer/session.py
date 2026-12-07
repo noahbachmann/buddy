@@ -67,7 +67,7 @@ class Limits:
     sitting: tuple[int, int] = (6, 16)            # searches per sitting
     sitting_gap_s: tuple[float, float] = (180, 720)
     scout_day: int = 150          # searches in any 24 h
-    scout_gold_min: int = 50_000
+    scout_gold_min: int = 30_000
     raid_day: int = 60            # raids in any 24 h
     raid_gap_s: tuple[float, float] = (45, 240)   # home after a raid → the next search
     raid_searches: int = 30       # searches for one raid at most, then End and a break
