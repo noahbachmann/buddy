@@ -170,16 +170,17 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
                   and not it.deprecated and inv.levels(it.kind, it.name)
                   for s in _steps(inv, gd, it.kind, it.name, 1, "lab")]
     lab_queue = [s for s in lab_queue if s.item.name not in skip]   # no row yet, …: the next one researches
-    # Dev 12-07: the Laboratory before any research. A running research blocks its upgrade and its upgrade blocks
-    # research: none while it can still go up (unless the game refused it) or is going up
-    laboratory = gd.get("building", "Laboratory")
-    lab_first = ((_steps(inv, gd, "building", "Laboratory", 1) and "Laboratory" not in skip)
-                 or any(p_.item is laboratory for p_ in inv.running()))
-    if lab_free and not lab_first:
+    # the Laboratory's own step (rule 1) keeps its loot when a builder can start it now; research and the lab's
+    # upgrade run side by side (Dev 12-07)
+    lab = [s for s in _steps(inv, gd, "building", "Laboratory", 1) if "Laboratory" not in skip]
+    held = lab[0] if lab and builders_free > 0 and take(lab[0]) else None
+    if lab_free:
         for s in lab_queue:
             if take(s):
                 p.lab = s
             break   # the lab does one research at a time: the first in order, or it waits for it
+    if held and held.resource and held.cost:
+        avail[held.resource] += held.cost   # taken again in the builders' loop below
 
     for it in gd.items.values():
         if (it.kind in ("building", "trap") and it.name != "Town Hall" and it.name not in NOT_PLACED
@@ -188,13 +189,10 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
             if n > 0:
                 p.place[it.name] = n
 
-    # 1. the Laboratory and the Hero Hall (Dev 12-07: each gates its own; the heroes wait for the Hall like research
-    # for the lab), then the Town Hall with Dev's yes
-    lab = _steps(inv, gd, "building", "Laboratory", 1)
-    hall = [s for s in _steps(inv, gd, "building", "Hero Hall", 1) if "Hero Hall" not in skip]
-    hall_item = gd.get("building", "Hero Hall")
-    hall_first = bool(hall) or any(p_.item is hall_item for p_ in inv.running())
-    heroes = [] if hall_first else [
+    # 1. the Laboratory and the Hero Hall, then the Town Hall with Dev's yes. The heroes (5.) come after the Hall in
+    # the list, so the Hall gets builder and loot first; a hero still goes up while the Hall does (Dev 12-07)
+    hall = _steps(inv, gd, "building", "Hero Hall", 1)
+    heroes = [
         s for it in gd.items.values() if it.kind == "hero" and not it.deprecated
         and gd.max_level(it, inv.th) >= 1 for s in _steps(inv, gd, "hero", it.name, 5)]
     army = [s for n in ARMY for s in _steps(inv, gd, "building", n, 7)]

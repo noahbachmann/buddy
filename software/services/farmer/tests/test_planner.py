@@ -43,16 +43,15 @@ def test_a_hero_comes_with_the_hero_hall_and_levels_wait_for_it(gd):  # noqa: F8
     assert names(run(gd, have, {28000001: [(2, 1)], 1000071: [(2, 1)]}).builder) == [("Archer Queen", 3)]
 
 
-def test_the_hero_hall_goes_up_before_any_hero(gd):  # noqa: F811
-    # Dev 12-07: the Hall gates the heroes like the lab the research: rule 1, the heroes wait while it can go up
+def test_the_hero_hall_comes_first_and_the_heroes_go_on_beside_it(gd):  # noqa: F811
+    # Dev 12-07: the Hall is rule 1, but a hero goes up while the Hall does
     have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
     v = {1000071: [(1, 1)], 28000000: [(2, 1)]}   # Hall 1 of 2, King 2 → 3 open
-    assert names(run(gd, have, v).builder) == [("Hero Hall", 2)]
+    assert names(run(gd, have, v, free=1).builder) == [("Hero Hall", 2)]
+    assert names(run(gd, have, v).builder) == [("Hero Hall", 2), ("Barbarian King", 3)]
     inv = from_export(village(v), gd)
-    p = plan(inv, gd, have, 2, skip=frozenset({"Hero Hall"}))   # the game refused it: the heroes go on
-    assert ("Barbarian King", 3) in names(p.builder)
     inv.started(gd.get("building", "Hero Hall"), 1)
-    assert "Barbarian King" not in [s.item.name for s in plan(inv, gd, have, 2).builder]   # going up: none
+    assert names(plan(inv, gd, have, 1).builder) == [("Barbarian King", 3)]   # going up: the King too
 
 
 def test_a_step_too_dear_is_passed_over_and_walls_get_what_the_found_steps_leave(gd):  # noqa: F811
@@ -166,16 +165,18 @@ def test_research_stops_at_the_lab_built_now(gd, monkeypatch):  # noqa: F811
     assert "Barbarian" in th_waits(from_export(village({4000000: [(2, 1)]}), gd), gd)   # lab 3
 
 
-def test_the_laboratory_goes_up_before_any_research(gd):  # noqa: F811
-    # Dev 12-07: a research blocks the lab's upgrade (and its upgrade blocks research)
-    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
-    v = {1000007: [(2, 1)], 26000002: [(1, 1)]}   # lab 2 of 3, Rage 1 → 2 open at lab 2
-    p = run(gd, have, v)
+def test_the_laboratory_keeps_its_loot_and_research_goes_on_beside_it(gd):  # noqa: F811
+    # Dev 12-07: research and the lab's upgrade run side by side; the Laboratory (rule 1) is paid first
+    v = {1000007: [(2, 1)], 26000002: [(1, 1)]}   # lab 2 of 3 (50,000 elixir), Rage 1 → 2 open at lab 2
+    p = run(gd, {"gold": 0, "elixir": 10**6, "dark": 0}, v)
+    assert ("Laboratory", 3) in names(p.builder) and p.lab.item.name == "Rage"
+    rage = p.lab.cost
+    p = run(gd, {"gold": 0, "elixir": rage + 40_000, "dark": 0}, v)   # not both: the Laboratory
     assert p.lab is None and ("Laboratory", 3) in names(p.builder)
+    assert run(gd, {"gold": 0, "elixir": rage + 40_000, "dark": 0}, v, free=0).lab.item.name == "Rage"   # no builder
     inv = from_export(village(v), gd)
-    assert plan(inv, gd, have, 2, skip=frozenset({"Laboratory"})).lab.item.name == "Rage"   # refused: research
     inv.started(gd.get("building", "Laboratory"), 2)
-    assert plan(inv, gd, have, 2).lab is None   # going up: no research either
+    assert plan(inv, gd, {"gold": 0, "elixir": 10**6, "dark": 0}, 2).lab.item.name == "Rage"   # going up: research
 
 
 def test_a_step_is_alone_when_its_window_can_be_no_other_level_s(gd):  # noqa: F811
