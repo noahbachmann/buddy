@@ -33,7 +33,9 @@ class Config:
     check_s: int = 30            # phone check interval while no session runs
     seed: int = 0                # day plan seed; 0 = from the date and the machine's own secret
     scout_day: int = 150         # searches in any 24 h at most (350 gold each at TH7: 52,500)
-    scout_gold_min: int = 200_000   # no search while the HUD shows less gold
+    # no search while the HUD shows less gold; the upgrade round leaves it unspent (12-07: walls and new pieces spent
+    # gold to 123k under a 200k floor: no raid all evening). A search ~550 gold at TH9, ~3.5 a raid, ≤ 48 a session
+    scout_gold_min: int = 50_000
     raid_day: int = 60           # raids in any 24 h at most
     min_offer: int = 350_000     # attack threshold (gold + elixir offered) until enough is scouted to compute it
     upgrades: str = "off"        # on: sessions spend the loot by Dev's rules (#105: builder menu, the Data Export)

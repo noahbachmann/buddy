@@ -110,14 +110,14 @@ class Reader:
         return (self.phone.free, 4)
 
 
-def run(tpl, tmp_path, gd, extra=None, th_yes=0, minutes=3, bases=None, **game):  # noqa: F811
+def run(tpl, tmp_path, gd, extra=None, th_yes=0, minutes=3, bases=None, reserve=0, **game):  # noqa: F811
     clock = Clock()
     phone = Game(tpl, village(extra), clock, **game)
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
     s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json", th_yes,
                                                         finishes_file=tmp_path / "finishes.json",
-                                                        pace_file=tmp_path / "pace.json"),
+                                                        pace_file=tmp_path / "pace.json", gold_reserve=reserve),
                                           bases(phone) if bases else None))
     return s, phone, s.run(clock() + minutes * 60)
 
@@ -128,6 +128,14 @@ def events(s, kind):
 
 BOMBS = {12000000: [(1, 1), (2, 1)]}
 BOMB_SHORT = {12000000: [(2, 1)]}   # TH3 allows 2: a new Bomb is the plan's step
+
+
+def test_the_searches_gold_is_never_spent(tpl, tmp_path, gd):  # noqa: F811
+    # 12-07: walls and new pieces spent gold to 123k under the 200k search floor: no raid all evening
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, reserve=10**6 - 999)   # the HUD reads 10**6, Bomb → 2 costs 1,000
+    assert ("window", "confirm") not in phone.trail and events(s, "upgrade") == []
+    _, phone, _ = run(tpl, tmp_path, gd, BOMBS, reserve=10**6 - 1000)
+    assert ("window", "confirm") in phone.trail
 
 
 def test_a_round_reads_the_export_and_starts_the_planned_steps(tpl, tmp_path, gd):  # noqa: F811

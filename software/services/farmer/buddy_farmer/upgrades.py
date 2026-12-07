@@ -76,6 +76,7 @@ class UpgradeConfig:
     finishes_file: Path | None = None   # the running upgrades' ends, for the day plan (#117)
     plan_file: Path | None = None       # the stored day plans: the timing rule (#105); None: the list's order only
     pace_file: Path | None = None       # the game's times against the data's (`pace.Pace`); None: in memory
+    gold_reserve: int = 0     # gold never spent: the searches' (scout/farm: `scout_gold_min`), so raids go on
 
 
 class Upgrades:
@@ -176,6 +177,7 @@ class Upgrades:
             s.store.add_event(s.sid, "upgrade", "HUD unread: round ends", ts=s.clock())
             return None
         self._have = have
+        have = {**have, "gold": max(0, have["gold"] - self.cfg.gold_reserve)} if "gold" in have else have
         self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=s.lab_free() == 1,
                          th_yes=inv.th + 1 <= self.th_yes(),
                          skip=frozenset(self._skip), new=not (self._no_new or self._new_later),
@@ -250,7 +252,8 @@ class Upgrades:
         """What `step` may spend: the HUD's loot less what the plan's other steps reserve (an unnamed "New" row is
         any piece: its own price, read off the row, must leave theirs)."""
         others = [x for x in p.builder if x is not step] + list(p.later) + ([p.lab] if p.lab else [])
-        return {r: v - sum(x.cost for x in others if x.resource == r) for r, v in self._have.items()}
+        have = {**self._have, "gold": self._have.get("gold", 0) - self.cfg.gold_reserve}
+        return {r: v - sum(x.cost for x in others if x.resource == r) for r, v in have.items()}
 
     def _walls(self, inv: Inventory) -> bool:
         """Rule 2: the excess into walls, a level at a time (one free builder is enough)."""

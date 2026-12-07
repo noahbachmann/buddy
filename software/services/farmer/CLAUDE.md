@@ -8,7 +8,9 @@ Plan and steps: #101 (#102 spike, #103 this service, #104 farming, #105 upgrades
 
 `BUDDY_FARMER_MODE` (host `buddy.env`): `off` (default: state only, never touches the phone) | `idle` (sessions by
 the day plan: open, collect, idle, log off) | `scout` (idle + dry scouting, #104: sittings of 6–16 searches every
-3–12 min, ≤ `SCOUT_DAY` a day, not below `SCOUT_GOLD_MIN` gold; every offer in `searches`) | `farm` (idle + raids:
+3–12 min, ≤ `SCOUT_DAY` a day, not below `SCOUT_GOLD_MIN` gold (50k; the upgrade round never spends it in scout/farm:
+`UpgradeConfig.gold_reserve`, 12-07: walls and new pieces took gold to 123k under the old 200k floor, no raid all
+evening); every offer in `searches`) | `farm` (idle + raids:
 search until an offer clears the threshold, ≤ `RAID_DAY` a day; the farming army (10 Dragons, 3 Rage + 1 Poison) checked once
 a session at its first battle and fixed in My Army; results in `raids`; no raid without 300k of room by the
 storages' caps, in gold-equivalents: dark weighs a full dark storage like a full gold one (`Need.of_caps`, TH8 × 75;
