@@ -22,8 +22,8 @@ def open_row(s, find: Callable[[Screen], object], only_new: bool = False,
              lab: bool = False) -> tuple[Screen, object] | None:
     """The menu with the row `find` returns (anything not None) on screen; None (back in the village) if the menu
     didn't open or the row never showed. `only_new`: the New filter on; `lab`: the Army Upgrades tab."""
-    v = s.look()
-    if v.kind != Kind.VILLAGE:
+    v = in_village(s)
+    if v is None:
         return None
     s.tap(v, "builders")
     m = s.look()
@@ -51,6 +51,21 @@ def open_row(s, find: Callable[[Screen], object], only_new: bool = False,
                 break
     s.back(m)
     return None
+
+
+def in_village(s) -> Screen | None:
+    """The village, out of whatever is open (`back`); still not there, the game reopened (12-07: a piece left
+    selected in a row's zoomed view, its bar outlived three grass taps; after a ✓ the next ghost: the King, Archer
+    Tower and Air Bomb were skipped as "row not found" without a menu opened). None if not even then."""
+    v = s.look()
+    if v.kind != Kind.VILLAGE:
+        s.back(v)
+        v = s.look()
+    if v.kind != Kind.VILLAGE:
+        s.store.add_event(s.sid, "reopen", f"not in the village: {v.kind.value}", ts=s.clock())
+        s.reopen()
+        v = s.look()
+    return v if v.kind == Kind.VILLAGE else None
 
 
 def set_filter(s, m: Screen, want: set[str]) -> Screen | None:
@@ -106,6 +121,8 @@ def start(s, step: Step, skip: set[str], pace: Pace | None = None) -> str:
     row = row_mark(step.item.name)
     if row not in MARKS or row not in s.tpl.known():
         return skipped(s, step, skip, None, "no row template")
+    if in_village(s) is None:   # not the step's fault: the round ends, the item stays planned
+        return STOP
     got = open_row(s, lambda m: upgrade_rows(s, row) or None)
     if got is None:
         return skipped(s, step, skip, None, "row not found")

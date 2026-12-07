@@ -29,6 +29,8 @@ def start(s, step: Step, skip: set[str], pace: Pace | None = None) -> str:
     row = row_mark(row_name(step.item))
     if row not in MARKS or row not in s.tpl.known():
         return builder.skipped(s, step, skip, None, "no row template")
+    if builder.in_village(s) is None:   # not the item's fault: the round ends, it stays planned
+        return builder.STOP
     got = builder.open_row(s, lambda m: _row(s, row), lab=True)
     if got is None:
         return builder.skipped(s, step, skip, None, "row not found")
