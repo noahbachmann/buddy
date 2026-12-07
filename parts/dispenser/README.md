@@ -758,7 +758,8 @@ coupling's thread, turn it in until it jams, tighten.
 
 **Hold (#115)**, after the pusher:
 
-1. **Tray into the garage** from its open end, tab under the front rail, all the way in (against the rear wall).
+1. **Tray into the garage** from its open end, tab under the front rail, all the way in (against the rear wall): its
+   two slots at the left end (lead-ins) go over the floor's 2 posts (#133). It must slide its whole way without catching.
 2. **Tray servo (#124):** horn's long arm pressed into the lever's pocket. Tray to mid-stroke; lever in from the
    front under the garage, its pin up through the floor's arc slot into the tray's slot, lever pointing straight to
    the front (−Y). Centre the servo (1.5 ms, or turn the spline by hand to the middle of its range) and push it up
