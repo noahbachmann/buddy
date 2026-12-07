@@ -149,12 +149,21 @@ def test_the_lab_takes_the_farming_army_s_troops_then_its_spells_then_the_rest(g
 def test_research_stops_at_the_lab_built_now(gd, monkeypatch):  # noqa: F811
     # 12-07: Poison 2 at lab 6 read as behind at TH9 (3 needs lab 7, TH9's top): the lab built now caps research
     monkeypatch.setattr("buddy_farmer.planner.FARM_TROOPS", ["Barbarian"])
-    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
     lab2 = {1000007: [(2, 1)], 4000000: [(2, 1)]}   # Barbarian 3 needs lab 3
-    assert run(gd, have, lab2).lab is None
     assert "Barbarian" not in th_waits(from_export(village(lab2), gd), gd)
-    p = run(gd, have, {4000000: [(2, 1)]})   # lab 3
-    assert (p.lab.item.name, p.lab.to) == ("Barbarian", 3)
+    assert "Barbarian" in th_waits(from_export(village({4000000: [(2, 1)]}), gd), gd)   # lab 3
+
+
+def test_the_laboratory_goes_up_before_any_research(gd):  # noqa: F811
+    # Dev 12-07: a research blocks the lab's upgrade (and its upgrade blocks research)
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+    v = {1000007: [(2, 1)], 26000002: [(1, 1)]}   # lab 2 of 3, Rage 1 → 2 open at lab 2
+    p = run(gd, have, v)
+    assert p.lab is None and ("Laboratory", 3) in names(p.builder)
+    inv = from_export(village(v), gd)
+    assert plan(inv, gd, have, 2, skip=frozenset({"Laboratory"})).lab.item.name == "Rage"   # refused: research
+    inv.started(gd.get("building", "Laboratory"), 2)
+    assert plan(inv, gd, have, 2).lab is None   # going up: no research either
 
 
 def test_a_skipped_lab_item_makes_way_for_the_next(gd):  # noqa: F811

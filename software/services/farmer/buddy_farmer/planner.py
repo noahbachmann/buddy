@@ -167,7 +167,12 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
                   and not it.deprecated and inv.levels(it.kind, it.name)
                   for s in _steps(inv, gd, it.kind, it.name, 1, "lab")]
     lab_queue = [s for s in lab_queue if s.item.name not in skip]   # no row yet, …: the next one researches
-    if lab_free:
+    # Dev 12-07: the Laboratory before any research. A running research blocks its upgrade and its upgrade blocks
+    # research: none while it can still go up (unless the game refused it) or is going up
+    laboratory = gd.get("building", "Laboratory")
+    lab_first = ((_steps(inv, gd, "building", "Laboratory", 1) and "Laboratory" not in skip)
+                 or any(p_.item is laboratory for p_ in inv.running()))
+    if lab_free and not lab_first:
         for s in lab_queue:
             if take(s):
                 p.lab = s
