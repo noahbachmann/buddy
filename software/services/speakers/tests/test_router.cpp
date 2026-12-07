@@ -180,6 +180,26 @@ TEST_F(RouterTest, DucksWhileBuddyListensOrSpeaksAndRestoresAfterTheHold) {
     EXPECT_EQ(r.state()["ducked"], false);
 }
 
+TEST_F(RouterTest, PutsBackAMusicVolumeSomeoneElseChanged) {
+    World w = world(false);
+    w.music_volume = 30;  // WirePlumber restored the duck saved before a reboot
+    w.voice_volume = 100;
+    EXPECT_EQ(r.step(w, t + 1s), (std::vector<Action>{{K::SetVolume, "buddy_music", 100}}));
+    w.music_volume = 100;
+    EXPECT_TRUE(r.step(w, t + 2s).empty());
+    r.set_listening(true);
+    EXPECT_EQ(r.step(w, t + 3s), (std::vector<Action>{{K::SetVolume, "buddy_music", 30}}));  // the duck, once
+    w.music_volume = 100;  // read before the duck applied: still wanted 30, set again
+    EXPECT_EQ(r.step(w, t + 4s), (std::vector<Action>{{K::SetVolume, "buddy_music", 30}}));
+}
+
+TEST_F(RouterTest, PutsBackTheVoiceVolume) {
+    World w = world(false);
+    w.music_volume = 100;
+    w.voice_volume = 60;  // on the Jabra: full
+    EXPECT_EQ(r.step(w, t + 1s), (std::vector<Action>{{K::SetVolume, "buddy_voice", 100}}));
+}
+
 TEST_F(RouterTest, VoiceIsNotMovedMidSentence) {
     r.step(world(true), t);
     r.set_speaking(true);  // "Moving the music to Main speaker." while it connects

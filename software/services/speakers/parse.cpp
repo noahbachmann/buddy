@@ -31,6 +31,15 @@ int index_of(const json& item, const char* key) {
     return i < 0 || i > 0x7fffffff ? -1 : static_cast<int>(i);  // PA_INVALID_INDEX (4294967295) = not linked
 }
 
+// First channel's volume in % (pactl's 65536 = 100 %), -1 if missing
+int volume_of(const json& item) {
+    const auto v = item.find("volume");
+    if (v == item.end() || !v->is_object() || v->empty()) return -1;
+    const auto& ch = v->begin().value();
+    if (!ch.is_object() || !ch.contains("value") || !ch["value"].is_number()) return -1;
+    return static_cast<int>(ch["value"].get<double>() * 100.0 / 65536.0 + 0.5);
+}
+
 // bluetoothctl colours its output even into a pipe
 std::string strip_ansi(std::string_view s) {
     static const std::regex ansi("\x1b\\[[0-9;]*m");
@@ -58,7 +67,8 @@ std::vector<Sink> parse_sinks(std::string_view text) {
     std::vector<Sink> out;
     for (const auto& s : parse_array(text, "sinks")) {
         if (!s.is_object()) continue;
-        Sink sink{.index = index_of(s, "index"), .name = s.value("name", ""), .mac = prop(s, "api.bluez5.address")};
+        Sink sink{.index = index_of(s, "index"), .name = s.value("name", ""), .mac = prop(s, "api.bluez5.address"),
+                  .volume = volume_of(s)};
         if (sink.index >= 0 && !sink.name.empty()) out.push_back(std::move(sink));
     }
     return out;

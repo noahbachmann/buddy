@@ -129,7 +129,11 @@ Snapshot read_pipewire(const std::vector<Speaker>& speakers) {
     const auto streams = parse_streams(run({"pactl", "-f", "json", "list", "sink-inputs"}).out);
     int music = -1;
     for (const auto& s : sinks) {
-        if (s.name == "buddy_music") music = s.index;
+        if (s.name == "buddy_music") {
+            music = s.index;
+            snap.world.music_volume = s.volume;
+        }
+        if (s.name == "buddy_voice") snap.world.voice_volume = s.volume;
         const bool known = std::ranges::any_of(speakers, [&](const Speaker& sp) { return sp.mac == s.mac; });
         if (!s.mac.empty() && known) snap.world.connected.push_back({s.mac, s.name});
     }

@@ -12,6 +12,7 @@ struct Sink {
     int index = -1;
     std::string name;  // node name, e.g. buddy_music, bluez_output.AA_BB_CC_DD_EE_FF.1
     std::string mac;   // api.bluez5.address: set for Bluetooth sinks only
+    int volume = -1;   // %, the first channel's; -1 = unknown
 };
 
 struct Stream {

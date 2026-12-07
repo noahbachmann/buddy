@@ -134,6 +134,15 @@ std::vector<Action> Router::step(const World& world, Clock::time_point now) {
             quiet_since_.reset();
         }
     }
+
+    // Read-back: fix a volume someone else changed, unless this step sets it anyway
+    auto enforce = [&](const char* sink, int actual, int want) {
+        if (actual < 0 || actual == want) return;
+        if (std::ranges::any_of(out, [&](const Action& a) { return a.kind == K::SetVolume && a.target == sink; })) return;
+        out.push_back({K::SetVolume, sink, want});
+    };
+    enforce("buddy_music", world.music_volume, ducked_ ? cfg_.duck_percent : 100);
+    if (voice_sink_) enforce("buddy_voice", world.voice_volume, voice_sink_->empty() ? 100 : cfg_.voice_percent);
     return out;
 }
 

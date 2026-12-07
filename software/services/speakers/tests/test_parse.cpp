@@ -22,6 +22,8 @@ TEST(Parse, SinksWithTheBluetoothAddress) {
     ASSERT_EQ(sinks.size(), 4u);
     EXPECT_EQ(sinks[0].name, "buddy_music");
     EXPECT_EQ(sinks[0].mac, "");
+    EXPECT_EQ(sinks[0].volume, 100);
+    EXPECT_EQ(sinks[2].volume, 60);  // Jabra, 39322
     EXPECT_EQ(sinks[3].name, "bluez_output.00_11_22_33_44_01.1");
     EXPECT_EQ(sinks[3].mac, "00:11:22:33:44:01");
 }

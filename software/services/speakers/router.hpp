@@ -6,6 +6,7 @@
 //   voice (buddy_voice)                  → that Nest while music plays there (at voice_percent), else the default sink
 //                                          (Jabra)
 //   ears listening or voice speaking     → buddy_music down to duck_percent, back after duck_hold of quiet
+//   buddy_music/buddy_voice off target   → set again (whoever changed them)
 //
 // Only one Nest at a time: the Pi's Bluetooth refuses a second A2DP connection (#16).
 #pragma once
@@ -51,6 +52,10 @@ struct World {
     };
     std::vector<Nest> connected;  // Nests with a Bluetooth sink
     bool music = false;           // something plays into buddy_music (Soloist), not paused
+    // buddy_music's and buddy_voice's volumes, -1 = unknown. Read back, not trusted: WirePlumber restores the last
+    // saved volume when the sinks appear (after a boot: the ducked 30 %, 2026-12-07), and anyone may change them.
+    int music_volume = -1;
+    int voice_volume = -1;
 };
 
 struct Action {
