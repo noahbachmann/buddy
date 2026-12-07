@@ -35,7 +35,8 @@ int index_of(const json& item, const char* key) {
 int volume_of(const json& item) {
     const auto v = item.find("volume");
     if (v == item.end() || !v->is_object() || v->empty()) return -1;
-    const auto& ch = v->begin().value();
+    const auto first = v->begin();
+    const json& ch = *first;
     if (!ch.is_object() || !ch.contains("value") || !ch["value"].is_number()) return -1;
     return static_cast<int>(ch["value"].get<double>() * 100.0 / 65536.0 + 0.5);
 }
