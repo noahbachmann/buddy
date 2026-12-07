@@ -100,7 +100,8 @@ class Plan:
 
 
 def _steps(inv: Inventory, gd: GameData, kind: str, name: str, rule: int, who: str = "builder") -> list[Step]:
-    """Every piece's next level below the TH's cap, lowest first; missing pieces built first."""
+    """Every piece's next level below the TH's cap (research: the lab built now), lowest first; missing pieces
+    built first."""
     try:
         item = gd.get(kind, name)
     except KeyError:
@@ -115,6 +116,10 @@ def _steps(inv: Inventory, gd: GameData, kind: str, name: str, rule: int, who: s
         # the Hall's level too (Queen 11: Hall 3), which the TH alone doesn't say
         hall = max(inv.levels("building", "Hero Hall"), default=0)
         top = max([lv.level for lv in item.levels[:top] if lv.hall <= hall], default=0)
+    elif kind in ("unit", "spell"):
+        # research: the lab built now, not the TH's top lab (12-07: Poison 2 at lab 6 read as behind, 3 needs 7)
+        lab = max(inv.levels("building", "Laboratory"), default=0)
+        top = max([1] + [lv.level for lv in item.levels[1:top] if lv.lab <= lab])
     for lvl in sorted(have):
         if lvl < top and lvl not in busy:
             out += [_step(who, item, lvl + 1, rule)] * (have[lvl] if kind in ("building", "trap") else 1)
@@ -254,8 +259,8 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
 def th_waits(inv: Inventory, gd: GameData) -> list[str]:
     """What the next Town Hall still waits for (Dev, 2026-12-06: TH9 was asked with defences and research behind);
     empty: ready to ask. Every building at the TH's count and top level (traps and walls aside), the heroes at what
-    the Hero Hall allows, the farming army's troops and spells at the lab's top, and `TH_LAB_PCT` of the research
-    time done. A running upgrade counts as done (it ends on its own), except in the research share (`progress()`)."""
+    the Hero Hall allows, the farming army's troops and spells at the top of the lab built now (the Laboratory
+    itself is a building step), and `TH_LAB_PCT` of the research time done. A running upgrade counts as done (it ends on its own), except in the research share (`progress()`)."""
     out = []
     for it in gd.items.values():
         if it.deprecated or it.calendar:

@@ -146,6 +146,17 @@ def test_the_lab_takes_the_farming_army_s_troops_then_its_spells_then_the_rest(g
     assert run(gd, have, low).lab.item.name == "Barbarian"   # outside the army: the data's order
 
 
+def test_research_stops_at_the_lab_built_now(gd, monkeypatch):  # noqa: F811
+    # 12-07: Poison 2 at lab 6 read as behind at TH9 (3 needs lab 7, TH9's top): the lab built now caps research
+    monkeypatch.setattr("buddy_farmer.planner.FARM_TROOPS", ["Barbarian"])
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+    lab2 = {1000007: [(2, 1)], 4000000: [(2, 1)]}   # Barbarian 3 needs lab 3
+    assert run(gd, have, lab2).lab is None
+    assert "Barbarian" not in th_waits(from_export(village(lab2), gd), gd)
+    p = run(gd, have, {4000000: [(2, 1)]})   # lab 3
+    assert (p.lab.item.name, p.lab.to) == ("Barbarian", 3)
+
+
 def test_a_skipped_lab_item_makes_way_for_the_next(gd):  # noqa: F811
     p = plan(from_export(village({4000000: [(1, 1)], 26000002: [(1, 1)]}), gd), gd,
              {"gold": 10**6, "elixir": 10**6, "dark": 10**5}, 2, skip=frozenset({"Barbarian"}))

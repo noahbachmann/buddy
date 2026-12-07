@@ -17,7 +17,7 @@ Dev 12-06: full gold and elixir still raid for dark); after 3 unreadable offers 
 before the rewards (full storages take nothing); `BUDDY_FARMER_SELL_FULL=on`: a season resource that doesn't fit is
 sold for gems (Dev 2026-12-03), off: left for later; the Town Hall only with Dev's yes: asked on Telegram per TH once
 the village is done at its TH (`planner.th_waits`, Dev 2026-12-06: every building but traps and walls at its count
-and top level, the heroes, the farming army's troops and spells, ≥ 90 % of the research time), `townhall.json`; a
+and top level, the heroes, the farming army's troops and spells at the lab built now, ≥ 90 % of the research time), `townhall.json`; a
 yes given ahead (`BUDDY_FARMER_TH_YES`) waits for the same.
 
 ## Modules (`buddy_farmer/`)
@@ -289,7 +289,9 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   spends a Hammer item (never), the green right one the resource; after it the window stays as "Upgrading …" with
   Finish Now (gems) in Confirm's place: only its X. Tapping the Laboratory building instead gives a bar (Info,
   Boost: a potion item, Upgrade, Research) and a card grid (troops, spells, dark spells, dark troops, sieges, super
-  troops) scrolled sideways: not used. Lab 6 at TH8: Dragon 3 (its cap at TH8), Rage 5, Poison 2.
+  troops) scrolled sideways: not used. Lab 6 at TH8: Dragon 3 (its cap at TH8), Rage 5, Poison 2. A level's
+  `LaboratoryLevel` is the lab it needs: research is capped by the lab built now, not the TH's top lab (12-07, TH9 at
+  lab 6: Poison 2 and Dragon 3 are maxed until lab 7).
 - A building's footprint needs ~85 px of plain grass at full zoom-out; a one-tile window found the gaps between
   buildings inside the walls first (TH8's tray Barracks never fitted).
 - The phone is shared and can be touched (12-01 13:04: Home, then another app from the dock, no ssh session): the
