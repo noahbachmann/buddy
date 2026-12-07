@@ -341,10 +341,12 @@ gar_ear     = [6, 3];         // bolt ears: out from the walls, thickness (on th
 gar_slot    = [[card_yc - 13.5, card_yc + 32.7], tray_top + 1.5];   // y range, bottom (z): 1.5 under the foot on an empty tray
 gar_bolt_z  = [112, 136];     // 2 front and 2 back: inside the box clear of the cards, borders and the pusher's bar
 // MG90S on the stop's axis inside the box, behind the cards, shaft to the left (-X), body hanging down; held by two
-// arms from the back wall (case) ⚠️ measure
-servo_body  = [22.8, 12.2, 22.7];   // length (Z), width (Y), top face .. bottom (X)
-servo_tabs  = [32.5, 2.5, 6.8, 27.8];   // span, thickness, top face .. tabs' top face, hole spacing
-servo_shaft = 5.9;            // shaft centre from the body's near end
+// arms from the back wall (case). Sizes from Dev's model (ws90mgs_real.stl, 2026-12-07; Dev's caliper agrees: 32 × 12 ×
+// 32, box 22 + boss 6 + spline 4). "Top face" = the gear boss's top (the horn sits on it); the boss (14.75 long from the
+// shaft's end, 5.4 high) is drawn as the full box: an envelope, never smaller than the servo
+servo_body  = [22.75, 12, 28.2];   // length (Z), width (Y), top face .. bottom (X): box 22.8 + boss 5.4
+servo_tabs  = [32.3, 2.7, 7.4, 27.5];   // span, thickness, top face .. tabs' top face, hole spacing (Ø2, a slit to the end)
+servo_shaft = 6.0;            // shaft centre from the body's near end
 servo_top   = 4.5;            // the stop's hub face .. the servo's top face (horn and spline)
 stop_axis   = [-25, gar_top - 12];   // (y, z): open, everything over the cards' y range clears a full pile (lib asserts)
 stop_open   = -90;            // rotation about X, open: the bar stands up in front of the axis

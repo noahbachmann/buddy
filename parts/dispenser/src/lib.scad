@@ -1099,7 +1099,7 @@ module lev_mount(lx, x0, gyb) let(r = lev_ring_x(lx), yf = lev_y - servo_body[1]
   union() {
     translate([0, 0, lev_ring[0]]) linear_extrude(ring_t)
       polygon([[r[0], yf], [r[1], yf], [r[1], lev_back[0] + 1], [r[0] - d, lev_back[0] + 1]]);
-    box([x0, r[1]], lev_back, [lev_ring[0] + 0.01, slide_z]);
+    box([x0, r[1] - 1], lev_back, [lev_ring[0] + 0.01, slide_z]);   // 1 short of the ring's end: no coplanar end faces
     box([x0, r[1]], [gyb - 1, lev_back[1]], [slide_z - wall_t + 0.01, slide_z]);
   }
   box(pm(lev_bc(lx), servo_body[0] / 2 + servo_clr), pm(lev_y, servo_body[1] / 2 + servo_clr), [lev_ring[0] - 1, lev_ring[1] + 1]);

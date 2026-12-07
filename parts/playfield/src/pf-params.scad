@@ -33,7 +33,7 @@ pf_apron_w  = card[1] + 2 * (pf_lane_clr + pf_guide[0]) + 2;   // apron per lane
 // slider: turned one way the pad comes out under the frame (pick, carry), the other way the frame comes out past the
 // pad and peels the card off (release, idle: the pad stays clean). The card's top stays at the contact plane (z 0)
 // either way.
-pf_reach    = 50;            // axis .. pad centre
+pf_reach    = 54;            // axis .. pad centre: the grip servo (28.2 long with its gear boss) behind the ring, 2 off the hub
 pf_gel      = [15, 2];       // gel pad: square side, thickness ⚠️ the sheet (washable PU "nano" gel tape)
 pf_pad_b    = 2;             // pad slider's block over the gel
 pf_ring     = [3.5, 5];      // stripper frame round the pad: ring width (the rocker stays over its window), height (its guide in the foot's bore)

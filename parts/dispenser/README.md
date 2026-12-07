@@ -242,9 +242,9 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
   left of it (in the garage), never in it, so the stop turns with a pile on either side. Open, everything over the
   cards' y range is above a full pile going in.
 - **Servo:** MG90S inside the box behind the cards, shaft to the left on the stop's axis, body hanging down
-  (x 11.5…34.2, y −31.1…−18.9, z 111.6…134.4). Its tabs rest against two arms from the back wall (case, x 15.3…18.3,
-  M2 pilots at z 109.09 / 136.89). The horn's arm sits in a pocket in the stop's hub (pointing up), pressed in; no
-  centre screw: the left wall, 2 off the stop, keeps it on the spline ⚠️ (horn and body from the data sheet: check).
+  (x 11.5…39.7, y −31…−19, z 111.74…134.49: box and gear boss, from Dev's model `ws90mgs_real.stl`, 2026-12-07). Its tabs rest against two arms from the back wall (case, x 15.9…18.9,
+  M2 pilots at z 109.37 / 136.87). The horn's arm sits in a pocket in the stop's hub (pointing up), pressed in; no
+  centre screw: the left wall, 2 off the stop, keeps it on the spline ⚠️ (the horn's height: check).
 - **Drive (#124, a servo instead of a 4023 + rack, Dev 2026-12-04):** an MG90S hangs under the garage floor, shaft up
   at (x −44.75, y −11.9), body to +X (x −50.65…−27.85, y −18…−5.8, z 66.6…89.3). A **lever** (PETG, 42 mm shaft → pin,
   4 thick, z 93.79…97.79, 0.5 under the floor) sits on its horn: the horn's arm presses into a pocket in its underside,
@@ -834,8 +834,8 @@ them, `case_add()` / `box_cuts()` have to stop adding them, or they're added twi
   divider:** 2× Ø3.4 at (y, z) = (−148, 73), (−148, 87) for border H, counterbored Ø6.4 × 1.4 from its right face.
 - Keep free for the camera: the bed has a window at x 10…46, y −61.9…−43.9 (between the back edge of the card and the first belt).
 - **Hold (#115):** window in the left wall y −140…−31.5, z 101.29…140.49; 4× Ø3.4 through the left wall at (y, z) =
-  (−151, 112), (−151, 136), (−8.9, 112), (−8.9, 136); 2 arms for the servo from the back wall, x 15.3…18.3,
-  y −31.1…−4.5, z 105.24…111.29 and 134.69…140.74, M2 pilots Ø1.7 at (y −25, z 109.09 / 136.89); the servo's cable
+  (−151, 112), (−151, 136), (−8.9, 112), (−8.9, 136); 2 arms for the servo from the back wall, x 15.9…18.9,
+  y −31…−4.5, z 105.47…111.44 and 134.79…140.77, M2 pilots Ø1.7 at (y −25, z 109.37 / 136.87); the servo's cable
   slot through the back wall, x 20…25, z 97.29…106.29, H's back border notched to y −9 under it.
 - **Ribbon ties** (#113): 2 tie pairs through the left rail at y −45 and −10 (since the bay moved behind the box;
   before: y −45, −100, −140).
@@ -900,8 +900,8 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
   39 mm would need ~0.75 m/s): the pile falls right edge first, its left edge sliding down the stop. H's leaning
   borders and the right gate's wedge should square it; **cardboard test first** (a pile on a plate ~39 mm over the
   table between two walls, plate pulled out sideways against a ruler). Same for the normal stack drop, now 39 mm. The
-  stop's bar gives a few tenths under the pile's push out of its plane (3 mm PLA); the MG90S's body, tabs and horn are
-  data-sheet values, and the left wall keeping the stop on the spline needs the horn's real height; the comb's middle
+  stop's bar gives a few tenths under the pile's push out of its plane (3 mm PLA); the MG90S's body and tabs are from Dev's
+  model (2026-12-07), and the left wall keeping the stop on the spline needs the horn's real height; the comb's middle
   tines are cantilevered 71 mm from the tray's root (the outer edges ride on the borders). The open stop stands up to
   z ~234, 47 over the box top. Cables: the servo's slot passes a JR plug on edge (~7.6 × 3.5, not measured) and its
   lead is taken as ~250 mm (extensions in the BOM).

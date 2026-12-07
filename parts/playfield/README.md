@@ -23,7 +23,7 @@ names (`pf-params.scad`).
           ║                           ║                                   ║   ┌──── hold garage ────┐ box
           ║ post                      ▓ mount + servo                     ║   │                     │
   z 65    ║ ══════════ field (mat 240) ══ foot ══ grip servo ═ pad ═ card ══╫═══╪═ apron ══ belts ════╪═▶
-  z −40   ║ table                       └ hub on the horn   (reach 50)    ║   └ the take tunnel 32.8 high
+  z −40   ║ table                       └ hub on the horn   (reach 54)    ║   └ the take tunnel 32.8 high
        x −446                       x −349.5 … −109.5 mat          x −89 garage            x −3
 ```
 
