@@ -9,10 +9,14 @@ Exports the placed pieces from assembly.scad and intersects:
 - the stop (5 angles) with the fixed parts, the tray in and out, and a pile on it in either place: the stop turns in
   its own plane, so a pile on either side never meets it;
 - a full pile on H with the tray out and the stop closed;
+- the stack (#133): the held pile stays in its pocket (stop closed on its right, the garage's posts on its left) while
+  the tray slides out under it and back, with the lift's pile pushed onto the tray out: the pocket pile against the
+  tray at every position, the stop closed, the garage and its posts, and the pushed pile; >= hold_on of it on the tray out;
 - the tray's servo lever (#124) at each tray position with the fixed parts (its pin through the garage floor's arc
   slot), the tray there (the pin in its slot) and the pile on it; the servo and its mount (garage) with everything.
 Exit 1 on any overlap. Self-tests: pile H 2 mm taller hits the tray out, the tray 2 mm past home hits the garage, the
-pile out 1 mm further left hits the closed stop, the lever 4° past out hits the tray (its slot ends there).
+pile out 1 mm further left hits the closed stop, the lever 4° past out hits the tray (its slot ends there), the
+pocket pile 1 mm further left hits the posts.
 """
 
 from __future__ import annotations
@@ -56,7 +60,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
         p = {k: param(tmp, k) for k in ["push_lift", "lift_min", "tray_top", "pile_max", "divider_x", "card_x0",
-                                         "belt_top", "tray_stroke"]}
+                                         "belt_top", "tray_stroke", "hold_x[0]", "hold_on"]}
         card = [param(tmp, "card[0]"), param(tmp, "card[1]")]
         card_y0 = param(tmp, "card_yc - card[1] / 2")
 
@@ -71,6 +75,10 @@ def main() -> int:
         def held(t: float) -> m3.Manifold:   # the pile on the tray, where the pusher leaves it
             x1 = p["divider_x"] - (1 - t) * p["tray_stroke"]
             return box([x1 - card[0], card_y0, p["tray_top"]], [x1, card_y0 + card[1], p["tray_top"] + p["pile_max"]])
+
+        def pocket(dx: float = 0) -> m3.Manifold:   # the held pile in its pocket (it stays while the tray moves)
+            x0 = p["hold_x[0]"] + dx
+            return box([x0, card_y0, p["tray_top"]], [x0 + card[0], card_y0 + card[1], p["tray_top"] + p["pile_max"]])
 
         def pile_h(extra: float = 0) -> m3.Manifold:
             x0 = p["card_x0"]
@@ -100,6 +108,13 @@ def main() -> int:
             check(f"stop {a}", ms, {**fixed, "tray in": trays[0], "tray out": trays[1.0],
                                      "pile in": held(0), "pile out": held(1)})
         check("pile H (full)", pile_h(), {"tray out": trays[1.0], "stop closed": stops[0]})
+        # stack (#133): the pocket pile over the tray at every position, the stop closed, the pushed pile on the tray out
+        for t, mt in trays.items():
+            check(f"pocket pile, tray {t}", pocket(), {**fixed, f"tray {t}": mt, f"lever {t}": levers[t], "stop closed": stops[0]})
+        check("pocket pile", pocket(), {"pile pushed onto the tray out": held(1)})
+        share = (p["hold_x[0]"] + card[0] - trays[1.0].bounding_box()[0]) / card[0]   # the tray out's left end
+        if share < p["hold_on"] - 1e-6:
+            hits.append((f"pocket pile on the tray out: {share:.0%} < {p['hold_on']:.0%}", 1.0))
         for n in ["hold-garage", "hold-tray-servo"]:   # the servo and its mount under the floor (#124)
             check(n, fixed[n], {k: v for k, v in fixed.items() if k not in ("hold-garage", "hold-tray-servo")})
         check("tray servo", fixed["hold-tray-servo"], {"hold-garage": fixed["hold-garage"]})
@@ -108,11 +123,12 @@ def main() -> int:
             "tray 2 mm past home vs garage": (piece("hold-tray", tray=-2 / p["tray_stroke"]) ^ fixed["hold-garage"]).volume(),
             "pile out 1 mm further left vs stop closed": (held(1 - 1 / p["tray_stroke"]) ^ stops[0]).volume(),
             "lever 4° past out vs tray out": (piece("hold-lever", tray=1, lev_da=4) ^ trays[1.0]).volume(),
+            "pocket pile 1 mm further left vs the posts": (pocket(-1) ^ fixed["hold-garage"]).volume(),
         }
     bad = [(n, v) for n, v in hits if v > 1e-3]
     for n, v in bad:
         print(f"{n}: {v:.2f} mm³")
-    print(f"{len(hits)} pairs, {len(bad)} overlapping; canaries: " + ", ".join(f"{k} {v:.0f} mm³" for k, v in canaries.items()))
+    print(f"{len(hits)} pairs, {len(bad)} overlapping; held pile on the tray out {share:.0%}; canaries: " + ", ".join(f"{k} {v:.0f} mm³" for k, v in canaries.items()))
     return 1 if bad or min(canaries.values()) < 1 else 0
 
 

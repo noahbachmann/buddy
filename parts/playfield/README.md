@@ -36,7 +36,7 @@ names (`pf-params.scad`).
 | Lanes | 3 × 3 guides along each card edge (0.5 off), 45° lead-in on their inner top edge, from 20 out on the mat to the apron's end |
 | Deck | right behind the hand dispenser, y +154.4 (`pf_pi_bay = false`, the proposal: the Pi under the field). With #113's Pi bay between them (`pf_pi_bay = true`): +221 |
 | Frame | 4 posts (2020), Y beams at z 193.2 … 213.2 (MGN12 on top), the bridge on their blocks (z 226.2 … 246.2); footprint 419.5 (X) × 386.5 (Y), 286 tall over the table; the arm sticks up to 383 over the table at its highest |
-| Travel | the head's axis x −366.25 … −81.75 (bury's slide), y −155.5 … 75.8; Z stroke 105 (contact plane 65.49 on a card on the field … 170.5: a carried card 4 over the deck's upper frame, the highest thing under the travel) |
+| Travel | the head's axis x −372.83 … −85.75 (bury's slide), y −159.45 … 75.8; Z stroke 105 (contact plane 65.49 on a card on the field … 170.5: a carried card 4 over the deck's upper frame, the highest thing under the travel) |
 
 ⚑ **Fixed raised rails on 4 posts, not legs on floor rails** (Dev's sketch). A floor rail between the field and the
 dispensers would cross the card exits. One beyond the dispensers would make the bridge ~550 long and over 230 tall.
@@ -95,7 +95,7 @@ Lowering the recycle input would shorten everything.
 | **take** (both) | down outside the garage, in at 3 over the card, pick, out with the card until it clears the garage, up | card centre x −88.9 (pushed out until it leaves the belts), axis −138.9 |
 | **put back** (deck) | in with the card at 3 over the belts, set down, out | pad as far in as the mount clears the deck's garage by 2 (pad x −73): 16 of the card on the belts |
 | **recycle** (deck) | over the upper roller at travel height, down until the card is 1 over its belts, release | card centre x −45.5, between the shelves (±0.5) |
-| **bury** (#127) | down into the hold's open garage onto its pile (tray in), the card 2 left of the box's left wall; slide 6.5 +X through the wall's window onto the pile's footprint; release, up | the garage has no roof and a slot in its rear wall where the head's hub, servo and mount come down; checked from the empty tray (the lowest), canary: the head 2 to the front meets the slot's edge |
+| **bury** (#127) | down into the hold's open garage onto its pile (tray in), the card 2 left of the box's left wall; slide 6.5 +X through the wall's window onto the pile's footprint; release, up | the garage has no roof; the head's hub comes down over the garage's left part, clear of its rear wall (#133 made the garage 21 longer: the slot in the rear wall is gone); the card is set down over the pocket's 2.5 mm posts and drops the rest onto an empty tray; checked from the empty tray (the lowest), canary: the card 1 lower meets the posts |
 | mat | anywhere on the mat at 0° and 90°, cards to its edges | |
 
 Run it after any change here or in a dispenser:

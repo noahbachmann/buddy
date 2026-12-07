@@ -1013,6 +1013,11 @@ h_face_back  = card_yc + card[1] / 2 + 0.5 + (slide_z - h_bord_z[0]) * stop_lean
 
 assert(h_face_front - tray_yf >= 1 && tray_yb - h_face_back >= 1, "tray: its edges don't ride on H's borders");
 assert(tray_x[0] + max(tab_len, lev_tongue) <= lw_out - 1, "tray: tabs or the lever's slot leave the garage");
+assert(hold_x[1] - tray_x[0] >= card[0] * hold_on, "tray out: less than hold_on of the held pile on it");
+assert(min([for (a = post_ys, b = slot_ys) abs(a - b)]) >= slot_w + 2, "tray: post slot and comb slot too close");
+assert(min(post_ys) - slot_w / 2 >= tray_yf + 3 && max(post_ys) + slot_w / 2 <= lev_slot(tray_stroke)[0] - 2,
+       "tray: post slots into the front edge or the lever's slot");
+assert(post_x[0] - (tray_top + post[2] - slide_z) - 1 >= gar_x[0] + 1, "posts: foot past the garage's rear wall");
 assert(tray_x[0] - tray_stroke + tab_len < gar_x[0] + tab_len + gar_rear + eps, "garage too short");
 assert(lev_back[1] <= back_out - 0.5 + eps && tray_tyb <= gar_y[1] - 0.5, "lever: mount behind the box, or the slot's corner");
 assert(tray_lx - tray_stroke / 2 - lev_w / 2 >= gar_x[0] && lev_ring_x(tray_lx)[0] - (lev_back[0] - lev_y) * 2 >= gar_x[0] - wall_t
@@ -1038,6 +1043,12 @@ module tray(t = 0) translate([tray_dx(t), 0, 0]) difference() {
   box(pm(tray_px, lev_pin / 2 + lev_play[0]), lev_slot(tray_stroke), [tray_bot - 1, tray_top + 1]);
   // slots: right edge .. 2 left of the stop when out
   for (y = slot_ys) box([stop_x[0] - 2, tray_x[1] + 1], pm(y, slot_w / 2), [tray_bot - 1, tray_top + 1]);
+  // the garage's posts (#133): slots open at the left end, to 1 past the posts with the tray in; 45° lead-ins
+  for (y = post_ys) {
+    box([tray_x[0] - 1, post_x[1] + tray_stroke + 1], pm(y, slot_w / 2), [tray_bot - 1, tray_top + 1]);
+    translate([tray_x[0], y, tray_bot - 1]) linear_extrude(tray_t + 2)
+      polygon([[-1, -slot_w / 2 - 2], [1.5, -slot_w / 2 + 0.01], [1.5, slot_w / 2 - 0.01], [-1, slot_w / 2 + 2]]);
+  }
   // right edge: 0.5 chamfer on top (the pile steps down onto it from the divider)
   translate([tray_x[1], tray_yf - tab_w - 1, tray_top]) rotate([-90, 0, 0]) linear_extrude(tray_yb - tray_yf + tab_w + 2)
     polygon([[eps, -eps], [-0.5, -eps], [eps, 0.5 + eps]]);
@@ -1128,7 +1139,14 @@ module hole_yx(x, z, d, y0, y1) translate([x, y1, z]) rotate([90, 0, 0]) linear_
 // Garage: floor, walls, roof, rear wall, the rail over the tray's tabs; its open end on the left wall's outer face,
 // 4 bolts through ears and the wall; the tray's servo on a mount under the floor, the lever's arc slot through it.
 // Prints on its rear wall (+X up): walls and rail grow straight up, ears get 45° backs.
-module garage() difference() {
+module garage() union() {
+  garage_shell();
+  // posts (#133): hold the held pile's bottom card while the tray slides in under it; 45° left face (print: underside)
+  for (y = post_ys) let(pt = tray_top + post[2])
+    translate([0, y + post[1] / 2, 0]) rotate([90, 0, 0]) linear_extrude(post[1])
+      polygon([[post_x[1], slide_z - 1], [post_x[1], pt], [post_x[0], pt], [post_x[0] - (pt - slide_z) - 1, slide_z - 1]]);
+}
+module garage_shell() difference() {
   x0 = gar_x[0] - wall_t; x1 = lw_out;
   rz = tray_top + rail[1];
   union() {
@@ -1145,7 +1163,6 @@ module garage() difference() {
   box([gar_x[0], x1 + 1], [tray_yf - 0.5, gar_y[1]], [slide_z, gar_top]);
   box([gar_x[0], x1 + 1], gar_y, [rz + rail[0], gar_roof[1] + 1]);
   lev_floor_slot(tray_lx, tray_stroke);
-  box([gar_x[0] - wall_t - 1, gar_x[0] + 1], gar_slot[0], [gar_slot[1], gar_roof[1] + 1]);   // the head's slot (bury, #127)
   // bolts through the ears (vertical in print)
   for (y = gar_bolt_y, z = gar_bolt_z) translate([x1 - gar_ear[1] - 1, y, z]) rotate([0, 90, 0]) cylinder(d = screw_clear, h = gar_ear[1] + 2);
 }

@@ -327,18 +327,25 @@ servo_clr   = 0.3;            // servo body in its mount's ring, per side
 ring_t      = 3;              // the mount's ring over the servo's tabs (M2 up into it), on a back wall to the floor
 tab_w       = 5;              // hold-down tabs at the tray's left end, out to the front
 tab_len     = 10;
-tray_x0     = lw_out - 1 - max(tab_len, lev_tongue);   // tray's left end, out: just its tabs and the lever's slot
-                              // left of the wall (-15). The tray and garage are 86 long: the pile's 70.5 stroke + 15.5
+// The tray is the floor of every stack (#133, Dev 2026-12-07: a pile pushed off the divider into H lands sloped): the
+// held pile stays in a pocket in the garage while the tray slides out under it (the stop closed holds it) and back in
+// (two posts at its left edge hold it). Only the bottom card feels the tray, so posts as high as the stop's fingers
+// are deep do: no wall, which would cut the bury's card (set down 2 left of the box wall, over the pocket's left end)
+hold_on     = 0.55;           // Dev: at least this much of the held pile's length stays on the tray out
+hold_x      = [stop_x[0] - 0.5 - card[0], stop_x[0] - 0.5];   // the held pile in the pocket (as on the tray in)
+tray_x0     = hold_x[1] - card[0] * hold_on - 1;   // tray's left end, out (-36.1): 56 % of the pile on it. In, it
+                              // sticks out 41 left of the pocket, under the garage's floor-level tunnel
+post        = [3, 3, 2.5];    // posts: x, y, over the tray top; their left face 45° (prints as a 45° underside)
+post_x      = [hold_x[0] - 0.5 - post[0], hold_x[0] - 0.5];
+post_ys     = [card_yc - 39.5, card_yc + 15];   // near the cards' front, and between the stop's slots clear of the lever's
+                              // slot (the tray's back-left corner): 54.5 apart, the pile can't turn about one
 rail        = [3, 0.2];       // rail over the tabs (garage front wall): height, play over the tab
 // garage: walls 3, its open end on the left wall's outer face, bolted through it (nuts inside the box)
 gar_top     = tray_top + pile_max + 1.5;   // inside: over a full pile
 gar_rear    = 0.5;            // tray in .. the rear wall
 gar_ear     = [6, 3];         // bolt ears: out from the walls, thickness (on the left wall)
-// Bury (#127): the playfield's head comes down into the open garage to set a card onto the pile on the tray in. Its
-// hub, servo and mount sit over the rear wall then and the foot crosses it 2 over the card, so the rear wall has a slot
-// across the head's section there (y -12.5 .. +31.7 off the lane, the arm the back end; its lowest z 107: playfield
-// check_reach), 1 clear each side, open to the top
-gar_slot    = [[card_yc - 13.5, card_yc + 32.7], tray_top + 1.5];   // y range, bottom (z): 1.5 under the foot on an empty tray
+// Bury (#127): the playfield's head comes down into the open garage to set a card onto the held pile. Since the tray
+// got longer (#133) its hub sits over the garage's tunnel, clear of the rear wall: the rear wall's slot is gone
 gar_bolt_z  = [112, 136];     // 2 front and 2 back: inside the box clear of the cards, borders and the pusher's bar
 // MG90S on the stop's axis inside the box, behind the cards, shaft to the left (-X), body hanging down; held by two
 // arms from the back wall (case). Sizes from Dev's model (ws90mgs_real.stl, 2026-12-07; Dev's caliper agrees: 32 × 12 ×

@@ -120,9 +120,11 @@ pf_head_px  = pf_wall_x[1];  // head's +X extent from the axis over a garage's f
 pf_put_x    = pf_garage[1] - 2 - pf_head_px + pf_reach;       // put back: pad as far in as the head clears the deck's garage
 pf_recyc_x  = (dk_up_xout + dk_up_xin) / 2;                   // recycle: the card's centre between the upper drums
 pf_bury_off = 2;                                              // bury (#127): set down this far left of the box's left wall,
-pf_bury_x   = gar_x[1] - pf_bury_off - card[0] / 2;           //   onto the pile on the tray in (the head's hub over the
-pf_bury_dx  = divider_x - tray_stroke - (gar_x[1] - pf_bury_off);   // garage's rear wall slot), then slid +X through the
-                                                              //   wall's window onto the pile's footprint (right edge x 1.5)
+pf_bury_x   = gar_x[1] - pf_bury_off - card[0] / 2;           //   onto the held pile in its pocket (the head's hub over
+pf_bury_dx  = divider_x - tray_stroke - (gar_x[1] - pf_bury_off);   // the garage's tunnel, #133), then slid +X through
+                                                              //   the wall's window onto the pile's footprint (right edge x 1.5)
+pf_bury_z   = tray_top + post[2] + 0.5;   // the card's underside at the bury, lowest: over the pocket's posts (#133); on
+                                          // an empty tray it drops the last 3 when let go
 // Card centres the head must reach: upright (foot at 0°) on the mat and at every dock; exhausted (90°) on the mat.
 pf_cx       = [[pf_mat_x[0] + card[0] / 2, pf_bury_x], [pf_mat_x[0] + card[1] / 2, pf_mat_x[1] - card[1] / 2]];
 pf_cy       = [[min(pf_mat_y[0] + card[1] / 2, pf_lanes[0]), max(pf_mat_y[1] - card[1] / 2, pf_lanes[1])],

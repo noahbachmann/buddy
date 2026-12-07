@@ -153,15 +153,17 @@ turned, the cable parts and the hold. It also holds bought parts as stand-ins (m
   bench).
 - **Push:** lift plate top to **z 105.49** (`push_lift` = divider top + 1). The plate travels **73.5 mm** (x 145.5 → 72,
   ~9.2 screw turns; the first 2.5 mm reach the pile), stepping down 1 mm from the lift onto the divider; at the end it stands on the divider and the
-  pile lies at x 5.5…72, fully over H's chute, and drops. Then back home with the lift still up: a 1.5 mm chamfer on the
+  pile lies at x 5.5…72 on the hold's tray out, fully over H's chute (#133: the tray is out for every push). Then back home with the lift still up: a 1.5 mm chamfer on the
   plate's return side ramps it back over the lift's edge. Then lower the lift.
 - **Direction:** the TR8x8 is right-handed. Which way "positive steps" turn depends on the wiring: set DIR in the firmware.
-- **Into H:** the pile leaves the divider at x 5.5…72 and drops 39 mm (z 105.5 → H's top at ~66; 30 before the hold raised the divider ⚠️). Pile H has borders like
+- **Into H:** the tray pulls back from under the pile (the stop holds it) and it drops 38 mm (z 104 → H's top at ~66).
+  Pushed off the divider straight into H it landed sloped (Dev's test, 2026-12-07, #133): it tips once its centre
+  passes the edge. Pile H has borders like
   pile B: front and back (left wall to the divider, z 65.09…96: from 0.4 under the belt top, so no card slides out
   under them to the front or back) with inner faces 0.5 mm off the cards at the bottom, leaning out ~10° by 5.3 mm
   to the top (the back one solid to the back wall, the front one the slide-in `border-h`); on the divider side, a wedge on the right gate from its
   inner face (x 67.5, z 69.6) up to the divider's top edge. It leads the pile 4.5 mm to the left, onto the belts
-  between the gates. ⚠️ Test with a real pile; if it lands skewed, try a slower push first.
+  between the gates.
 
 ## Lift
 
@@ -198,10 +200,15 @@ turned, the cable parts and the hold. It also holds bought parts as stand-ins (m
 
 ## How the hold works (#115)
 
-One pile (mostly the graveyard, sometimes the hand) waits on a **tray** in a **garage** on the left wall's outer
-face, over the roller. Out over H at the push height, the tray takes the lift's pile from the pusher, or drops its own
-pile onto H while the **stop** holds it back. (First drawn behind the back wall; moved to the left on Dev's word,
-2026-12-03: nothing sticks out the back now.)
+One pile (mostly the graveyard, sometimes the hand) waits in a **pocket** in a **garage** on the left wall's outer
+face, over the roller, on a **tray**. Out over H at the push height, the tray takes the lift's pile from the pusher,
+or drops a pile onto H while the **stop** holds it back. (First drawn behind the back wall; moved to the left on Dev's
+word, 2026-12-03: nothing sticks out the back now.)
+
+**The tray is the floor of every stack (#133, Dev 2026-12-07):** a pile pushed off the divider into H tips once its
+centre passes the edge (at any speed) and lands sloped, held diagonally by the 67.5 chute. A floor pulled out from
+under a held pile drops it flat (Dev's cardboard test). So B goes onto the tray and drops from there, while the held
+pile stays in its pocket: the tray slides out under it and back.
 
 ```
   seen from the front (−Y), tray out
@@ -209,32 +216,37 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
   z 140 │                 open on top                 │ ┊ ┃         ║ ┌ servo behind ┐       ┃
         │                                             │ ┊ ┃         ║   pile on the tray x 5.5…72
   z 104 │ ═══ tray (tab under the rail) ══════════════════════════════╪═ comb, slots open at its right edge ══┃
-  z 101 └──── floor ──────────────────────────────────┘ ┊ ┃ window  ║ pile H (≤ 35 mm) under it         ┃
+  z 101 └──── floor ──────────▲ post ───────────────┘ ┊ ┃ window  ║ pile H (≤ 35 mm) under it         ┃
          └ MG90S under the floor, shaft up: its lever's pin up through the floor into a slot in the tray (#124)
-  x −89                                          x −3 ┊ 0  2  5                                     71 72
+  x −110                    −68.5…−65.5 (posts)  x −3 ┊ 0  2  5                                     71 72
+                 the held pile's pocket: x −65 … 1.5, between the posts and the stop; the tray out from −36
 ```
 
-- **Sequences** (table, #116). *Swap*: feed H → B until H is empty (all of the active pile on the lift); stop closed,
-  tray out, tray in: the held pile drops onto H; stop open, tray out; lift to the push height, push; pusher home,
-  lift down; tray in with the new pile. *Bury* (a card into the graveyard, no swap, #127): tray in, the playfield's
+- **Sequences** (table, #116). *Stack* (B onto H, #133): stop closed; tray out (the stop holds the held pile, the
+  tray slides out under it); lift to the push height, push B onto the tray; pusher home, lift down; tray in: the stop
+  holds B, which drops flat onto H, and the posts hold the held pile while the tray slides back under it. *Swap*: feed
+  H → B until H is empty (all of the active pile on the lift); stop open, tray out (the held pile rides over H); stop
+  closed, tray in: it drops onto H; stop open, tray out; lift to the push height, push; pusher home, lift down; tray
+  in with the new pile (it rides into the pocket). *Bury* (a card into the graveyard, no swap, #127): tray in, the playfield's
   head (#95) comes down into the open garage, sets the card on the pile 2 left of the box's left wall, slides it 6.5
   +X through the wall's window onto the pile's footprint (right edge x 1.5) and lets go.
 - **Push height raised for it:** the pusher pushes at one height only (its carriage pivots on the screw, the guide
   ridge stops it lifting). So the divider block goes up to z 104.49 = belt top + a full pile (35) + 1 + the tray
-  (2.5) + 0.5, and the pusher, borders and case moved up 8.45 with it. A full pile on H fits under the tray out;
-  `stack(B onto H)` now drops 39 mm instead of 30 ⚠️.
-- **Tray** (PLA, 86 × 107.5, 2.5 thick): top at z 103.99, 0.5 under the divider top, its right edge (x 71,
+  (2.5) + 0.5, and the pusher, borders and case moved up 8.45 with it. A full pile on H fits under the tray out.
+  Every drop onto H (stack and swap) comes off the tray: 38 mm, flat.
+- **Tray** (PLA, 107.1 × 107.5, 2.5 thick): top at z 103.99, 0.5 under the divider top, its right edge (x 71,
   chamfered) 0.5 off the right gate's wedge: the pushed pile steps down onto it, never into its edge. Slides along X,
   **stroke 70.5**: right edge x 71 out … 0.5 in (1.5 left of the stop; the pile, 1 over the edge, 0.5 off it). Out, its
   front and back edges ride on H's borders, both cut down to z 101.29 (front edge y −139.5 over border H's ledge, whose
   face is at −138.06 there; back edge y −32 over the back border, face −33.74); in, on the garage floor. A tab at its
-  left end under the garage's front rail (0.2 play) holds it down. **Length 86:** out, it reaches from x 71 through the wall's window
-  to −15, 12 into the garage: just its tabs and the lever's slot (11) + 1, since the lever's pin must stay in the
-  garage. In, it moves 70.5 left: the garage is 86 inside. Nothing fixed sits in H's chute, which would catch
-  a falling pile.
+  left end under the garage's front rail (0.2 play) holds it down. **Length 107.1** (#133): out, it reaches from x 71
+  through the wall's window to −36.1, so 57 % of the held pile (x −65…1.5) stays on it (Dev: at least 55 %, `hold_on`);
+  the rest hangs 2.7 over the garage floor. In, it moves 70.5 left to −106.6: the garage is 104 inside. Nothing fixed
+  sits in H's chute, which would catch a falling pile.
 - **Comb:** 3 slots along X (y −115.9, −85.9, −55.9, 5 wide), open at the right edge, to x 0 (out). The stop's fingers
   (3 wide) reach 1.5 under the tray top into them: a card (0.5) can't slip under the stop, and the tray moves either
-  way with the stop closed. The pushed pile slides along the slots, not across them.
+  way with the stop closed. The pushed pile slides along the slots, not across them. Two more slots (y −125.4,
+  −70.9), open at the **left** end with 45° lead-ins, let the garage's posts through.
 - **Stop** (PLA): a bar (y −130.4…−38, 1.5 over the tray top, 6.5 high) with the fingers, a strut and a hub, in the
   plane x 2…5 (0.5 left of the pushed pile). It **turns in its own plane** about an axis along X at (y −25, z 128.49),
   like a car-park barrier: closed, the bar lies along the cards' left edges; open (90°), it stands up in front of the
@@ -245,35 +257,38 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
   (x 11.5…39.7, y −31…−19, z 111.74…134.49: box and gear boss, from Dev's model `ws90mgs_real.stl`, 2026-12-07). Its tabs rest against two arms from the back wall (case, x 15.9…18.9,
   M2 pilots at z 109.37 / 136.87). The horn's arm sits in a pocket in the stop's hub (pointing up), pressed in; no
   centre screw: the left wall, 2 off the stop, keeps it on the spline ⚠️ (the horn's height: check).
+- **Posts** (#133, in the garage): 2 posts on the floor at the held pile's left edge (x −68.5…−65.5, 0.5 off the
+  pile; y −125.4 and −70.9, 3 wide), 2.5 over the tray top, through the tray's left slots. The tray's friction drags
+  only the bottom card, so a post as high as 5 cards holds the pile as the stop's 8 mm bar does on the other side; a
+  wall instead would cut the bury's card (set down over the pocket's left end) and print as a 130 mm bridge. 45° left
+  face (the underside in print). A card buried onto an empty tray is set down over them and drops the last 3 mm.
 - **Drive (#124, a servo instead of a 4023 + rack, Dev 2026-12-04):** an MG90S hangs under the garage floor, shaft up
-  at (x −44.75, y −11.9), body to +X (x −50.65…−27.85, y −18…−5.8, z 66.6…89.3). A **lever** (PETG, 42 mm shaft → pin,
+  at (x −65.83, y −11.8), body to +X (x −71.83…−49.08, y −17.8…−5.8, z 61.09…89.29). A **lever** (PETG, 42 mm shaft → pin,
   4 thick, z 93.79…97.79, 0.5 under the floor) sits on its horn: the horn's arm presses into a pocket in its underside,
   no centre screw (the floor keeps it on the spline, as the stop's). A Ø4 **pin** on its end goes up through an **arc
-  slot** in the floor (5 wide) into a **slot along Y** in the tray's back-left corner (x −15…−4 out, y −56.2…−32.4,
+  slot** in the floor (5 wide) into a **slot along Y** in the tray's back-left corner (x −36.1…−25.1 out, y −56.1…−32.3,
   0.3 per side): pin in slot, only X reaches the tray. Tray in … out = the lever at −57° … +57° about −Y; mid-stroke the
   pin is 42 in front of the shaft (y −53.9), at the ends 22.8 (y −34.7). The slot's corner never leaves the garage.
   - Force: MG90S stall 1.8 kg·cm (4.8 V) → 4.2 N at the pin mid-stroke, 7.7 N at the ends (T / (L·cos φ)); the tray
     with a full pile needs < 1 N.
   - Position: no homing, the servo knows its angle. 1° is 0.4 mm at the ends, 0.7 mm mid-stroke; the in and out pulse
     widths are calibrated once (#116).
-  - Mount: a **ring** on the servo's tabs (z 82.49…85.49, 2 × M2 up into it, the body through it from below) on a
+  - Mount: a **ring** on the servo's tabs (z 81.89…84.89, 2 × M2 up into it, the body through it from below) on a
     **back wall** (y −5.5…−2.5) that runs from the garage's rear wall to the ring and up into the floor, which runs out
     behind the garage to it. It prints with the garage on its rear wall: the back wall grows from the bed, the ring's
     low end runs back to it at 45°, the body's hole is a 13 mm bridge.
   - Why not a gear: 70.5 mm in 180° needs Ø48. Flat behind the rack it sticks 15 mm out the back; upright on the
     rack it would cut the deck's upper belts (same drive there). A crank-slider needs ~4 × its radius in X.
-- **Garage** (PETG): inside x −86…−3, y −145…−14.9, z 101.29…140.49 (a full pile + 1.5), **open on top** (no roof:
-  nothing needs one, and bury comes from above, #127; Dev 2026-12-05), the walls up to 143.49. **Slot in the rear wall** for
-  the bury (#127): at the bury the head's hub, servo and mount sit over the rear wall and its foot crosses it 2 over the
-  card, so the wall is open from z 105.49 (1.5 under the foot on an empty tray) to the top over y −99.4…−53.2 (the
-  head's section there + 1 each side: playfield `check_reach.py`, whose canary moves the head 2 to the front into the
-  slot's edge). Outside to x −89 (86
+- **Garage** (PETG): inside x −107.1…−3, y −145…−14.9, z 101.29…140.49 (a full pile + 1.5), **open on top** (no roof:
+  nothing needs one, and bury comes from above, #127; Dev 2026-12-05), the walls up to 143.49. The pocket is its right
+  part (posts to the box); left of the posts only the tray's left end goes. The rear wall is closed: since #133 the
+  bury's head hangs over that part, 3 clear of the rear wall (#127's slot in it is gone). Outside to x −110.1 (107.1
   from the left wall), y −148…−11.9. The rail over the tab along its front wall; the servo's mount under the floor,
   the lever's arc slot through it. 4 ears on the
   left wall, M3 bolts through it at y −151 / −8.9, z 112 / 136, nuts inside the box (in front of border H's top and
-  behind the servo's arms: clear of the cards, the borders and the pusher's bar). Prints on its rear wall, 86 high.
-- **Garage spares** (`hold-garage-spares.scad`): the same garage with ~11 cm³ less solid volume (76.6 → 65.9 cm³,
-  ≈ 14 g PETG), same print; print either one. Windows where nothing rides or bolts, a 6 mm rim round each: both side
+  behind the servo's arms: clear of the cards, the borders and the pusher's bar). Prints on its rear wall, 107 high.
+- **Garage spares** (`hold-garage-spares.scad`): the same garage with ~15 cm³ less solid volume (96.3 → 80.8 cm³,
+  ≈ 20 g PETG), same print; print either one. Windows where nothing rides or bolts, a 6 mm rim round each: both side
   walls get diamonds (20 across, 3 mm struts at 45°: their tops are 45° in print, no bridges; only whole
   tips in the print's up direction, clipped at the sides and bottom), the front wall only above the rail, both side
   walls clear of the ears; the rear wall (on the bed) one window. Solid: the floor (the tray slides on it, the lever's
@@ -282,7 +297,8 @@ pile onto H while the **stop** holds it back. (First drawn behind the back wall;
   border cut down to z 101.29; the servo's 2 arms; the servo's cable slot (Cables). `case-spares` leaves a post in
   H's back-wall window behind the arms. **Border H:** cut down to z 101.29 from y −140.5 to the cards' front edge (the tray's ledge).
 - `check_hold.py`: tray stroke and the pile on it, stop swing, piles, the lever with the tray (pin through the floor,
-  pin in its slot), the servo and its mount, against everything (0 overlapping), 4 self-tests.
+  pin in its slot), the servo and its mount, the stack (the held pile in its pocket at every tray position, the posts in
+  the tray's slots, ≥ 55 % on the tray out), against everything (0 overlapping), 5 self-tests.
 
 ## Case
 
@@ -458,7 +474,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `hold-tray.scad` | Hold tray (#115): comb plate, the lever's slot in its back-left corner (#124), hold-down tab | plate down |
 | `hold-stop.scad` | Hold stop: bar, fingers, strut, hub on the servo's horn | on its left face |
 | `hold-lever.scad` | Hold lever (#124): on the tray servo's horn, Ø4 pin into the tray's slot | as placed: horn pocket down, pin up |
-| `hold-garage.scad` | Hold garage: tray's room, rail, the tray servo's mount under the floor, the lever's arc slot, bolt ears | on its rear wall (x −89), no supports |
+| `hold-garage.scad` | Hold garage: tray's room, rail, the tray servo's mount under the floor, the lever's arc slot, bolt ears | on its rear wall (x −110.1), no supports |
 | `hold-garage-spares.scad` | The garage with less filament ("Garage spares") | as the garage |
 | `check_hold.py` | Collisions of the hold: tray stroke with its pile, stop swing, a full pile on H ("How the hold works") | – |
 | `check_pusher.py` | Collisions over the pusher's stroke with the lift at push height and a full pile, and of the lift with its nut (lowest, 2 between, push height) with the box, the pusher at home and its own motor and coupling | – |
@@ -637,7 +653,7 @@ another job at the same layer height (other infill or brim, or parts that change
 | `3-pla.stl` | pusher, lift | PLA | 0.20 mm, 4 walls, 15 %, **supports on: tree (auto), on build plate only** |
 | `3b-hold.stl` | hold tray, stop (#115) | PLA | 0.20 mm, 4 walls, 15 %, no supports |
 | `4-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
-| `stl/hold-garage-spares.stl` | or this one instead: the garage with ~14 g less PETG ("Garage spares") | PETG | as `4-garage` |
+| `stl/hold-garage-spares.stl` | or this one instead: the garage with ~20 g less PETG ("Garage spares") | PETG | as `4-garage` |
 | `stl/case.stl` | case, on its back (a job of its own) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
 
@@ -899,7 +915,9 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
 - Hold (#115): the drop. A tray can't outrun gravity (66.5 mm out from under a pile in the ~0.09 s it takes to fall
   39 mm would need ~0.75 m/s): the pile falls right edge first, its left edge sliding down the stop. H's leaning
   borders and the right gate's wedge should square it; **cardboard test first** (a pile on a plate ~39 mm over the
-  table between two walls, plate pulled out sideways against a ruler). Same for the normal stack drop, now 39 mm. The
+  table between two walls, plate pulled out sideways against a ruler): **flat** (Dev, 2026-12-07), so every stack drops
+  from the tray too (#133). Open: the held pile in its pocket while the tray slides under it, 43 % of it hanging
+  2.7 over the garage floor with the tray out, and the bottom card held by 2.5 mm posts. The
   stop's bar gives a few tenths under the pile's push out of its plane (3 mm PLA); the MG90S's body and tabs are from Dev's
   model (2026-12-07), and the left wall keeping the stop on the spline needs the horn's real height; the comb's middle
   tines are cantilevered 71 mm from the tray's root (the outer edges ride on the borders). The open stop stands up to

@@ -14,12 +14,12 @@ Checked (any overlap > 0.001 mm³ fails):
 - travel at pf_hz_high with a card (0° and 90°) along X at both lanes and the ends of y, along Y at the ends of x;
 - the bridge and the carriage over their whole travel;
 - the head low on the mat at its corners, turned 0, 45 and 90.
-- bury (#127): down into the open hold garage (the head over its rear wall's slot) onto the empty tray in, slid into
-  line with the pile through the left wall's window, back up without the card.
+- bury (#127): down into the open hold garage onto the empty tray in (the card over the pocket's posts, #133), slid
+  into line with the pile through the left wall's window, back up without the card.
 Also the head against its own carriage over the stroke, the stop pin (free from 0° to 90° in the mount) and the
 gripper's own motion (rocker, pad and frame against each other, the foot and the grip servo from release to pick).
-Canaries (must overlap): the foot 0.5 into the hand's garage floor at the take, the head 2 to the front at the bury
-(the rear wall's slot), the rocker 1 lower at release (onto
+Canaries (must overlap): the foot 0.5 into the hand's garage floor at the take, the buried card 1 lower (onto the
+posts), the rocker 1 lower at release (onto
 the pad's block), the head 1 past the deck's garage at
 the put back, the recycled card 1 off centre (shelves), the pin 3° past either stop (the servo's overdrive), travel 5
 lower (the deck's upper frame).
@@ -50,7 +50,7 @@ NAMES = ["pf_deck_dy", "pf_lanes[0]", "pf_lanes[1]", "pf_garage[0]", "pf_garage[
          "pf_hz_low", "pf_hz_high", "pf_lift", "pf_top", "pf_take_x", "pf_put_x", "pf_recyc_x", "pf_bury_x",
          "pf_bury_dx", "pf_cx[0][0]", "pf_cx[0][1]", "pf_cx[1][0]", "pf_cx[1][1]", "pf_cy[0][0]", "pf_cy[0][1]",
          "pf_cy[1][0]", "pf_cy[1][1]", "pf_mat_x[0]", "pf_mat_x[1]", "pf_mat_y[0]",
-         "pf_mat_y[1]", "pf_foot_top", "belt_top", "card_t", "card[0]", "card[1]", "dk_up_belt", "tray_top", "gar_floor[0]",
+         "pf_mat_y[1]", "pf_foot_top", "belt_top", "card_t", "card[0]", "card[1]", "dk_up_belt", "pf_bury_z", "gar_floor[0]",
          "pf_obst", "pf_head_px"]
 
 
@@ -208,7 +208,7 @@ def main() -> int:
     # 7. bury: down into the open hold garage onto the empty tray in (the lowest), slid into line, up without the card
     gar_body = [k for k in hand if f"[{p['pf_garage[0]']:.0f}..-3," in k]   # the hold's garage, by its x range
     ax = p["pf_bury_x"] - R
-    bury_hz = p["tray_top"] + 0.5 + ct
+    bury_hz = p["pf_bury_z"] + ct
     path("bury (card)", [(ax, lanes[0], high, 0, True), (ax, lanes[0], bury_hz, 0, True),
                          (ax + p["pf_bury_dx"], lanes[0], bury_hz, 0, True)])
     path("bury", [(ax + p["pf_bury_dx"], lanes[0], bury_hz, 0, False), (ax + p["pf_bury_dx"], lanes[0], high, 0, False)])
@@ -238,8 +238,8 @@ def main() -> int:
     canaries = {
         "foot 0.5 into the hand's garage floor (take)":
             sum((m ^ hand[g]).volume() for g in gar_body for m in moved((take_ax, lanes[0], into_floor, 0, False)).values()),
-        "head 2 to the front at the bury (the rear wall's slot)":
-            sum((m ^ hand[g]).volume() for g in gar_body for m in moved((ax, lanes[0] - 2, bury_hz, 0, False)).values()),
+        "buried card 1 lower (the posts)":
+            sum((moved((ax, lanes[0], bury_hz - 1, 0, True))["card"] ^ hand[g]).volume() for g in gar_body),
         "head 1 past the deck's garage (put back)":
             sum((m ^ v).volume() for k, v in deck.items()
                 for m in moved((p["pf_put_x"] - R + 3, lanes[1], set_hz + lift, 0, False)).values()),
