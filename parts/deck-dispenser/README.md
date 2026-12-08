@@ -189,7 +189,7 @@ The table's `DeckDispenser` sequences and the firmware's deck role: follow-up is
 
 - Why 0.12, the brims, PETG for nuts and gears, PLA for the sliding parts: the hand's README → Print. The lift and the comb
   slide and stay away from the motors. The lever is PETG (on the servo).
-- **Case:** 675 cm³ solid (the hand's: 466), mostly the back block, which prints with the infill. Its finger slots
+- **Case:** 675 cm³ solid (the hand's: 470), mostly the back block, which prints with the infill. Its finger slots
   print as short bridges (≤ 10 mm).
 - **Garage** on its rear wall: plates, shelves, floor and roof grow straight up; the ears have 45° backs; the servo's
   back wall grows from the bed, its ring's low end runs back to it at 45°; every hole along Y or Z is a teardrop

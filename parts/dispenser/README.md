@@ -334,7 +334,7 @@ pile stays in its pocket: the tray slides out under it and back.
   left with it, so pile B's compartment and the lift plate keep Dev's 67 mm. No pads: the pusher screw turns in the 3 mm left
   wall (Ø8.6), the pusher motor sits on the 3 mm right wall (M3×6). The pusher's notch goes through the right wall and 2.5 mm out
   of it, so a 2 mm skin covers it from outside (x to 150.5, z 103.19…142.99, front edge to y −33.9, back end at 45°); the motor's underside
-  rests on its top. With the top cut (below) the solid volume drops 732 → 466 cm³.
+  rests on its top. With the top cut (below) the solid volume drops 732 → 470 cm³.
 - **Solid-looking blocks** (pile H's back border, the 4023's hold, the border inserts) are not printed solid: the
   slicer fills them with the infill (15 %). Hollowing them in CAD would replace that infill with walls of their own
   and save next to nothing (pile H's back border: ~23 g as a block, ~23 g as a card wall + top + 4 ribs). The lever
@@ -348,7 +348,7 @@ pile stays in its pocket: the tray slides out under it and back.
 
 ### Case spares (`case-spares.scad`)
 
-The same case with ~88 cm³ less solid volume (465.5 → 377.3 cm³, ≈ 112 g PETG: everything removed is ≤ 3 mm wall,
+The same case with ~80 cm³ less solid volume (469.5 → 389.8 cm³, ≈ 100 g PETG: everything removed is ≤ 3 mm wall,
 which prints solid). Same print: on its back, no supports. `case.scad` stays as it was; print either one.
 
 - **Rear top cut down:** behind the pusher motor the walls end at z 143.99 (3 over the pusher's notch; the highest card
@@ -658,7 +658,7 @@ another job at the same layer height (other infill or brim, or parts that change
 | `4-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/hold-garage-spares.stl` | or this one instead: the garage with ~20 g less PETG ("Garage spares") | PETG | as `4-garage` |
 | `stl/case.stl` | case, on its back (a job of its own) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
-| `stl/case-spares.stl` | or this one instead: the case with ~112 g less PETG | PETG | as the case |
+| `stl/case-spares.stl` | or this one instead: the case with ~100 g less PETG | PETG | as the case |
 
 Why these settings:
 
@@ -678,7 +678,7 @@ Why these settings:
   and `gap` 0.55. The belts sit at `66.04 − gap`, the right gate's lip a card + 0.2 below them, the slot's bottom just
   under the lip. If the gap needs changing, the printed case stays and only the frame moves the belts ("Tuning the
   gap"); the legs leave 0.5 above the plates for that.
-- **Case:** on its back as the STL comes, the long side (217) along the plate's Y. ~0.5 kg PETG by my estimate (466 cm³
+- **Case:** on its back as the STL comes, the long side (227) along the plate's Y. ~0.5 kg PETG by my estimate (470 cm³
   solid). Textured PEI, no brim: the whole back wall is on the plate. Check the 4023 window's edges after the first
   layers (elephant foot: keep Bambu's compensation on, the window has only 0.3 mm play). Why one piece and on its
   back: "Case" above.
