@@ -153,6 +153,15 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     timing rule); None: the list's order only."""
     p = Plan()
     avail = {r: have.get(r, 0) for r in ("gold", "elixir", "dark")}
+    # the research the free lab waits for (Dev's list: the lab first, it competes with builders for elixir): neither
+    # the walls nor a builder's ordinary step eat its loot (12-08: they did every round, the lab sat idle 1.5 days
+    # waiting for Dragon 4's 3M); rule 1 and the heroes go on. Only while the storages can hold it
+    lab_wait: Step | None = None
+
+    def for_lab(step: Step) -> int:
+        if lab_wait is None or lab_wait.resource != step.resource or step.who == "lab":
+            return 0
+        return 0 if step.item.kind == "hero" or step.item.name in ON_TIME else lab_wait.cost
 
     def take(step: Step) -> bool:
         """Takes `step` if it's affordable (its loot reserved); else it's passed over (Dev, #112): the first per
@@ -160,7 +169,7 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
         r = step.resource
         if not r or not step.cost:
             return True   # free (an unlock the data doesn't price)
-        if avail.get(r, 0) >= step.cost:
+        if avail.get(r, 0) - for_lab(step) >= step.cost:
             avail[r] -= step.cost
             return True
         p.waiting.setdefault(r, step)
@@ -183,6 +192,8 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
         for s in lab_queue:
             if take(s):
                 p.lab = s
+            elif s.resource and s.cost and s.cost <= inv.caps().get(s.resource, 0):
+                lab_wait = s
             break   # the lab does one research at a time: the first in order, or it waits for it
     if held and held.resource and held.cost:
         avail[held.resource] += held.cost   # taken again in the builders' loop below
@@ -252,11 +263,12 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
             free -= 1
 
     # walls from what the found steps leave (instant: one free builder now is enough), lowest pieces first, from the
-    # resource with more left; past `WALL_FREE_TOP` only once the buildings are done (Dev 12-08)
+    # resource with more left, never into the research the free lab waits for; past `WALL_FREE_TOP` only once the
+    # buildings are done (Dev 12-08)
     p.walls_wait = _behind(inv, gd)
     if builders_free > 0:
         def excess(r: str) -> int:
-            return avail[r]
+            return avail[r] - (lab_wait.cost if lab_wait is not None and lab_wait.resource == r else 0)
         for s in sorted(_steps(inv, gd, "building", "Wall", 2), key=lambda s: s.to):
             if s.to > WALL_FREE_TOP and p.walls_wait:
                 break

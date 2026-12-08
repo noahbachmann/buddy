@@ -195,6 +195,29 @@ def test_the_laboratory_keeps_its_loot_and_research_goes_on_beside_it(gd):  # no
     assert plan(inv, gd, {"gold": 0, "elixir": 10**6, "dark": 0}, 2).lab.item.name == "Rage"   # going up: research
 
 
+def test_the_research_the_free_lab_waits_for_keeps_its_loot(gd, monkeypatch):  # noqa: F811
+    # 12-08: walls and builder steps took the elixir every round, the lab sat idle 1.5 days waiting for Dragon 4's 3M
+    caps = {"gold": 10**7, "elixir": 10**7, "dark": 10**5}
+    monkeypatch.setattr("buddy_farmer.inventory.Inventory.caps", lambda self: caps)
+    v = {26000002: [(1, 1)], 1000010: [(1, 4)]}   # Rage 1 → 2 open, walls 1 → 2 (1,000, elixir too)
+    rage = run(gd, {"gold": 0, "elixir": 10**7, "dark": 0}, v, free=1).lab.cost
+    p = run(gd, {"gold": 0, "elixir": rage - 1, "dark": 0}, v, free=1)
+    assert p.lab is None and p.walls == [] and p.waiting["elixir"].item.name == "Rage"
+    p = run(gd, {"gold": 0, "elixir": rage - 1 + 2_000, "dark": 0}, v, free=1)
+    assert p.lab.item.name == "Rage" and len(p.walls) == 1   # paid: the walls get what's left
+    p = plan(from_export(village(v), gd), gd, {"gold": 0, "elixir": rage - 1, "dark": 0}, 1, lab_free=False)
+    assert len(p.walls) == 4   # a busy lab waits for nothing
+    # a builder's elixir step (Gold Storage 2 → 3, 20,000) waits too: the builder takes the Cannon's gold
+    v = {26000002: [(1, 1)], 1000002: [(2, 1)], 1000008: [(3, 1), (4, 1)]}
+    p = run(gd, {"gold": 10**6, "elixir": rage - 1, "dark": 0}, v, free=1)
+    assert names(p.builder) == [("Cannon", 4)]
+    p = run(gd, {"gold": 10**6, "elixir": rage + 20_000, "dark": 0}, v, free=1)
+    assert p.lab.item.name == "Rage" and names(p.builder) == [("Gold Storage", 3)]   # both paid
+    caps["elixir"] = rage - 1   # a research the storages can't hold holds nothing back
+    p = run(gd, {"gold": 10**6, "elixir": rage - 1, "dark": 0}, v, free=1)
+    assert names(p.builder) == [("Gold Storage", 3)]
+
+
 def test_a_step_is_alone_when_its_window_can_be_no_other_level_s(gd):  # noqa: F811
     have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
     assert [s.alone for s in run(gd, have, {1000008: [(3, 2)]}).builder] == [True, True]      # both Cannons at 3
