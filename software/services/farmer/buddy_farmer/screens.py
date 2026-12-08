@@ -109,6 +109,7 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
 # The game's screens by their marks, most specific first: menus with their own red X before any popup, a popup
 # before the village it covers.
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
+    (Kind.MAINTENANCE, ("maint_banner",)),               # in-game, over its news (the dialog's: `DIALOGS`)
     (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
     (Kind.WALL_CONFIRM, ("walls_title",)),
     # over the builder menu: before it. The labels change colour: "Add Wall" red once the level's last wall is

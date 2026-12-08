@@ -100,7 +100,7 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   later moved by the TH's layout (`bases.json`, #108). Never the Builder's Hut row (gems): refused in `target()`.
 - An obstacle is removed only when its own bar shows Remove; a spot tap must be on the playfield, off the HUD.
 - Kill switch: `stop` file / `cmd stop`, `paused` file / `cmd pause`, `systemctl stop`, unplug. `guard()` before
-  every input. A hold leaves the phone as it is.
+  every input. A hold leaves the game as it is and turns the screen off (12-08: on for 3 h in a morning hold).
 - Never while `buddy@screener` is active (same phone).
 - Battery ≤ `BATTERY_MIN` or ≥ `TEMP_PAUSE_C` ends the session; the next waits for `BATTERY_RESUME` /
   `TEMP_RESUME_C`. The floor is a safety net: on the Pi's USB (500 mA) the phone's smart charging holds ~80 %
@@ -216,6 +216,8 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   card left, elixir right, a red "Storage full!" over a card that doesn't fit. A stroke at the track's start changes ~3 % of the row (tile shine), a real
   one ~35 %. The window's first open in a season shows the Task Cards over it, with the girl's tutorial bubble ⚠️.
 - Snacks (bottom right) activate by themselves at expiry.
+- Maintenance comes in-game too (12-08 08:04): the season's news under a yellow-black "MAINTENANCE BREAK" banner
+  (`maint_banner`, top centre), no native dialog: it held as unknown until the mark came.
 - The Trader (walked 2026-12-04): a camp top left of the village, a speech bubble over it while a deal is new (gone
   after the claim; the bubble's icon may change with the deal ⚠️). Weekly Deals: cards for gems (left tab) or raid
   medals, the week's turn-over top left ("3d 23h"); that week's free card (Glowy Ore ×10) was green, top left, its

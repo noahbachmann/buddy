@@ -319,6 +319,11 @@ class Session:
                 reason = STOPPED
             except (AdbError, End) as e:
                 self.log(f"log off: {e}")
+        elif reason == HOLD:   # game left where it stopped, screen off (12-08: on for 3 h in a hold)
+            try:
+                self.phone.screen_off()
+            except AdbError as e:
+                self.log(f"screen off: {e}")
         self.phone.close()
         self.store.end_session(self.sid, self.clock(), reason)
         if detail:   # code-written texts only: the day review's why (`--cmd day`)

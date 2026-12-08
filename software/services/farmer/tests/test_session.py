@@ -213,7 +213,7 @@ def test_an_unknown_screen_holds_and_is_saved(tpl, tmp_path):
     assert reason == sess.HOLD and hub.holds == ["unknown"]
     assert len(list((tmp_path / "unknown").glob("*.png"))) == 1
     assert hub.images[0] == str(next((tmp_path / "unknown").glob("*.png")))   # sent with the question
-    assert not phone.closed   # a hold leaves the phone as it is for Dev
+    assert not phone.closed and phone.screen_is_off   # a hold leaves the game as it is for Dev, the screen off
 
 
 def test_reconnect_dialog_tapped_then_a_new_zoom(tpl, tmp_path):
@@ -231,6 +231,12 @@ def test_another_device_and_maintenance_end_the_session(tpl, tmp_path, title, re
     s, got, hub, _ = run(tpl, tmp_path, phone)
     assert got == reason and hub.holds == []
     assert ("tap", "OK") not in s.store.db.execute("SELECT kind, action FROM actions").fetchall()
+
+
+def test_the_in_game_maintenance_screen_ends_the_session_and_logs_off(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, ["maint_banner"]])
+    _, got, hub, _ = run(tpl, tmp_path, phone)
+    assert got == sess.MAINTENANCE and hub.holds == [] and phone.closed and phone.screen_is_off
 
 
 def test_another_app_in_front_holds_with_its_name_and_no_picture(tpl, tmp_path):
