@@ -355,6 +355,13 @@ servo_body  = [22.75, 12, 28.2];   // length (Z), width (Y), top face .. bottom 
 servo_tabs  = [32.3, 2.7, 7.4, 27.5];   // span, thickness, top face .. tabs' top face, hole spacing (Ø2, a slit to the end)
 servo_shaft = 6.0;            // shaft centre from the body's near end
 servo_top   = 4.5;            // the stop's hub face .. the servo's top face (horn and spline)
+// MG90S single-arm horn, pressed into a pocket in the part on it (stop, lever, the head's foot and rocker). Dev's print
+// (2026-12-08): 20 × 7 was 1 short and 1 too wide; the pocket is these, no extra clearance (press fit)
+horn_l      = 21;             // pocket length: the hub's back .. the arm's tip
+horn_hub    = 6;              // hub end width (centred on the shaft)
+horn_tip    = 4;              // arm tip width
+horn_depth  = 1.8;            // pocket depth
+horn_arm    = horn_l - horn_hub / 2 - horn_tip / 2;   // shaft .. tip circle's centre
 stop_axis   = [-25, gar_top - 12];   // (y, z): open, everything over the cards' y range clears a full pile (lib asserts)
 stop_open   = -90;            // rotation about X, open: the bar stands up in front of the axis
 // Its cables to the SKR Pico under the floor: the servo's plug out through a slot in the back wall (dropped into H's

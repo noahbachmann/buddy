@@ -146,7 +146,7 @@ module pf_foot_at() let(b = pf_bore / 2, o = b + pf_gwall, gy = [pf_gtab_y[0] - 
       box(pf_gpost_x, yr, [pf_blade_top - 1, pf_zc + servo_body[1] / 2]);
   }
   // the turning servo's horn: its arm pressed into a pocket in the top (as the hold's lever), its screw from below
-  translate([0, 0, pf_foot_top - 1.8]) linear_extrude(1.8 + eps) hull() { circle(d = 7.5); translate([0, -15]) circle(d = 4); }
+  translate([0, 0, pf_foot_top - horn_depth]) linear_extrude(horn_depth + eps) rotate(-90) horn2d();
   translate([0, 0, pf_under - 1]) cylinder(d = 2.5, h = pf_foot_top - pf_under + 2);
   translate([0, 0, pf_under - 1]) cylinder(d = pf_horn_cb[0], h = pf_foot_top - pf_horn_cb[1] - pf_under + 1);
   // the stop pin's pilot (M3 × 6 cap screw from the top)
@@ -179,7 +179,7 @@ module pf_rocker_at() let(r = pf_rk[0], d = pf_rk_pin[0]) difference() {
     }
     for (s = [-1, 1]) translate([s * r, 0, pf_rk_t - eps]) cylinder(d = d, h = 0.5 + pf_sl_t - 0.1 + eps);
   }
-  translate([0, 0, -eps]) linear_extrude(1.8 + eps) hull() { circle(d = 7.5); translate([-pf_horn_l, 0]) circle(d = 4); }
+  translate([0, 0, -eps]) linear_extrude(horn_depth + eps) rotate(180) horn2d(pf_horn_l);
 }
 // placed: local z -> X, x -> Y, y -> Z; turned g about X (g > 0: the pad's pin down = pick)
 module pf_rocker_in(g) translate([pf_rk_x[0], 0, pf_zc]) rotate([g, 0, 0]) rotate([90, 0, 90]) pf_rocker_at();
