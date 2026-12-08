@@ -122,7 +122,7 @@ MARKS: dict[str, Mark] = {
     "upgrade_time": Mark(Box(1716, 900, 180, 32)),   # the label; the time itself: NUMBERS["window_time"]
     "upgrade_confirm": Mark(Box(1456, 884, 140, 36), threshold=0.85, tap=Box(-60, 0, 260, 110)),
     "locked_title": Mark(Box(890, 28, 500, 64)),           # Upgrade Locked (TH8 before its walls and banner): Okay
-    "coin_gold": Mark(Box(1616, 932, 52, 52), threshold=0.85),
+    "coin_gold": Mark(Box(1616, 932, 52, 52), threshold=0.78),   # TH9 windows 0.84 (12-08); elixir/dark ≤ 0.28 on it
     "coin_elixir": Mark(Box(1616, 932, 52, 52), threshold=0.85),
     "coin_dark": Mark(Box(1616, 932, 52, 52), threshold=0.85),
 }
