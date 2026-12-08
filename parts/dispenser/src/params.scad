@@ -446,17 +446,20 @@ bay_pi     = [58, 9.5];       // Pi corner in the bay (x; y from this dispenser'
                               // edge towards this dispenser, left of the lift motor (which sticks out 6.25 at the back)
 
 // Camera (#113): Camera Module 3 Wide (focus 5 cm..inf) under the floor, lens up through a hole in it, centred under
-// the bed's window. On the case floor its lens would be ~48 mm from the card: too close. Same board and holes as
-// Camera Module 2 (Raspberry Pi docs) ⚠️ check against the CM3 Wide mechanical drawing.
-cam_board  = [25, 24, 1];     // x along the 25 side, y along the 24 side (from the edge opposite the cable connector)
+// the bed's window. On the case floor its lens would be ~48 mm from the card: too close. Sizes from Raspberry Pi's
+// CM3 Wide mechanical drawing (RP-008155-DS-1, 2026-12-08; NopSCADlib's rpi_camera_v2 agrees on board, holes, lens):
+// the lens sits level with the inner hole row, the cable connector on the back at the far edge
+cam_board  = [25, 23.862, 1.12];   // u along the 25 side, v along the 23.862 side (from the edge opposite the connector)
 cam_holes  = [[2, 2], [23, 2], [2, 14.5], [23, 14.5]];   // Ø2.2, from the top-left corner (connector edge at the bottom)
-cam_lens_at = [12.5, 9.5];    // lens centre, same frame ⚠️
-cam_lens   = [8.5, 11.4];     // lens housing: side, height above the PCB (Wide: 12.4 overall) ⚠️
+cam_lens_at = [12.5, 14.4];   // lens centre, same frame (9.46 from the connector edge)
+cam_housing = [10.8, 4.07];   // square lens housing: side, height over the PCB's top: stays under the floor
+cam_barrel = [6.95, 7.2];     // round lens barrel on it: Ø, its front over the PCB's top: up into the floor's hole
+cam_conn   = [19.61, 5.71, 2.75];   // cable connector on the back: along u, along v from the bottom edge, depth
 cam_focus  = 50;              // closest focus (Wide)
-cam_pcb_z  = -5;              // PCB's underside: lens front at z 7.4, ~58 mm from the card
-cam_back   = 2;               // standoffs: room for the parts on the board's back
+cam_pcb_z  = -5;              // PCB's underside: lens front at z 3.3, ~62 mm from the card
+cam_back   = 2;               // standoffs: room for the parts on the board's back (the plate stops short of the connector)
 m2_pilot   = 1.7;             // M2 threads itself into PETG, scaled from the M3 pilot test ⚠️ untested
-cam_hole   = 13;              // lens hole through the floor (housing diagonal 12 + play)
+cam_hole   = 13;              // lens hole through the floor: the barrel + 3 per side
 cam_plate  = 3;
 cam_posts  = [[24, -70], [24, -36]];   // posts up to the floor, M3 from inside the box into their pilots
 cam_post   = 7;               // post side

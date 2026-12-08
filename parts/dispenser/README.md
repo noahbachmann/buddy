@@ -404,12 +404,15 @@ the back the bay gets one USB, one camera ribbon (≤ 300 mm, Pi 5 CAM0) and giv
   plug end (y −96, from the back).
 - **Camera (`camera-mount.scad`):** Camera Module 3 **Wide** (focus 5 cm…∞). On the case floor its lens would be
   ~48 mm from the card, too close. So it hangs **under the floor**, lens up through a Ø13 hole (teardrop) centred
-  under the bed's window (28, −52.9): PCB at z −5…−4, lens front z 7.4, card at z 65.5, **58 mm** (asserted ≥ focus + 5).
+  under the bed's window (28, −52.9): PCB at z −5…−3.9, the 10.8 mm square lens housing up to z 0.2 (under the
+  floor), the Ø6.95 barrel up into the hole, lens front z 3.3, card at z 65.5: **62 mm** (asserted ≥ focus + 5).
   The mount is a plate under the board with 4 standoffs (2 mm, the board's back parts; M2 into Ø1.7 pilots) and 2
   posts up to the floor, held by 2 M3×10 from inside the box into the posts' pilots. The board's connector faces the
-  left rail (−X), so the ribbon goes straight into the lane. Board, holes and lens position as Camera Module 2
-  (Raspberry Pi: identical) ⚠️. Autofocus does the rest: set the lens once (`LensPosition` ≈ 1 / 0.058 m ≈ 17
-  dioptres) and keep it fixed while scanning. **Light:** the box is dark under pile H. No light yet: take test shots
+  left rail (−X), so the ribbon goes straight into the lane; the plate stops 0.5 short of the connector (2.75 deep on
+  the back, the standoffs are 2). Sizes from Raspberry Pi's CM3 Wide mechanical drawing (2026-12-08): the lens sits
+  level with the inner hole row, 14.4 from the hole edge (the model had CM2's 9.5 from a misread, 4.9 off: the barrel
+  would have hit the floor hole's edge; the case didn't change, only the mount). Autofocus does the rest: set the lens
+  once (`LensPosition` ≈ 1 / 0.062 m ≈ 16 dioptres) and keep it fixed while scanning. **Light:** the box is dark under pile H. No light yet: take test shots
   first (sleeve glare decides where LEDs go).
 - **Hold cables (#115):** both go down the back to the floor space and on to the board with the roller's cable.
   - *Servo:* from the body's lower end down onto H's back border (z 101.29), back along its top behind the servo
@@ -929,11 +932,11 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
   the floor keeps the horn on the spline under the pin's push; the 13 mm bridge over the ring's body hole prints flat
   enough for the tabs to sit on it.
 
-- Cables (#113): the SKR Pico's holes are taken as a Pi's (BTT: "same holes as a Pi"; check against BTT's SIZE pdf),
-  its tallest part with a plug in as 13 mm (Dev measures: the window has ~6 mm left above it), the DC socket as
-  14 × 32 × 12, M2.5 pilots Ø2.2 scaled from the M3 pilot test. The finger tab sits beside the heater terminals
-  (y −100…−80): check it blocks no plug. Pi bay: 75 mm gap with an angled power plug. Camera: CM3 Wide's holes and
-  lens centre as Camera Module 2, housing 8.5 mm square, 2 mm of back parts; M2 pilots Ø1.7 scaled ⚠️; no light yet.
+- Cables (#113): the SKR Pico's holes are a Pi's and its tallest part with a plug in fits the window (Dev,
+  2026-12-07); the DC socket is taken as 14 × 32 × 12, M2.5 pilots Ø2.2 scaled from the M3 pilot test. The finger tab sits beside the heater terminals
+  (y −100…−80): check it blocks no plug. Pi bay: 75 mm gap with an angled power plug. Camera: holes and
+  lens from the CM3 Wide drawing (check the connector edge on the real board: the edge 9.5 from the lens, away from
+  the corner holes); M2 pilots Ø1.7 scaled ⚠️; no light yet.
 
 - `card_t` = 0.5 mm is Dev's upper bound for a sleeved card pressed flat (< 0.5); loose it's > 1 mm (bow, air in the
   sleeve). The gates rely on the pile and the bar flattening it, a single card on the lead-in (#99). Exact value: "Tuning the gap".
