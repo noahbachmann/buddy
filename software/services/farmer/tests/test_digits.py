@@ -3,7 +3,7 @@ from pathlib import Path
 
 import cv2
 import pytest
-from synth import frame
+from synth import draw_number, frame
 
 from buddy_farmer.digits import Reader
 from buddy_farmer.layout import NUMBERS
@@ -24,6 +24,16 @@ def test_reads_numbers_in_the_learned_font(tmp_path):
     assert r.read_int(img, NUMBERS["dark"]) == 10520
     assert r.read_ratio(img, NUMBERS["elixir"]) == (1, 4)
     assert r.read_int(img, NUMBERS["elixir"]) is None and r.read_ratio(img, NUMBERS["gold"]) is None
+
+
+def test_a_hud_number_that_stops_short_of_its_icon_lost_its_end(tmp_path):
+    # 12-08: our 1,7xx,xxx gold read "1" twice (the rest lost), no raid for 6 min under the 30k floor
+    r = learned(tmp_path)
+    img = frame(numbers={"gold": "9876543"})
+    assert r.read_int(img, NUMBERS["gold"], right=True) == 9876543
+    img = frame()
+    draw_number(img, NUMBERS["gold"], "1")   # at the box's left, the rest gone
+    assert r.read_int(img, NUMBERS["gold"]) == 1 and r.read_int(img, NUMBERS["gold"], right=True) is None
 
 
 def test_glyphs_survive_a_reload_and_aren_t_saved_twice(tmp_path):

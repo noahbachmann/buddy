@@ -97,7 +97,7 @@ class Reader:
     def __init__(self, phone):
         self.phone = phone
 
-    def read_int(self, frame, box, coloured=False):
+    def read_int(self, frame, box, coloured=False, right=False):
         if (box.w, box.h) == (WALL_PRICE.w, WALL_PRICE.h):   # a "Wall x N" row's price
             return self.phone.wall_price
         if (box.w, box.h) == (NEW_PRICE.w, NEW_PRICE.h):    # a "New" row's price

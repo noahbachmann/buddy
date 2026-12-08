@@ -38,7 +38,7 @@ class Reader:
     def __init__(self, phone):
         self.phone = phone
 
-    def read_int(self, f, box):
+    def read_int(self, f, box, coloured=False, right=False):
         return self.phone.gems if box == NUMBERS["gems"] else 1000
 
     def read_ratio(self, f, box):

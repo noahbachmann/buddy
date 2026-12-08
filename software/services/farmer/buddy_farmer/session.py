@@ -137,6 +137,7 @@ class Session:
         self._saved: tuple[float, Path] | None = None   # (when, where) the last frame went to disk
         self._next_sitting = 0.0
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
+        self._gold_saved = False        # a frame whose gold didn't read was saved this session
         self._blind = False             # offers stopped reading this session: no more searches (each costs gold)
         self._full_noted = False        # "storages full" stored once a session
         self._no_attack = 0             # My Army opened without Attack! this session
@@ -548,11 +549,15 @@ class Session:
 
     def _read_numbers(self) -> None:
         """Every number twice from two frames; kept only where both reads agree."""
-        a = self._numbers(self.phone.frame())
+        fa = self.phone.frame()
+        a = self._numbers(fa)
         self.sleep(0.4)
         b = self._numbers(self.phone.frame())
         vals = {k: v for k, v in a.items() if v is not None and b.get(k) == v}
         self._next_reading = self.clock() + self.lim.reading_s
+        if vals.get("gold") is None and not self._gold_saved:   # what hides our gold (12-08: read "1"), once a session
+            self._gold_saved = True
+            self._save_frame("gold", fa)
         if vals.get("gold") is not None:
             self._gold = vals["gold"]
         if vals.get("builders") is not None:
@@ -872,12 +877,12 @@ class Session:
         """Our gold, elixir and dark from two frames: where both agree. Right after a spend the numbers count down
         for a moment (12-01: the walls' round ended as "HUD unread"): read again until they settle, ≤ HUD_SETTLE."""
         keys = ("gold", "elixir", "dark")
-        a = {k: self.reader.read_int(self.phone.frame(), NUMBERS[k]) for k in keys}
+        a = {k: self.reader.read_int(self.phone.frame(), NUMBERS[k], right=True) for k in keys}
         got: dict = {}
         for _ in range(HUD_SETTLE):
             self.sleep(0.3)
             f = self.phone.frame()
-            b = {k: self.reader.read_int(f, NUMBERS[k]) for k in keys}
+            b = {k: self.reader.read_int(f, NUMBERS[k], right=True) for k in keys}
             got = {k: v for k, v in a.items() if v is not None and b[k] == v}
             if len(got) == len(keys):
                 break
@@ -968,13 +973,13 @@ class Session:
         return self.reader.read_int(frame, NUMBERS[key], coloured=key in COLOURED)
 
     def _read_gold(self) -> int | None:
-        a = self.reader.read_int(self.phone.frame(), NUMBERS["gold"])
+        a = self.reader.read_int(self.phone.frame(), NUMBERS["gold"], right=True)
         self.sleep(0.3)
-        b = self.reader.read_int(self.phone.frame(), NUMBERS["gold"])
+        b = self.reader.read_int(self.phone.frame(), NUMBERS["gold"], right=True)
         return a if a is not None and a == b else None
 
     def _numbers(self, frame) -> dict:
-        out: dict = {k: self.reader.read_int(frame, NUMBERS[k]) for k in ("gold", "elixir", "dark", "gems")}
+        out: dict = {k: self.reader.read_int(frame, NUMBERS[k], right=True) for k in ("gold", "elixir", "dark", "gems")}
         out["builders"] = self.reader.read_ratio(frame, NUMBERS["builders"])
         out["lab"] = self.reader.read_ratio(frame, NUMBERS["lab"])
         return out

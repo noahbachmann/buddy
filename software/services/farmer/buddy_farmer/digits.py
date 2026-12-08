@@ -28,6 +28,7 @@ MIN_H_FRAC = 0.65        # a component lower than this × the tallest one is noi
 WIDE = 1.2               # a blob wider than this × its height is digits that touch (one digit: ≤ 0.95)
 DIGIT_W = 0.85           # a digit's width ÷ its height, for how many a wide blob holds
 NUMBER_GAP = 1.5         # a gap wider than this × the height ends a coloured number (thousands space: ~0.5)
+RIGHT_END = 0.85         # a right-aligned number (the HUD's) ends past this × its box (seen: 0.94–0.96)
 GROUP_GAP = 0.3          # … and one wider than this splits its groups (measured ×height: in a group ≤ 0.18, between ≥ 0.42)
 
 
@@ -121,13 +122,18 @@ class Reader:
         if self.fallback is not None:
             self.glyphs += [g for g in _glyphs(self.fallback) if g.char not in own]
 
-    def read(self, frame: np.ndarray, box: Box, coloured: bool = False) -> str | None:
+    def read(self, frame: np.ndarray, box: Box, coloured: bool = False, right: bool = False) -> str | None:
         """The text in `box` (digits and '/'), or None when a blob is unreadable or there is none. `coloured`: see
-        `components` (never on a yellow bar: the HUD's gold would be one blob)."""
+        `components` (never on a yellow bar: the HUD's gold would be one blob). `right`: the text ends at the box's
+        right (the HUD's numbers): one that stops short lost its end (12-08: our 1,7xx,xxx gold read "1" twice, no
+        raid for 6 min under the 30k floor) → None."""
         if not self.glyphs:
             return None
-        blobs = components(box.crop(frame), coloured, self.white)
+        region = box.crop(frame)
+        blobs = components(region, coloured, self.white)
         if not blobs:
+            return None
+        if right and blobs[-1][0] + blobs[-1][2] < RIGHT_END * region.shape[1]:
             return None
         if coloured and not _grouped(blobs):
             return None
@@ -161,8 +167,8 @@ class Reader:
             digits += char
         return None
 
-    def read_int(self, frame: np.ndarray, box: Box, coloured: bool = False) -> int | None:
-        text = self.read(frame, box, coloured)
+    def read_int(self, frame: np.ndarray, box: Box, coloured: bool = False, right: bool = False) -> int | None:
+        text = self.read(frame, box, coloured, right)
         return int(text) if text and text.isdigit() else None
 
     def read_ratio(self, frame: np.ndarray, box: Box) -> tuple[int, int] | None:

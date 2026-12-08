@@ -172,7 +172,7 @@ class _Reader:
     def __init__(self, phone, gold=300_000):
         self.phone, self.gold = phone, gold
 
-    def read_int(self, frame, box, coloured=False):
+    def read_int(self, frame, box, coloured=False, right=False):
         key = next(k for k, b in NUMBERS.items() if b == box)
         c = self.phone.current()
         if isinstance(c, Scout):
@@ -593,7 +593,7 @@ def test_the_hud_is_read_again_while_it_counts_down_after_a_spend():
     frames = iter([0, 1, 2, 2, 2, 2])                  # the gold counts 5.40M → 5.39M → settles
     gold = {0: 5_401_000, 1: 5_398_500, 2: 5_395_850}
     fake = SimpleNamespace(phone=SimpleNamespace(frame=lambda: next(frames)), sleep=lambda s: None,
-                           reader=SimpleNamespace(read_int=lambda f, box, coloured=False:
+                           reader=SimpleNamespace(read_int=lambda f, box, coloured=False, right=False:
                                                   gold[f] if box == NUMBERS["gold"] else 1000))
     assert Session._hud(fake) == {"gold": 5_395_850, "elixir": 1000, "dark": 1000}
 

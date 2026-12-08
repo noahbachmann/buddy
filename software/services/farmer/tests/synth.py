@@ -30,16 +30,20 @@ def frame(marks: list[str] = (), numbers: dict[str, str] | None = None, at: dict
         x, y, w, h = box.scaled(W)
         img[y:y + h, x:x + w] = patch(base, w, h)
     for name, text in (numbers or {}).items():
-        draw_number(img, NUMBERS[name], text, advance)
+        draw_number(img, NUMBERS[name], text, advance, right=name in RIGHT)
     return img
 
 
+RIGHT = {"gold", "elixir", "dark", "gems"}   # the HUD's numbers end at their icon
+
+
 def draw_number(img: np.ndarray, box: Box, text: str, advance: int = 13, colour=(255, 255, 255),
-                space: int | None = None) -> None:
-    """`colour` BGR (the 2x offers' yellow: (40, 230, 250)); `space`: a space's advance (default: a glyph's)."""
+                space: int | None = None, right: bool = False) -> None:
+    """`colour` BGR (the 2x offers' yellow: (40, 230, 250)); `space`: a space's advance (default: a glyph's);
+    `right`: the text ends at the box's right like the HUD's (one too long for the box still starts at its left)."""
     x, y, w, h = box.scaled(img.shape[1])
     img[y:y + h, x:x + w] = (40, 40, 40)
-    cx = x + 3
+    cx = max(x + 3, x + w - 3 - advance * len(text)) if right else x + 3
     for ch in text:   # one glyph at a time, a fixed advance: 13 px, no two touch; less, they do
         org = (cx, y + h - 4)
         cv2.putText(img, ch, org, cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 4, cv2.LINE_8)

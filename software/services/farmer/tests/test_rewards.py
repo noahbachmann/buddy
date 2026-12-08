@@ -29,7 +29,7 @@ class Reader:
     def __init__(self, phone):
         self.phone = phone
 
-    def read_int(self, f, box):
+    def read_int(self, f, box, coloured=False, right=False):
         key = next(k for k, b in NUMBERS.items() if b == box)
         return self.phone.hud.get(key, 1000)
 
