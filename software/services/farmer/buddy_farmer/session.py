@@ -68,10 +68,10 @@ class Limits:
     sitting_gap_s: tuple[float, float] = (180, 720)
     scout_day: int = 150          # searches in any 24 h
     scout_gold_min: int = 30_000
-    raid_day: int = 60            # raids in any 24 h
-    raid_gap_s: tuple[float, float] = (45, 240)   # home after a raid → the next search
+    raid_day: int = 200           # raids in any 24 h
+    raid_gap_s: tuple[float, float] = (20, 90)    # home after a raid → the next search (troops train instantly)
     raid_searches: int = 30       # searches for one raid at most, then End and a break
-    search_day_max: int = 600     # searches in any 24 h, raids' included: a runaway guard
+    search_day_max: int = 1200    # searches in any 24 h, raids' included: a runaway guard
     min_offer: int = 350_000      # the threshold until enough is scouted to compute one
     stall_s: float = 30           # loot unchanged this long after a star → End Battle (Dev, 2026-11-30)
     battle_s: float = 200         # first drop → results at most (the battle clock is 3 min)

@@ -36,7 +36,7 @@ class Config:
     # no search while the HUD shows less gold; the upgrade round leaves it unspent (12-07: walls and new pieces spent
     # gold to 123k under a 200k floor: no raid all evening). A search ~550 gold at TH9, ~3.5 a raid, ≤ 48 a session
     scout_gold_min: int = 30_000
-    raid_day: int = 60           # raids in any 24 h at most
+    raid_day: int = 200          # raids in any 24 h at most (Dev 12-08: 60 stopped the farming mid-afternoon)
     min_offer: int = 350_000     # attack threshold (gold + elixir offered) until enough is scouted to compute it
     upgrades: str = "off"        # on: sessions spend the loot by Dev's rules (#105: builder menu, the Data Export)
     th_yes: int = 0              # the highest Town Hall Dev said yes to (#105: rule 3 asks per TH)

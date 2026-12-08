@@ -11,7 +11,7 @@ the day plan: open, collect, idle, log off) | `scout` (idle + dry scouting, #104
 3–12 min, ≤ `SCOUT_DAY` a day, not below `SCOUT_GOLD_MIN` gold (30k: the busiest session searched for 26,400; the upgrade round never spends it in scout/farm:
 `UpgradeConfig.gold_reserve`, 12-07: walls and new pieces took gold to 123k under the old 200k floor, no raid all
 evening); every offer in `searches`) | `farm` (idle + raids:
-search until an offer clears the threshold, ≤ `RAID_DAY` a day; the farming army (10 Dragons, 3 Rage + 1 Poison) checked once
+search until an offer clears the threshold, ≤ `RAID_DAY` a day (200; Dev 12-08: 60 stopped the farming at 15:49, 20–90 s home between raids: troops train instantly); the farming army (10 Dragons, 3 Rage + 1 Poison) checked once
 a session at its first battle and fixed in My Army; results in `raids`; no raid without 300k of room by the
 storages' caps, in gold-equivalents: dark weighs a full dark storage like a full gold one (`Need.of_caps`, TH8 × 75;
 Dev 12-06: full gold and elixir still raid for dark); after 3 unreadable offers in a row no more searching that session: each Next costs gold).
