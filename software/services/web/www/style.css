@@ -78,6 +78,31 @@ h2 { margin: 0; font-size: 1.05rem; }
 .link { font-size: 0.8rem; color: var(--muted); }
 .link.up { color: var(--ok); }
 
+/* phones: chips fold into a burger menu, the button shows the summary (green dot, or "2 down") */
+.menu-btn { display: none; }
+@media (max-width: 639.98px) {
+  .link { margin-left: auto; }
+  .menu-btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text);
+    font: inherit; font-size: 0.8rem; cursor: pointer;
+  }
+  .menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .menu-sum { display: inline-flex; align-items: center; gap: 6px; color: var(--bad); }
+  .menu-sum::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
+  .menu-sum.ok::before { background: var(--ok); }
+  .burger, .burger::before, .burger::after { display: block; width: 16px; height: 2px; border-radius: 1px; background: currentColor; }
+  .burger { position: relative; }
+  .burger::before, .burger::after { content: ""; position: absolute; left: 0; }
+  .burger::before { top: -5px; }
+  .burger::after { top: 5px; }
+  .menu-btn[aria-expanded="true"] .burger { background: transparent; }
+  .menu-btn[aria-expanded="true"] .burger::before { top: 0; transform: rotate(45deg); }
+  .menu-btn[aria-expanded="true"] .burger::after { top: 0; transform: rotate(-45deg); }
+  .services { display: none; order: 1; flex-basis: 100%; padding-top: 4px; }
+  .top.open .services { display: flex; }
+}
+
 main {
   max-width: var(--page-w);
   margin: 0 auto;

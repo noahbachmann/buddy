@@ -1285,6 +1285,10 @@ function messengerDetail() {
 }
 
 function renderServices() {
+  const down = SERVICE_CHIPS.filter(({ members }) => members.some((m) => state[`buddy/${m}/status`] !== "online")).length;
+  const sum = $("menu-sum");
+  sum.textContent = down ? `${down} down` : "";
+  sum.classList.toggle("ok", !down);
   keyed($("services"), SERVICE_CHIPS.map(({ name, members, detail: own }) => {
     const offline = members.filter((m) => state[`buddy/${m}/status`] !== "online");
     const online = offline.length === 0;
@@ -1318,6 +1322,15 @@ function render() {
 }
 
 addEventListener("hashchange", () => render());
+
+// Phones (< 640 px): the chips sit behind the burger; a tap outside the header or Escape closes it.
+function setMenu(open) {
+  document.querySelector(".top").classList.toggle("open", open);
+  $("menu").setAttribute("aria-expanded", String(open));
+}
+$("menu").addEventListener("click", () => setMenu($("menu").getAttribute("aria-expanded") !== "true"));
+document.addEventListener("click", (e) => { if (!e.target.closest(".top")) setMenu(false); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
 
 $("customize").addEventListener("click", (e) => {
   editing = !editing;
