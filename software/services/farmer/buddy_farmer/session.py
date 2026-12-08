@@ -905,7 +905,7 @@ class Session:
         home = self._wait_known(self.lim.loading_s)
         after = self._hud() if home.kind == Kind.VILLAGE else {}
         for k in ("gold", "elixir", "dark"):
-            if k in hud and k in after:
+            if k in hud and k in after and after[k] >= hud[k]:   # 12-08: "won -16,608,191 gold", a HUD misread
                 got[f"won_{k}"] = after[k] - hud[k]
         self._gold = after.get("gold")   # the loot came in: a stale gold made the next search "cost" minus it
         self.store.add_raid(self.sid, search, side, offer, got, got.get("stars"), round(secs, 1), ended,
