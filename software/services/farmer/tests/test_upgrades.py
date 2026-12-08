@@ -199,6 +199,23 @@ def test_a_row_of_another_level_is_closed_and_the_next_one_taken(tpl, tmp_path, 
     assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 60 s in the window)"]
 
 
+def test_another_level_s_window_without_the_coin_is_passed_not_the_step(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
+    # 12-08: the first row's window (another level's) showed no gold coin: the step was dropped every round
+    monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
+    real_fits.texts = ["10H", "10H", "1M", "1M"]
+    own = {("window", "close"): lambda p: p.screens.update(window=WINDOW + ["coin_gold"])}
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens={"window": WINDOW + ["coin_elixir"]}, effects=own)
+    assert phone.trail.count(("window", "close")) == 1 and phone.trail.count(("window", "confirm")) == 1
+    assert events(s, "upgrade_skip") == [] and events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 60 s in the window)"]
+
+
+def test_its_own_window_without_the_coin_skips_with_a_frame(tpl, tmp_path, gd, real_fits):  # noqa: F811
+    real_fits.texts = ["1M", "1M"]
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens={"window": WINDOW + ["coin_elixir"]})
+    assert ("window", "confirm") not in phone.trail and events(s, "upgrade_skip") == ["Bomb: no gold price"]
+    assert any((tmp_path / "unknown").glob("*-price.png"))
+
+
 def test_the_row_of_its_level_is_looked_for_down_the_menu(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
     # 12-03 17:01: the level-1 Wizard Tower sat views below the level-4 and 5 ones
     views = []

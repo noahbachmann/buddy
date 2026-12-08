@@ -178,21 +178,25 @@ def window_of_level(s, step: Step, row: str, m: Screen, rows: list, pace: Pace |
                 s._save_frame("upgrade")
                 s.back(w)
                 return f"opened {w.kind.value}"
-            if f"coin_{step.resource}" not in w.hits:
-                s.back(w)
-                return f"no {step.resource} price"
             s.sleep(s.human.delay("read"))
             sale, read = colours.struck(s._frame, SALE_STRIKE), window_time(s)
             if read is None:
                 s._save_frame("window_time")
                 s.back(w)
                 return "window time unread"
+            # the coin only on the step's own window (12-08: another level's first row, its coin unseen, dropped
+            # Elixir Storage, Air Defense, … every round without a look at their other rows)
+            mine = step.alone or fits(read, step, sale, pace=pace.of("builder"))
+            if mine and f"coin_{step.resource}" not in w.hits:
+                s._save_frame("price")
+                s.back(w)
+                return f"no {step.resource} price"
             if step.alone:
                 if not sale and pace.learn("builder", read, step.seconds):
                     s.store.add_event(s.sid, "pace", f"builder {pace.of('builder')} ({step.item.name} → {step.to}: "
                                       f"{read:,} s, data {step.seconds:,} s)", ts=s.clock())
                 return w, sale, read
-            if fits(read, step, sale, pace=pace.of("builder")):
+            if mine:
                 return w, sale, read
             if read not in seen:
                 seen.add(read)
