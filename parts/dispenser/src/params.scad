@@ -358,7 +358,7 @@ servo_top   = 4.5;            // the stop's hub face .. the servo's top face (ho
 // MG90S single-arm horn, pressed into a pocket in the part on it (stop, lever, the head's foot and rocker). Dev's print
 // (2026-12-08): 20 × 7 was 1 short and 1 too wide; the pocket is these, no extra clearance (press fit)
 horn_l      = 21;             // pocket length: the hub's back .. the arm's tip
-horn_hub    = 6;              // hub end width (centred on the shaft)
+horn_hub    = 6.5;            // hub end width (centred on the shaft)
 horn_tip    = 4;              // arm tip width
 horn_depth  = 1.8;            // pocket depth
 horn_arm    = horn_l - horn_hub / 2 - horn_tip / 2;   // shaft .. tip circle's centre

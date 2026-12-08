@@ -255,7 +255,7 @@ pile stays in its pocket: the tray slides out under it and back.
   cards' y range is above a full pile going in.
 - **Servo:** MG90S inside the box behind the cards, shaft to the left on the stop's axis, body hanging down
   (x 11.5…39.7, y −31…−19, z 111.74…134.49: box and gear boss, from Dev's model `ws90mgs_real.stl`, 2026-12-07). Its tabs rest against two arms from the back wall (case, x 15.9…18.9,
-  M2 pilots at z 109.37 / 136.87). The horn's arm sits in a pocket in the stop's hub (pointing up, 21 × 6, 1.8 deep: Dev's print 2026-12-08), pressed in; no
+  M2 pilots at z 109.37 / 136.87). The horn's arm sits in a pocket in the stop's hub (pointing up, 21 × 6.5, 1.8 deep: Dev's print 2026-12-08), pressed in; no
   centre screw: the left wall, 2 off the stop, keeps it on the spline ⚠️ (the horn's height: check).
 - **Posts** (#133, in the garage): 2 posts on the floor at the held pile's left edge (x −68.5…−65.5, 0.5 off the
   pile; y −125.4 and −70.9, 3 wide), 2.5 over the tray top, through the tray's left slots. The tray's friction drags
@@ -925,7 +925,7 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
   z ~234, 47 over the box top. Cables: the servo's slot passes a JR plug on edge (~7.6 × 3.5, not measured) and its
   lead is taken as ~250 mm (extensions in the BOM).
 - Tray servo (#124): the MG90S's full range covers ±57° (any servo's does, but its end pulse widths are calibrated, not
-  read from a data sheet); the horn presses into the lever's 21 × 6 pocket (as the stop's; 20 × 7.5 didn't fit, 2026-12-08); the lever's 0.5 gap under
+  read from a data sheet); the horn presses into the lever's 21 × 6.5 pocket (as the stop's; 20 × 7.5 didn't fit, 2026-12-08); the lever's 0.5 gap under
   the floor keeps the horn on the spline under the pin's push; the 13 mm bridge over the ring's body hole prints flat
   enough for the tabs to sit on it.
 
