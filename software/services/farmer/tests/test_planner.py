@@ -99,6 +99,22 @@ def test_walls_get_only_the_excess_from_the_richer_resource(gd):  # noqa: F811
     assert p.walls == []   # walls need a free builder, if only for a moment
 
 
+def test_walls_past_the_free_top_wait_for_every_building_at_its_top(gd, monkeypatch):  # noqa: F811
+    # Dev 12-08: dear walls ate the loot the cheap new pieces and levels needed early in a TH
+    monkeypatch.setattr("buddy_farmer.planner.WALL_FREE_TOP", 2)
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 0}
+    p = run(gd, have, {1000010: [(1, 2), (2, 2)], 1000008: [(3, 1), (4, 1)]}, free=1)
+    assert [s.to for s in p.walls] == [2, 2]   # up to the free top only: the Cannon is behind
+    assert p.walls_wait == ["Cannon (1 levels)"]
+    p = run(gd, have, {1000010: [(1, 2), (2, 2)], 1000008: [(4, 1)]}, free=1)
+    assert [s.to for s in p.walls] == [2, 2]   # a building still to build holds them too
+    assert p.walls_wait == ["Cannon (1 to build, 0 levels)"]
+    p = run(gd, have, {1000010: [(1, 2), (2, 2)]}, free=1)
+    assert [s.to for s in p.walls] == [2, 2, 3, 3] and p.walls_wait == []
+    p = run(gd, have, {1000010: [(2, 4)], 12000000: [(1, 2)]}, free=1)
+    assert len(p.walls) == 4   # a trap behind doesn't hold them
+
+
 def test_the_next_town_hall_is_asked_once_the_village_is_done(gd):  # noqa: F811
     v = village()
     v["buildings"] = [b if b["data"] != 1000001 else {"data": 1000001, "lvl": 2} for b in v["buildings"]]

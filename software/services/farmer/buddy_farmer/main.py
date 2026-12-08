@@ -287,7 +287,7 @@ def cmd_gems(cfg: Config, args: list[str]) -> None:
 
 def cmd_upgrades(cfg: Config, args: list[str]) -> None:
     from .inventory import from_export
-    from .planner import plan, progress
+    from .planner import WALL_FREE_TOP, plan, progress
     gd = load_gamedata(cfg.gamedata_dir)
     if gd is None:
         raise SystemExit(f"no game data in {cfg.gamedata_dir}")
@@ -328,6 +328,8 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
         print(f"  walls: {len(p.walls)} pieces")
     if p.th_question:
         print(f"  ask Dev (rule 3): {p.th_question}")
+    if p.walls_wait:
+        print(f"  walls past {WALL_FREE_TOP} wait for: {', '.join(p.walls_wait)}")
     if p.th_waits:
         print(f"  TH{inv.th + 1} waits for: {', '.join(p.th_waits)}")
     if p.place:
