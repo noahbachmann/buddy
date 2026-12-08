@@ -13,14 +13,18 @@
 //               <id> MOVE <axis> <steps> <speed> <accel>   relative (signed), steps/s, steps/s²
 //               <id> HOME <axis> <steps> <speed>           towards the home (switch or stall), at most |steps|
 //               <id> STOP <axis>|*                         at once, no ramp
-//               <id> OFF <axis>|*                          driver off; a homed axis forgets its home
+//               <id> OFF <axis>|*                          driver off; a homed axis forgets its home; * also relaxes servos
+//               <id> SLIMIT <servo> <min_us> <max_us>      a servo's pulse range (servo 0 = SERVOS header, 1 = RGB)
+//               <id> SERVO <servo> <us> <ms>               ramp to us over ms (from relaxed: jumps); us 0 = relax
 //   board → Pi  <id> OK | <id> OK buddy-dispenser <fw> <protocol> <role>
 //               <id> OK status <pos> <homed> <moving> <pin> <sg> | <id> ERR <reason>   pin: switch or DIAG high
 //               * DONE <axis> <pos> | * HOMED <axis> | * STALL <axis> <pos> | * FAULT <axis> <reason>
-//               * OFF <reason> | * BOOT <fw> <role> [watchdog]
+//               * SDONE <servo> <us> | * OFF <reason> | * BOOT <fw> <role> [watchdog]
 //
 // A MOVE or HOME is answered at once (accepted or not); it ends with DONE (MOVE), HOMED (HOME), STALL (a move hit
 // something: stopped) or FAULT (HOME ran its steps without finding home, or the driver stopped answering).
+// A SERVO with us > 0 ends with SDONE. Servos follow the drivers: relaxed (no pulse) by OFF * and the link timeout.
+// SLIMIT/SERVO/SDONE came after v1's first firmware (0.1.0): an older board answers ERR unknown.
 
 #include <array>
 #include <cstddef>
@@ -40,14 +44,17 @@ inline constexpr uint32_t max_speed = 20'000;       // steps/s: one step per tic
 inline constexpr uint32_t max_accel = 1'000'000;    // steps/s²
 inline constexpr uint16_t max_current_ma = 2000;    // TMC2209 on the SKR Pico: 2 A rms
 inline constexpr int link_timeout_ms = 2000;  // every driver off this long after the last line or move (homes lost)
+inline constexpr int servo_count = 2;         // SERVOS header (0), RGB header (1); which exist is the role's
+inline constexpr int32_t min_pulse_us = 500, max_pulse_us = 2500;  // hobby servo range; SLIMIT narrows it
+inline constexpr int32_t max_ramp_ms = 10'000;
 
-enum class Op : uint8_t { hello, ping, status, driver, limit, move, home, stop, off };
+enum class Op : uint8_t { hello, ping, status, driver, limit, move, home, stop, off, servo_limit, servo };
 enum class Error : uint8_t {
-    bad_axis,      // no motor on this socket for the board's role
+    bad_axis,      // no motor on this socket (no servo on this header) for the board's role
     no_driver,     // DRIVER not sent yet: no current set, the motor stays off
     not_homed,     // the axis has a home and isn't homed
-    no_limit,      // the axis has a home and no LIMIT
-    out_of_range,  // the move would leave the soft limits
+    no_limit,      // the axis has a home and no LIMIT; the servo has no SLIMIT
+    out_of_range,  // the move would leave the soft limits; the pulse is outside the servo's SLIMIT
     busy,          // the axis is still moving
     driver,        // the TMC2209 didn't answer on the UART
     bad_args,
@@ -74,9 +81,9 @@ constexpr char axis_name(int axis) { return axis >= 0 && axis < axis_count ? "XY
 struct Request {
     uint16_t id = 0;  // 1–65535, echoed by the reply
     Op op = Op::ping;
-    int axis = 0;     // all but hello/ping; all_axes for STOP * / OFF *
-    int32_t a = 0;    // driver: run_ma; limit: min; move: steps; home: steps
-    int32_t b = 0;    // driver: hold_ma; limit: max; move: speed; home: speed
+    int axis = 0;     // all but hello/ping; all_axes for STOP * / OFF *; servo_limit, servo: the servo
+    int32_t a = 0;    // driver: run_ma; limit, servo_limit: min; move: steps; home: steps; servo: us
+    int32_t b = 0;    // driver: hold_ma; limit, servo_limit: max; move: speed; home: speed; servo: ms
     int32_t c = 0;    // driver: microsteps; move: accel
     int32_t d = 0;    // driver: stall threshold (TMC2209 SGTHRS, 0–255)
     int32_t e = 0;    // driver: invert direction (0/1)
@@ -97,15 +104,15 @@ struct AxisStatus {
     bool operator==(const AxisStatus&) const = default;
 };
 
-enum class Kind : uint8_t { ok, status, err, done, homed, stall, fault, off, boot };
+enum class Kind : uint8_t { ok, status, err, done, homed, stall, fault, off, boot, servo_done };
 
 // One line from the board. `text` points into the parsed line (or the caller's string when formatting).
 struct Message {
     Kind kind = Kind::ok;
     uint16_t id = 0;        // ok, status, err
     Error error = Error::unknown;
-    int axis = 0;           // done, homed, stall, fault
-    int32_t pos = 0;        // done, stall
+    int axis = 0;           // done, homed, stall, fault; servo_done: the servo
+    int32_t pos = 0;        // done, stall; servo_done: the pulse in us
     AxisStatus status{};    // status
     std::string_view text{};  // ok to HELLO: fw version; fault, off: reason; boot: fw version
     std::string_view role{};  // ok to HELLO, boot
@@ -225,6 +232,20 @@ constexpr std::variant<Request, Rejected> parse_request(std::string_view line) {
             if (!ax) return bad(Error::bad_axis);
             r.axis = *ax;
         }
+    } else if (cmd == "SLIMIT" || cmd == "SERVO") {
+        r.op = cmd == "SLIMIT" ? Op::servo_limit : Op::servo;
+        const auto n = num(0, servo_count - 1);
+        if (!n) return bad(Error::bad_axis);
+        r.axis = *n;
+        if (r.op == Op::servo_limit) {
+            const auto lo = num(min_pulse_us, max_pulse_us), hi = num(min_pulse_us, max_pulse_us);
+            if (!lo || !hi || *lo >= *hi) return bad(Error::bad_args);
+            r.a = *lo, r.b = *hi;
+        } else {
+            const auto us = num(0, max_pulse_us), ms = num(0, max_ramp_ms);
+            if (!us || !ms || (*us != 0 && *us < min_pulse_us)) return bad(Error::bad_args);
+            r.a = *us, r.b = *ms;
+        }
     } else {
         if (cmd == "STATUS") r.op = Op::status;
         else if (cmd == "DRIVER") r.op = Op::driver;
@@ -290,6 +311,8 @@ constexpr std::string_view format_request(const Request& r, Line& buf) {
         case Op::home: w.put("HOME "), axis(), w.sp().num(r.a).sp().num(r.b); break;
         case Op::stop: w.put("STOP "), axis(); break;
         case Op::off: w.put("OFF "), axis(); break;
+        case Op::servo_limit: w.put("SLIMIT ").num(r.axis).sp().num(r.a).sp().num(r.b); break;
+        case Op::servo: w.put("SERVO ").num(r.axis).sp().num(r.a).sp().num(r.b); break;
     }
     return w.end();
 }
@@ -316,6 +339,11 @@ constexpr std::optional<Message> parse_message(std::string_view line) {
         if (ev == "DONE" || ev == "STALL") {
             m.kind = ev == "DONE" ? Kind::done : Kind::stall;
             if (!axis_arg() || !pos_arg()) return std::nullopt;
+        } else if (ev == "SDONE") {
+            m.kind = Kind::servo_done;
+            const auto n = detail::number(t.next(), 0, servo_count - 1);
+            if (!n || !pos_arg()) return std::nullopt;
+            m.axis = *n;
         } else if (ev == "HOMED") {
             m.kind = Kind::homed;
             if (!axis_arg()) return std::nullopt;
@@ -408,6 +436,10 @@ constexpr std::string_view format_done(int axis, int32_t pos, Line& buf) {
 
 constexpr std::string_view format_stall(int axis, int32_t pos, Line& buf) {
     return detail::Writer{buf}.put("* STALL ").put(axis_name(axis)).sp().num(pos).end();
+}
+
+constexpr std::string_view format_servo_done(int servo, int32_t us, Line& buf) {
+    return detail::Writer{buf}.put("* SDONE ").num(servo).sp().num(us).end();
 }
 
 constexpr std::string_view format_homed(int axis, Line& buf) {

@@ -39,6 +39,9 @@ TEST(DispenserProtocol, ParsesRequests) {
     EXPECT_EQ(req("6 STOP *"), (Request{.id = 6, .op = Op::stop, .axis = all_axes}));
     EXPECT_EQ(req("7 OFF Y"), (Request{.id = 7, .op = Op::off, .axis = 1}));
     EXPECT_EQ(req("  8   MOVE  X 10   1  1 "), (Request{.id = 8, .op = Op::move, .axis = 0, .a = 10, .b = 1, .c = 1}));
+    EXPECT_EQ(req("9 SLIMIT 1 1000 2000"), (Request{.id = 9, .op = Op::servo_limit, .axis = 1, .a = 1000, .b = 2000}));
+    EXPECT_EQ(req("10 SERVO 0 1500 3000"), (Request{.id = 10, .op = Op::servo, .axis = 0, .a = 1500, .b = 3000}));
+    EXPECT_EQ(req("11 SERVO 0 0 0"), (Request{.id = 11, .op = Op::servo, .axis = 0}));  // relax
 }
 
 TEST(DispenserProtocol, RejectsBadRequests) {
@@ -62,6 +65,14 @@ TEST(DispenserProtocol, RejectsBadRequests) {
     EXPECT_EQ(rejected("9 DRIVER X 800 0 12 0 0"), (Rejected{9, Error::bad_args}));    // not a power of two
     EXPECT_EQ(rejected("9 DRIVER X 800 0 16 256 0"), (Rejected{9, Error::bad_args}));
     EXPECT_EQ(rejected("9 DRIVER X 800 0 16 0 2"), (Rejected{9, Error::bad_args}));
+    EXPECT_EQ(rejected("9 SERVO 2 1500 0"), (Rejected{9, Error::bad_axis}));
+    EXPECT_EQ(rejected("9 SERVO X 1500 0"), (Rejected{9, Error::bad_axis}));
+    EXPECT_EQ(rejected("9 SERVO 0 499 0"), (Rejected{9, Error::bad_args}));     // under the servo range, not 0
+    EXPECT_EQ(rejected("9 SERVO 0 2501 0"), (Rejected{9, Error::bad_args}));
+    EXPECT_EQ(rejected("9 SERVO 0 1500 10001"), (Rejected{9, Error::bad_args}));  // over max_ramp_ms
+    EXPECT_EQ(rejected("9 SERVO 0 1500"), (Rejected{9, Error::bad_args}));
+    EXPECT_EQ(rejected("9 SLIMIT 0 1500 1500"), (Rejected{9, Error::bad_args}));
+    EXPECT_EQ(rejected("9 SLIMIT 0 400 1500"), (Rejected{9, Error::bad_args}));
 }
 
 TEST(DispenserProtocol, RequestsRoundTrip) {
@@ -76,6 +87,8 @@ TEST(DispenserProtocol, RequestsRoundTrip) {
         {.id = 7, .op = Op::home, .axis = 0, .a = 22000, .b = 1},
         {.id = 8, .op = Op::stop, .axis = all_axes},
         {.id = 65535, .op = Op::off, .axis = 1},
+        {.id = 9, .op = Op::servo_limit, .axis = 1, .a = min_pulse_us, .b = max_pulse_us},
+        {.id = 10, .op = Op::servo, .axis = 0, .a = max_pulse_us, .b = max_ramp_ms},
     };
     for (const auto& r : all) {
         Line buf;
@@ -104,6 +117,7 @@ TEST(DispenserProtocol, MessagesRoundTrip) {
     EXPECT_EQ(parse_message(format_fault(2, "home-timeout", buf)),
               (Message{.kind = Kind::fault, .axis = 2, .text = "home-timeout"}));
     EXPECT_EQ(parse_message(format_off("link", buf)), (Message{.kind = Kind::off, .text = "link"}));
+    EXPECT_EQ(parse_message(format_servo_done(1, 1850, buf)), (Message{.kind = Kind::servo_done, .axis = 1, .pos = 1850}));
     EXPECT_EQ(parse_message(format_boot("0.1.0", "hand", true, buf)),
               (Message{.kind = Kind::boot, .text = "0.1.0", .role = "hand", .watchdog = true}));
     EXPECT_EQ(parse_message(format_boot("0.1.0", "deck", false, buf)),
@@ -129,6 +143,8 @@ TEST(DispenserProtocol, IgnoresNonProtocolLines) {
     EXPECT_FALSE(parse_message("hello from printf"));
     EXPECT_FALSE(parse_message("* DONE Q 1"));
     EXPECT_FALSE(parse_message("* DONE X"));
+    EXPECT_FALSE(parse_message("* SDONE 2 1500"));
+    EXPECT_FALSE(parse_message("* SDONE 0"));
     EXPECT_FALSE(parse_message("* BOOT 0.1.0"));
     EXPECT_FALSE(parse_message("* BOOT 0.1.0 hand reset"));
     EXPECT_FALSE(parse_message("4 OK status 1 1 0"));
