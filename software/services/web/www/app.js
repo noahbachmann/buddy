@@ -600,12 +600,17 @@ function renderSystem() {
     .filter((t) => /^buddy\/system(-[a-z0-9-]+)?\/state$/.test(t) && state[t]?.cpu)
     .map((t) => ({ svc: t.slice("buddy/".length, -"/state".length), s: state[t] }))
     .sort((a, b) => (a.s.label || a.svc).localeCompare(b.s.label || b.svc));
-  const box = $("system");
-  if (!hosts.length) return keyed(box, [emptyNote("The system service isn't running.")]);
-  keyed(box, hosts.map(({ svc, s }) => {
+  const cards = hosts.length ? hosts.map(({ svc, s }) => {
     const online = state[`buddy/${svc}/status`] === "online";
     return [svc, JSON.stringify([s, online]), () => systemCard(s, online)];
-  }));
+  }) : [emptyNote("The system service isn't running.")];
+  // the phone's vitals too, same card as the Phone tab's; absent while the phone service never ran
+  const phone = state["buddy/phone/state"];
+  if (phone) {
+    const online = state["buddy/phone/status"] === "online";
+    cards.push(["phone", JSON.stringify([phone, online]), () => phoneCard(phone, online)]);
+  }
+  keyed($("system"), cards);
 }
 
 function meter(name, frac, text, warn) {
