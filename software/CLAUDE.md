@@ -30,7 +30,7 @@ physical cards), `services/screener/CLAUDE.md` (the screener phone, #66), `servi
 | `config.*` | Env lookups, trims whitespace and `\r` |
 | `http.*`, `curl_http.*` | `Http` interface + `url_encode` (`buddy_http`, no libcurl: logic and tests); `CurlHttp` (`buddy_curl_http`): keep-alive, own CA (PEM blob), `CURLOPT_RESOLVE`, `stream()` for server-sent events |
 | `motion_protocol.hpp` | Protocol v1 Pi ⇄ Pico (header only, constexpr, no heap/exceptions): `parse_request`/`format_*` for the firmware, `format_request`/`parse_message`/`parse_hello` for motion |
-| `dispenser_protocol.hpp` | Protocol v1 table ⇄ dispenser boards (D24), same shape: axes X/Y/Z/E, DRIVER/LIMIT/MOVE/HOME/STOP/OFF/STATUS, events DONE/HOMED/STALL/FAULT/OFF/BOOT, HELLO with the role |
+| `dispenser_protocol.hpp` | Protocol v1 table ⇄ dispenser boards (D24), same shape: axes X/Y/Z/E, DRIVER/LIMIT/MOVE/HOME/STOP/OFF/STATUS, servos 0/1 SLIMIT/SERVO (fw 0.2.0), events DONE/HOMED/STALL/FAULT/OFF/BOOT/SDONE, HELLO with the role |
 | `stepper_ramp.hpp`, `tmc2209.hpp` | The dispenser firmware's pure parts, host-tested: integer trapezoid ramp for a 40 kHz step ISR; TMC2209 UART datagrams + CRC, current scale (0.11 Ω), register values |
 | `line_link.*` | `buddy_line_link`: a Pico's USB serial port (flock, raw termios, reader thread, id-matched replies, `* …` events queue, lost after an I/O error or 3 timeouts); motion's `SerialLink` and table's `DispenserLink` add their handshakes |
 | `table_protocol.*` | `buddy_table_protocol`: game ⇄ table commands and events (`Command`, `Event`, `Place`) ⇄ JSON, `ProtocolError` (2.5) |
@@ -73,10 +73,11 @@ No unit tests on the Pico: the logic that can break (protocol) lives in the shar
 | File | What |
 |---|---|
 | `CMakeLists.txt` | Like pico-motion; `-DROLE=hand\|deck` (required) → `BUDDY_ROLE_*`, `USBD_PRODUCT` "rift-<role>-disp" (udev link of the same name; the SDK cuts USB strings at 19 chars), `buddy-dispenser-<role>.uf2` |
-| `board.hpp` | Sockets X/Y/Z/E (STEP/DIR/EN, UART address) from the wiring sheet; per role what each axis is and how it homes (`Home::sw` / `stall` / `none` / `absent`) |
+| `board.hpp` | Sockets X/Y/Z/E (STEP/DIR/EN, UART address) from the wiring sheet; per role what each axis is and how it homes (`Home::sw` / `stall` / `none` / `absent`); servo 0 = SERVOS (GPIO29), 1 = RGB (GPIO24) and which the role uses (hand: both, deck: 0) |
+| `servos.*` | Hardware PWM, 1 µs ticks / 50 Hz like pico-motion; `SLIMIT` required, a pulse outside it is refused (not clamped); linear ramps, `poll()` → `* SDONE`; relaxed by `OFF *` and the link timeout |
 | `tmc.*` | The four TMC2209s on uart1 (GPIO8/9, single wire: every byte echoes): `configure()` writes 6 registers, checks IFCNT; `read()` |
 | `axes.*` | 40 kHz repeating timer: per axis `stepper::Ramp`, STEP pulse one tick high, stop pin watched (switch from the first step, DIAG after 150 ms blanking); `poll()` reports done / homed / stall / home timeout |
-| `main.cpp` | Line reader (bounded), request checks (no-driver, not-homed, no-limit, out-of-range, busy), events, drivers off 2 s after the last line or move, watchdog 500 ms, `* BOOT` |
+| `main.cpp` | Line reader (bounded), request checks (no-driver, not-homed, no-limit, out-of-range, busy), events, drivers off and servos relaxed 2 s after the last line, move or ramp, watchdog 500 ms, `* BOOT` |
 
 Built on the Pi only (`arm-none-eabi-gcc` there); a quick check without flashing: rsync `firmware/pico-dispenser` and
 `shared/include` to `/tmp` on the Pi and configure with `-DFETCHCONTENT_SOURCE_DIR_PICO_SDK=~/buddy/build-pico/_deps/pico_sdk-src` (and `_TINYUSB`).

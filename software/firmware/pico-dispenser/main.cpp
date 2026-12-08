@@ -1,12 +1,15 @@
 // Buddy dispenser board (SKR Pico): protocol v1 lines from the Pi (USB CDC, shared/dispenser_protocol.hpp) → the
-// four steppers. Primitives only: the sequences live in the table service (D24). One source, built per role.
+// four steppers and the role's servos. Primitives only: the sequences live in the table service (D24). One source,
+// built per role.
 //
 // Safety: drivers start off and need DRIVER (current) first; an axis with a home moves only once homed and inside
-// its LIMIT; no line for 2 s after the last move turns every driver off (Pi or service gone; homes forgotten); a main loop stuck for
-// 500 ms resets the board (hardware watchdog) → drivers off.
+// its LIMIT; a servo moves only inside its SLIMIT; no line for 2 s after the last move turns every driver off and
+// relaxes the servos (Pi or service gone; homes forgotten); a main loop stuck for 500 ms resets the board (hardware
+// watchdog) → drivers off, no servo pulses.
 
 #include "axes.hpp"
 #include "board.hpp"
+#include "servos.hpp"
 #include "tmc.hpp"
 
 #include "buddy/dispenser_protocol.hpp"
@@ -28,6 +31,7 @@ constexpr uint32_t watchdog_ms = 500;
 constexpr int max_chars_per_loop = 256;  // bounded drain: a flood of input can't starve the watchdog
 
 Axes axes;
+Servos servos;
 Tmc tmc;
 
 uint32_t now_ms() { return to_ms_since_boot(get_absolute_time()); }
@@ -43,7 +47,10 @@ std::string_view handle(std::string_view text, bd::Line& out) {
     const auto err = [&](bd::Error e) { return bd::format_error(r.id, e, out); };
 
     const bool all = r.axis == bd::all_axes;
-    if (r.op != bd::Op::hello && r.op != bd::Op::ping && !all && !Axes::exists(r.axis)) return err(bd::Error::bad_axis);
+    const bool servo_op = r.op == bd::Op::servo_limit || r.op == bd::Op::servo;
+    if (servo_op && !Servos::exists(r.axis)) return err(bd::Error::bad_axis);
+    if (r.op != bd::Op::hello && r.op != bd::Op::ping && !servo_op && !all && !Axes::exists(r.axis))
+        return err(bd::Error::bad_axis);
     const int a = r.axis;
 
     switch (r.op) {
@@ -102,6 +109,19 @@ std::string_view handle(std::string_view text, bd::Line& out) {
         case bd::Op::off:
             for (int i = 0; i < 4; ++i)
                 if (all ? Axes::exists(i) : i == a) axes.off(i);
+            if (all) servos.relax_all();
+            break;
+        case bd::Op::servo_limit:
+            servos.limit(a, static_cast<uint16_t>(r.a), static_cast<uint16_t>(r.b));
+            break;
+        case bd::Op::servo:
+            if (r.a == 0) {
+                servos.relax(a);
+                break;
+            }
+            if (!servos.limited(a)) return err(bd::Error::no_limit);
+            if (!servos.in_limits(a, static_cast<uint16_t>(r.a))) return err(bd::Error::out_of_range);
+            servos.move(a, static_cast<uint16_t>(r.a), static_cast<uint32_t>(r.b), now_ms());
             break;
     }
     return bd::format_ok(r.id, out);
@@ -118,6 +138,8 @@ void report(uint32_t now, bd::Line& out) {
             case Ended::none: return;
         }
     }
+    uint16_t us = 0;
+    for (int s = servos.poll(now, us); s >= 0; s = servos.poll(now, us)) send(bd::format_servo_done(s, us, out));
 }
 
 } // namespace
@@ -126,6 +148,7 @@ int main() {
     const bool watchdog_reset = watchdog_enable_caused_reboot();
     stdio_init_all();
     axes.init();
+    servos.init();
     tmc.init();
     watchdog_enable(watchdog_ms, true);  // true: paused while a debugger halts the core
 
@@ -166,11 +189,14 @@ int main() {
         }
 
         report(now, out);
-        if (axes.any_moving()) last_line_ms = now;  // the link timeout counts from the end of the last move
+        bool ramping = false;
+        for (int s = 0; s < Servos::count; ++s) ramping = ramping || servos.ramping(s);
+        if (axes.any_moving() || ramping) last_line_ms = now;  // the link timeout counts from the end of the last move
 
-        if (now - last_line_ms >= bd::link_timeout_ms && axes.any_enabled()) {
+        if (now - last_line_ms >= bd::link_timeout_ms && (axes.any_enabled() || servos.any_active())) {
             for (int a = 0; a < 4; ++a)
                 if (Axes::exists(a)) axes.off(a);
+            servos.relax_all();
             send(bd::format_off("link", out));
         }
 

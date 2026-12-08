@@ -37,11 +37,11 @@ if(NOT EXISTS ${picotool_DIR}/picotoolConfig.cmake)
 endif()
 
 include(${PICO_SDK_PATH}/pico_sdk_init.cmake)
-project(buddy_dispenser VERSION 0.1.0 LANGUAGES C CXX ASM)
+project(buddy_dispenser VERSION 0.2.0 LANGUAGES C CXX ASM)
 pico_sdk_init()
 
 set(target buddy-dispenser-${ROLE})
-set(sources main.cpp axes.cpp tmc.cpp)
+set(sources main.cpp axes.cpp tmc.cpp servos.cpp)
 add_executable(${target} ${sources})
 target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../shared/include)
 # Our files only: the SDK's sources compile inside this target and aren't -Wpedantic clean.
@@ -53,7 +53,7 @@ target_compile_definitions(${target} PRIVATE
     USBD_PRODUCT="rift-${ROLE}-disp"          # udev rule → /dev/rift-${ROLE}-disp; SDK cuts strings at 19 chars
     PICO_STDIO_USB_STDOUT_TIMEOUT_US=20000   # port open but nobody reading: drop output, don't starve the watchdog
 )
-target_link_libraries(${target} PRIVATE pico_stdlib hardware_uart hardware_gpio hardware_sync hardware_watchdog)
+target_link_libraries(${target} PRIVATE pico_stdlib hardware_uart hardware_gpio hardware_sync hardware_watchdog hardware_pwm)
 pico_enable_stdio_usb(${target} 1)
 pico_enable_stdio_uart(${target} 0)
 pico_add_extra_outputs(${target})  # buddy-dispenser-<role>.uf2

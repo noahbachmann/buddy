@@ -370,8 +370,8 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
           <tr><td>Pusher</td><td>X</td><td class="n">GPIO11</td><td class="n">GPIO10</td><td class="n">GPIO12</td><td class="n">0</td><td>StallGuard DIAG → GPIO4 (X-DIAG cap)</td></tr>
           <tr><td>Roller</td><td>Y</td><td class="n">GPIO6</td><td class="n">GPIO5</td><td class="n">GPIO7</td><td class="n">2</td><td>—</td></tr>
           <tr><td>Lift</td><td>Z1</td><td class="n">GPIO19</td><td class="n">GPIO28</td><td class="n">GPIO2</td><td class="n">1</td><td>Switch GPIO25, pull-up: high = pressed (NC)</td></tr>
-          <tr class="reserved"><td>Hold tray servo (#124, planned)</td><td>RGB</td><td colspan="4">PWM on GPIO24, 50 Hz</td><td>None: calibrated pulse widths</td></tr>
-          <tr class="reserved"><td>Hold stop servo (#115, planned)</td><td>SERVOS</td><td colspan="4">PWM on GPIO29, 50 Hz</td><td>None: calibrated pulse widths</td></tr>
+          <tr class="reserved"><td>Hold tray servo (#124, planned)</td><td>RGB</td><td colspan="4">PWM on GPIO24, 50 Hz: servo 1 (<code>SLIMIT 1</code>, <code>SERVO 1</code>)</td><td>None: calibrated pulse widths</td></tr>
+          <tr class="reserved"><td>Hold stop servo (#115, planned)</td><td>SERVOS</td><td colspan="4">PWM on GPIO29, 50 Hz: servo 0 (<code>SLIMIT 0</code>, <code>SERVO 0</code>)</td><td>None: calibrated pulse widths</td></tr>
         </tbody>
       </table>
     </div>
