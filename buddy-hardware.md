@@ -51,7 +51,7 @@ All bought 2026-11-26 (parts per module: `parts/dispenser/README.md` → Parts).
 | Roller | 3 × NBR O-ring 80 × 3 mm (belts), 4 × 685ZZ bearing, Ø5 × 20 dowel pins (drum axles), M3 grub screw |
 | Power | 12 V 4 A plug-in supply (5.5/2.1) + DC socket with screw terminals |
 | Screws | M3 stainless assortment (340 pcs) |
-| Hold on top (#115) | **To buy:** 2 × MG90S metal-gear servo: the stop (SERVOS) and the tray (#124: a servo lever, no 4023; RGB header). The motion controller's servo 2 is a spare for one of them. 4 × M2×5 for their tabs; 4× M3×10 + nuts for the garage; servo extensions (JR, 3-pin) 15 cm (stop) and 30 cm (tray): the leads don't reach the SKR Pico |
+| Hold on top (#115) | **To buy:** 2 × MG90S metal-gear servo: the stop (SERVOS) and the tray (#124: a servo lever, no 4023; RGB header). The motion controller's servo 2 is a spare for one of them. 4 × M2×5 for their tabs; 4× M3×10 + nuts for the garage; 2 × JST-XH 3-pin → Dupont male leads ("BLTouch extension cable"), 15 cm (stop) and 30 cm (tray): the SKR Pico's SERVOS and RGB are XH sockets, the MG90S plug is Dupont, and its lead doesn't reach; the RGB one gets re-pinned (signal in the middle, wiring sheet → Servos) |
 
 ## Deck dispenser (Phase 4, `parts/deck-dispenser`, #94)
 

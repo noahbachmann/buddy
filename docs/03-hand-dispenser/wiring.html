@@ -108,7 +108,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
   <header>
     <div class="eyebrow">Buddy · Phase 3 · hand dispenser · #93</div>
     <h1>SKR Pico wiring</h1>
-    <p class="lede">The BTT SKR Pico V1.0 drives the dispenser's steppers from its own 12 V supply and talks to the Pi 5 over USB-C. Pusher on X, roller on Y, lift on Z1 with its home switch on Z-STOP. The pusher homes against the wall by stall detection, so it needs a jump cap instead of a switch. The hold on top (#115) adds two MG90S servos: the stop on SERVOS and the tray (#124: a servo lever, not a stepper) on the RGB header. Drawn dashed, wired once their parts are there.</p>
+    <p class="lede">The BTT SKR Pico V1.0 drives the dispenser's steppers from its own 12 V supply and talks to the Pi 5 over USB-C. Pusher on X, roller on Y, lift on Z1 with its home switch on Z-STOP. The pusher homes against the wall by stall detection, so it needs a jump cap instead of a switch. The hold on top (#115) adds two MG90S servos: the stop on SERVOS and the tray (#124: a servo lever, not a stepper) on the RGB header, each on an XH → Dupont lead (the RGB one re-pinned). Drawn dashed, wired once their parts are there.</p>
     <div class="chips">
       <span class="chip warn">Wiring: before the first power-up</span>
       <span class="chip">3 of 4 TMC2209 · + 2 servos with the hold</span>
@@ -235,14 +235,14 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
         <rect class="con used" x="440" y="404" width="44" height="22" rx="2"/>
         <rect class="con idle" x="500" y="404" width="44" height="22" rx="2"/>
         <text class="xs" x="462" y="440" text-anchor="middle">RGB</text>
-        <text class="xs" x="462" y="451" text-anchor="middle">GPIO24 ⚠️</text>
+        <text class="xs" x="462" y="451" text-anchor="middle">GPIO24 · re-pin</text>
         <path class="w sig plan" d="M462 404 V400 Q462 392 452 392 H85 Q75 392 75 382 V116"/>
         <text class="xs" x="522" y="440" text-anchor="middle">E0-STOP</text>
 
         <!-- SERVOS (planned) -->
         <rect class="con used" x="380" y="404" width="44" height="22" rx="2"/>
         <text class="xs" x="402" y="440" text-anchor="middle">SERVOS</text>
-        <text class="xs" x="402" y="451" text-anchor="middle">GPIO29 ⚠️</text>
+        <text class="xs" x="402" y="451" text-anchor="middle">(on the right edge)</text>
         <path class="w sig plan" d="M380 415 H340 Q330 415 330 425 V462 Q330 472 320 472 H190 Q180 472 180 482 V600"/>
         <rect class="mot plan" x="100" y="600" width="170" height="76" rx="6"/>
         <text class="ttl" x="185" y="626" text-anchor="middle">Hold stop</text>
@@ -297,8 +297,8 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
           <tr><td><b>Z-STOP</b></td><td>Lift endstop board: S → IO25, − → GND, + free</td><td>Released, its switch ties S to −; pressed, S floats and the pin's pull-up reads high. A broken wire reads "pressed" too, so the lift stops instead of driving into the end. + stays free: on 5V it would put 5 V on S, and the RP2040's pins take 3.3 V</td></tr>
           <tr><td><b>POWER</b></td><td>DC socket: + → 12/24V, − → GND</td><td>22 AWG is enough: three drivers at ≤ 0.8 A draw ~1 A from 12 V</td></tr>
           <tr><td><b>USB-C</b></td><td>Pi 5 USB-A port</td><td>Data (and the board's firmware later)</td></tr>
-          <tr class="reserved"><td>RGB</td><td>Hold tray, MG90S + lever under the garage (#124, planned)</td><td>A servo needs a 3-pin header with 5 V, GND and a plain GPIO; SERVOS is the stop's. Signal GPIO24 (the neopixel pin), 5 V and GND from the header. ⚠️ Check on the schematic that GPIO24 reaches the header without a level shifter or filter that would bend a 50 Hz pulse. Not E0-STOP: endstop inputs may carry an RC filter. No homing: the servo's in and out pulse widths are calibrated</td></tr>
-          <tr class="reserved"><td>SERVOS</td><td>Hold stop, MG90S (#115, planned)</td><td>Signal GPIO29 ⚠️, 5 V and GND from the header. ⚠️ Check the board's 5 V rail on the SKR Pico schematic before plugging it in (an MG90S stalls at ~0.7 A, the hold has two: ~1.4 A if both stall); if it is too weak, the servo's 5 V comes from the motion controller's 5 V supply, ground shared with the board. Never from the Pi</td></tr>
+          <tr class="reserved"><td>RGB</td><td>Hold tray, MG90S + lever under the garage (#124, planned)</td><td>Header order <b>GND · IO24 · 5V</b>: the signal sits in the <b>middle</b>, where a servo plug has its 5 V. Its lead needs the two outer-and-middle wires swapped (Steps → Servos): plugged straight, 5 V lands on GPIO24 (a 3.3 V pin) and the servo gets no power. GPIO24 runs straight to the header and the board's own RGB LED (LED7's DI), no level shifter or filter (schematic, checked 2026-12-08): the 50 Hz pulse arrives clean, LED7 shows garbage colours, harmless. Not E0-STOP: endstop inputs carry an RC filter. No homing: the servo's in and out pulse widths are calibrated</td></tr>
+          <tr class="reserved"><td>SERVOS</td><td>Hold stop, MG90S (#115, planned)</td><td>Header order <b>GND · 5V · IO29</b> = the servo plug's (brown, red, orange): a straight lead. 5 V from the board's TPS5450 buck (5 A, the rail that also feeds the 3.3 V regulator and the Pi header behind a 3.5 A fuse): two stalled MG90S (~1.4 A) fit, no extra supply (schematic, checked 2026-12-08). Never from the Pi</td></tr>
           <tr class="never"><td>Z2</td><td colspan="2">Empty. It is wired in parallel to Z1: a motor there would turn with the lift.</td></tr>
           <tr class="never"><td>Raspberry Pi header</td><td colspan="2">Empty. It puts out 5 V to power a Pi; the Pi 5 has its own 27 W supply.</td></tr>
           <tr class="reserved"><td>X-STOP · Y-STOP</td><td colspan="2">Empty. X-STOP is the pusher's stall input now (a switch there would fight the cap).</td></tr>
@@ -349,6 +349,7 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
       <li><div><b>Jumpers</b><p>Jump cap on <b>X-DIAG</b>. None on Y-, Z-, E0-DIAG. None on <b>JP3</b> (the 2 pins between the Z2 socket and the USB-C, under a small diode). Boards often ship with caps fitted: pull any extra.</p></div></li>
       <li><div><b>Motors</b><p>Pusher → X, roller → Y, lift → Z1. The XH plugs are keyed: the latch faces the board's edge. E and Z2 stay empty (the hold's tray is a servo, #124).</p></div></li>
       <li><div><b>Lift endstop board → Z-STOP</b><p>First measure the board alone, plug off, on Ω between its <b>S</b> and <b>−</b> pins (go by the print on the board, not by the wire colours): OL released, ~0 Ω pressed. Dev's board is wired NO (measured on the bench 2026-12-04) and the hand firmware reads it so (<code>Home::sw_no</code>: low = pressed). ⚠️ A broken wire then reads "released" and homing drives the lift down its full 80 mm: NC (~0 Ω released) would read a broken wire as pressed. An NC board needs <code>Home::sw</code> in <code>board.hpp</code>. Then: <b>S → IO25</b> (the pin nearer THB), <b>− → GND</b> (middle), <b>+ stays free</b> and so does the header's 5V pin. Its LED then stays dark, which is fine. Re-pin the cable's plug if its order doesn't match; since + is free, a swapped wire can't short anything. The board mounts flat on the right wall's inner face in pile B's back corner, lever edge up, held by 2 border pins from outside. The cable leaves through the slot in the back wall (<code>parts/dispenser/README.md</code> → Home switch, #100). Until the reprinted case is in, it lies loose and you press it by hand.</p></div></li>
+      <li><div><b>Servos (with the hold, #115/#124)</b><p>RGB and SERVOS are keyed <b>JST-XH</b> sockets like the endstops; the MG90S comes with a Dupont (JR) female plug, which does not fit: don't force it in, it jams without a latch. Each servo gets an <b>XH 3-pin → Dupont male lead</b> (sold as BLTouch extension cables; it replaces the servo extension: 15 cm for the stop, 30 cm for the tray). Its XH end plugs into the board, the servo's plug onto its Dupont pins, brown to the GND side. <b>Stop → SERVOS</b>: straight, the orders match. <b>Tray → RGB</b>: first swap two wires in the lead's XH housing (lift the latch with a needle, as for a motor cable) so that the header's <b>IO24</b> (middle) goes to the servo's <b>orange</b> and the header's <b>5V</b> (outer, toward E0-STOP) to its <b>red</b>. Measure before plugging the servo on, lead in the board, 12 V on: red pin to GND 5 V, orange pin to GND 0 V (nothing drives it yet).</p></div></li>
       <li><div><b>Continuity before power</b><p>Ω between the POWER terminal's two screws: not 0 (it reads a capacitor charging, then high). Ω between the Z-STOP's IO25 and GND pins: OL with the switch released, ~0 pressed (NO).</p></div></li>
       <li><div><b>USB-C → Pi, then 12 V on</b><p>The red LED6 lights. Nothing moves and nothing gets warm: the drivers stay off until firmware enables them. Without 12 V the board is dead on USB (JP3 open), which is how it should be.</p></div></li>
       <li><div><b>Check the USB link</b><p>Cap on the 2 BOOT pins, press Reset. The board shows up as the RP2040's boot drive:</p>
@@ -369,8 +370,8 @@ footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line)
           <tr><td>Pusher</td><td>X</td><td class="n">GPIO11</td><td class="n">GPIO10</td><td class="n">GPIO12</td><td class="n">0</td><td>StallGuard DIAG → GPIO4 (X-DIAG cap)</td></tr>
           <tr><td>Roller</td><td>Y</td><td class="n">GPIO6</td><td class="n">GPIO5</td><td class="n">GPIO7</td><td class="n">2</td><td>—</td></tr>
           <tr><td>Lift</td><td>Z1</td><td class="n">GPIO19</td><td class="n">GPIO28</td><td class="n">GPIO2</td><td class="n">1</td><td>Switch GPIO25, pull-up: high = pressed (NC)</td></tr>
-          <tr class="reserved"><td>Hold tray servo (#124, planned)</td><td>RGB</td><td colspan="4">PWM on GPIO24 ⚠️, 50 Hz</td><td>None: calibrated pulse widths</td></tr>
-          <tr class="reserved"><td>Hold stop servo (#115, planned)</td><td>SERVOS</td><td colspan="4">PWM on GPIO29 ⚠️, 50 Hz</td><td>None: calibrated pulse widths</td></tr>
+          <tr class="reserved"><td>Hold tray servo (#124, planned)</td><td>RGB</td><td colspan="4">PWM on GPIO24, 50 Hz</td><td>None: calibrated pulse widths</td></tr>
+          <tr class="reserved"><td>Hold stop servo (#115, planned)</td><td>SERVOS</td><td colspan="4">PWM on GPIO29, 50 Hz</td><td>None: calibrated pulse widths</td></tr>
         </tbody>
       </table>
     </div>

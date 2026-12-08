@@ -416,11 +416,11 @@ the back the bay gets one USB, one camera ribbon (≤ 300 mm, Pi 5 CAM0) and giv
     (y > −31: the tray's back edge runs in front of y −32) and out through a **slot in the back wall** at x 20…25,
     z 97.29…106.29 (the border notched 4 deep there): the plug passes on edge. Down the back wall's outer face (x 20…25,
     left of the roller's 4023, which sticks out 5 mm at x 28.8…71.2), under the floor, forward beside the roller's
-    cable to SERVOS. ~280 mm in all: the MG90S's ~250 mm lead needs a **15 cm servo extension** ⚠️ measure the lead.
+    cable to SERVOS. ~280 mm in all: the MG90S's ~250 mm lead needs a **15 cm XH → Dupont lead** (the board's sockets are JST-XH) ⚠️ measure the lead.
   - *Tray servo (#124):* its lead leaves the body under the garage (y −18…−5.8, behind the roller frame, which ends
     at y −20.5), drops behind the box's back-left corner to the table, along the bay's front strip (between the
     rail ends and the Pi, crossing the ribbon at a right angle) to x ~40, into the floor space and forward beside the
-    roller's cable to the RGB header (wiring sheet ⚠️). ~350 mm: a **30 cm servo extension** ⚠️ measure. Tie it to the
+    roller's cable to the RGB header (re-pinned lead: wiring sheet → Servos). ~350 mm: a **30 cm XH → Dupont lead** ⚠️ measure. Tie it to the
     stop servo's and the roller's cable.
   - Nothing runs over the mat side (left): the hand (Phase 5) works there.
 - **Pusher cable:** down the right wall's outer face, tied to 2 blocks (y −112, z 20 and 60; tie slot along Y, 45°
@@ -514,7 +514,7 @@ the ends; nothing may be mounted there.
 
 | Qty | Part | Note |
 |---|---|---|
-| 2 | MG90S micro servo (metal gears) | The stop on SERVOS, the tray (#124) on the RGB header (5 V: wiring sheet ⚠️). One is the motion controller's spare: **buy one** |
+| 2 | MG90S micro servo (metal gears) | The stop on SERVOS, the tray (#124) on the RGB header, each on an XH → Dupont lead (wiring sheet → Servos). One is the motion controller's spare: **buy one** |
 | 4 | M3×10 + M3 nut | Garage ears through the left wall, nuts inside the box |
 | 4 | M2×5 | Servo tabs: the stop's into the arms' pilots, the tray's into the ring's ⚠️ not in the M3 assortment |
 | 1 | Servo extension 15 cm (JR, 3-pin) | The stop's lead doesn't reach SERVOS (~280 mm route) ⚠️ |
