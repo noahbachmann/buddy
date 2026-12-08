@@ -112,7 +112,7 @@ Details, build and install: `android/screener-ime/CLAUDE.md`.
 | `pi/fetch-models.sh` | models `buddy.env` names → `~/buddy/models` |
 | `pi/fetch-cards.sh` | Riftcodex → `~/buddy/data/riftbound/cards.json` (newest entry per printing, pruned, one per line; python3 stdlib: no jq on the Pi); `setup.sh cards` |
 | `pi/soloist-update.sh` | fetches the current Soloist build (expires after 90 days); `buddy-soloist-update.timer` weekly |
-| `config/` | `buddy.env.example` (every `BUDDY_*` key, defaults commented out), `soloist.env.example`, `systemd/buddy@.service` + `buddy-soloist*` (sandboxed Soloist, update timer), `pipewire/buddy-audio.conf` (sinks `buddy_music`/`buddy_voice`), `wireplumber/buddy-bluetooth.conf`, `udev/60-buddy-pico.rules` (`/dev/buddy-pico`, `-hand`, `-deck`) |
+| `config/` | `buddy.env.example` (every `BUDDY_*` key, defaults commented out), `soloist.env.example`, `systemd/buddy@.service` + `buddy-soloist*` (sandboxed Soloist, update timer), `pipewire/buddy-audio.conf` (sinks `buddy_music`/`buddy_voice`), `wireplumber/buddy-bluetooth.conf`, `udev/60-buddy-pico.rules` (`/dev/buddy-pico`, `-hand`, `-deck`), `journald/` (persistent, 50 MB) + `networkmanager/` (Wi-Fi power save off): `setup.sh system` |
 
 A new service name goes into `SERVICES` in `deploy.sh` *and* the list in `logs.sh`.
 

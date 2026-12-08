@@ -11,6 +11,7 @@
 #   audio        PipeWire sinks buddy_music/buddy_voice, WirePlumber Bluetooth for the Nests (D20)
 #   mosquitto    MQTT broker, localhost only (D2)
 #   session      lingering: user services start at boot without a login (D7)
+#   system       persistent journal (50 MB cap), Wi-Fi power save off
 #   config       ~/buddy folders, buddy.env from the example
 #   soloist      Spotify Connect device "Buddy" (Spotify Soloist, sandboxed), weekly update timer (D20)
 #   models       deploy/pi/fetch-models.sh: what buddy.env names
@@ -178,6 +179,21 @@ step_session() {
     sudo loginctl enable-linger "$USER"
 }
 
+# Journal kept across reboots, Wi-Fi power save off: both from Wi-Fi drops whose log a reboot had wiped.
+step_system() {
+    sudo install -D -m 644 "$CONFIG/journald/buddy-persistent.conf" /etc/systemd/journald.conf.d/buddy-persistent.conf
+    sudo mkdir -p /var/log/journal
+    sudo systemd-tmpfiles --create --prefix /var/log/journal
+    sudo systemctl restart systemd-journald
+    sudo journalctl --flush
+    sudo install -D -m 644 "$CONFIG/networkmanager/buddy-wifi-powersave.conf" \
+        /etc/NetworkManager/conf.d/buddy-wifi-powersave.conf
+    sudo nmcli general reload conf
+    # NM applies powersave when a connection comes up; switch it off now too, no reconnect
+    if [[ -d /sys/class/net/wlan0/wireless ]]; then sudo /usr/sbin/iw dev wlan0 set power_save off; fi
+    echo "  ✓ journal persistent, Wi-Fi power save off"
+}
+
 step_config() {
     mkdir -p ~/buddy/dev ~/buddy/src ~/buddy/bin ~/buddy/config ~/buddy/models ~/.config/systemd/user
     if [[ ! -f ~/buddy/config/buddy.env ]]; then
@@ -247,7 +263,7 @@ step_check() {
     echo "  ✓ checked"
 }
 
-ALL=(packages onnxruntime libpiper uv pico audio mosquitto session config soloist models cards farmer check)
+ALL=(packages onnxruntime libpiper uv pico audio mosquitto session system config soloist models cards farmer check)
 steps=("$@")
 [[ ${#steps[@]} -gt 0 ]] || steps=("${ALL[@]}")
 for s in "${steps[@]}"; do

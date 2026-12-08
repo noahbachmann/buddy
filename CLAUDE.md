@@ -196,7 +196,6 @@ Speech-to-text training: `docs/voice-training.md`.
   walls) the music crackles at times. PipeWire already lowers SBC's bitrate on a struggling link; the levers are
   hardware: a USB Bluetooth adapter with an external antenna placed higher (would also allow two Nests at once ⚠️), or
   the Pi's antenna unshielded in a future housing. Quick check first: the phone on 5 GHz Wi-Fi.
-- **Persistent journald** (`Storage=persistent`, `SystemMaxUse=50M`) for boot post-mortems.
 
 ## Phase 2 – Riftbound ✅
 

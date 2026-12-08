@@ -64,7 +64,7 @@ Health: `vcgencmd get_throttled` must be `0x0` (never undervolted/throttled sinc
 | `buddy.local` doesn't resolve | Same non-guest network? Use the IP from the router meanwhile |
 | `REMOTE HOST IDENTIFICATION HAS CHANGED` after reflashing | `ssh-keygen -R buddy.local` |
 | `throttled` ≠ `0x0` | 27 W supply directly, no adapters; re-seat the cooler |
-| No Wi-Fi | Ethernet, then `nmcli dev wifi list` / `nmcli dev status` |
+| No Wi-Fi | Ethernet, then `nmcli dev wifi list` / `nmcli dev status`; after a drop: `journalctl -b -1 -u NetworkManager -k \| grep -iE 'wlan0\|brcmf'` |
 
 ## 1.4 Audio
 
@@ -373,8 +373,11 @@ Done when: with the box at normal volume, "Hey Jarvis" triggers from 1 m and 2�
   result. Watchdog pings come from each main loop; a new loop without one is killed every 60 s.
 - Power cycle passed 2026-10-23: services up at ~8 s, Mosquitto ~14 s, NTP ~35 s (the clock jump makes Mosquitto drop
   every client once; they're back within ~3 s), wake word at ~115 s.
-- journald is RAM-only (Pi default): logs are gone after a reboot. `Storage=persistent` + `SystemMaxUse=50M` would keep
-  them at a small microSD cost; not done.
+- journald is persistent (`setup.sh system`, 2026-12-08: Raspberry Pi OS keeps it in RAM by default), capped at 50 MB:
+  `journalctl -b -1` shows the boot before a reboot.
+- Wi-Fi power save is off (`setup.sh system`): on the Pi's brcmfmac chip it drops or hangs the link (Buddy lost Wi-Fi
+  on 2026-12-07 and 12-08 while every service kept running). The router's 5 GHz channel was 124 (DFS, weather radar
+  band: a radar alarm makes the router leave it and drops every client): a fixed channel in 36–48 avoids that.
 
 | Symptom | Fix |
 |---|---|
