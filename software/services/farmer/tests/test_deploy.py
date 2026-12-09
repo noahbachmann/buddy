@@ -4,7 +4,8 @@ import cv2
 import numpy as np
 import pytest
 
-from buddy_farmer.deploy import HUD, SIDES, TILE, base_centre, busy_side, drop_points, in_hud, side_rage
+from buddy_farmer.deploy import (HUD, LATER, RAGE_R, SIDES, TILE, base_centre, busy_side, drop_points, in_hud,
+                                 path_spells, side_rage)
 from buddy_farmer.layout import DIAMOND
 
 W, H = 1140, 540
@@ -103,3 +104,26 @@ def test_no_base_found_puts_the_first_rage_halfway_and_never_on_the_hud():
         (x, y), fly = side_rage(grass(), side, (1180, 490))
         assert not in_hud(x, y)
         assert fly >= 0
+
+
+@pytest.mark.parametrize("side", list(SIDES))
+def test_the_later_spells_go_on_the_dragons_path_short_of_the_centre(side):
+    # Dev 12-09: on the centre the later spells were mostly wasted
+    img = block(grass(), _towards(side, 0.6), half=320)
+    centre = base_centre(img)
+    first, _ = side_rage(img, side, centre)
+    to_centre = np.linalg.norm(np.array(centre) - np.array(first))
+    for name, p in path_spells(first, centre).items():
+        d_first = np.linalg.norm(np.array(p) - np.array(first))
+        assert not in_hud(*p)
+        assert d_first <= LATER[name] + 1 and d_first <= to_centre + 1
+        # on the line from the first Rage to the centre
+        (ux, uy), (vx, vy) = np.array(centre) - np.array(first), np.array(p) - np.array(first)
+        cross = ux * vy - uy * vx
+        assert abs(cross) / max(to_centre, 1) < 3
+    if to_centre > 1.5 * RAGE_R:
+        assert np.linalg.norm(np.array(path_spells(first, centre)["rage3"]) - np.array(centre)) > 1
+
+
+def test_a_first_rage_on_the_centre_keeps_every_spell_there():
+    assert set(path_spells((1180, 490), (1180, 490)).values()) == {(1180, 490)}

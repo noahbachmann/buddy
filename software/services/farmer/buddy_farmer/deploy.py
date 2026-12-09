@@ -5,7 +5,8 @@ side, just outside it, with jittered points: the side facing the most buildings,
 of non-grass pixels in the triangle between the side and the map's centre. The first Rage goes where the Dragons
 meet the base: on the line from the drops to the base's centre (the mean of those pixels), a bit past the base's
 edge, so it catches all of them on their way in (Dev, 2026-12-04: on the centre most Dragons missed it). The later
-Rages and the Poison go on the centre: where the Dragons meet the core and the storages.
+Rages and the Poison go further along that line, but short of the centre (Dev, 2026-12-09: on the centre they were
+mostly wasted, the Dragons work the drop side's half of the base): `path_spells`.
 """
 
 import random
@@ -23,6 +24,10 @@ TILE = 20                  # full px per tile across a side (22 tiles from a sid
 EDGE = 0.5                 # non-grass share of a ~2.5-tile box that is the base, two steps in a row (a tree: one)
 IN = 2 * TILE              # the first Rage this far past the edge: its 5-tile radius takes Dragons hitting the edge
                            # from their 2.5-tile range and still holds them 3 tiles in
+RAGE_R = 5 * TILE          # Rage's radius (5 tiles)
+# the later spells this far past the first Rage, towards the centre (never past it): the second Rage and the Poison
+# one radius on (next to the first, barely overlapping), the third half a radius further
+LATER = {"rage2": RAGE_R, "poison": RAGE_R, "rage3": 1.5 * RAGE_R}
 DRAGON_SPEED = 2.0         # tiles/s ⚠️ (data Speed 200, 100 units a tile; not timed in the game)
 # Where a tap isn't a drop, with a margin: loot and resources (top corners), End Battle + Boost Army (Boost spends
 # potions or gems: never near it), Next, and the troop bar. Next takes touches well left of its picture (drawn from
@@ -130,3 +135,20 @@ def side_rage(frame: np.ndarray, side: str, centre: tuple[int, int]) -> tuple[tu
         p = start + u * t
     fly = max(0.0, edge / TILE - 2.5) / DRAGON_SPEED   # they stop at their 2.5-tile range from the edge
     return (round(p[0]), round(p[1])), fly
+
+
+def path_spells(first: tuple[int, int], centre: tuple[int, int]) -> dict[str, tuple[int, int]]:
+    """The later spells (full px, `LATER`'s keys): on the line from the first Rage to `centre`, `LATER` past the first
+    Rage, never past the centre; off the HUD (pulled back towards the first Rage, which is off it)."""
+    a, c = np.array(first, float), np.array(centre, float)
+    d = c - a
+    span = float(np.linalg.norm(d))
+    out = {}
+    for name, dist in LATER.items():
+        t = min(dist, span)
+        p = a + d / span * t if span >= 1 else a
+        while in_hud(round(p[0]), round(p[1])) and t > 0:
+            t = max(0.0, t - TILE / 2)
+            p = a + d / span * t
+        out[name] = (round(p[0]), round(p[1]))
+    return out
