@@ -39,6 +39,7 @@ class Kind(StrEnum):
     BATTLE_MENU = "battle_menu"
     ARMY = "army"
     HERO_PICK = "hero_pick"           # My Army's Select Hero popup
+    EQUIP_PICK = "equip_pick"         # the same popup on Select Equipment: no other hero free to swap in
     BUILDER_MENU = "builder_menu"
     POPUP = "popup"                   # any window with the red close button (info, events, offers, rewards)
     SCOUT = "scout"
@@ -136,6 +137,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.TRAIN, ("train_label",)),
     (Kind.SPELLS, ("spell_label",)),
     (Kind.HERO_PICK, ("hero_pick_title",)),   # over My Army
+    (Kind.EQUIP_PICK, ("equip_pick_title",)),
     (Kind.ARMY, ("army_tab",)),
     (Kind.UPGRADE, ("upgrade_time", "upgrade_confirm")),   # over the builder menu: first; Info shows Upgrade time too
     (Kind.LOCKED, ("locked_title",)),
@@ -237,6 +239,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                 "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3",
                 "poison1": "army_poison1", "heroes": HERO_SLOT},
     Kind.HERO_PICK: {"close": PICK_CLOSE, **{f"pick{i}": b for i, b in enumerate(HERO_TICKS)}},
+    Kind.EQUIP_PICK: {"close": PICK_CLOSE},
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
                    "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest",
                    "end_q": "confirm_end", "end_okay": "confirm_okay",
@@ -299,6 +302,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     **{k: (("close",), "read", None) for k in CLOSED_BY_X},
     Kind.CHOOSE: (("close",), "read", None),
     Kind.HERO_PICK: (("close",), "read", None),
+    Kind.EQUIP_PICK: (("close",), "read", None),
     Kind.OBSTACLE: (("grass",), "read", None),
     **{k: (("close",), "read", None) for k in (
         Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE, Kind.SETTINGS, Kind.MORE_SETTINGS,

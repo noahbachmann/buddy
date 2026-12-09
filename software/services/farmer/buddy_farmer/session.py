@@ -798,7 +798,8 @@ class Session:
     def _ensure_heroes(self, army: Screen) -> tuple[Screen, str]:
         """Dev 2026-12-09: the heroes fight when they can. An upgrading hero stays in his slot, greyed, and the hero
         count shows a red "!": Select Hero, the first free hero (in colour, not ticked) ticked in his place, the
-        popup closed. None free (all upgrading): the raid goes without. Returns My Army and a note for the event."""
+        popup closed. None free (all upgrading): the slot opens Select Equipment instead, closed, the raid goes
+        without. Returns My Army and a note for the event."""
         if not colours.has_badge(self._frame, ARMY_HEROES_BANG):
             return army, ""
         self.tap(army, "heroes", farm=True)
@@ -817,6 +818,9 @@ class Session:
                 note = "; no hero free"
             if pick.kind == Kind.HERO_PICK:
                 self.tap(pick, "close")
+        elif pick.kind == Kind.EQUIP_PICK:   # no other hero to swap in: the game skips Select Hero
+            note = "; no hero free"
+            self.tap(pick, "close")
         else:
             self._save_frame("heroes")
             note = f"; Select Hero didn't open ({pick.kind.value})"

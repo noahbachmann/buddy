@@ -525,6 +525,23 @@ def test_a_free_hero_takes_the_upgrading_one_s_slot(tpl, tmp_path, monkeypatch):
                (r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = 'army'")))
 
 
+def test_no_free_hero_opens_select_equipment_and_the_raid_goes_without(tpl, tmp_path, monkeypatch):
+    # 12-09: King and Queen both upgrading: the slot opens Select Equipment (no Select Hero): closed, no hold
+    from buddy_farmer.layout import ARMY_HEROES_BANG
+    equip = ["equip_pick_title"]
+    army = [Sticky(FARM_ARMY, 1), equip, FARM_ARMY]
+    bang = iter([True])
+    monkeypatch.setattr("buddy_farmer.colours.has_badge", lambda f, b: b == ARMY_HEROES_BANG and next(bang, False))
+    phone = FakePhone(raid_screens(army=army))
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    a = acts(s)
+    assert hub.holds == [], a
+    assert a[a.index(("army", "heroes")):a.index(("army", "attack")) + 1] == [
+        ("army", "heroes"), ("equip_pick", "close"), ("army", "attack")]
+    assert any(d.endswith("no hero free") for d in
+               (r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = 'army'")))
+
+
 def test_the_army_is_fixed_once_when_it_isn_t_the_farming_army(tpl, tmp_path):
     army = [PRE_ATTACK + ["troop_bin", "spell_bin"],                             # Barch
             ["confirm_okay", "confirm_cancel", "confirm_troops"],

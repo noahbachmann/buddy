@@ -356,6 +356,9 @@ MARKS["cc"] = Mark(Box(1168, 660, 68, 44), search=Box(200, 60, 1600, 880), thres
 # the castle with an empty Treasury: bare roof, no badge (cc scored 0.70 on it, 12-04)
 MARKS["cc_empty"] = Mark(Box(608, 754, 84, 108), search=Box(200, 60, 1600, 880))
 MARKS["hero_pick_title"] = Mark(Box(800, 190, 220, 44))   # My Army's "Select Hero" popup (2026-12-09)
+# the same popup's "Select Equipment": what the slot opens while no other hero is free (12-09: King and Queen both
+# upgrading; its hero portrait then only says "Upgrade Hero Hall to unlock more Heroes!")
+MARKS["equip_pick_title"] = Mark(Box(756, 190, 304, 44))
 MARKS["cc_title"] = Mark(Box(880, 694, 296, 48), search=Box(300, 560, 1700, 300))   # "Clan Castle" over its bar
 MARKS["bar_treasury"] = Mark(Box(1476, 874, 168, 40), search=Box(300, 700, 1700, 340))   # the button's label
 MARKS["treasury_title"] = Mark(Box(1054, 146, 228, 48))
@@ -449,7 +452,8 @@ TROOPS_EDIT = Box(1100, 290, 800, 120)      # My Army's troop row ("Tap to edit"
 SPELLS_EDIT = Box(1100, 570, 500, 120)
 # My Army's heroes (walked 2026-12-09, Hero Hall 2: one slot, three locked). An upgrading hero stays in his slot,
 # grey, and the count reads "0/1" with a red "!" (`ARMY_HEROES_BANG`, 0.38 of the box red against 0): the slot
-# opens Select Hero, a row of every hero (King, Queen, Prince, Warden; grey: upgrading or locked) with a tick box
+# opens Select Hero (Select Equipment instead while no other hero is free), a row of every hero (King, Queen,
+# Prince, Warden; grey: upgrading or locked) with a tick box
 # under each; ticking a free one swaps it in, a tap anywhere outside the popup closes it
 ARMY_HEROES_BANG = Box(298, 218, 36, 36)
 HERO_SLOT = Box(290, 380, 260, 380)        # the first hero's card (off its icons)
