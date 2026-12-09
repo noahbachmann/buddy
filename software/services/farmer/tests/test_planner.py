@@ -102,6 +102,16 @@ def test_army_camps_after_the_heroes_before_the_storages_and_every_other_buildin
     assert [s.rule for s in p.builder] == [5, 6, 7, 8, 8]
 
 
+def test_the_army_s_buildings_in_dev_s_order(gd):  # noqa: F811
+    # Dev 12-09: the Spell Factory, then the Dark Spell Factory; the Squad Barracks with them, never in the rest
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+    extra = {1000099: [(1, 1)], 1000026: [(1, 1)], 1000020: [(1, 1)], 1000003: [(1, 1)], 1000002: [(2, 1)]}
+    p = run(gd, have, extra, free=6)
+    assert names(p.builder) == [("Army Camp", 2), ("Spell Factory", 2), ("Dark Spell Factory", 2),
+                                ("Squad Barracks", 2), ("Gold Storage", 3)]
+    assert [s.rule for s in p.builder] == [6, 6, 6, 6, 7]
+
+
 def test_walls_get_only_the_excess_from_the_richer_resource(gd):  # noqa: F811
     p = run(gd, {"gold": 3_000, "elixir": 12_000, "dark": 0}, {1000010: [(1, 2), (2, 2)]}, free=1)
     # lowest first: level 1 → 2 (1,000, gold only below level 5 … here: level 2 takes elixir too), then → 3

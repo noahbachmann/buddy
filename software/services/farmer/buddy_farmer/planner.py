@@ -10,7 +10,8 @@ builders, loot for one hero upgrade → the second takes a storage, or the next 
 3. new storages
 4. new buildings (traps too)
 5. heroes (up to what the TH and the Hero Hall allow; a new hero comes with the Hall's level, no step)
-6. the army's size: Army Camps and Spell Factories (Dev, 2026-12-09: after rule 1 and new buildings, before the rest)
+6. the army: Army Camps, the Spell Factory, then the Dark Spell Factory, the Squad Barracks (Dev, 2026-12-09: after
+   rule 1 and new buildings, before the rest)
 7. storages
 8. the rest: other army buildings, defences, resource buildings, traps, then every other building of the TH
 
@@ -37,7 +38,7 @@ from .inventory import Inventory
 from .loot import Need
 
 STORAGES = ["Gold Storage", "Elixir Storage", "Dark Elixir Storage"]
-PRIORITY = ["Army Camp", "Spell Factory", "Dark Spell Factory"]   # rule 6 (Dev, 2026-12-09)
+PRIORITY = ["Army Camp", "Spell Factory", "Dark Spell Factory", "Squad Barracks"]   # rule 6, in this order (Dev 12-09)
 ARMY = ["Barracks", "Dark Barracks", "Clan Castle"]
 OTHERS = ["Air Defense", "Wizard Tower", "Hidden Tesla", "Archer Tower", "Cannon", "Air Sweeper", "Mortar",
           "Gold Mine", "Elixir Collector", "Dark Elixir Drill"]
@@ -137,8 +138,8 @@ def _steps(inv: Inventory, gd: GameData, kind: str, name: str, rule: int, who: s
 
 
 def _unlisted(inv: Inventory, gd: GameData) -> list[tuple[str, str]]:
-    """Buildings and traps of the village in none of the lists (12-09: the Bomb Tower, Blacksmith, Squad Barracks,
-    Skeleton Trap and Dark Spell Factory were never upgraded): the end of rule 8, by name."""
+    """Buildings and traps of the village in none of the lists (12-09: the Bomb Tower, Blacksmith and Skeleton Trap
+    were never upgraded): the end of rule 8, by name."""
     listed = set(PRIORITY + STORAGES + ARMY + OTHERS + TRAPS) | set(ON_TIME) | NOT_PLACED | {"Wall"}
     return sorted({(it.kind, it.name) for it in gd.items.values()
                    if it.kind in ("building", "trap") and it.name not in listed and not it.deprecated
