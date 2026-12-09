@@ -275,6 +275,15 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   Prince, Warden, a tick box under each; grey = upgrading or locked): ticking a free one swaps him in (1/1, no "!"),
   any tap outside the popup closes it. With one slot a free hero stays in until he upgrades: the heroes take turns.
   The bar: Dragons, the hero, Rage, Poison (the hero's card the same size as a troop's).
+- Ranked Battle (#135, walked 2026-12-09 at TH9): the Battle menu's right card. "Tap to unlock!" ran a tutorial
+  (tapped through) to **Layout and Reinforcements**: the Ranked defense layout (set to the card "Active layout": the
+  home village's) and 25 free defending CC slots (a Dragon + a Hog Rider). Join Tournament → "Join a Tournament"
+  (every 7 d, groups ≤ 100, attacks and defenses limited, top promoted) with **Stay signed up** (ticked: auto
+  sign-up, no weekly step for the bot) → the card reads "Signed up! Preparing Tournament… Starting soon". League 3
+  (skull badge). Phases: sign-up, battle (a set number of attacks by league, we're attacked by the group, the loot
+  raided is kept), results (trophies → Ranked Medals for the Prestige Shop; a 4-week break keeps the rank). The card's
+  two buttons: leaderboard (Leaderboard, Battle Log, League History; empty before the first tournament) and the
+  defense setup. Find a Match and `battle_find` unchanged (fixture `battle-menu-ranked`). The battle phase unseen ⚠️.
 - The Tutorial Hub (the girl in the bottom bar, returning player) and its tutorial bubbles are no known screens:
   never opened by the bot.
 - TH8 (2026-12-01) brought new popups in a row: "Town Hall Upgraded!" (4-day boosts), "You've been placed in a

@@ -92,7 +92,7 @@ What's left right now, in order. Update it with the progress table; GitHub issue
    firmware role `field`, #126 table's head sequences, #128 the Pi under the field).
 4. #13 voice seek ("fast-forward 30 seconds", "go back 2 minutes"); #131 `next` on a Nest fails (403): the cause from
    the next failure's log (it now keeps Spotify's message).
-5. Farmer (#101): Ranked's weekly attacks (#135, Dev 12-09: yes; a walk first), the 8 obstacles the bot never finds
+5. Farmer (#101): Ranked's weekly attacks (#135: signed up 12-09, auto sign-up on; the battle phase walked once it starts ~12-11 06:00, then the flow), the 8 obstacles the bot never finds
    (#108), the season ledger (#106), the missing row templates (#105), a clean day (#104), the Journey's
    Hero Hall tap that opens nothing since 12-08 (#106: frame saved on the next miss). Live
    checks: a sale upgrade's end against the game (#117); the next Treasury visit finds the castle again (`cc_empty`)
