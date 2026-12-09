@@ -1,6 +1,6 @@
 # services/farmer – the farmer service (#101)
 
-Plays Dev's Clash of Clans account (TH8 since 2026-12-01) on the screener phone (Huawei P20 Lite, Android 9, adb
+Plays Dev's Clash of Clans account (TH9 since 2026-12-07) on the screener phone (Huawei P20 Lite, Android 9, adb
 on the Pi's USB).
 Plan and steps: #101 (#102 spike, #103 this service, #104 farming, #105 upgrades, #106 rewards and gems).
 **Public repo:** never the player name, tag or clan. Screenshots, templates and glyphs show them: only in
