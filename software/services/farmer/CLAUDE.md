@@ -2,7 +2,7 @@
 
 Plays Dev's Clash of Clans account (TH9 since 2026-12-07) on the screener phone (Huawei P20 Lite, Android 9, adb
 on the Pi's USB).
-Plan and steps: #101 (#102 spike, #103 this service, #104 farming, #105 upgrades, #106 rewards and gems).
+Plan and steps: #101 (#102 spike, #103 this service, #104 farming, #105 upgrades, #106 rewards and gems, #135 Ranked's weekly attacks).
 **Public repo:** never the player name, tag or clan. Screenshots, templates and glyphs show them: only in
 `~/buddy/data/farmer` on the Pi (and copies in the VM's scratch). The game's name is no secret.
 
