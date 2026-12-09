@@ -7,8 +7,8 @@ A round (at session start, then while a builder is free, at most every `every_s`
    own steps) until a running upgrade finishes or an hour has passed.
 2. **Layout** (`bases`): the TH's, once per TH and again after pieces were placed since; before any spending (Dev,
    2026-12-02: obstacles, layout, walls, then a new piece).
-3. **Treasury** (`treasury`): collected when it pays a waiting step or is nearly full, before anything spends.
-4. **Plan** (`planner.plan`) with the HUD's loot and free builders; the Town Hall only up to Dev's yes (`th_yes`).
+3. **Treasury** (`treasury`): read (and collected while the storages take a real share) when due.
+4. **Plan** (`planner.plan`) with the HUD's loot plus the Treasury's (Dev 2026-12-09) and the free builders; the Town Hall only up to Dev's yes (`th_yes`).
    The lab's step goes first (`lab.start`, while the HUD's lab counter reads 1/1: research competes with builders
    for elixir). Then the builders' list (Dev, #112): Laboratory, new walls, new storages, new buildings, heroes,
    storages, the rest; per free builder the first step it can pay, its loot reserved (too dear or not there → the
@@ -18,7 +18,10 @@ A round (at session start, then while a builder is free, at most every `every_s`
 6. **Steps**, in the list's order, the plan made again after each (loot, builders, the started piece): a
    Laboratory/TH step, the new walls, then the rest. A new piece (`pieces.buy` by its name) that didn't place is
    skipped for the session.
-7. **Back to the view**: opening a builder row zooms in and pans to the piece, and a pinch from there ends further
+7. **The Treasury again** (Dev 2026-12-09: "upgrade walls, collect the treasury, keep upgrading"): only the storages
+   pay, so walls take at most what they hold and a step they can't pay alone waits (`_short`); once spending made
+   room, the Treasury is collected and the round goes on from 4. (`MAX_PASSES`, while a visit brings loot in).
+8. **Back to the view**: opening a builder row zooms in and pans to the piece, and a pinch from there ends further
    out than the game's start view: the game is closed and opened again (its start view is the session's view).
 
 Prices: the planner reserves the game data's price; a sale (seen: 50 % off) only leaves more.
@@ -44,6 +47,7 @@ from .treasury import Treasury
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
 MAX_RESEARCH = 3          # lab steps tried in one round (one starts; skipped ones make way for the next)
 MAX_WALL_LEVELS = 8       # wall levels raised per round
+MAX_PASSES = 3            # spend, collect the Treasury, spend again (Dev 2026-12-09)
 MAX_NEW = 60              # new walls placed in one round (50 at TH7 → 8)
 EXPORT_MAX_AGE_S = 3600   # the export read again at least this often
 FIRST = ("Laboratory", "Hero Hall", "Town Hall")   # before the new walls (Dev, #108, #112)
@@ -92,8 +96,11 @@ class Upgrades:
         self.inv: Inventory | None = None   # kept current by our own steps between exports
         self._inv_at = 0.0
         self._raised = False
-        self._have: dict[str, int] = {}
+        self._have: dict[str, int] = {}     # the HUD's loot: what the storages pay now
+        self._treasure: dict[str, int] = {}   # what the Treasury surely holds: planned with, collected before it pays
+        self._short = False                 # a planned step the storages can't pay alone: waits for the Treasury
         self.treasury: Treasury | None = None
+        self._treasury_th = 0
 
     def due(self, builders: tuple[int, int] | None, lab: tuple[int, int] | None = None) -> bool:
         """The first round of a session always (the inventory is read), later ones while a builder or the lab is
@@ -112,12 +119,18 @@ class Upgrades:
         if self.bases is not None and self.bases.due(inv.th):
             self.bases.apply(inv.th)   # the export left the village in front: the copy link needs it
         self._treasury(inv)
-        self._raised = False   # the excess into walls this round: before the steps if a builder was free
-        self._new_later = False
-        moved = self._research(inv)
-        moved = self._steps(inv) or moved
-        if not self._raised:
-            moved = self._walls(inv) or moved
+        moved = False
+        for n in range(MAX_PASSES):
+            if n:
+                more, moved = self._collect(inv, moved)
+                if not more:
+                    break
+            self._raised = False   # the excess into walls this pass: before the steps if a builder was free
+            self._new_later = self._short = False
+            moved = self._research(inv) or moved
+            moved = self._steps(inv) or moved
+            if not self._raised:
+                moved = self._walls(inv) or moved
         self._ask_th()
         self._save_finishes(inv)
         if moved:
@@ -125,14 +138,43 @@ class Upgrades:
 
     def _treasury(self, inv: Inventory) -> None:
         """The Treasury whenever the storages take a real share of it (`treasury`, Dev 12-07): spent below."""
-        if self.treasury is None:
-            self.treasury = Treasury(self.s, self.cfg.gamedata.treasury(inv.th))
+        if self.treasury is None or self._treasury_th != inv.th:
+            self.treasury, self._treasury_th = Treasury(self.s, self.cfg.gamedata.treasury(inv.th)), inv.th
         p = self._plan(inv)
         if p is None:
             return
-        room = {r: max(0, cap - self._have[r]) for r, cap in inv.caps().items() if r in self._have}
+        room = self._room(inv)
         if self.treasury.due(room):
             self.treasury.run(room)
+
+    def _room(self, inv: Inventory) -> dict[str, int]:
+        return {r: max(0, cap - self._have[r]) for r, cap in inv.caps().items() if r in self._have}
+
+    def _collect(self, inv: Inventory, moved: bool) -> tuple[bool, bool]:
+        """After a pass: the Treasury once spending made room for a real share of it (`treasury.due`). (loot came
+        in: the round spends again, the view still moved). A builder row left the view zoomed in: the game is
+        reopened first."""
+        if self.treasury is None or not any(self._treasure.values()):
+            return False, moved
+        if moved:
+            self.s.reopen()
+        if self._plan(inv) is None or not self.treasury.due(self._room(inv)):
+            return False, False
+        self.treasury.run(self._room(inv))
+        return bool(self.treasury.gained), False
+
+    def _pays(self, step) -> bool:
+        """The storages alone pay `step` now (the gold reserve kept); False: it waits for the Treasury."""
+        if not step.resource or not step.cost:
+            return True
+        reserve = self.cfg.gold_reserve if step.resource == "gold" else 0
+        if self._have.get(step.resource, 0) - reserve >= step.cost:
+            return True
+        if not self._short:
+            self._short = True
+            self.s.store.add_event(self.s.sid, "upgrade_wait", f"{step.item.name} → {step.to}: {step.cost:,} "
+                                   f"{step.resource} with the Treasury's", ts=self.s.clock())
+        return False
 
     def _save_finishes(self, inv: Inventory) -> None:
         """The running upgrades' ends for `day`: the next session moves to the first (#117)."""
@@ -176,6 +218,10 @@ class Upgrades:
             s.store.add_event(s.sid, "upgrade", "HUD unread: round ends", ts=s.clock())
             return None
         self._have = have
+        # the Treasury's loot counts (Dev 2026-12-09) unless its castle wasn't reached this session
+        t = self.treasury
+        self._treasure = t.held() if t is not None and not t.lost else {}
+        have = {r: v + self._treasure.get(r, 0) for r, v in have.items()}
         have = {**have, "gold": max(0, have["gold"] - self.cfg.gold_reserve)} if "gold" in have else have
         self.plan = plan(inv, self.cfg.gamedata, have, free, lab_free=s.lab_free() == 1,
                          th_yes=inv.th + 1 <= self.th_yes(),
@@ -189,7 +235,7 @@ class Upgrades:
         moved = False
         for _ in range(MAX_RESEARCH):
             p = self._plan(inv)
-            if p is None or p.lab is None:
+            if p is None or p.lab is None or not self._pays(p.lab):
                 break
             moved = True
             got = lab.start(self.s, p.lab, self._skip, self.pace)
@@ -226,7 +272,7 @@ class Upgrades:
                 self._no_new_walls = not left
                 moved = moved or n > 0
                 continue
-            if step is None:
+            if step is None or not self._pays(step):
                 break
             s.log(f"upgrades: {self._free} free, next {step}; waiting { {r: str(x) for r, x in p.waiting.items()} }"
                   + (f", to place {p.place}" if p.place else ""))
@@ -252,7 +298,8 @@ class Upgrades:
         any piece: its own price, read off the row, must leave theirs)."""
         others = [x for x in p.builder if x is not step] + list(p.later) + ([p.lab] if p.lab else [])
         have = {**self._have, "gold": self._have.get("gold", 0) - self.cfg.gold_reserve}
-        return {r: v - sum(x.cost for x in others if x.resource == r) for r, v in have.items()}
+        return {r: min(v, v + self._treasure.get(r, 0) - sum(x.cost for x in others if x.resource == r))
+                for r, v in have.items()}
 
     def _walls(self, inv: Inventory) -> bool:
         """Rule 2: the excess into walls, a level at a time (one free builder is enough)."""
@@ -263,6 +310,11 @@ class Upgrades:
                 break
             first = p.walls[0]
             n = sum(1 for w in p.walls if w.to == first.to and w.resource == first.resource)
+            # only what the storages hold: the rest after the Treasury's collect
+            reserve = self.cfg.gold_reserve if first.resource == "gold" else 0
+            n = min(n, (self._have.get(first.resource, 0) - reserve) // first.cost)
+            if n < 1:
+                break
             item = first.item
             costs = {item.level(lv + 1).cost for lv in inv.levels(item.kind, item.name) if lv < len(item.levels)}
             got = walls.raise_level(self.s, first.to - 1, n, first.resource, first.cost, costs)

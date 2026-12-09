@@ -5,6 +5,7 @@ from test_gamedata import gd  # noqa: F401  (fixture: the synthetic game data)
 from test_session import VILLAGE
 from test_upgrades import BOMBS, events, run
 
+from buddy_farmer.layout import TREASURY_BARS
 from buddy_farmer.treasury import amounts, wanted
 
 CAP = {"gold": 2_000_000, "elixir": 2_000_000, "dark": 10_000}   # TH8's
@@ -94,3 +95,47 @@ def test_no_castle_even_panned_saves_the_frame_and_pans_back(tpl, tmp_path, gd, 
     assert ("panned", "drag") in phone.trail
     assert events(s, "treasury")[0] == "no Clan Castle in view (village)"
     assert any("treasury" in p.name for p in (tmp_path / "unknown").glob("*.png"))
+
+
+def _known(detail):
+    """An earlier session's visit: the Treasury read an hour ago."""
+    return lambda store, clock: store.add_event(None, "treasury", detail, ts=clock() - 3600)
+
+
+def _caps(monkeypatch, gold):
+    monkeypatch.setattr("buddy_farmer.inventory.Inventory.caps",
+                        lambda self: {"gold": gold, "elixir": 5_000_000, "dark": 2_000_000})
+
+
+def test_the_plan_counts_the_treasury_and_a_step_the_storages_cannot_pay_waits(tpl, tmp_path, gd,  # noqa: F811
+                                                                              monkeypatch):
+    # Dev 12-09: the Treasury's loot is the round's too. 999 gold to spend, the Bomb costs 1,000: planned with the
+    # Treasury's 120k, but nothing starts on loot the storages don't hold (no room yet for the Treasury's share)
+    _caps(monkeypatch, 10**6 + 10_000)
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, reserve=10**6 - 999, minutes=30,
+                      before=_known("gold 120000 elixir 0 dark 0"))
+    assert ("window", "confirm") not in phone.trail and ("home", "clan_castle") not in phone.trail
+    assert set(events(s, "upgrade_wait")) == {"Bomb → 2: 1,000 gold with the Treasury's"}   # each round
+
+
+def test_spending_makes_room_then_the_treasury_is_collected_and_the_round_goes_on(tpl, tmp_path, gd,  # noqa: F811
+                                                                                 monkeypatch):
+    # Dev 12-09: "upgrade, collect the treasury, keep upgrading". 19.5k of room: under the Treasury's 5 % (TH3:
+    # 20k), so nothing at the round's start; the Bomb's 1,000 makes 20.5k, the Treasury is collected after it
+    _caps(monkeypatch, 10**6 + 19_500)
+    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: 0.3 if b == TREASURY_BARS["gold"] else 0.0)
+
+    def pay(p):
+        p.free -= 1
+        p.hud["gold"] = p.hud.get("gold", 10**6) - 1000
+
+    def collect(p):
+        p.hud["gold"] = p.hud.get("gold", 10**6) + 20_500
+
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, minutes=30, screens=SCREENS, edges=EDGES,
+                      effects={("window", "confirm"): pay, ("ask", "collect_okay"): collect},
+                      before=_known("gold 120000 elixir 0 dark 0"))
+    assert s.hub.holds == []
+    assert phone.trail.index(("window", "confirm")) < phone.trail.index(("ask", "collect_okay"))
+    assert phone.trail.count(("ask", "collect_okay")) == 1
+    assert events(s, "treasury")[-1].split(";")[1].strip() == "for gold: gold +20,500"

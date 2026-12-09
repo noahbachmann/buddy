@@ -63,6 +63,7 @@ class Game(FlowPhone):
         super().__init__(tpl, {**SCREENS, **(screens or {})}, {**EDGES, **(edges or {})}, "home",
                          {**fx, **(effects or {})}, at)
         self.free, self.lab, self.filters = free, lab, set(filters)
+        self.hud: dict[str, int] = {}   # the HUD's loot where a test moves it (else 10**6 each)
         self.wall_price = wall_price   # one "Wall x N" row's price (synthetic data: level 1 → 2 costs 1000)
         self.new_price = new_price     # every "New" row's price and coin ((None, None): unread)
         Game.last = self
@@ -102,6 +103,9 @@ class Reader:
             return self.phone.wall_price
         if (box.w, box.h) == (NEW_PRICE.w, NEW_PRICE.h):    # a "New" row's price
             return self.phone.new_price[0]
+        for k in ("gold", "elixir", "dark"):
+            if box == NUMBERS[k]:
+                return self.phone.hud.get(k, 10**6)
         return 10**6
 
     def read_ratio(self, frame, box):
@@ -110,10 +114,16 @@ class Reader:
         return (self.phone.free, 4)
 
 
-def run(tpl, tmp_path, gd, extra=None, th_yes=0, minutes=3, bases=None, reserve=0, **game):  # noqa: F811
+def run(tpl, tmp_path, gd, extra=None, th_yes=0, minutes=3, bases=None, reserve=0, before=None, hud=None,
+        **game):  # noqa: F811
+    """`before(store, clock)`: the store as earlier sessions left it; `hud`: the HUD's loot to start with."""
     clock = Clock()
     phone = Game(tpl, village(extra), clock, **game)
-    s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
+    phone.hud.update(hud or {})
+    store = Store(tmp_path / "f.db")
+    if before:
+        before(store, clock)
+    s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), store, FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
     s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json", th_yes,
                                                         finishes_file=tmp_path / "finishes.json",
