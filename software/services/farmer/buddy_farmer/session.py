@@ -21,13 +21,14 @@ import cv2
 
 from buddy_shared.android import AdbError, Stopped
 
+from . import colours, deploy
 from . import hub as hubmod
-from . import deploy
 from .digits import Reader
 from .human import Human
-from .layout import COLOURED, DEFENSE_STARS, NUMBERS, STAR_BRIGHT, STARS
+from .layout import (ARMY_HEROES_BANG, COLOURED, DEFENSE_STARS, HERO_NAMES, HERO_PICKS, HERO_TICKS, NUMBERS,
+                     STAR_BRIGHT, STARS)
 from .loot import Need, Offer, best_threshold, raid_stats
-from .screens import LEAVE, Forbidden, Kind, Screen, actions, classify, stroke, target
+from .screens import HEROES, LEAVE, Forbidden, Kind, Screen, actions, classify, stroke, target
 from .rewards import Rewards
 from .store import Store
 from .templates import Templates
@@ -790,8 +791,40 @@ class Session:
                 self._hold_army("My Army didn't come back")
         if not set(ARMY) <= set(army.hits):
             self._hold_army("still not 10 Dragons, 3 Rage and 1 Poison")
-        self.store.add_event(self.sid, "army", "farming army checked", ts=self.clock())
+        army, heroes = self._ensure_heroes(army)
+        self.store.add_event(self.sid, "army", f"farming army checked{heroes}", ts=self.clock())
         return army
+
+    def _ensure_heroes(self, army: Screen) -> tuple[Screen, str]:
+        """Dev 2026-12-09: the heroes fight when they can. An upgrading hero stays in his slot, greyed, and the hero
+        count shows a red "!": Select Hero, the first free hero (in colour, not ticked) ticked in his place, the
+        popup closed. None free (all upgrading): the raid goes without. Returns My Army and a note for the event."""
+        if not colours.has_badge(self._frame, ARMY_HEROES_BANG):
+            return army, ""
+        self.tap(army, "heroes", farm=True)
+        pick = self.look()
+        note = ""
+        if pick.kind == Kind.HERO_PICK:
+            f = self._frame
+            free = [i for i, (b, tick) in enumerate(zip(HERO_PICKS, HERO_TICKS))
+                    if colours.is_colourful(f, b) and not colours.is_green(f, tick)]
+            if free:
+                self.sleep(self.human.delay("read"))
+                self.tap(pick, f"pick{free[0]}", farm=True, wait="tap")
+                pick = self.look()
+                note = f"; {HERO_NAMES[free[0]]} in"
+            else:
+                note = "; no hero free"
+            if pick.kind == Kind.HERO_PICK:
+                self.tap(pick, "close")
+        else:
+            self._save_frame("heroes")
+            note = f"; Select Hero didn't open ({pick.kind.value})"
+        army = self.look()
+        if army.kind != Kind.ARMY:
+            self._hold_army("My Army didn't come back from Select Hero")
+        self.log(f"heroes{note}")
+        return army, note
 
     def _hold_army(self, why: str) -> None:
         self._save_frame("army")
@@ -819,6 +852,14 @@ class Session:
             self.tap(scout, "drop", farm=True, at=p, wait="")
             self.sleep(rng.uniform(0.12, 0.45))
         t_drop = self.clock()
+        # the heroes in the bar (Dev 12-09: when they're there) behind the Dragons, on their side; each one's
+        # ability once he's in the fight (his card tapped again)
+        heroes = [h for h in HEROES if h in actions(scout, farm=True)]
+        for h in heroes:
+            self.sleep(rng.uniform(0.3, 1.2))
+            self.tap(scout, h, farm=True, wait="tap")
+            self.tap(scout, "drop", farm=True, at=deploy.drop_points(side, 1, rng)[0], wait="")
+        abilities = sorted((t_drop + rng.uniform(12, 22), h) for h in heroes)
         # Dev 12-04: one Rage on the core missed most Dragons. The first where they meet the base, cast as they get
         # there (a second early: the spell takes ~1 s to land, then holds 18 s); the core's once they're through
         first = t_drop + min(8.0, max(1.0, fly - 1)) + rng.uniform(0, 1)
@@ -847,6 +888,13 @@ class Session:
                     q = (at[0] + round(rng.gauss(0, sd)), at[1] + round(rng.gauss(0, sd * 0.75)))
                     self.tap(s, "drop", farm=True, at=at if deploy.in_hud(*q) else q, wait="")
                     continue
+                if abilities and now >= abilities[0][0]:
+                    due, h = abilities.pop(0)
+                    if h in actions(s, farm=True):
+                        self.tap(s, h, farm=True, wait="")
+                        continue
+                    if now - due < 10:   # his card not seen this frame: again on the next look (dead: gone)
+                        abilities.insert(0, (due, h))
                 if poison and now >= poison and "poison" in actions(s, farm=True):
                     poison = 0
                     self.tap(s, "poison", farm=True, wait="tap")

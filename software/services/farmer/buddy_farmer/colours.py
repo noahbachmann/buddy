@@ -22,6 +22,15 @@ def is_green(frame, box) -> bool:
     return float(((hsv[..., 0] > 35) & (hsv[..., 0] < 85) & (hsv[..., 1] > 100)).mean()) > 0.3
 
 
+def is_colourful(frame, box) -> bool:
+    """A hero's portrait in colour, not greyed (Select Hero, 2026-12-09): 0.60–0.82 of the box saturated for a free
+    hero, ≤ 0.08 for a grey one, 0.34 for a grey one on its ticked (green) tile."""
+    if frame is None:
+        return False
+    hsv = cv2.cvtColor(box.crop(frame), cv2.COLOR_BGR2HSV)
+    return float((hsv[..., 1] > 90).mean()) > 0.5
+
+
 def is_yellow(frame, box) -> bool:
     """A toggle that's on (the builder menu's filter and its button): yellow fills 0.68–0.80 of the box, a brown one
     that's off ≤ 0.10 (2026-12-02)."""

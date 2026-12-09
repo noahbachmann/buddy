@@ -17,7 +17,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (HERO_SLOT, HERO_TICKS, PICK_CLOSE, WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB, GIFT_FREE, SHOP_OFFERS_TAB,
                      TRADER_GREEN, HH_HEROES_BG, HH_JOURNEY_BG, HH_JOURNEY_TAB, JOURNEY_BAND, SCROLL_JOURNEY)
@@ -38,6 +38,7 @@ class Kind(StrEnum):
     EDIT_MODE = "edit_mode"           # Village Edit Mode (Remove All / Move All: never)
     BATTLE_MENU = "battle_menu"
     ARMY = "army"
+    HERO_PICK = "hero_pick"           # My Army's Select Hero popup
     BUILDER_MENU = "builder_menu"
     POPUP = "popup"                   # any window with the red close button (info, events, offers, rewards)
     SCOUT = "scout"
@@ -134,6 +135,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.STAR_BONUS, ("bonus_claim",)),
     (Kind.TRAIN, ("train_label",)),
     (Kind.SPELLS, ("spell_label",)),
+    (Kind.HERO_PICK, ("hero_pick_title",)),   # over My Army
     (Kind.ARMY, ("army_tab",)),
     (Kind.UPGRADE, ("upgrade_time", "upgrade_confirm")),   # over the builder menu: first; Info shows Upgrade time too
     (Kind.LOCKED, ("locked_title",)),
@@ -186,6 +188,8 @@ DIALOG_BUTTONS: dict[Kind, tuple[str, ...]] = {   # the only buttons tapped in a
 }
 
 # Per screen: action → the mark whose match is tapped, or a fixed box. Anything else is refused.
+# the heroes' cards in the battle bar, when they're in the army and not upgrading (#134)
+HEROES = {"king": "slot_king", "queen": "slot_queen"}
 TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
@@ -231,7 +235,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
                 "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,
                 "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3",
-                "poison1": "army_poison1"},
+                "poison1": "army_poison1", "heroes": HERO_SLOT},
+    Kind.HERO_PICK: {"close": PICK_CLOSE, **{f"pick{i}": b for i, b in enumerate(HERO_TICKS)}},
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
                    "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest",
                    "end_q": "confirm_end", "end_okay": "confirm_okay",
@@ -248,16 +253,19 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.LAB_MENU: {"close": "builder_close", **{row_mark(n): row_mark(n) for n in LAB_ROWS}},
     Kind.POPUP: {"close": "popup_close"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage",
-                "poison": "slot_poison"},
+                "poison": "slot_poison", **HEROES},
     Kind.RESULTS: {"home": "results_home"},
     Kind.DEFENSE: {"home": "defense_home"},
-    Kind.BATTLE: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage", "poison": "slot_poison"},   # never Surrender
+    Kind.BATTLE: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage", "poison": "slot_poison",
+                  **HEROES},   # never Surrender
 }
 FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.ARMY, "bin_troops"), (Kind.ARMY, "bin_spells"), (Kind.ARMY, "edit_troops"), (Kind.ARMY, "edit_spells"),
         (Kind.CONFIRM, "okay"), (Kind.TRAIN, "dragon"), (Kind.SPELLS, "rage"), (Kind.SPELLS, "poison"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.SCOUT, "poison"), (Kind.BATTLE, "dragons"),
-        (Kind.BATTLE, "rage"), (Kind.BATTLE, "poison")}
+        (Kind.BATTLE, "rage"), (Kind.BATTLE, "poison"), (Kind.ARMY, "heroes"),
+        *((Kind.HERO_PICK, f"pick{i}") for i in range(len(HERO_TICKS))),
+        *((k, h) for k in (Kind.SCOUT, Kind.BATTLE) for h in HEROES)}
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
 SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.WALL_MULTI, "upgrade_elixir"),
          (Kind.WALL_BAR, "upgrade_gold"), (Kind.WALL_BAR, "upgrade_elixir"),
@@ -290,6 +298,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.SHOP: (("close",), "read", None),
     **{k: (("close",), "read", None) for k in CLOSED_BY_X},
     Kind.CHOOSE: (("close",), "read", None),
+    Kind.HERO_PICK: (("close",), "read", None),
     Kind.OBSTACLE: (("grass",), "read", None),
     **{k: (("close",), "read", None) for k in (
         Kind.BATTLE_MENU, Kind.ARMY, Kind.BUILDER_MENU, Kind.PROFILE, Kind.SETTINGS, Kind.MORE_SETTINGS,

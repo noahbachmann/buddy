@@ -74,6 +74,9 @@ MARKS: dict[str, Mark] = {
     # King's unlock his card sits between Dragons and Rage and pushed Rage off its old box: 0.29, 2026-12-01)
     "slot_rage": Mark(Box(668, 932, 100, 110), search=Box(300, 900, 1700, 170), threshold=0.75),
     "slot_poison": Mark(Box(816, 932, 100, 110), search=Box(300, 900, 1700, 170), threshold=0.75),
+    # a hero in the army: his card after the Dragons (2026-12-09), the portrait without the level badge
+    "slot_king": Mark(Box(500, 910, 112, 100), search=Box(300, 900, 1700, 170), threshold=0.75),
+    "slot_queen": Mark(Box(500, 910, 112, 100), search=Box(300, 900, 1700, 170), threshold=0.75),
     # My Army holding the farming army (#104: 10 Dragons, 3 Rage, 1 Poison since TH8's Dark Spell Factory: 7/7, Dev
     # 2026-12-01): the cards with their counts (right of the hero
     # column since the King's unlock, 2026-11-30: +276 px)
@@ -352,6 +355,7 @@ MARKS["cart_collect"] = Mark(Box(1086, 876, 124, 34), search=Box(300, 700, 1700,
 MARKS["cc"] = Mark(Box(1168, 660, 68, 44), search=Box(200, 60, 1600, 880), threshold=0.72)
 # the castle with an empty Treasury: bare roof, no badge (cc scored 0.70 on it, 12-04)
 MARKS["cc_empty"] = Mark(Box(608, 754, 84, 108), search=Box(200, 60, 1600, 880))
+MARKS["hero_pick_title"] = Mark(Box(800, 190, 220, 44))   # My Army's "Select Hero" popup (2026-12-09)
 MARKS["cc_title"] = Mark(Box(880, 694, 296, 48), search=Box(300, 560, 1700, 300))   # "Clan Castle" over its bar
 MARKS["bar_treasury"] = Mark(Box(1476, 874, 168, 40), search=Box(300, 700, 1700, 340))   # the button's label
 MARKS["treasury_title"] = Mark(Box(1054, 146, 228, 48))
@@ -443,6 +447,16 @@ SPELL_CLOSE = Box(1200, 290, 200, 30)
 CHEST_BODY = Box(960, 420, 320, 260)       # a chest to tap open (the Star Bonus chest: 4 taps)
 TROOPS_EDIT = Box(1100, 290, 800, 120)      # My Army's troop row ("Tap to edit" when empty), right of the heroes
 SPELLS_EDIT = Box(1100, 570, 500, 120)
+# My Army's heroes (walked 2026-12-09, Hero Hall 2: one slot, three locked). An upgrading hero stays in his slot,
+# grey, and the count reads "0/1" with a red "!" (`ARMY_HEROES_BANG`, 0.38 of the box red against 0): the slot
+# opens Select Hero, a row of every hero (King, Queen, Prince, Warden; grey: upgrading or locked) with a tick box
+# under each; ticking a free one swaps it in, a tap anywhere outside the popup closes it
+ARMY_HEROES_BANG = Box(298, 218, 36, 36)
+HERO_SLOT = Box(290, 380, 260, 380)        # the first hero's card (off its icons)
+HERO_NAMES = ("Barbarian King", "Archer Queen", "Minion Prince", "Grand Warden")   # Select Hero's order
+HERO_PICKS = [Box(612 + 148 * i, 428, 100, 76) for i in range(4)]   # portraits: colour = free (≥ 0.6 vs ≤ 0.34)
+HERO_TICKS = [Box(646 + 148 * i, 524, 40, 40) for i in range(4)]    # tick boxes: green once ticked
+PICK_CLOSE = Box(890, 860, 60, 60)         # outside the popup: the third (locked) slot's lower half
 
 # Results: a won star is silver (mean ~220–250 seen), a missing one dark (~60). The middle star's centre is under
 # the "Total damage" label: its top tip instead.

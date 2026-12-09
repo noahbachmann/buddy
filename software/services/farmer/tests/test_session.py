@@ -488,6 +488,43 @@ def test_a_raid_picks_the_offer_drops_rages_and_poison_ends_and_stores_the_resul
     assert not any(in_hud(x, y) for x, y in drops)
 
 
+def test_a_hero_in_the_bar_goes_in_behind_the_dragons_and_uses_his_ability(tpl, tmp_path):
+    # Dev 12-09: the heroes fight when they're there. The Queen's card: tapped, dropped on the Dragons' side,
+    # tapped again once she's in (her ability)
+    screens = raid_screens()
+    i = next(i for i, x in enumerate(screens) if isinstance(x, Sticky))
+    base = screens[i].screen
+    base.marks = base.marks + ["slot_queen"]
+    screens[i] = Sticky(base, 14)                                                 # + her card and her drop
+    screens[i + 1] = Sticky(Scout(TROOPS_DOWN + ["slot_queen"], loot_gold=200_000, loot_elixir=100_000), 9)
+    phone = FakePhone(screens)
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    a = acts(s)
+    assert hub.holds == [] and reason == sess.PLANNED, a
+    assert a.count(("scout", "queen")) == 1 and a.count(("scout", "drop")) == 11
+    assert a.count(("battle", "queen")) == 1 and a.count(("battle", "rage")) == 3 and len(s.store.raids()) == 1
+    assert a.index(("scout", "queen")) > max(j for j, x in enumerate(a) if x == ("scout", "dragons"))
+
+
+def test_a_free_hero_takes_the_upgrading_one_s_slot(tpl, tmp_path, monkeypatch):
+    # 12-09: the King upgrading, greyed in the only slot ("0/1 !"): Select Hero, the Queen (in colour) ticked
+    from buddy_farmer.layout import ARMY_HEROES_BANG, HERO_PICKS
+    pick = ["hero_pick_title"]
+    army = [Sticky(FARM_ARMY, 1), pick, pick, FARM_ARMY]
+    bang = iter([True])
+    monkeypatch.setattr("buddy_farmer.colours.has_badge", lambda f, b: b == ARMY_HEROES_BANG and next(bang, False))
+    monkeypatch.setattr("buddy_farmer.colours.is_colourful", lambda f, b: b == HERO_PICKS[1])
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: False)
+    phone = FakePhone(raid_screens(army=army))
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    a = acts(s)
+    assert hub.holds == [], a
+    assert a[a.index(("army", "heroes")):a.index(("army", "attack")) + 1] == [
+        ("army", "heroes"), ("hero_pick", "pick1"), ("hero_pick", "close"), ("army", "attack")]
+    assert any(d.endswith("Archer Queen in") for d in
+               (r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = 'army'")))
+
+
 def test_the_army_is_fixed_once_when_it_isn_t_the_farming_army(tpl, tmp_path):
     army = [PRE_ATTACK + ["troop_bin", "spell_bin"],                             # Barch
             ["confirm_okay", "confirm_cancel", "confirm_troops"],
