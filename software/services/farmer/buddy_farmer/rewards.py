@@ -391,9 +391,13 @@ class Rewards:
         if v.kind != Kind.VILLAGE or "hero_hall" not in v.hits:
             s.log("journey: no Hero Hall in view")   # tried again next session (a dragon over it)
             return False
+        hall, before = v.hits["hero_hall"], s._frame
         s.sleep(s.human.delay("tap"))
         s.tap(v, "hero_hall")
         w = s.look()
+        if w.kind == Kind.VILLAGE:   # tap opened nothing (12-08 → 12-09, TH9 layout): keep what the mark matched
+            s._save_frame("journey", before)
+            s.log(f"journey: hero_hall {hall.score:.2f} at {hall.box.x},{hall.box.y} opened nothing")
         if w.kind == Kind.BUILDING and "bar_hero_hall" in w.hits:
             s.sleep(s.human.delay("read"))
             s.tap(w, "hero_hall")
