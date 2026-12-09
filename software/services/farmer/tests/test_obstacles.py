@@ -100,10 +100,10 @@ def edge_run(tpl, tmp_path, screens, left):
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
     pans = []
 
-    def pan_by(v, dy):
+    def pan_by(v, dy, clip=False):
         pans.append(dy)
         phone.on_input(None)
-        return True
+        return dy
     s.pan_by = pan_by
     s.village = Village(obstacles=Obstacles(s, left=lambda: left))
     s.run(clock() + 120)
@@ -126,14 +126,13 @@ def test_no_pans_while_the_start_view_shows_every_obstacle_or_the_count_is_unkno
         assert pans == []
 
 
-def test_open_grass_closes_only_a_bar_on_the_playfield(tpl):
+def test_open_grass_closes_a_bar_on_the_playfield_only(tpl):
     b = classify(frame(BAR), tpl)
     target(b, "open_grass", at=(800, 400))
     for at in ((100, 300), None):
         with pytest.raises(Forbidden):
             target(b, "open_grass", at=at)
-    with pytest.raises(Forbidden):
-        target(classify(frame(VILLAGE), tpl), "open_grass", at=(800, 400))
+    target(classify(frame(VILLAGE), tpl), "open_grass", at=(800, 400))   # Remove's Cancel reads as the village
 
 
 def test_export_left_counts_the_home_villages_obstacles(tmp_path):
@@ -144,3 +143,19 @@ def test_export_left_counts_the_home_villages_obstacles(tmp_path):
     assert export_left(f) == 5
     f.write_text('{"buildings": []}')
     assert export_left(f) is None
+
+
+def test_pan_by_clips_a_drag_to_the_grass_it_has(tpl, tmp_path, monkeypatch):
+    clock = Clock()
+    phone = FakePhone([VILLAGE])
+    s = Session(phone, tpl, _Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    v = s.look()
+    monkeypatch.setattr(sess.colours, "grass_spots", lambda f, ring=None: [(800, 300), (900, 500)])
+    drags = []
+    monkeypatch.setattr(s, "pan", lambda screen, frm, to: drags.append((frm, to)))
+    assert s.pan_by(v, -600) == 0 and drags == []           # no grass low enough for the whole drag
+    assert s.pan_by(v, -600, clip=True) == -480             # from the lowest grass to the playfield's top
+    assert drags == [((900, 500), (900, 20))]
+    monkeypatch.setattr(sess.colours, "grass_spots", lambda f, ring=None: [(800, 100)])
+    assert s.pan_by(v, -600, clip=True) == 0                # under MIN_PAN: not worth it

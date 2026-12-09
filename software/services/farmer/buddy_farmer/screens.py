@@ -453,8 +453,8 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         if screen.kind != Kind.VILLAGE or at is None or not on_playfield(*at):
             raise Forbidden(f"{screen.kind}: spot at {at} isn't allowed")
         return Box(at[0] - 6, at[1] - 6, 13, 13)
-    if action == "open_grass":   # a bar left by plain grass the frame showed (`at`), off the HUD: a panned view (#108)
-        if screen.kind not in (Kind.OBSTACLE, Kind.BUILDING) or at is None or not on_playfield(*at):
+    if action == "open_grass":   # a bar (or Remove's Cancel) left on grass the frame showed (`at`), off the HUD (#108)
+        if screen.kind not in (Kind.OBSTACLE, Kind.BUILDING, Kind.VILLAGE) or at is None or not on_playfield(*at):
             raise Forbidden(f"{screen.kind}: open_grass at {at} isn't allowed")
         return Box(at[0] - 10, at[1] - 10, 21, 21)
     if action == "new":   # a new piece's row at its "New" (`at`: that mark's centre), never the Builder's Hut's

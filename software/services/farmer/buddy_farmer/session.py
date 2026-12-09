@@ -36,6 +36,7 @@ from .templates import Templates
 GEM_SOURCE_S = 600   # a gem change is put down to what the session did this long before it
 NO_ATTACK_HOLD = 2   # My Army without Attack! this often in a session → hold (12-04: a tutorial hid it 2 days)
 RAID_ROOM = 300_000  # room a raid needs, gold-equivalents (offers ~530k, ~half won; dark by `Need.of_caps`)
+MIN_PAN = 200       # full px: a shorter drag isn't worth a look (`pan_by`'s clip)
 HUD_SETTLE = 10      # HUD read pairs tried until the numbers stop counting (0.3 s apart)
 ARMY = ("army_dragons10", "army_rage3", "army_poison1")   # My Army holding the farming army (#104)
 UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
@@ -227,18 +228,30 @@ class Session:
         self._input("drag", screen, "pan", frm[0], frm[1])
         self.sleep(self.human.delay("result"))
 
-    def pan_by(self, screen: Screen, dy: int) -> bool:
-        """The map dragged by `dy` (full px, up < 0) from open grass whose drag end stays on the playfield; False if
-        there's none or this isn't the village (the Treasury's castle, the obstacles out of the start view)."""
-        from .layout import on_playfield
+    def pan_by(self, screen: Screen, dy: int, clip: bool = False) -> int:
+        """The map dragged by `dy` (full px, up < 0) from open grass whose drag end stays on the playfield; returns
+        the drag made, 0 if there's no such grass or this isn't the village (the Treasury's castle, the obstacles
+        out of the start view). `clip`: without grass for the whole drag, as far as the grass furthest against it
+        allows (≥ `MIN_PAN`; 12-09: no grass low enough in the start view for a 600 px drag up)."""
+        from .layout import PLAYFIELD, on_playfield
         if screen.kind != Kind.VILLAGE or self._frame is None:
-            return False
-        spots = [(x, y) for x, y in colours.grass_spots(self._frame, ring=(0, 10**4)) if on_playfield(x, y + dy)]
-        if not spots:
-            return False
-        x, y = spots[len(spots) // 2]
+            return 0
+        grass = colours.grass_spots(self._frame, ring=(0, 10**4))
+        spots = [(x, y) for x, y in grass if on_playfield(x, y + dy)]
+        if spots:
+            x, y = spots[len(spots) // 2]
+        elif clip and grass:
+            x, y = max(grass, key=lambda p: p[1] if dy < 0 else -p[1])
+            end = PLAYFIELD.y + 20 if dy < 0 else PLAYFIELD.y + PLAYFIELD.h - 20
+            dy = end - y
+            while abs(dy) >= MIN_PAN and not on_playfield(x, y + dy):
+                dy += 20 if dy < 0 else -20
+            if abs(dy) < MIN_PAN:
+                return 0
+        else:
+            return 0
         self.pan(screen, (x, y), (x, y + dy))
-        return True
+        return dy
 
     def drag_wall(self, screen: Screen, frm: tuple[int, int], to: tuple[int, int]) -> None:
         """A selected wall's arrow dragged out: a row of new walls (BUILDING only, both ends on the playfield)."""

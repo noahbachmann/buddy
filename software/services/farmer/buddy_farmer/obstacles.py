@@ -63,17 +63,19 @@ class Obstacles:
 
     def _edges(self) -> int:
         """The top (map dragged down), past the start view to the bottom (dragged up twice), each looked over, then
-        back. A pan without grass to start from ends it there (the upgrade round reopens the game anyway)."""
+        back; drags as long as the grass allows (`clip`). One that finds no grass ends it there (the upgrade round
+        reopens the game anyway)."""
         s, n, at = self.s, 0, 0
         for dy, look in ((PAN, True), (-PAN, False), (-PAN, True)):
-            if not s.pan_by(s.look(), dy):
+            got = s.pan_by(s.look(), dy, clip=True)
+            if not got:
                 break
-            at += dy
+            at += got
             if look:
                 n += self._view(at)[1]
         v = s.look()
         if at and v.kind == Kind.VILLAGE:
-            s.pan_by(v, -at)
+            s.pan_by(v, -at, clip=True)
         return n
 
     def _view(self, at: int) -> tuple[int, int]:
@@ -113,9 +115,10 @@ class Obstacles:
 
     def _leave(self, bar, at: int) -> None:
         """A bar closed on grass: the start view's fixed spot; panned, that spot can be a building (the top view's
-        collectors, 12-09), so plain grass from the frame above the bar."""
+        collectors, 12-09), so plain grass from the frame above the bar. Also once the bar shows Cancel (it reads as
+        the village then)."""
         s = self.s
-        if at == 0 or bar.kind not in (Kind.OBSTACLE, Kind.BUILDING) or s._frame is None:
+        if at == 0 or s._frame is None:
             s.tap(bar, "grass")
             return
         spots = [(x, y) for x, y in colours.grass_spots(s._frame, ring=(0, 10**4)) if y < GRASS_ABOVE]
