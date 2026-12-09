@@ -56,6 +56,33 @@ def test_plays_the_planned_session_then_waits_for_the_next(cfg):
     assert d.state.state == "break" and d.state.until == p.sessions[1].start and 1 <= wait <= 300
 
 
+def test_screen_tidied_once_per_break_and_after_a_hold(cfg):
+    clock = in_first_session(cfg)
+    d, _, _ = make_day(cfg, clock)
+    tidied = []
+    d.tidy = lambda: tidied.append(clock())
+    d.step()                          # the session
+    d.step(); d.step()                # the break, looked at twice
+    assert len(tidied) == 1
+    cfg.hold_file.write_text("{}")
+    d.step()
+    cfg.hold_file.unlink()            # Dev resumed: the game may be on screen again
+    d.step()
+    assert len(tidied) == 2 and d.state.state == "break"
+
+
+def test_a_failing_tidy_never_stops_the_day(cfg):
+    clock = in_first_session(cfg)
+    d, _, _ = make_day(cfg, clock)
+
+    def boom():
+        raise RuntimeError("adb gone")
+    d.tidy = boom
+    d.step()
+    d.step()
+    assert d.state.state == "break"
+
+
 def test_the_plan_is_stored_and_reused(cfg):
     clock = in_first_session(cfg)
     d, _, _ = make_day(cfg, clock)

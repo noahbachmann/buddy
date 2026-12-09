@@ -478,8 +478,14 @@ def service(cfg: Config) -> int:
         def battery() -> tuple[int, float]:
             b = make_phone(cfg).battery()
             return b.level, b.temp_c
+        def tidy() -> None:
+            """A break or night starts: the game left on screen (a resumed hold, a restart mid-session, Dev's
+            walk) goes dark. Only the game: another app in front is Dev's."""
+            if cfg.mode_now() == "active" and adb.screen_on() and adb.foreground() == cfg.package:
+                adb.screen_off()
+                mqtt.log("break: the game was on screen, screen off")
         day = Day(cfg, wstore, run_session, battery, screener_active, hub.hold, log=mqtt.log,
-                  finishes=lambda: read_finishes(cfg.finishes_file))
+                  finishes=lambda: read_finishes(cfg.finishes_file), tidy=tidy)
         worker_state["day"] = day
         while lifecycle.running():
             try:

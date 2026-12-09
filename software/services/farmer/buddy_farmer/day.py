@@ -47,9 +47,12 @@ class Day:
                  battery: Callable[[], tuple[int, float]], screener_active: Callable[[], bool],
                  on_hold: Callable[[str, str], None], clock: Callable[[], float] = time.time,
                  log: Callable[[str], None] = print,
-                 finishes: Callable[[], list[tuple[float, str]]] | None = None):
+                 finishes: Callable[[], list[tuple[float, str]]] | None = None,
+                 tidy: Callable[[], None] | None = None):
         self.cfg, self.store, self.run_session, self.on_hold = cfg, store, run_session, on_hold
         self.finishes = finishes
+        self.tidy = tidy                # once per break or night: the game's screen off (Dev 12-09)
+        self._tidied = False            # since the last session, hold or restart
         self.battery, self.screener_active, self.clock, self.log = battery, screener_active, clock, log
         self.state = DayState()
         self._plan: Plan | None = None
@@ -139,6 +142,15 @@ class Day:
 
     def _wait(self, state: str, until: float | None, now: float) -> float:
         self.state.state, self.state.until = state, until
+        if state not in ("break", "night"):
+            self._tidied = False
+        elif not self._tidied:
+            self._tidied = True
+            if self.tidy is not None:
+                try:
+                    self.tidy()
+                except Exception as e:   # noqa: BLE001: a phone hiccup never stops the day
+                    self.log(f"tidy: {e}")
         return max(1.0, min(MAX_WAIT_S, (until - now) if until else MAX_WAIT_S))
 
     def step(self) -> float:
@@ -178,6 +190,7 @@ class Day:
                 self._wait_cool = True
                 return self._wait("cooling", now + BATTERY_WAIT_S, now)
         self.state.state, self.state.until = "playing", cur.end
+        self._tidied = False
         reason = self.run_session(cur.end)
         self.state.last_end = reason
         now = self.clock()
