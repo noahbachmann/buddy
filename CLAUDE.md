@@ -99,7 +99,8 @@ What's left right now, in order. Update it with the progress table; GitHub issue
    (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000; #121: the bot claims the next shop gift
    (`shop_gift` event) and the Trader's next free deal (`trader`); the first Hero Journey visit (`journey`) and its first
    unread time's glyphs (#106); dark-only raids against the dry run (#104); #134: a raid drops the Queen and fires her ability, a
-   round collects the Treasury between passes and spends it.
+   round collects the Treasury between passes and spends it; 12-09: the later spells on the Dragons' path (#104), Army Camps and Spell Factories
+   ahead of the rest with their row templates (#105): the first of each starting live.
 
 Phase 1 → Deferred lists what waits for a reason (wake word CPU, next voice session, custom "Hey buddy", LLM brain).
 
