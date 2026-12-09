@@ -10,8 +10,9 @@ builders, loot for one hero upgrade → the second takes a storage, or the next 
 3. new storages
 4. new buildings (traps too)
 5. heroes (up to what the TH and the Hero Hall allow; a new hero comes with the Hall's level, no step)
-6. storages
-7. the rest: army buildings, defences, resource buildings, traps
+6. the army's size: Army Camps and Spell Factories (Dev, 2026-12-09: after rule 1 and new buildings, before the rest)
+7. storages
+8. the rest: other army buildings, defences, resource buildings, traps, then every other building of the TH
 
 New pieces are steps (`who="new"`, `to=1`, level 1's price): each takes a builder and its loot. The steps found
 for the free builders reserve their loot; the walls get the rest (Dev, 2026-12-02: find the upgrades, walls with
@@ -36,7 +37,8 @@ from .inventory import Inventory
 from .loot import Need
 
 STORAGES = ["Gold Storage", "Elixir Storage", "Dark Elixir Storage"]
-ARMY = ["Barracks", "Army Camp", "Spell Factory", "Dark Barracks", "Clan Castle"]
+PRIORITY = ["Army Camp", "Spell Factory", "Dark Spell Factory"]   # rule 6 (Dev, 2026-12-09)
+ARMY = ["Barracks", "Dark Barracks", "Clan Castle"]
 OTHERS = ["Air Defense", "Wizard Tower", "Hidden Tesla", "Archer Tower", "Cannon", "Air Sweeper", "Mortar",
           "Gold Mine", "Elixir Collector", "Dark Elixir Drill"]
 TRAPS = ["Bomb", "Spring Trap", "Giant Bomb", "Air Bomb", "Seeking Air Mine"]
@@ -134,6 +136,15 @@ def _steps(inv: Inventory, gd: GameData, kind: str, name: str, rule: int, who: s
     return out
 
 
+def _unlisted(inv: Inventory, gd: GameData) -> list[tuple[str, str]]:
+    """Buildings and traps of the village in none of the lists (12-09: the Bomb Tower, Blacksmith, Squad Barracks,
+    Skeleton Trap and Dark Spell Factory were never upgraded): the end of rule 8, by name."""
+    listed = set(PRIORITY + STORAGES + ARMY + OTHERS + TRAPS) | set(ON_TIME) | NOT_PLACED | {"Wall"}
+    return sorted({(it.kind, it.name) for it in gd.items.values()
+                   if it.kind in ("building", "trap") and it.name not in listed and not it.deprecated
+                   and not it.calendar and inv.count(it.kind, it.name)})
+
+
 def _step(who: str, item: Item, to: int, rule: int, alone: bool = False) -> Step:
     lv = item.level(to)
     return Step(who, item, to, lv.cost, lv.resource, lv.seconds, rule, alone)
@@ -211,7 +222,6 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     heroes = [
         s for it in gd.items.values() if it.kind == "hero" and not it.deprecated
         and gd.max_level(it, inv.th) >= 1 for s in _steps(inv, gd, "hero", it.name, 5)]
-    army = [s for n in ARMY for s in _steps(inv, gd, "building", n, 7)]
     queue = lab + hall
     nxt_th = inv.th + 1
     town_hall = gd.get("building", "Town Hall")
@@ -225,16 +235,17 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
                 p.th_question = th_step
     # 3., 4. new pieces (2., the walls, are placed by the flow): storages, then the rest in the list's order
     if new:
-        order = {n: i for i, n in enumerate(STORAGES + ARMY + OTHERS + TRAPS)}
+        order = {n: i for i, n in enumerate(STORAGES + PRIORITY + ARMY + OTHERS + TRAPS)}
         pieces = sorted((it for it in gd.items.values() if it.name in p.place and it.name != "Wall"
                          and it.kind in ("building", "trap")), key=lambda it: (order.get(it.name, len(order)), it.name))
         queue += [_new(gd, it, 3 if it.name in STORAGES else 4) for it in pieces for _ in range(p.place[it.name])]
-    # 5. heroes, 6. storages, 7. the rest
+    # 5. heroes, 6. Army Camps and Spell Factories, 7. storages, 8. the rest
     queue += heroes
-    queue += [s for n in STORAGES for s in _steps(inv, gd, "building", n, 6)]
-    queue += army
-    queue += [s for n in OTHERS for s in _steps(inv, gd, "building", n, 7)]
-    queue += [s for n in TRAPS for s in _steps(inv, gd, "trap", n, 7)]
+    queue += [s for n in PRIORITY for s in _steps(inv, gd, "building", n, 6)]
+    queue += [s for n in STORAGES for s in _steps(inv, gd, "building", n, 7)]
+    queue += [s for n in ARMY + OTHERS for s in _steps(inv, gd, "building", n, 8)]
+    queue += [s for n in TRAPS for s in _steps(inv, gd, "trap", n, 8)]
+    queue += [s for kind, n in _unlisted(inv, gd) for s in _steps(inv, gd, kind, n, 8)]
 
     queue = [s for s in queue if (NEW + s.item.name if s.who == "new" else s.item.name) not in skip]
     free = builders_free

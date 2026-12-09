@@ -91,6 +91,17 @@ def test_the_builders_list_in_dev_s_order(gd):  # noqa: F811
     assert all(s.who != "new" for s in p.builder)
 
 
+def test_army_camps_after_the_heroes_before_the_storages_and_every_other_building_last(gd):  # noqa: F811
+    # Dev 12-09: Army Camps and Spell Factories after rule 1 and new buildings, ahead of the rest; a building in no
+    # list (the Bomb Tower) still goes up, at the end
+    have = {"gold": 10**6, "elixir": 10**6, "dark": 10**5}
+    extra = {1000002: [(2, 1)], 1000008: [(3, 1), (4, 1)], 28000000: [(2, 1)], 1000003: [(1, 1)], 1000028: [(1, 1)]}
+    p = run(gd, have, extra, free=6)
+    assert names(p.builder) == [("Barbarian King", 3), ("Army Camp", 2), ("Gold Storage", 3), ("Cannon", 4),
+                                ("Bomb Tower", 2)]
+    assert [s.rule for s in p.builder] == [5, 6, 7, 8, 8]
+
+
 def test_walls_get_only_the_excess_from_the_richer_resource(gd):  # noqa: F811
     p = run(gd, {"gold": 3_000, "elixir": 12_000, "dark": 0}, {1000010: [(1, 2), (2, 2)]}, free=1)
     # lowest first: level 1 → 2 (1,000, gold only below level 5 … here: level 2 takes elixir too), then → 3
@@ -265,7 +276,7 @@ def test_a_step_that_ends_before_the_last_session_is_short(gd):  # noqa: F811
 
 
 def test_at_the_last_session_the_step_that_spans_the_night_goes_first(gd):  # noqa: F811
-    # Gold Storage 1 → 2 (10 min, rule 6) is ahead of the Cannon (1 h, rule 7): with the morning 30 min away only
+    # Gold Storage 1 → 2 (10 min, rule 7) is ahead of the Cannon (1 h, rule 8): with the morning 30 min away only
     # the Cannon spans the night, so it goes first
     v = {**LONG_SHORT, 1000002: [(1, 1)]}
     assert names(timed(gd, v, 1, None).builder) == [("Gold Storage", 2)]
