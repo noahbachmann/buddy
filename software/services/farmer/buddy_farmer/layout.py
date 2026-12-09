@@ -346,9 +346,10 @@ MARKS["cart_collect"] = Mark(Box(1086, 876, 124, 34), search=Box(300, 700, 1700,
 # The Treasury (#105, walked 2026-12-03): the Clan Castle (wherever the layout puts it: the whole playfield; its
 # clan badge and name are in the cut, so a new clan or a castle level needs a new one) → its bar's Treasury → the
 # window: three bars (gold, elixir, dark), Collect → "Collect resources?" Okay → back on the bar.
-# `cc`: the castle's walls and clan name only (12-07, TH9 castle 5): no roof (the Treasury's badge goes when it's
-# emptied) and no ground (a cut with its surroundings fell to 0.70 once the layout moved the pieces around it)
-MARKS["cc"] = Mark(Box(1144, 676, 92, 48), search=Box(200, 60, 1600, 880))
+# `cc`: the clan badge's yellow V and the clan name only (12-09: the 12-07 cut of walls and name scored 0.73 with the
+# castle in plain view, every visit since 12-07 20:06 missed it; this one 0.82–0.84 on the castle in 3 frames, with
+# the Treasury's badge or a Request bubble over it, ≤ 0.44 anywhere else)
+MARKS["cc"] = Mark(Box(1168, 660, 68, 44), search=Box(200, 60, 1600, 880), threshold=0.72)
 # the castle with an empty Treasury: bare roof, no badge (cc scored 0.70 on it, 12-04)
 MARKS["cc_empty"] = Mark(Box(608, 754, 84, 108), search=Box(200, 60, 1600, 880))
 MARKS["cc_title"] = Mark(Box(880, 694, 296, 48), search=Box(300, 560, 1700, 300))   # "Clan Castle" over its bar
