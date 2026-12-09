@@ -366,10 +366,15 @@ MARKS["cart_collect"] = Mark(Box(1086, 876, 124, 34), search=Box(300, 700, 1700,
 MARKS["cc"] = Mark(Box(1168, 660, 68, 44), search=Box(200, 60, 1600, 880), threshold=0.72)
 # the castle with an empty Treasury: bare roof, no badge (cc scored 0.70 on it, 12-04)
 MARKS["cc_empty"] = Mark(Box(608, 754, 84, 108), search=Box(200, 60, 1600, 880))
-MARKS["hero_pick_title"] = Mark(Box(800, 190, 220, 44))   # My Army's "Select Hero" popup (2026-12-09)
+# My Army's "Select Hero" popup (2026-12-09). It hangs off the first hero's card, whose width follows the Hero
+# Hall's slots: one slot (cut) x 800, two slots 686 (12-09 15:01, missed at its fixed place: hold). Looked for along
+# the header; the portraits and tick boxes follow its x (`screens.pick_dx`).
+PICK_TITLE_ROW = Box(400, 170, 1000, 100)
+MARKS["hero_pick_title"] = Mark(Box(800, 190, 220, 44), search=PICK_TITLE_ROW)
 # the same popup's "Select Equipment": what the slot opens while no other hero is free (12-09: King and Queen both
-# upgrading; its hero portrait then only says "Upgrade Hero Hall to unlock more Heroes!")
-MARKS["equip_pick_title"] = Mark(Box(756, 190, 304, 44))
+# upgrading; its hero portrait then only says "Upgrade Hero Hall to unlock more Heroes!"). With a second slot free
+# the game opens Select Hero instead, every hero grey (12-09 15:01)
+MARKS["equip_pick_title"] = Mark(Box(756, 190, 304, 44), search=PICK_TITLE_ROW)
 MARKS["cc_title"] = Mark(Box(880, 694, 296, 48), search=Box(300, 560, 1700, 300))   # "Clan Castle" over its bar
 MARKS["bar_treasury"] = Mark(Box(1476, 874, 168, 40), search=Box(300, 700, 1700, 340))   # the button's label
 MARKS["treasury_title"] = Mark(Box(1054, 146, 228, 48))
@@ -469,9 +474,10 @@ SPELLS_EDIT = Box(1100, 570, 500, 120)
 ARMY_HEROES_BANG = Box(298, 218, 36, 36)
 HERO_SLOT = Box(290, 380, 260, 380)        # the first hero's card (off its icons)
 HERO_NAMES = ("Barbarian King", "Archer Queen", "Minion Prince", "Grand Warden")   # Select Hero's order
+# portraits and tick boxes with the title at its cut place (shift by `screens.pick_dx`)
 HERO_PICKS = [Box(612 + 148 * i, 428, 100, 76) for i in range(4)]   # portraits: colour = free (≥ 0.6 vs ≤ 0.34)
 HERO_TICKS = [Box(646 + 148 * i, 524, 40, 40) for i in range(4)]    # tick boxes: green once ticked
-PICK_CLOSE = Box(890, 860, 60, 60)         # outside the popup: the third (locked) slot's lower half
+PICK_CLOSE = Box(890, 860, 60, 60)         # outside the popup: the last locked slot's lower half (1 or 2 slots)
 
 # Results: a won star is silver (mean ~220–250 seen), a missing one dark (~60). The middle star's centre is under
 # the "Total damage" label: its top tip instead.

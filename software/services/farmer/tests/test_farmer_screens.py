@@ -158,3 +158,15 @@ def test_a_coin_reads_as_its_resource():
     f = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
     assert coin(f, Box(204, 204, 28, 28)) == "gold" and coin(f, Box(404, 204, 28, 28)) == "elixir"
     assert coin(f, Box(604, 204, 28, 28)) is None and coin(None, Box(0, 0, 4, 4)) is None
+
+
+def test_select_hero_s_ticks_move_with_the_popup(tpl):
+    # 12-09 15:01: a second hero slot narrowed the first one's card, Select Hero hung 114 px further left (a hold)
+    from buddy_farmer.layout import HERO_TICKS
+    at = {"hero_pick_title": Box(686, 192, 220, 44)}
+    s = classify(frame(["hero_pick_title"], at=at), tpl)
+    assert s.kind == Kind.HERO_PICK
+    assert abs(target(s, "pick1", farm=True).x - (HERO_TICKS[1].x - 114)) <= 2
+    s = classify(frame(["equip_pick_title"], at={"equip_pick_title": Box(642, 192, 304, 44)}),
+                 tpl)
+    assert s.kind == Kind.EQUIP_PICK

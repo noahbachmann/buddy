@@ -238,7 +238,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                 "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,
                 "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3",
                 "poison1": "army_poison1", "heroes": HERO_SLOT},
-    Kind.HERO_PICK: {"close": PICK_CLOSE, **{f"pick{i}": b for i, b in enumerate(HERO_TICKS)}},
+    Kind.HERO_PICK: {"close": PICK_CLOSE, **{f"pick{i}": f"pick{i}" for i in range(len(HERO_TICKS))}},   # derived
     Kind.EQUIP_PICK: {"close": PICK_CLOSE},
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
                    "troops": "confirm_troops", "spells": "confirm_spells", "chest": "confirm_chest",
@@ -397,6 +397,22 @@ def _free(screen: Screen, frame: np.ndarray) -> None:
             del screen.hits["shop_free"]
 
 
+def pick_dx(screen: Screen) -> int:
+    """How far Select Hero sits from where its title was cut (the Hero Hall's slot count moves it)."""
+    return screen.hits["hero_pick_title"].box.x - MARKS["hero_pick_title"].box.x
+
+
+def shifted(b: Box, dx: int) -> Box:
+    return Box(b.x + dx, b.y, b.w, b.h)
+
+
+def _hero_ticks(screen: Screen) -> None:
+    """Select Hero's tick boxes as hits, moved with the popup."""
+    dx = pick_dx(screen)
+    for i, b in enumerate(HERO_TICKS):
+        screen.hits[f"pick{i}"] = Hit(1.0, shifted(b, dx))
+
+
 def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = None,
              in_front: bool = True) -> Screen:
     if not in_front:
@@ -426,6 +442,8 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
                 _wall_multi(screen, frame, tpl)
             elif kind == Kind.WALL_BAR:   # the level's only wall: one hammer each (two on the multi bar's)
                 _wall_upgrades(screen, frame, tpl, "wall_upgrade_one", WALL_ONE_COIN)
+            elif kind == Kind.HERO_PICK:
+                _hero_ticks(screen)
             elif kind in (Kind.TRADER, Kind.SHOP):
                 _free(screen, frame)
             elif kind == Kind.JOURNEY and not colours.brighter(frame, HH_JOURNEY_BG, HH_HEROES_BG):

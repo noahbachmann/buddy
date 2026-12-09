@@ -282,6 +282,10 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   Prince, Warden, a tick box under each; grey = upgrading or locked): ticking a free one swaps him in (1/1, no "!"),
   any tap outside the popup closes it. With one slot a free hero stays in until he upgrades: the heroes take turns.
   The bar: Dragons, the hero, Rage, Poison (the hero's card the same size as a troop's).
+  Hero Hall 3 (12-09 15:01): two slots ("1/2 !"), the first hero's card narrower, so Select Hero hangs 114 px further
+  left; at its cut place the title missed it (a hold, the second at this spot that day). Both titles are looked for
+  along the header (`PICK_TITLE_ROW`), the portraits and ticks follow the title (`screens.pick_dx`). With a slot
+  empty the game opens Select Hero even with every hero grey (King and Queen upgrading): closed, raid without.
 - Ranked Battle (#135, walked 2026-12-09 at TH9): the Battle menu's right card. "Tap to unlock!" ran a tutorial
   (tapped through) to **Layout and Reinforcements**: the Ranked defense layout (set to the card "Active layout": the
   home village's) and 25 free defending CC slots (a Dragon + a Hog Rider). Join Tournament → "Join a Tournament"

@@ -28,7 +28,7 @@ from .human import Human
 from .layout import (ARMY_HEROES_BANG, COLOURED, DEFENSE_STARS, HERO_NAMES, HERO_PICKS, HERO_TICKS, NUMBERS,
                      STAR_BRIGHT, STARS)
 from .loot import Need, Offer, best_threshold, raid_stats
-from .screens import HEROES, LEAVE, Forbidden, Kind, Screen, actions, classify, stroke, target
+from .screens import HEROES, LEAVE, Forbidden, Kind, Screen, actions, classify, pick_dx, shifted, stroke, target
 from .rewards import Rewards
 from .store import Store
 from .templates import Templates
@@ -832,9 +832,9 @@ class Session:
         pick = self.look()
         note = ""
         if pick.kind == Kind.HERO_PICK:
-            f = self._frame
+            f, dx = self._frame, pick_dx(pick)
             free = [i for i, (b, tick) in enumerate(zip(HERO_PICKS, HERO_TICKS))
-                    if colours.is_colourful(f, b) and not colours.is_green(f, tick)]
+                    if colours.is_colourful(f, shifted(b, dx)) and not colours.is_green(f, shifted(tick, dx))]
             if free:
                 self.sleep(self.human.delay("read"))
                 self.tap(pick, f"pick{free[0]}", farm=True, wait="tap")
