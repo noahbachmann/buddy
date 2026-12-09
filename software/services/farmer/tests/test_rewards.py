@@ -453,6 +453,16 @@ def test_the_shops_free_gift_is_claimed_at_the_rows_end(tpl, tmp_path):
     assert events(s, "shop_gift") == ["claimed elixir +115,000"]
 
 
+def test_a_shop_that_stays_open_after_the_claim_is_closed(tpl, tmp_path):
+    # 12-06 on: the claim leaves the shop open, the card claimed (Dev 12-09: close it after)
+    s, phone, reason = run(tpl, tmp_path, {**GIFT, "claimed": SHOP + ["shop_offers", "shop_gift"]},
+                           {**GIFT_EDGES, ("end", "claim"): "claimed", ("claimed", "close"): "after"},
+                           effects={("end", "claim"): lambda p: p.hud.update(elixir=4_115_000)})
+    assert reason == sess.PLANNED and s.hub.holds == []
+    assert ("claimed", "close") in phone.trail
+    assert events(s, "shop_gift") == ["claimed elixir +115,000"]
+
+
 def test_a_shop_without_a_gift_is_closed_untouched(tpl, tmp_path):
     s, phone, reason = run(tpl, tmp_path, {**GIFT, "end": SHOP + ["shop_offers"]},
                            {**GIFT_EDGES, ("end", "close"): "after"}, minutes=20)

@@ -228,7 +228,11 @@ class Rewards:
             s.tap(w, "claim")
             s.note_gems("shop_gift")
             w = s.look()
-            if w.kind == Kind.VILLAGE:   # the shop closed by itself: the loot lands within ~2 s
+            # 12-04 the shop closed by itself; since 12-06 it stays open, the card claimed (Dev 12-09: close it)
+            if w.kind == Kind.SHOP and "shop_free" not in w.hits:
+                s.back(w)
+                w = s.look()
+            if w.kind == Kind.VILLAGE:   # the loot lands within ~2 s
                 s.sleep(2.0)
                 gain = {k: n for k, n in _gain(before, s._hud()).items() if n > 0}
                 detail = "claimed" + "".join(f" {k} +{n:,}" for k, n in gain.items())
