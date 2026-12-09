@@ -7,7 +7,7 @@ from test_session import VILLAGE, Clock, FakeHub, FakePhone, _Reader
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
 from buddy_farmer.layout import OBSTACLES, on_playfield
-from buddy_farmer.obstacles import Obstacles, candidates
+from buddy_farmer.obstacles import PAN, Obstacles, candidates, export_left
 from buddy_farmer.phone import Box
 from buddy_farmer.screens import Forbidden, Kind, classify, target
 from buddy_farmer.session import Limits, Session
@@ -47,7 +47,7 @@ def test_a_spot_that_opens_a_building_is_left_alone_for_the_session(tpl, tmp_pat
                                VILLAGE + ["bar_info"], VILLAGE + ["obs_rock"]], minutes=30)
     a = acts(s)
     assert [r[2] for r in a].count("spot") == 1 and "remove" not in [r[2] for r in a]
-    assert len(s.village.obstacles._not) == 1
+    assert [len(v) for v in s.village.obstacles._not.values()] == [1]
 
 
 def test_obstacles_go_while_every_builder_is_busy(tpl, tmp_path):
@@ -88,5 +88,59 @@ def test_graves_are_tapped_without_a_bar_and_first_in_the_session(tpl, tmp_path)
                                VILLAGE + ["bubble_gold"], VILLAGE])
     a = [r[2] for r in acts(s)]
     assert a[:3] == ["zoom_out", "spot", "collect_gold"]   # the grave before the collection
-    assert s.village.obstacles._not == []
+    assert s.village.obstacles._not == {}
     assert [r[0] for r in s.store.db.execute("SELECT kind FROM events")] == ["graves"]
+
+
+def edge_run(tpl, tmp_path, screens, left):
+    """A session whose pans are recorded (each one input on the scripted phone)."""
+    clock = Clock()
+    phone = FakePhone(screens)
+    s = Session(phone, tpl, _Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    pans = []
+
+    def pan_by(v, dy):
+        pans.append(dy)
+        phone.on_input(None)
+        return True
+    s.pan_by = pan_by
+    s.village = Village(obstacles=Obstacles(s, left=lambda: left))
+    s.run(clock() + 120)
+    return s, pans
+
+
+def test_obstacles_the_start_view_misses_are_looked_for_at_the_top_and_bottom(tpl, tmp_path):
+    s, pans = edge_run(tpl, tmp_path, ["loading", VILLAGE, VILLAGE, VILLAGE + ["obs_xmas"], BAR, BAR, VILLAGE,
+                                       VILLAGE, VILLAGE, VILLAGE], left=3)
+    assert pans == [PAN, -PAN, -PAN, PAN]   # top, past the start view to the bottom, back
+    assert "remove" in [r[2] for r in acts(s)]
+    ev = [r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = 'obstacle'")]
+    assert len(ev) == 1 and ev[0].endswith(f"(pan {PAN})")
+
+
+def test_no_pans_while_the_start_view_shows_every_obstacle_or_the_count_is_unknown(tpl, tmp_path):
+    for left in (1, None):
+        _, pans = edge_run(tpl, tmp_path / str(left), ["loading", VILLAGE + ["obs_bush"], VILLAGE + ["obs_bush"], BAR,
+                                                       VILLAGE], left=left)
+        assert pans == []
+
+
+def test_open_grass_closes_only_a_bar_on_the_playfield(tpl):
+    b = classify(frame(BAR), tpl)
+    target(b, "open_grass", at=(800, 400))
+    for at in ((100, 300), None):
+        with pytest.raises(Forbidden):
+            target(b, "open_grass", at=at)
+    with pytest.raises(Forbidden):
+        target(classify(frame(VILLAGE), tpl), "open_grass", at=(800, 400))
+
+
+def test_export_left_counts_the_home_villages_obstacles(tmp_path):
+    f = tmp_path / "village.json"
+    assert export_left(f) is None
+    f.write_text('{"obstacles": [{"data": 8000000, "cnt": 2}, {"data": 8000140, "cnt": 3}], '
+                 '"obstacles2": [{"data": 8000041, "cnt": 12}]}')
+    assert export_left(f) == 5
+    f.write_text('{"buildings": []}')
+    assert export_left(f) is None

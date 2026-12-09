@@ -8,7 +8,7 @@ pieces, the planner's steps, walls, the TH's layout); a Builder's Hut once the g
 from .bases import Bases
 from .config import Config
 from .huts import Huts
-from .obstacles import Obstacles
+from .obstacles import Obstacles, export_left
 from .questions import HUT, TOWN_HALL, Question
 from .upgrades import UpgradeConfig, Upgrades, load_gamedata
 
@@ -34,7 +34,7 @@ class Village:
                                                                           if cfg.mode in ("scout", "farm") else 0),
                                                Bases(session, cfg.data_dir / "bases-state.json"))
         huts = None if gd is None else Huts(session, gd.hut_price, cfg.data_dir / HUT.file)
-        return cls(Obstacles(session), ups, huts)
+        return cls(Obstacles(session, left=lambda: export_left(cfg.village_file)), ups, huts)
 
     def clean(self) -> bool:
         """Graves and obstacles, when due; True if something went."""

@@ -187,9 +187,18 @@ OBSTACLES = {
     "obs_event": Box(482, 272, 48, 40),      # obstacle_april25 (×3, an event's): each a little different, 0.73–0.76
     "obs_grave2": Box(988, 692, 32, 32),     # TH8's darker tombstone (old grave template 0.75)
     "obs_gembox2": Box(1480, 818, 48, 46),   # the Gem Box under TH8's light (old template 0.72)
+    # cut 2026-12-09 (TH9) from `shots/e0.png` (start view), `eBot.png` (panned up) and `eTop.png` (panned down):
+    # the 8 the bot never found (#108)
+    "obs_xmas": Box(836, 312, 56, 56),       # "2026 Clashmas Tree" (×3, this month's)
+    "obs_pine3": Box(1446, 836, 38, 38),     # Pine Tree's lower part (its top hides behind buildings, Dragons)
+    "obs_sqbush": Box(1200, 712, 56, 40),    # Square Bush: one lime lump
+    "obs_sqtree": Box(1082, 58, 60, 52),     # Square Tree 2: three lime lumps
 }
 GRAVES = {"obs_grave", "obs_grave2"}
-_THRESHOLD = {"obs_event": 0.7}   # its three variants 0.73–0.76 on each other, anything else ≤ 0.5
+# obs_event: its three variants 0.73–0.76 on each other, anything else ≤ 0.5. 12-09's from 5 frames: Clashmas 0.77–1.0
+# (its third half under the HUD's shield +), anything else ≤ 0.61; the pine 0.70–1.0 (a Dragon over it 0.55), else
+# ≤ 0.53; the square bush 0.87–1.0 (0.66 under a Dragon), lime grass up to 0.70: 0.8 stays
+_THRESHOLD = {"obs_event": 0.7, "obs_xmas": 0.72, "obs_pine3": 0.65}
 for _n, _b in OBSTACLES.items():
     MARKS[_n] = Mark(_b, search=PLAYFIELD, threshold=_THRESHOLD.get(_n, 0.8))
 # an obstacle's bar: one button, Remove (its price above); it turns into Cancel while the obstacle goes
