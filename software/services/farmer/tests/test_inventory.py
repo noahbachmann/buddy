@@ -5,7 +5,7 @@ from buddy_farmer.inventory import from_export
 EXPORT = {
     "tag": "#NOT0A0REAL", "timestamp": 1796000000,
     "buildings": [{"data": 1000001, "lvl": 3}, {"data": 1000008, "lvl": 2, "cnt": 1},
-                  {"data": 1000008, "lvl": 3, "cnt": 1, "timer": 250}, {"data": 1000099, "lvl": 1}],
+                  {"data": 1000008, "lvl": 3, "cnt": 1, "timer": 250}, {"data": 1000999, "lvl": 1}],
     "traps": [{"data": 12000000, "lvl": 1, "cnt": 2}],
     "units": [{"data": 4000000, "lvl": 2}],
     "heroes": [{"data": 28000000, "lvl": 1, "timer": 7000}],
@@ -19,7 +19,7 @@ def test_the_export_against_the_game_data(gd):  # noqa: F811
     assert inv.levels("building", "Cannon") == {2: 1, 3: 1} and inv.count("trap", "Bomb") == 2
     assert inv.levels("unit", "Barbarian") == {2: 1}
     assert [(p.item.name, p.timer) for p in inv.running()] == [("Cannon", 250), ("Barbarian King", 7000)]
-    assert inv.unknown == [1000099]   # a newer game's building: listed, not guessed
+    assert inv.unknown == [1000999]   # a newer game's building: listed, not guessed
 
 
 def test_a_pasted_string_reads_the_same(gd):  # noqa: F811
