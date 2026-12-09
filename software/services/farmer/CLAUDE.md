@@ -150,8 +150,11 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   view; the pine, square tree, a bush and the mushrooms didn't show at all ⚠️ (under the HUD too?).
   12-09 (TH9, export 8, none found for a week): the start view misses the village's top corner (a Square Tree 2 and
   a Square Bush: lime lumps, `obs_sqtree`, `obs_sqbush`, and a Pine Tree behind the Dragons) and its bottom (a Square
-  Bush below the TH); 3 "2026 Clashmas Tree" (`obs_xmas`, this month's) and a Pine Tree of a newer look (`obs_pine3`,
-  "Tree", Remove 2000 elixir) stood in plain view without a template. A 600 px drag moves the map ~350 px (damped).
+  Bush below the TH); 3 "2026 Clashmas Tree" (`obs_xmas`, this month's; the one under the shield's + lit otherwise:
+  `obs_xmas2`) and a Pine Tree of a newer look (`obs_pine3`, "Tree", Remove 2000 elixir) stood in plain view
+  without a template. A 600 px drag moves the map ~350 px (damped);
+  the start view has no grass low enough for a full 600 px drag up: `pan_by(clip=True)` drags what it can (−420).
+  Removed by the bot the same day: 7 in two sessions (+18 gems), the last tree once `obs_xmas2` came.
 - A new wall: "Wall x 50 / New / FREE" row → ghost near the TH → ✓ (level 1, instant). The placed wall stays
   selected (its bar, BUILDING) with a pale green arrow per free direction (~20 × 14 px, ~25 × 19 frame px off it
   diagonally); dragging one out lays a wall per tile until the first obstacle (12-01: 6 in one drag; one by one
