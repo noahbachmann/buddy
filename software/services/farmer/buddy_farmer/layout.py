@@ -211,7 +211,7 @@ ROW_NAMES = ["Barbarian King", "Archer Queen", "Grand Warden", "Minion Prince", 
              "Hidden Tesla", "Archer Tower", "Cannon", "Air Sweeper", "Mortar", "Gold Mine", "Elixir Collector",
              "Dark Elixir Drill", "Bomb", "Spring Trap", "Giant Bomb", "Air Bomb", "Seeking Air Mine",
              "Skeleton Trap", "Bomb Tower", "X-Bow", "Inferno Tower", "Eagle Artillery", "Workshop", "Pet House",
-             "Blacksmith"]
+             "Blacksmith", "Dark Spell Factory", "Squad Barracks"]
 for _n in ROW_NAMES:
     MARKS[row_mark(_n)] = Mark(Box(1712, 400, 120, 36), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
 # The builder menu's filter (its top-left button, walked 2026-12-02): a popup of toggles, Resource (gold, elixir, dark),
