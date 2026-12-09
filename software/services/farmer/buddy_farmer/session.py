@@ -227,6 +227,19 @@ class Session:
         self._input("drag", screen, "pan", frm[0], frm[1])
         self.sleep(self.human.delay("result"))
 
+    def pan_by(self, screen: Screen, dy: int) -> bool:
+        """The map dragged by `dy` (full px, up < 0) from open grass whose drag end stays on the playfield; False if
+        there's none or this isn't the village (the Treasury's castle, the obstacles out of the start view)."""
+        from .layout import on_playfield
+        if screen.kind != Kind.VILLAGE or self._frame is None:
+            return False
+        spots = [(x, y) for x, y in colours.grass_spots(self._frame, ring=(0, 10**4)) if on_playfield(x, y + dy)]
+        if not spots:
+            return False
+        x, y = spots[len(spots) // 2]
+        self.pan(screen, (x, y), (x, y + dy))
+        return True
+
     def drag_wall(self, screen: Screen, frm: tuple[int, int], to: tuple[int, int]) -> None:
         """A selected wall's arrow dragged out: a row of new walls (BUILDING only, both ends on the playfield)."""
         from .layout import on_playfield

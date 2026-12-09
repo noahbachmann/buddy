@@ -21,7 +21,7 @@ stores them (event `treasury`); the next visit comes when they say a step can be
 import re
 
 from . import colours
-from .layout import TREASURY_BARS, on_playfield
+from .layout import TREASURY_BARS
 from .screens import Kind
 
 TAKE = 0.05              # collected when the storages take at least this share of the Treasury's cap
@@ -103,17 +103,11 @@ class Treasury:
         return panned or tap is not None
 
     def _pan(self, v, dy: int) -> bool:
-        """The map dragged by `dy` (full px, up < 0) from open grass the drag's end is on the playfield for; False
-        if there's none or this isn't the village."""
-        if v.kind != Kind.VILLAGE or self.s._frame is None:
-            return False
-        spots = [(x, y) for x, y in colours.grass_spots(self.s._frame, ring=(0, 10**4)) if on_playfield(x, y + dy)]
-        if not spots:
+        if self.s.pan_by(v, dy):
+            return True
+        if v.kind == Kind.VILLAGE:
             self.s.store.add_event(self.s.sid, "treasury", "no grass to pan from", ts=self.s.clock())
-            return False
-        x, y = spots[len(spots) // 2]
-        self.s.pan(v, (x, y), (x, y + dy))
-        return True
+        return False
 
     def _visit(self, v, tap: str, room: dict[str, int]) -> None:
         s = self.s
