@@ -166,7 +166,8 @@ def _build(rng: random.Random, wake: float, bed: float, play_min: float, room_on
     lengths[-1] -= sum(lengths) - play_min
     if lengths[-1] < SESSION_MIN[2]:   # a stub: into the one before if it stays a session's length, else the minimum
         if len(lengths) > 1 and lengths[-2] + lengths[-1] <= SESSION_MIN[3]:
-            lengths[-2] += lengths.pop()
+            stub = lengths.pop()   # popped first: `lengths[-2] += lengths.pop()` breaks on two sessions
+            lengths[-1] += stub
         else:
             lengths[-1] = SESSION_MIN[2]
     n = len(lengths) + 400   # enough draws for any shrinking below
