@@ -60,6 +60,8 @@ class Limits:
     unknown_s: float = 20         # an unknown screen mid-session for this long → hold
     max_popups: int = 4           # popups closed in a row before a hold
     max_rewards: int = 16         # reward steps in a row (claim, chest taps, items) before a hold
+    max_tutorial: int = 40        # a guide's steps in a row before a hold (the Blacksmith's: 12, #137)
+    tutorial_point_s: float = 120   # a guide's arrow is followed only this soon after its last bubble
     max_dialogs: int = 3          # reconnect dialogs within `dialog_window_s` before a hold
     dialog_window_s: float = 900
     battery_check_s: float = 60
@@ -140,7 +142,8 @@ class Session:
         self._done_inputs = 0           # inputs when the tail began: any input since = work, a new tail
         self.window_seconds: int | None = None   # the last upgrade window's time (`builder.window_seconds`, #117)
         self.window_read: int | None = None   # that window's time as read, None if unread
-        self._loops = {"popups": 0, "rewards": 0}   # a recoverable screen coming back in a row
+        self._loops = {"popups": 0, "rewards": 0, "tutorial": 0}   # a recoverable screen coming back in a row
+        self._tutorial_at: float | None = None   # a guide's last bubble or Continue tapped (#137): its arrow followed
         self._dialogs: list[float] = []
         self._next_battery = 0.0
         self._next_reading = 0.0
@@ -467,8 +470,8 @@ class Session:
         if self.sid is not None:
             self.store.count_screen(self.sid)
         k = s.kind
-        for name in ("popups", "rewards"):
-            if LEAVE.get(k, ((), "", None))[2] != name:
+        for name in self._loops:
+            if LEAVE.get(k, ((), "", None))[2] != name and not (name == "tutorial" and "tut_arrow" in s.hits):
                 self._loops[name] = 0
         if k == Kind.VILLAGE:
             self._village(s, until)
@@ -499,7 +502,8 @@ class Session:
         ways, delay, loop = LEAVE[s.kind]
         if loop is not None:
             self._loops[loop] += 1
-            limit = self.lim.max_popups if loop == "popups" else self.lim.max_rewards
+            limit = {"popups": self.lim.max_popups, "rewards": self.lim.max_rewards,
+                     "tutorial": self.lim.max_tutorial}[loop]
             if self._loops[loop] > limit:
                 self._hold(hubmod.LOOP, s.kind.value.replace("_", " "))
                 raise End(HOLD, loop)
@@ -507,8 +511,40 @@ class Session:
         if way is None:
             self._hold(hubmod.UNKNOWN, f"no way out of {s.kind.value}")
             raise End(HOLD, s.kind.value)
+        if s.kind == Kind.TUTORIAL:
+            self._tutorial_step(s)
         self.sleep(self.human.delay(delay))
         self.tap(s, way)
+
+    def _tutorial_step(self, s: Screen) -> None:
+        """A guide's run (#137): its first screen stored with its frame, so Dev sees which guide the bot went
+        through; its arrow is followed while the bubbles are fresh."""
+        if self._loops["tutorial"] == 1 and (self._tutorial_at is None
+                                             or self.clock() - self._tutorial_at > self.lim.tutorial_point_s):
+            name = self._save_frame("tutorial")
+            self.store.add_event(self.sid, "tutorial", f"a guide tapped through, frame unknown/{name}.png",
+                                 ts=self.clock())
+            self.log("a tutorial: tapping through")
+        self._tutorial_at = self.clock()
+
+    def _point(self, s: Screen) -> bool:
+        """A guide's arrow over the village right after its bubbles (#137: the camera pans to the piece, the
+        arrow over it): the piece under its tip tapped. An arrow without fresh bubbles, or over the HUD, is left."""
+        if ("tut_arrow" not in s.hits or self._tutorial_at is None
+                or self.clock() - self._tutorial_at > self.lim.tutorial_point_s or "point" not in actions(s)):
+            return False
+        self._loops["tutorial"] += 1
+        if self._loops["tutorial"] > self.lim.max_tutorial:
+            self._hold(hubmod.LOOP, "tutorial")
+            raise End(HOLD, "tutorial")
+        name = self._save_frame("tutorial-arrow")
+        x, y = target(s, "point").center
+        self.store.add_event(self.sid, "tutorial", f"the arrow followed at {x},{y}, frame unknown/{name}.png",
+                             ts=self.clock())
+        self.sleep(self.human.delay("read"))
+        self.tap(s, "point")
+        self._tutorial_at = self.clock()
+        return True
 
     def _attacked(self) -> None:
         """Our village is under attack right now (a game start shows it live, 12-03 13:08: held as unknown). Nothing
@@ -555,6 +591,8 @@ class Session:
         self._wait_known(self.lim.loading_s)
 
     def _village(self, s: Screen, until: float) -> None:
+        if self._point(s):   # a guide mid-way: before the pinch moves the view it panned to
+            return
         if self._pinch_due:
             self.pinch(s)
             self._pinch_due = False

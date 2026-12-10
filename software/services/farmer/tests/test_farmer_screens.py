@@ -32,6 +32,12 @@ def test_templates_survive_a_reload_and_match_any_frame_size(tpl):
     (["defense_home", "defense_loot"], Kind.DEFENSE),
     (["defense_home"], Kind.UNKNOWN),
     (["popup_close", "village_battle", "village_build"], Kind.POPUP),
+    (["tut_bubble", "tut_bubble_r", "popup_close"], Kind.TUTORIAL),       # a guide over a window (#137)
+    (["tut_bubble", "tut_bubble_r", "village_battle", "village_build"], Kind.TUTORIAL),
+    (["tut_card", "tut_card_r", "village_battle", "village_build"], Kind.TUTORIAL),   # a bubble with a picture
+    (["tut_bubble", "village_battle", "village_build"], Kind.VILLAGE),    # one corner: any rounded white corner
+    (["tut_continue", "popup_close"], Kind.TUTORIAL),                     # an event's explainer
+    (["tut_arrow", "village_battle", "village_build"], Kind.VILLAGE),     # the arrow alone: the session's call
     (["village_build"], Kind.UNKNOWN),
     ([], Kind.UNKNOWN),
 ])
@@ -170,3 +176,26 @@ def test_select_hero_s_ticks_move_with_the_popup(tpl):
     s = classify(frame(["equip_pick_title"], at={"equip_pick_title": Box(642, 192, 304, 44)}),
                  tpl)
     assert s.kind == Kind.EQUIP_PICK
+
+
+def test_a_guide_s_bubble_is_tapped_inside_wherever_it_hangs(tpl):
+    at = {"tut_bubble": Box(1204, 710, 44, 32), "tut_bubble_r": Box(1652, 712, 44, 32)}   # the Craft Event's (#137)
+    s = classify(frame(["tut_bubble", "tut_bubble_r", "popup_close"], at=at), tpl)
+    b = target(s, "next")
+    assert s.kind == Kind.TUTORIAL and actions(s) == ["next"]
+    assert 1204 + 80 - 2 <= b.x <= 1204 + 80 + 2 and 710 + 40 - 2 <= b.y <= 710 + 40 + 2
+    apart = {"tut_bubble": Box(464, 520, 44, 32), "tut_bubble_r": Box(1200, 520, 44, 32)}   # two corners, no bubble
+    assert classify(frame(["tut_bubble", "tut_bubble_r", "popup_close"], at=apart), tpl).kind == Kind.POPUP
+
+
+def test_a_guide_s_arrow_points_only_at_the_playfield(tpl):
+    s = classify(frame(["tut_arrow", "village_battle", "village_build"]), tpl)
+    x, y = target(s, "point").center
+    assert s.kind == Kind.VILLAGE and abs(x - 1140) <= 4 and abs(y - 486) <= 4
+    hud = classify(frame(["tut_arrow", "village_battle", "village_build"],
+                         at={"tut_arrow": Box(500, 740, 80, 84)}), tpl)   # over the bottom bar
+    assert "tut_arrow" in hud.hits and "point" not in actions(hud)
+    with pytest.raises(Forbidden):
+        target(hud, "point")
+    with pytest.raises(Forbidden):
+        target(classify(frame(["village_battle", "village_build"]), tpl), "point")

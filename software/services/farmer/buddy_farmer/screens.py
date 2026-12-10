@@ -17,7 +17,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (HERO_SLOT, HERO_TICKS, PICK_CLOSE, WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (HERO_SLOT, HERO_TICKS, PICK_CLOSE, WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, TUTORIAL_DX, TUTORIAL_SLACK, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB, GIFT_FREE, SHOP_OFFERS_TAB,
                      TRADER_GREEN, HH_HEROES_BG, HH_JOURNEY_BG, HH_JOURNEY_TAB, JOURNEY_BAND, SCROLL_JOURNEY)
@@ -78,6 +78,7 @@ class Kind(StrEnum):
     CHOOSE = "choose"                 # a season tile's "Choose your reward!": the side with room, else X
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
+    TUTORIAL = "tutorial"             # a guide's speech bubble (tapped inside) or an event's explainer (Continue), #137
     BATTLE = "battle"                 # the battle running (no Next any more)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
     DEFENSE = "defense"               # an attack on us, watched to its end: its stars, the loot it took, Return Home
@@ -112,6 +113,8 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
 # before the village it covers.
 RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.MAINTENANCE, ("maint_banner",)),               # in-game, over its news (the dialog's: `DIALOGS`)
+    (Kind.TUTORIAL, ("tut_bubble", "tut_bubble_r")),     # over windows and the village alike (#137): `_ornaments`
+    (Kind.TUTORIAL, ("tut_card", "tut_card_r")),         # a bubble with a picture
     (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
     (Kind.WALL_CONFIRM, ("walls_title",)),
     # over the builder menu: before it. The labels change colour: "Add Wall" red once the level's last wall is
@@ -134,6 +137,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.REWARD, ("hog_title",)),
     (Kind.CHEST, ("room_scene",)),            # the bare room: after its rewards (dimmed behind them)
     (Kind.STAR_BONUS, ("bonus_claim",)),
+    (Kind.TUTORIAL, ("tut_continue",)),       # an event's explainer over its window (its X): after REWARD's Continues
     (Kind.TRAIN, ("train_label",)),
     (Kind.SPELLS, ("spell_label",)),
     (Kind.HERO_PICK, ("hero_pick_title",)),   # over My Army
@@ -197,7 +201,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
                    "profile": PROFILE, "cart": "cart", "season": "hud_season", "collect_dark": "bubble_dark",
                    "clan_castle": "cc", "clan_castle_empty": "cc_empty", "trader": "trader", "shop": "hud_shop_free",
-                   "hero_hall": "hero_hall"},
+                   "hero_hall": "hero_hall", "point": "tut_arrow"},   # `point`: the session's, after a bubble
+    Kind.TUTORIAL: {"next": "tut_bubble", "next_card": "tut_card", "continue": "tut_continue"},
     Kind.CART: {"collect": "cart_collect", "grass": VILLAGE_GRASS},
     Kind.CC_BAR: {"treasury": "bar_treasury", "grass": VILLAGE_GRASS},
     Kind.SEASON: {"close": "season_close"},     # + "claim_tile" at a green tile (`target(…, at=)`)
@@ -319,6 +324,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.CHEST: (("skip", "open"), "tap", "rewards"),
     Kind.REWARD: (("continue", "continue_room", "continue_hog"), "read", "rewards"),
     Kind.STAR_BONUS: (("claim",), "read", "rewards"),
+    Kind.TUTORIAL: (("next", "next_card", "continue"), "read", "tutorial"),   # a guide's lines tapped through (#137)
     Kind.CONFIRM: (("yes", "end_okay", "cancel", "no"), "read", None),   # Yes/Okay only under their titles (UNDER)
     Kind.RESULTS: (("home",), "read", None),                   # a raid's own results are read in its flow
     Kind.DEFENSE: (("home",), "read", None),                   # `_step` reads it first (`Session._defense`)
@@ -359,6 +365,12 @@ def _pair(cancel: Hit, ok: Hit) -> bool:
     k = cancel.scale
     dx, dy = ok.box.x - cancel.box.x, ok.box.y - cancel.box.y
     return PLACE_DX[0] * k <= dx <= PLACE_DX[1] * k and abs(dy) <= PLACE_DY * k
+
+
+def _ornaments(left: Hit, right: Hit) -> bool:
+    """A guide's bubble: its two top ornaments one bubble's width apart, level (#137)."""
+    dx, dy = right.box.x - left.box.x - TUTORIAL_DX, right.box.y - left.box.y
+    return abs(dx) <= TUTORIAL_SLACK[0] and abs(dy) <= TUTORIAL_SLACK[1]
 
 
 def _wall_multi(screen: Screen, frame: np.ndarray, tpl: Templates) -> None:
@@ -435,6 +447,8 @@ def classify(frame: np.ndarray | None, tpl: Templates, dialog: Dialog | None = N
         if all(has(m) for m in marks):
             if kind == Kind.PLACE and not _pair(hits[marks[0]], hits[marks[1]]):
                 continue
+            if kind == Kind.TUTORIAL and len(marks) == 2 and not _ornaments(hits[marks[0]], hits[marks[1]]):
+                continue
             # every mark a tap here needs is looked for too: the menus are known by their title, closed by their X
             taps = {m for m in TAPS.get(kind, {}).values() if isinstance(m, str) and has(m)}
             screen = Screen(kind, {k: v for k, v in hits.items() if k in marks or k in taps}, scores=scores)
@@ -471,6 +485,13 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         if screen.kind != Kind.VILLAGE or at is None or not on_playfield(*at):
             raise Forbidden(f"{screen.kind}: spot at {at} isn't allowed")
         return Box(at[0] - 6, at[1] - 6, 13, 13)
+    if action == "point" and screen.kind == Kind.VILLAGE and "tut_arrow" in screen.hits:   # a guide's arrow (#137)
+        a = screen.hits["tut_arrow"].box
+        t = MARKS["tut_arrow"].tap
+        b = Box(a.x + t.x, a.y + t.y, t.w, t.h)
+        if not on_playfield(*b.center):   # under an arrow over the HUD: a button, never tapped this way
+            raise Forbidden(f"village: the arrow points off the playfield at {b.center}")
+        return b
     if action == "open_grass":   # a bar (or Remove's Cancel) left on grass the frame showed (`at`), off the HUD (#108)
         if screen.kind not in (Kind.OBSTACLE, Kind.BUILDING, Kind.VILLAGE) or at is None or not on_playfield(*at):
             raise Forbidden(f"{screen.kind}: open_grass at {at} isn't allowed")

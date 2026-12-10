@@ -435,6 +435,21 @@ MARKS["room_scene"] = Mark(Box(940, 40, 400, 300))
 MARKS["hog_title"] = Mark(Box(820, 116, 640, 56))        # "Hoggy Bank Rewards" (the room dimmed behind): Continue
 MARKS["hog_continue"] = Mark(Box(1036, 956, 212, 44))
 
+# The game's guides (#137, walked 2026-12-10: the Blacksmith's Craft Event, back on every reload until done). A
+# character's speech bubble, over the village or a window, left or right: known by the gold ornaments in its top
+# corners, a pair `TUTORIAL_DX` apart (the bubble grows with its text, its width stays; one corner alone scored 0.85
+# on the village and 0.90 on a card's corner), tapped inside to go on. A bubble holding a picture draws them a little
+# off (`tut_card`). The orange arrow a guide points with: the piece under its tip tapped (the camera pans there). An
+# event's explainer after the bubbles: Continue.
+TUTORIAL_DX, TUTORIAL_SLACK = 448, (12, 8)   # right ornament − left one; ± x, ± y
+for _n, _y, _t in (("tut_bubble", 520, 0.82), ("tut_card", 462, 0.85)):
+    MARKS[_n] = Mark(Box(464, _y, 44, 32), search=Box(0, 60, 1800, 900), threshold=_t, tap=Box(80, 40, 300, 80))
+    MARKS[_n + "_r"] = Mark(Box(464 + TUTORIAL_DX, _y, 44, 32), search=Box(400, 60, 1880, 900), threshold=_t)
+MARKS["tut_arrow"] = Mark(Box(1100, 306, 80, 84), search=Box(260, 0, 1760, 1040), threshold=0.85,
+                          tap=Box(0, 150, 80, 60))
+MARKS["tut_continue"] = Mark(Box(1044, 890, 190, 34), search=Box(600, 700, 1080, 380), threshold=0.85,
+                             tap=Box(-40, -20, 270, 74))
+
 # The Trader (#121, walked 2026-12-04): a camp top left of the village with a speech bubble over it while a deal is
 # new (gone once the free one was claimed). Tapped at the bubble: "Weekly Deals", cards for gems or raid medals and
 # about once a week one green card whose price reads FREE (top left that week). The claim is in place: the card

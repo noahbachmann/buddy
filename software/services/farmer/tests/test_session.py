@@ -743,3 +743,34 @@ def test_an_attack_that_never_ends_holds(tpl, tmp_path):
     phone = Attacked(tpl, reads=10**6)
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15)
     assert reason == sess.HOLD and len(hub.holds) == 1 and phone.trail == []
+
+
+BUBBLE = ["tut_bubble", "tut_bubble_r"]
+BUBBLE_ON_WINDOW = BUBBLE + ["popup_close"]
+
+
+def test_a_guide_is_tapped_through_and_its_arrow_followed(tpl, tmp_path):
+    """The Blacksmith's (#137, 12-10): bubbles over the village, the arrow over the Blacksmith, bubbles over its
+    window, the explainer's Continue, the window closed by its X."""
+    arrow = VILLAGE + ["tut_arrow"]
+    phone = FakePhone([VILLAGE, BUBBLE, ["tut_card", "tut_card_r"], arrow, BUBBLE_ON_WINDOW, BUBBLE_ON_WINDOW,
+                       ["tut_continue", "popup_close"], ["popup_close"], VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    a = acts(s)
+    assert hub.holds == []
+    assert a.count(("tutorial", "next")) == 3 and ("tutorial", "next_card") in a and ("tutorial", "continue") in a and ("village", "point") in a
+    assert a.index(("village", "point")) < a.index(("tutorial", "continue")) < a.index(("popup", "close"))
+    ev = [d for _, _, d in s.store.events(0, "tutorial")]
+    assert len(ev) == 2 and ev[0].startswith("a guide tapped through") and ev[1].startswith("the arrow followed")
+
+
+def test_an_arrow_without_a_guide_is_left_alone(tpl, tmp_path):
+    phone = FakePhone([VILLAGE + ["tut_arrow"]] * 3)
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=2)
+    assert ("village", "point") not in acts(s) and hub.holds == []
+
+
+def test_a_guide_that_never_ends_holds(tpl, tmp_path):
+    phone = FakePhone([VILLAGE] + [BUBBLE, VILLAGE + ["tut_arrow"]] * 40)
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=20)
+    assert reason == sess.HOLD and hub.holds == ["loop"]
