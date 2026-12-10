@@ -996,8 +996,9 @@ class Session:
                     continue
                 if abilities and now >= abilities[0][0]:
                     due, h = abilities.pop(0)
-                    if h in actions(s, farm=True):
-                        self.tap(s, h, farm=True, wait="")
+                    acts = actions(s, farm=True)
+                    if f"{h}_ability" in acts or h in acts:   # his card once he's down, or as it was
+                        self.tap(s, f"{h}_ability" if f"{h}_ability" in acts else h, farm=True, wait="")
                         continue
                     if now - due < 10:   # his card not seen this frame: again on the next look (dead: gone)
                         abilities.insert(0, (due, h))

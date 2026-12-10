@@ -77,6 +77,14 @@ MARKS: dict[str, Mark] = {
     # a hero in the army: his card after the Dragons (2026-12-09), the portrait without the level badge
     "slot_king": Mark(Box(500, 910, 112, 100), search=Box(300, 900, 1700, 170), threshold=0.75),
     "slot_queen": Mark(Box(500, 910, 112, 100), search=Box(300, 900, 1700, 170), threshold=0.75),
+    # Hero Hall 3's second slot (12-10: the Prince in it, never dropped: no mark), cut where he sat that day
+    "slot_prince": Mark(Box(644, 904, 100, 88), search=Box(300, 900, 1700, 170), threshold=0.75),
+    # a hero down (12-10 18:33): his card rises ~20 px while selected, a health bar on top and his ability's icon
+    # (the King's fist) over the portrait's lower half; the portrait matched 0.72 at most, above its band: no
+    # ability all day. The face's top only (crown, eyes), raised or not; Queen and Prince unseen ⚠️ (cut on sight)
+    "slot_king_up": Mark(Box(512, 884, 96, 60), search=Box(300, 850, 1700, 200), threshold=0.75),
+    "slot_queen_up": Mark(Box(512, 884, 96, 60), search=Box(300, 850, 1700, 200), threshold=0.75),
+    "slot_prince_up": Mark(Box(512, 884, 96, 60), search=Box(300, 850, 1700, 200), threshold=0.75),
     # My Army holding the farming army (#104: 10 Dragons, 3 Rage, 1 Poison since TH8's Dark Spell Factory: 7/7, Dev
     # 2026-12-01): the cards with their counts (right of the hero
     # column since the King's unlock, 2026-11-30: +276 px)

@@ -539,13 +539,14 @@ def test_a_hero_in_the_bar_goes_in_behind_the_dragons_and_uses_his_ability(tpl, 
     base.marks = base.marks + ["slot_queen"]
     screens[i] = Sticky(base, 12)
     screens.insert(i + 1, Sticky(Scout(SCOUT_MARKS + ["slot_rage", "slot_queen"], loot_gold=1, loot_elixir=1), 2))
-    screens[i + 2] = Sticky(Scout(TROOPS_DOWN + ["slot_queen"], loot_gold=200_000, loot_elixir=100_000), 9)
+    # once she's down her card rises with a health bar: matched by her face's top (12-10: the King's never was)
+    screens[i + 2] = Sticky(Scout(TROOPS_DOWN + ["slot_queen_up"], loot_gold=200_000, loot_elixir=100_000), 9)
     phone = FakePhone(screens)
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
     a = acts(s)
     assert hub.holds == [] and reason == sess.PLANNED, a
     assert a.count(("scout", "queen")) == 1 and a.count(("scout", "drop")) == 11
-    assert a.count(("battle", "queen")) == 1 and a.count(("battle", "rage")) == 3 and len(s.store.raids()) == 1
+    assert a.count(("battle", "queen_ability")) == 1 and a.count(("battle", "rage")) == 3 and len(s.store.raids()) == 1
     assert a.index(("scout", "queen")) > max(j for j, x in enumerate(a) if x == ("scout", "dragons"))
 
 

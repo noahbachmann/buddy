@@ -197,7 +197,8 @@ DIALOG_BUTTONS: dict[Kind, tuple[str, ...]] = {   # the only buttons tapped in a
 
 # Per screen: action → the mark whose match is tapped, or a fixed box. Anything else is refused.
 # the heroes' cards in the battle bar, when they're in the army and not upgrading (#134)
-HEROES = {"king": "slot_king", "queen": "slot_queen"}
+HEROES = {"king": "slot_king", "queen": "slot_queen", "prince": "slot_prince"}
+ABILITIES = {f"{h}_ability": f"slot_{h}_up" for h in HEROES}   # his card once he's down (#134)
 TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.VILLAGE: {"battle": "village_battle", "build": "village_build", "builders": NUMBERS["builders"],
                    "grass": VILLAGE_GRASS, "collect_gold": "bubble_gold", "collect_elixir": "bubble_elixir",
@@ -270,7 +271,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.RESULTS: {"home": "results_home"},
     Kind.DEFENSE: {"home": "defense_home"},
     Kind.BATTLE: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage", "poison": "slot_poison",
-                  **HEROES},   # never Surrender
+                  **HEROES, **ABILITIES},   # never Surrender
 }
 FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.ARMY, "bin_troops"), (Kind.ARMY, "bin_spells"), (Kind.ARMY, "edit_troops"), (Kind.ARMY, "edit_spells"),
@@ -278,7 +279,7 @@ FARM = {(Kind.BATTLE_MENU, "find"), (Kind.ARMY, "attack"), (Kind.SCOUT, "next"),
         (Kind.SCOUT, "dragons"), (Kind.SCOUT, "rage"), (Kind.SCOUT, "poison"), (Kind.BATTLE, "dragons"),
         (Kind.BATTLE, "rage"), (Kind.BATTLE, "poison"), (Kind.ARMY, "heroes"),
         *((Kind.HERO_PICK, f"pick{i}") for i in range(len(HERO_TICKS))),
-        *((k, h) for k in (Kind.SCOUT, Kind.BATTLE) for h in HEROES)}
+        *((k, h) for k in (Kind.SCOUT, Kind.BATTLE) for h in HEROES), *((Kind.BATTLE, a) for a in ABILITIES)}
 # Spending (#105): a builder menu row opens its upgrade window, Confirm pays. Refused unless the caller upgrades.
 SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.WALL_MULTI, "upgrade_elixir"),
          (Kind.WALL_BAR, "upgrade_gold"), (Kind.WALL_BAR, "upgrade_elixir"),
