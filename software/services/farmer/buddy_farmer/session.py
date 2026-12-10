@@ -47,7 +47,7 @@ ARMY = ("army_dragons10", "army_rage3", "army_poison1")   # My Army holding the 
 UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
 ATTACK_WAIT_S = 360  # an attack on us watched live (≤ 3 min of battle + its scouting) until its results, at most
 ATTACK_POLL_S = 5
-ABILITY_WAIT_S = 15  # a hero's ability this long after his drop at the earliest (Dev 12-10)
+ABILITY_WAIT_S = (15, 60)   # a hero's ability this long after his own drop (Dev 12-10)
 DROP_RETRIES = 10    # Dragons dropped again one by one while their card stays in the bar
 BUBBLE_TAPS = 6      # collector bubbles of one resource tapped a session at most (one tap takes them all)
 
@@ -969,8 +969,8 @@ class Session:
             self.tap(scout, h, farm=True, wait="tap")
             self.tap(scout, "drop", farm=True, at=deploy.drop_points(side, 1, rng, frame)[0], wait="")
             # Dev 12-10: the game fires it by itself anyway; ours only looks like a player's, never at once:
-            # ≥ ABILITY_WAIT_S after his own drop
-            abilities.append((self.clock() + ABILITY_WAIT_S + rng.uniform(0, 5), h))
+            # 15–60 s after his own drop
+            abilities.append((self.clock() + rng.uniform(*ABILITY_WAIT_S), h))
         abilities.sort()
         # Dev 12-04: one Rage on the core missed most Dragons. The first where they meet the base, cast as they get
         # there (a second early: the spell takes ~1 s to land, then holds 18 s); the core's once they're through
