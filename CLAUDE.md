@@ -95,7 +95,7 @@ What's left right now, in order. Update it with the progress table; GitHub issue
 5. Farmer (#101): #137: the next tutorial goes through live (`tutorial` events, its frames in `unknown/`); #136's first days live (`--cmd plan`, `--cmd day`: drop-ins after finishes, sessions ending `done`, no `launch` events); #106: the first book used live (`book` event; the screen after its blue button is unseen) the Hammer of Building on a step ≥ 4 days (Dev 12-10: built and walked once one is on offer, none at TH9); Ranked's weekly attacks (#135: signed up 12-09, auto sign-up on; the battle phase walked once it starts ~12-11 06:00, then the flow), the season
    ledger (#106), the missing row templates (#105), a clean day (#104), the Journey's
    Hero Hall tap that opens nothing since 12-08 (#106: frame saved on the next miss). Live
-   checks: a sale upgrade's end against the game (#117); the next Treasury visit finds the castle again (`cc_empty`)
+   checks: a sale upgrade's end against the game (#117); the next Treasury visit finds the clanless castle (#134: Dev left the clan 12-10, `cc` re-cut; its emptied look unseen)
    and a long step kept for the last session and started there (#105); the first Rage on the drop side catching the Dragons (#104, 12-04); 3 unattended days with raids for #104's
    done-when (12-04: 8 raids, 102 s and 40 % of the offer each); #106: a week of sessions against its done-when
    (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000; #121: the bot claims the next shop gift
