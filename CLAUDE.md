@@ -100,7 +100,7 @@ What's left right now, in order. Update it with the progress table; GitHub issue
    done-when (12-04: 8 raids, 102 s and 40 % of the offer each); #106: a week of sessions against its done-when
    (`--cmd gems 7`), the first hut purchase's screens when gems reach 2000; #121: the bot claims the next shop gift
    (`shop_gift` event) and the Trader's next free deal (`trader`); the first Hero Journey visit (`journey`) and its first
-   unread time's glyphs (#106); dark-only raids against the dry run (#104); #134: a raid drops the Queen and fires her ability, a
+   unread time's glyphs (#106); dark-only raids against the dry run (#104); #134: the King's ability fires live (`king_ability` taps; 12-10 the King went in 3 raids, never his ability: fixed), the Prince drops, the Queen's and Prince's raised cards cut on sight (`slot_*_up`); #104: no more `hold: drops` on a red zone (`drops: N more` in the log), a
    round collects the Treasury between passes and spends it; 12-09: the later spells on the Dragons' path (#104), Army Camps and Spell Factories
    ahead of the rest with their row templates (#105): the first of each starting live.
 
