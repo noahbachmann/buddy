@@ -262,8 +262,8 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   Treasury, Guard) → window: a bar per resource ("Gold: 847 629/2 000 000", the text over the bar: its bottom rows
   are clear) and Collect → "Collect resources? … transfer all resources" (Cancel / Okay) → back on the bar. Collect
   moves what fits and leaves the rest (gold 1,940,000 → 847,629 with 1,092,371 of room); nothing is lost. Its cap is
-  townhall_levels' `TreasuryWar*` (TH8 2M / 2M / 10k), not the empty `Treasury*`. The `cc` template holds the clan
-  badge and name: a castle level or another clan needs a new cut (`no Clan Castle in view` in the events).
+  townhall_levels' `TreasuryWar*` (TH8 2M / 2M / 10k), not the empty `Treasury*`. A castle level or a clan's badge on it
+  needs a new `cc` cut (`no Clan Castle in view` in the events).
   The castle's roof shows the Treasury's state: a badge while it holds loot (`cc`), a bare brown roof once
   collected (`cc_empty`; `cc` scored 0.70 on it: 3 visits missed the castle 12-03 23:28 → 12-04, each scored the other
   look 0.69–0.70). TH9 (12-07): the castle at level 5 is another look (`cc` cut again, 1.00 / 0.43 elsewhere), and
@@ -272,7 +272,10 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   `cc` is now the walls and the clan name only (no roof, no ground), so it holds with the Treasury emptied too ⚠️ unseen.
   That cut scored 0.73 with the castle in plain view from 12-07 20:06 on (every visit "no Clan Castle in view" until
   12-09): `cc` is now the badge's yellow V and the clan name only (0.82–0.84 with the Treasury's badge or a Request
-  bubble over it, ≤ 0.44 elsewhere; threshold 0.72).
+  bubble over it, ≤ 0.44 elsewhere; threshold 0.72). It failed again from 12-09 13:25: the clan's badge and name
+  change, so **Dev left the clan 2026-12-10** (the castle's bar keeps its Treasury without one; Clan, Sleep beside
+  it). `cc` is now the bare level-4 castle's roof and upper walls (1.00, 0.78 with the old badge, ≤ 0.75 elsewhere;
+  threshold 0.82). Joining a clan again puts a badge on it: a new cut. Its look with the Treasury emptied: ⚠️ unseen.
 - Collectors' bubbles stay up while their storage is full (12-03: pink ones over every collector at 4.7M elixir; the
   elixir template scored 0.65 on them). The drills' dark ones need their own template (`bubble_dark`).
 - Raided (2026-12-02 21:24): a game start while the village is under attack shows the attack live, then its
