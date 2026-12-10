@@ -8,6 +8,7 @@ from buddy_shared.android import Stopped
 from buddy_shared.config import env_float, env_int, env_string
 
 GAME = "com.supercell.clashofclans"
+GAME_LABEL = "Clash of Clans"   # its launcher icon's label (#136)
 MODES = ("off", "idle", "scout", "farm")
 
 
@@ -20,7 +21,7 @@ class Config:
     mode: str = "off"            # off (state only, never touches the phone) | idle (sessions: open, look, idle, log off)
                                  # | scout (idle + dry scouting: Find a Match and Next only, never an attack, #104)
                                  # | farm (idle + raids: search to the threshold, mass Dragons, results stored)
-    day_h: str = "6-12"          # play hours per day (#103: most days in the middle; Dev 2026-11-30: 12 max)
+    day_h: str = "3-8"           # a normal day's play hours (#103; #136, Dev 12-10: lower, plus rest and light days)
     sleep: str = "22:00-06:00"   # night, each end shifted by up to JITTER_MIN
     jitter_min: float = 90
     yield_min: float = 30        # "another device" → back off this long (Dev plays himself)
@@ -138,6 +139,11 @@ class Config:
     def finishes_file(self) -> Path:
         """When the running upgrades and research end (`upgrades` writes, `day` moves sessions to them, #117)."""
         return self.data_dir / "finishes.json"
+
+    @property
+    def icon_file(self) -> Path:
+        """Where the launcher shows the game's icon (#136): cached, the launcher dumped only when a tap misses."""
+        return self.data_dir / "icon.json"
 
     @property
     def pace_file(self) -> Path:

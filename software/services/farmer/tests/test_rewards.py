@@ -17,6 +17,8 @@ from buddy_farmer.screens import Forbidden, Kind, actions, classify, target
 from buddy_farmer.session import Limits, Session
 from buddy_farmer.store import Store
 
+ENDED = (sess.PLANNED, sess.DONE)   # a flow then its end: the time ran out, or nothing was left (#136)
+
 HOME = VILLAGE + ["hud_season"]
 TRACK = ["season_bank", "season_close"]
 CLAIM_AT = Box(1300, 650, 98, 30)
@@ -58,7 +60,7 @@ def test_the_loot_cart_is_collected_once_and_its_gain_stored(tpl, tmp_path):
                                            "after": VILLAGE},
                            {("home", "cart"): "bar", ("bar", "grass"): "after"},
                            effects={("bar", "collect"): lambda p: p.hud.update(gold=4_000_000)})
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert phone.trail.count(("home", "cart")) == 1 and ("bar", "collect") in phone.trail
     assert events(s, "cart") == ["gold +1,000,000"]
 
@@ -69,7 +71,7 @@ def test_a_cart_reading_that_dropped_is_a_misread_not_a_gain(tpl, tmp_path):
                                            "after": VILLAGE},
                            {("home", "cart"): "bar", ("bar", "grass"): "after"},
                            effects={("bar", "collect"): lambda p: p.hud.update(gold=4_000_000, elixir=400_000)})
-    assert reason == sess.PLANNED
+    assert reason in ENDED
     assert events(s, "cart") == ["gold +1,000,000"]
     assert events(s, "cart_misread") == ["elixir 4,000,000 → 400,000"]
     assert list((tmp_path / "unknown").glob("*-cart.png"))
@@ -79,6 +81,7 @@ def test_the_cart_is_tried_again_after_a_spend_round(tpl, tmp_path):
     s, phone, _ = run(tpl, tmp_path, {"home": VILLAGE + ["cart"], "bar": VILLAGE + ["cart_title", "cart_collect"]},
                       {("home", "cart"): "bar", ("bar", "grass"): "home"}, minutes=30)
     assert phone.trail.count(("home", "cart")) == 1   # not every look: once a session
+    s.clock.t += 3600   # the session ended once nothing was left (#136): a spend round later
     s.rewards.after_spend()
     assert s.rewards._cart_due()
 
@@ -168,7 +171,7 @@ def test_the_season_claims_every_free_reward_and_leaves_what_does_not_fit(tpl, t
     orig = FlowPhone.__init__
     monkeypatch.setattr(FlowPhone, "__init__", lambda self, *a, **k: (orig(self, *a, **k), phones.append(self))[0])
     s, phone, reason = run(tpl, tmp_path, SEASON, SEASON_EDGES)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     t = phone.trail
     assert [x for x in t if x[1] == "tap"] == [("track", "tap"), ("track2", "tap"), ("track3", "tap")]
     assert ("chest", "open") in t and ("item", "continue_room") in t and ("full", "close") in t
@@ -213,7 +216,7 @@ def test_a_visit_that_claimed_nothing_waits_a_day(tpl, tmp_path):
 
 def test_no_season_button_is_no_tap(tpl, tmp_path):
     s, phone, reason = run(tpl, tmp_path, {"home": VILLAGE}, {})
-    assert reason == sess.PLANNED and not [x for x in phone.trail if x[1] in ("season", "claim_tile")]
+    assert reason in ENDED and not [x for x in phone.trail if x[1] in ("season", "claim_tile")]
 
 
 def test_a_claim_is_allowed_only_in_the_free_row(tpl):
@@ -256,7 +259,7 @@ def test_a_reward_that_does_not_fit_is_sold_only_when_switched_on(tpl, tmp_path,
     screens = {**SEASON, "full": ["storage_title", "storage_close", "storage_sell"], "track4": TRACK}
     edges = {**SEASON_EDGES, ("full", "sell"): "track4", ("track4", "drag"): "start"}
     s, phone, reason = run(tpl, tmp_path, screens, edges, sell=sell)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert tapped in phone.trail and ("full", "close" if sell else "sell") not in phone.trail
     assert events(s, "season") == [detail]
 
@@ -294,7 +297,7 @@ def test_a_sale_that_does_not_go_is_closed_not_repeated(tpl, tmp_path, monkeypat
     monkeypatch.setattr(FlowPhone, "__init__", init)
     screens = {**SEASON, "full": ["storage_title", "storage_close", "storage_sell"]}
     s, phone, reason = run(tpl, tmp_path, screens, {**SEASON_EDGES, ("full", "sell"): "full"}, sell=True)
-    assert reason == sess.PLANNED and phone.trail.count(("full", "sell")) == 1 and ("full", "close") in phone.trail
+    assert reason in ENDED and phone.trail.count(("full", "sell")) == 1 and ("full", "close") in phone.trail
     assert events(s, "season") == ["2 claimed, 1 didn't fit, scrolled 1×, left elixir 150000"]
 
 
@@ -353,7 +356,7 @@ def badge_on(monkeypatch, names):
 def test_achievements_are_claimed_one_per_opening_until_the_badge_is_gone(tpl, tmp_path, monkeypatch):
     badge_on(monkeypatch, {"home", "home2"})
     s, phone, reason = run(tpl, tmp_path, {**ACH, "home2": VILLAGE}, ACH_EDGES)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     t = phone.trail
     assert [x for x in t if x[1] in ("profile", "mine", "claim", "close")] == [
         ("home", "profile"), ("settings", "mine"), ("mine", "claim"), ("claimed", "close"),
@@ -365,7 +368,7 @@ def test_a_badge_without_a_claim_is_looked_at_once_a_session(tpl, tmp_path, monk
     badge_on(monkeypatch, {"home"})
     s, phone, reason = run(tpl, tmp_path, ACH, {("home", "profile"): "empty", ("empty", "close"): "home"},
                            minutes=20)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert phone.trail.count(("home", "profile")) == 1 and ("empty", "claim") not in phone.trail
     assert events(s, "achievements") == ["0 claimed, none to claim"]
 
@@ -401,7 +404,7 @@ def green_on(monkeypatch, names):
 def test_the_traders_free_deal_is_claimed_once(tpl, tmp_path, monkeypatch):
     green_on(monkeypatch, {"deals"})   # sold: the card beige, FREE still printed
     s, phone, reason = run(tpl, tmp_path, TRADE, TRADE_EDGES)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert [x for x in phone.trail if x[1] != "pinch" and x[0] in ("home", "deals", "sold")] == [
         ("home", "trader"), ("deals", "claim"), ("sold", "close")]
     assert events(s, "trader") == ["claimed"]
@@ -412,7 +415,7 @@ def test_a_trader_without_a_free_card_is_left_and_not_visited_for_a_day(tpl, tmp
     store = Store(tmp_path / "f.db")
     s, phone, reason = run(tpl, tmp_path, {**TRADE, "after": VILLAGE + ["trader"]}, TRADE_EDGES, minutes=20,
                            store=store)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert ("deals", "claim") not in phone.trail and phone.trail.count(("home", "trader")) == 1
     assert events(s, "trader") == ["none free"]
     _, phone, _ = run(tpl, tmp_path, TRADE, TRADE_EDGES, store=store)   # the next session, the bubble still up
@@ -447,7 +450,7 @@ GIFT_EDGES = {("home", "shop"): "skins", ("skins", "offers"): "offers", ("offers
 def test_the_shops_free_gift_is_claimed_at_the_rows_end(tpl, tmp_path):
     s, phone, reason = run(tpl, tmp_path, GIFT, GIFT_EDGES,
                            effects={("end", "claim"): lambda p: p.hud.update(elixir=4_115_000)})
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert [x for x in phone.trail if x[1] != "pinch" and x[0] != "after"] == [
         ("home", "shop"), ("skins", "offers"), ("offers", "end"), ("end", "claim")]
     assert events(s, "shop_gift") == ["claimed elixir +115,000"]
@@ -458,7 +461,7 @@ def test_a_shop_that_stays_open_after_the_claim_is_closed(tpl, tmp_path):
     s, phone, reason = run(tpl, tmp_path, {**GIFT, "claimed": SHOP + ["shop_offers", "shop_gift"]},
                            {**GIFT_EDGES, ("end", "claim"): "claimed", ("claimed", "close"): "after"},
                            effects={("end", "claim"): lambda p: p.hud.update(elixir=4_115_000)})
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert ("claimed", "close") in phone.trail
     assert events(s, "shop_gift") == ["claimed elixir +115,000"]
 
@@ -466,7 +469,7 @@ def test_a_shop_that_stays_open_after_the_claim_is_closed(tpl, tmp_path):
 def test_a_shop_without_a_gift_is_closed_untouched(tpl, tmp_path):
     s, phone, reason = run(tpl, tmp_path, {**GIFT, "end": SHOP + ["shop_offers"]},
                            {**GIFT_EDGES, ("end", "close"): "after"}, minutes=20)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert ("end", "close") in phone.trail and ("end", "claim") not in phone.trail
     assert phone.trail.count(("home", "shop")) == 1 and events(s, "shop_gift") == ["none free"]
 
@@ -536,7 +539,7 @@ def test_the_journey_claims_every_node_and_leaves_a_resource_with_days_left(tpl,
                         lambda self, secs: (setattr(self.phone, "name", "j2") if self.phone.name == "unlocked"
                                             else None, real(self, secs))[1])
     s, phone, reason = _journey(tpl, tmp_path, monkeypatch, sell=True)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     t = phone.trail
     assert [x for x in t if x[1] == "tap"] == [("j1", "tap"), ("j2", "tap"), ("j3", "tap")]
     assert ("full", "close") in t and ("full", "sell") not in t   # 5 days left: wait for room (Dev)
@@ -554,7 +557,7 @@ def test_on_its_last_day_a_resource_that_does_not_fit_is_sold(tpl, tmp_path, mon
                         lambda self, secs: (setattr(self.phone, "name", "j2") if self.phone.name == "unlocked"
                                             else None, real(self, secs))[1])
     s, phone, reason = _journey(tpl, tmp_path, monkeypatch, left=left, sell=True, sold_to="start")
-    assert reason == sess.PLANNED and ("full", "sell") in phone.trail and ("full", "close") not in phone.trail
+    assert reason in ENDED and ("full", "sell") in phone.trail and ("full", "close") not in phone.trail
     assert events(s, "journey") == ["3 claimed, 0 didn't fit, scrolled 2×, sold dark 10000"]
 
 
@@ -570,7 +573,7 @@ def test_without_selling_the_last_day_is_left_too(tpl, tmp_path, monkeypatch):
 
 def test_no_journey_badge_no_journey_tab(tpl, tmp_path, monkeypatch):
     s, phone, reason = _journey(tpl, tmp_path, monkeypatch, badge=False)
-    assert reason == sess.PLANNED and ("hall", "journey") not in phone.trail and ("hall", "close") in phone.trail
+    assert reason in ENDED and ("hall", "journey") not in phone.trail and ("hall", "close") in phone.trail
     assert events(s, "journey") == ["none: no ! on Journey"]
 
 

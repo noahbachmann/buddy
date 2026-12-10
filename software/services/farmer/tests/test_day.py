@@ -30,7 +30,7 @@ def make_day(cfg, clock, ends=(), battery=(80, 30.0), screener=False, finishes=N
     ran, holds = [], []
     ends = list(ends)
 
-    def run(until):
+    def run(until, drop=False):
         ran.append((clock(), until))
         clock.t = until if not ends or ends[0] == sess.PLANNED else clock.t + 60
         return ends.pop(0) if ends else sess.PLANNED
@@ -266,7 +266,7 @@ def test_review_lists_dev_s_manual_session_apart_from_the_bot_s(tmp_path):
     assert len(r.outside) == 1 and f"session {b} " in r.outside[0]
 
 
-def test_a_break_ends_at_an_upgrade_s_finish_and_the_moved_plan_is_stored(cfg):
+def test_a_break_ends_at_an_upgrade_s_finish_and_the_changed_plan_is_stored(cfg):
     from buddy_farmer.day import read_finishes
     clock = in_first_session(cfg)
     first = make_day(cfg, clock)[0].plan(clock()).sessions[0]
@@ -278,9 +278,32 @@ def test_a_break_ends_at_an_upgrade_s_finish_and_the_moved_plan_is_stored(cfg):
     clock.t = first.end + 60
     d.step()
     s = d.plan(clock()).sessions[1]
-    assert done + 8 * 60 < second.start - 5 * 60   # seed 7: the drawn break leaves room for a move
-    assert s.moved == second.start and done < s.start < second.start
+    assert done + 8 * 60 < second.start - 5 * 60   # seed 7: the drawn break leaves room for a move or a drop-in
+    assert done < s.start < second.start and (s.drop or s.moved == second.start)
     assert d.state.until == s.start
     stored = json.loads(cfg.plan_file.read_text())[d.plan(clock()).day]["sessions"][1]
-    assert stored["moved"] == second.start
+    assert stored["start"] == s.start and stored["drop"] == s.drop
     assert read_finishes(cfg.data_dir / "missing.json") == []
+
+
+def test_a_drop_in_runs_without_raids_and_a_done_session_is_cut_to_its_end(cfg):
+    clock = in_first_session(cfg)
+    ran = []
+
+    def run(until, drop=False):
+        ran.append(drop)
+        clock.t += 300   # nothing left after 5 min
+        return sess.DONE
+    d = Day(cfg, Store(cfg.db_path), run, lambda: (80, 30.0), lambda: False, lambda k, w: None, clock=clock,
+            log=lambda m: None)
+    p = d.plan(clock())
+    first = p.sessions[0]
+    d.step()
+    assert first.end == clock() and p.current(clock()) is None   # not started again
+    assert json.loads(cfg.plan_file.read_text())[p.day]["sessions"][0]["end"] == clock()
+    d.step()
+    assert d.state.state == "break" and ran == [False]
+    p.sessions.insert(1, type(first)(clock() + 60, clock() + 900, drop=True))
+    clock.t += 120
+    d.step()
+    assert ran == [False, True]

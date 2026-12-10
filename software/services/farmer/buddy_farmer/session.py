@@ -6,9 +6,14 @@ Rage where they meet the base, the others and the Poison further along their pat
 after a star, read the results into the raids table, Return Home.
 
 Every decision rests on a screen read twice the same from two frames (`look`). Taps go only through
-`screens.target()` (the allowlist) and `human` (where, how long, when). The session ends at its planned end, on a
-safety limit (battery, heat), when the game says another device took over or it's in maintenance, or on a hold
-for Dev (an unknown screen, an update). `Stopped` (the kill switch) ends it without another input.
+`screens.target()` (the allowlist) and `human` (where, how long, when). The session ends at its planned end, once
+nothing is left to do (#136: no raid or scouting sitting to wait for; a short tail, then log off: a person closes the
+game, a bot idles it with taps), on a safety limit (battery, heat), when the game says another device took over or
+it's in maintenance, or on a hold for Dev (an unknown screen, an update). `Stopped` (the kill switch) ends it without
+another input.
+
+The game starts from the launcher's icon like a person's (#136), and a log-off leaves it with Home: only a view left
+zoomed in by the builder menu closes it (`_dirty`), so the next game start shows the start view.
 """
 
 import math
@@ -45,8 +50,8 @@ ATTACK_POLL_S = 5
 BUBBLE_TAPS = 6      # collector bubbles of one resource tapped a session at most (one tap takes them all)
 
 # why a session ended
-PLANNED, STOPPED, BATTERY, HOT, ANOTHER_DEVICE, MAINTENANCE, HOLD, FAILED = (
-    "planned", "stopped", "battery", "hot", "another_device", "maintenance", "hold", "failed")
+PLANNED, DONE, STOPPED, BATTERY, HOT, ANOTHER_DEVICE, MAINTENANCE, HOLD, FAILED = (
+    "planned", "done", "stopped", "battery", "hot", "another_device", "maintenance", "hold", "failed")
 
 
 @dataclass
@@ -77,6 +82,8 @@ class Limits:
     min_offer: int = 350_000      # the threshold until enough is scouted to compute one
     stall_s: float = 30           # loot unchanged this long after a star → End Battle (Dev, 2026-11-30)
     battle_s: float = 200         # first drop → results at most (the battle clock is 3 min)
+    # nothing left to do → log off after this long (median, min, max s; #136); None: play to the planned end
+    done_tail_s: tuple[float, float, float] | None = (75, 20, 240)
 
 
 def _n(v: int | None) -> str:
@@ -128,6 +135,9 @@ class Session:
         self._last_input = 0.0
         self._next_quiet = 0.0
         self._pinch_due = True
+        self._dirty = False             # the view left zoomed in (a builder row): restarted before it's needed
+        self._done_at: float | None = None   # nothing to do: the session ends then (#136)
+        self._done_inputs = 0           # inputs when the tail began: any input since = work, a new tail
         self.window_seconds: int | None = None   # the last upgrade window's time (`builder.window_seconds`, #117)
         self.window_read: int | None = None   # that window's time as read, None if unread
         self._loops = {"popups": 0, "rewards": 0}   # a recoverable screen coming back in a row
@@ -299,12 +309,18 @@ class Session:
         b = self.reader.read_ratio(self.phone.frame(), NUMBERS["lab"])
         return a[0] if a is not None and a == b else None
 
-    def reopen(self) -> None:
+    def reopen(self, lazy: bool = False) -> None:
         """Closes and opens the game: the view is back at its start (opening a builder menu row zooms in and pans,
-        and a pinch from there ends further out than the start view)."""
+        and a pinch from there ends further out than the start view). `lazy` (#136: every restart is a login the
+        server counts): only marks the view; the village step restarts the game once something needs it, a
+        log-off before that closes the game instead."""
+        if lazy:
+            self._dirty = True
+            return
+        self._dirty = False
         self.phone.close_game()
         self.sleep(self.human.delay("read"))
-        self.phone.open_game()
+        self.phone.open_game(tap=self._tap_icon)
         self._input_ts_reset()
         self._wait_known(self.lim.loading_s)
         self.phone.start_input()
@@ -365,13 +381,19 @@ class Session:
         self.on_status()
         self.phone.stream.install()
         self.phone.touch.install()
-        self.phone.open_game()
+        how = self.phone.open_game(tap=self._tap_icon)
+        if how == "intent":   # the launcher's icon wasn't found or didn't open it (#136)
+            self.store.add_event(self.sid, "launch", "intent, not the icon", ts=self.clock())
         self._input_ts_reset()
         self.phone.stream.start()
         self._wait_known(self.lim.loading_s)
         self.phone.start_input()
         self.status.phase = "playing"
         self.on_status()
+
+    def _tap_icon(self, box) -> None:
+        """The game's icon on the launcher (portrait): a finger's tap like any other (#136)."""
+        self.phone.touch.run(self.human.tap(box)[0])
 
     def _input_ts_reset(self) -> None:
         self._last_input = self.clock()
@@ -537,6 +559,9 @@ class Session:
             self.pinch(s)
             self._pinch_due = False
             return
+        if self._dirty and self._work_due(s):   # the view a builder row left: fresh before work needs it
+            self.reopen()
+            return
         if self.clock() >= self._next_reading:   # before anything changes the HUD: the gem ledger's before (#106)
             self._read_numbers()
         if self.village is not None and self.village.clean():   # graves and obstacles first (Dev, #108)
@@ -573,6 +598,13 @@ class Session:
             self._sitting(s, until, raid=True)
             return
         self._idle(s, until)
+
+    def _work_due(self, s: Screen) -> bool:
+        """Anything the village step would do now or wait for (not the bubbles: the next session takes them)."""
+        v = self.village
+        return bool((v is not None and v.obstacles is not None and v.obstacles.due())
+                    or (v is not None and v.spend_due(self._builders, self._lab))
+                    or self.rewards.due(s, cart=False) or self._sitting_pending())
 
     def _read_numbers(self) -> None:
         """Every number twice from two frames; kept only where both reads agree."""
@@ -618,17 +650,22 @@ class Session:
 
     # --- dry scouting (#104) ---
 
-    def _scout_due(self) -> bool:
+    def _sitting_pending(self) -> bool:
+        """A scouting or raid sitting due now or once its gap ends: worth staying for."""
+        return self._scout_due(later=True) or self._raid_due(later=True)
+
+    def _scout_due(self, later: bool = False) -> bool:
+        """`later`: due once the gap after the last sitting ends."""
         lim = self.lim
-        if self.mode != "scout" or self.clock() < self._next_sitting or self._blind:
+        if self.mode != "scout" or (not later and self.clock() < self._next_sitting) or self._blind:
             return False
         if self._gold is None or self._gold < lim.scout_gold_min:
             return False
         return self.store.searches_since(self.clock() - 86400) < lim.scout_day
 
-    def _raid_due(self) -> bool:
+    def _raid_due(self, later: bool = False) -> bool:
         lim, now = self.lim, self.clock()
-        if self.mode != "farm" or now < self._next_sitting or self._blind:
+        if self.mode != "farm" or (not later and now < self._next_sitting) or self._blind:
             return False
         if self._gold is None or self._gold < lim.scout_gold_min:
             return False
@@ -1066,9 +1103,21 @@ class Session:
         return out
 
     def _idle(self, s: Screen, until: float) -> None:
-        """Nothing to do: wait like a person; now and then look at something harmless so the game never sees an
-        idle player (it drops them after ~8 min)."""
+        """Nothing to do now. A sitting still to come: wait like a person, now and then a look at something harmless
+        so the game never drops us as idle (~8 min). Nothing to come (#136): a short tail without such looks, then
+        `End(DONE)`; an input in between (work came up) starts the tail again."""
         now = self.clock()
+        tail = self.lim.done_tail_s
+        if tail is not None and not self._sitting_pending():
+            if self._done_at is None or self._done_inputs != self.status.inputs:
+                median, lo, hi = tail
+                self._done_at = now + min(hi, max(lo, math.exp(self.human.rng.gauss(math.log(median), 0.6))))
+                self._done_inputs = self.status.inputs
+            if now >= self._done_at:
+                raise End(DONE)   # no event: the usual end, not a fault
+            self.sleep(max(0.0, min(self.human.delay("idle"), self._done_at - now, until - now) + 0.05))
+            return
+        self._done_at = None
         if now >= self._next_quiet:
             self._detour(s)
             return
@@ -1084,8 +1133,8 @@ class Session:
             self.tap(s, "battle")       # the battle menu: a look at it, closed on the next step
 
     def _log_off(self) -> None:
-        """Back to the village (menus and popups closed), then the game closed and the screen off. Spending the
-        excess on walls and starting long upgrades come with the upgrade planner (#105)."""
+        """Back to the village (menus and popups closed), then the game left with Home (closed if the view is
+        zoomed in) and the screen off."""
         self.status.phase = "closing"
         self.on_status()
         for _ in range(6):
@@ -1099,5 +1148,8 @@ class Session:
                 break
             self.tap(s, way)
         self.sleep(self.human.delay("read"))
-        self.phone.close_game()
+        if self._dirty:   # zoomed in: the next start must show the start view
+            self.phone.close_game()
+        else:   # #136: left like a person leaves it; the next start resumes it from the icon
+            self.phone.home()
         self.phone.screen_off()

@@ -18,6 +18,8 @@ from buddy_farmer.session import Limits, Session
 from buddy_farmer.store import Store
 from buddy_farmer.village import Village
 
+ENDED = (sess.PLANNED, sess.DONE)   # a flow then its end: the time ran out, or nothing was left (#136)
+
 PRICE = {3: 500, 4: 1000, 5: 2000}.get
 MENU = ["builder_title", "builder_close", "new_builders_hut"]
 
@@ -68,7 +70,7 @@ def events(s, kind):
 
 def test_enough_gems_asks_dev_once_and_buys_nothing(tpl, tmp_path):
     s, phone, reason, path = run(tpl, tmp_path)
-    assert reason == sess.PLANNED and s.hub.asks == [(5, 2100, 2000)]
+    assert reason in ENDED and s.hub.asks == [(5, 2100, 2000)]
     assert json.loads(path.read_text())["asked"]["builder"] == 5
     assert not [x for x in phone.trail if x[1] == "tap"]
 
@@ -82,7 +84,7 @@ def test_no_question_below_the_price_at_five_builders_or_unread(tpl, tmp_path, g
 def test_a_yes_buys_the_hut_places_it_and_checks_the_builders(tpl, tmp_path, monkeypatch):
     monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
     s, phone, reason, path = run(tpl, tmp_path, state={"yes": 5})
-    assert reason == sess.PLANNED and s.hub.holds == [] and s.hub.asks == []
+    assert reason in ENDED and s.hub.holds == [] and s.hub.asks == []
     assert ("menu", "tap") in phone.trail and ("ghost", "ok") in phone.trail
     assert events(s, "hut") == ["builder 5: HUD (1, 5)"]
     assert "yes" not in json.loads(path.read_text())

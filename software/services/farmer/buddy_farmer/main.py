@@ -45,7 +45,7 @@ from buddy_shared import lifecycle, systemd, topics
 from buddy_shared.android import Adb, AdbError, Stopped
 from buddy_shared.mqtt import Mqtt
 
-from .config import Config
+from .config import GAME, GAME_LABEL, Config
 from .day import Day, read_finishes
 from .dayplan import day_seed, make_plan, parse_clock_range, parse_hours
 from .digits import Reader
@@ -70,7 +70,8 @@ def make_phone(cfg: Config, dev_ok: bool = True, log=print) -> Phone:
     adb = Adb(cfg.serial, guard=lambda: cfg.guard(lifecycle.running, dev_ok))
     touch = Touch(adb, str(cfg.share_dir / "buddy-farmer-touch"), adb.guard)
     stream = Stream(adb, cfg.share_dir, cfg.stream_size, cfg.stream_fps, log=log)
-    return Phone(adb, cfg.package, touch, stream, log=log)
+    label = GAME_LABEL if cfg.package == GAME else ""   # another package: no label known, `am start`
+    return Phone(adb, cfg.package, touch, stream, log=log, label=label, icon_file=cfg.icon_file)
 
 
 def make_session(cfg: Config, phone: Phone, store: Store, hub: Hub, log=print, on_status=lambda: None,
@@ -201,10 +202,10 @@ def cmd_plan(cfg: Config, args: list[str]) -> None:
     else:
         p = day.plan(time.time())
     f = lambda t: time.strftime("%H:%M", time.localtime(t))   # noqa: E731
-    print(f"{p.day}: awake {f(p.wake)}–{f(p.bed)}, drawn {p.play_h:.1f} h, planned {p.planned_min / 60:.1f} h "
-          f"in {len(p.sessions)} sessions")
+    print(f"{p.day} ({p.kind} day): awake {f(p.wake)}–{f(p.bed)}, drawn {p.play_h:.1f} h, planned "
+          f"{p.planned_min / 60:.1f} h in {len(p.sessions)} sessions")
     print("  " + "  ".join(f"{f(s.start)}–{f(s.end)}" + (f" (from {f(s.moved)})" if s.moved else "")
-                           for s in p.sessions))
+                           + (" (drop-in)" if s.drop else "") for s in p.sessions))
 
 
 def cmd_day(cfg: Config, args: list[str]) -> int:
@@ -466,9 +467,11 @@ def service(cfg: Config) -> int:
     def worker() -> None:
         wstore = Store(cfg.db_path)   # sqlite: one connection per thread
 
-        def run_session(until: float) -> str:
+        def run_session(until: float, drop: bool = False) -> str:
+            """`drop`: a drop-in after an upgrade's finish (#136): upgrades and rewards, no raids or scouting."""
             phone = make_phone(cfg, dev_ok=False, log=mqtt.log)
-            s = make_session(cfg, phone, wstore, hub, log=mqtt.log, on_status=lambda: events.put(("state", None)))
+            s = make_session(cfg, phone, wstore, hub, log=mqtt.log, on_status=lambda: events.put(("state", None)),
+                             mode="idle" if drop else None)
             worker_state["session"] = s
             try:
                 return s.run(until)

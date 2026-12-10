@@ -133,10 +133,14 @@ class Touch:
             self._adb.shell("chmod", "755", HELPER)
 
     def start(self, w: int, h: int) -> None:
-        """Finds the panel, reads the rotation (the game's: call it with the game in front) and starts the helper."""
+        """Finds the panel, reads the rotation (the app's in front: the game's landscape, the launcher's portrait)
+        and starts the helper. `w` × `h`: the screen in landscape."""
         self.close()
         panel = find_panel(self._adb.shell("getevent", "-pl"))
-        self.mapping = Mapping(panel, read_rotation(self._adb.shell("dumpsys", "input")), w, h)
+        rotation = read_rotation(self._adb.shell("dumpsys", "input"))
+        if rotation == 0:   # portrait (the launcher, #136): the same screen, its short side across
+            w, h = min(w, h), max(w, h)
+        self.mapping = Mapping(panel, rotation, w, h)
         self._proc = self._spawn(self._adb.base + ["shell", HELPER, panel.node])
         if not self._readline(READY_S).startswith("ready"):
             self.close()

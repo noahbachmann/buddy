@@ -116,11 +116,12 @@ class Rewards:
     def _shop_due(self) -> bool:
         return self._free_due("hud_shop_free", self._shop_checked, "shop_gift")
 
-    def due(self, village=None) -> bool:
-        """`village`: the village's screen just read (its signs: the Trader's bubble, the shop's Free!)."""
+    def due(self, village=None, cart: bool = True) -> bool:
+        """`village`: the village's screen just read (its signs: the Trader's bubble, the shop's Free!). `cart`
+        False: the Loot Cart alone doesn't count (#136: no game restart for it; the next session's start looks)."""
         if village is not None:
             self._signs = set(village.hits)
-        return (self._cart_due() or self._ach_due() or self._season_due() or self._trader_due()
+        return ((cart and self._cart_due()) or self._ach_due() or self._season_due() or self._trader_due()
                 or self._shop_due() or self._journey_due())
 
     def run(self) -> bool:

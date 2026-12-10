@@ -8,6 +8,7 @@ be smaller (the stream's 1140 × 540), `Box.scaled` maps between them. Input goe
 import json
 import re
 import time
+from pathlib import Path
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -20,6 +21,8 @@ from .stream import Stream
 from .touch import Touch
 
 SCREEN_W, SCREEN_H = 2280, 1080   # the game's landscape px; the model's coordinates
+KEY_HOME = 3        # the system takes it: the app only sees itself paused, like a person's Home
+ICON_WAIT_S = 6.0   # the game in front this long after its icon's tap, or the tap missed
 
 
 @dataclass(frozen=True)
@@ -92,6 +95,21 @@ def parse_dialog(xml: str) -> Dialog | None:
     return Dialog(title, message, buttons) if title or buttons else None
 
 
+def parse_icon(xml: str, label: str) -> Box | None:
+    """The launcher's clickable node labelled `label` (content-desc or text: the app's icon), or None."""
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return None
+    for n in root.iter("node"):
+        if n.get("clickable") == "true" and label in (n.get("content-desc"), n.get("text")):
+            try:
+                return Box.parse(n.get("bounds", ""))
+            except ValueError:
+                return None
+    return None
+
+
 @dataclass
 class Battery:
     level: int          # %
@@ -124,8 +142,11 @@ def parse_focus(dumpsys_window: str) -> tuple[str, str]:
 
 class Phone:
     def __init__(self, adb: Adb, package: str, touch: Touch, stream: Stream,
-                 log: Callable[[str], None] = print):
+                 log: Callable[[str], None] = print, label: str = "", icon_file: Path | None = None,
+                 sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic):
         self.adb, self.package, self.touch, self.stream, self._log = adb, package, touch, stream, log
+        self.label, self.icon_file = label, icon_file   # the launcher's icon (#136): its label, its cached bounds
+        self._sleep, self._clock = sleep, clock
 
     # --- state ---
 
@@ -190,13 +211,73 @@ class Phone:
     def screen_off(self) -> None:
         self.adb.screen_off()
 
-    def open_game(self) -> None:
-        """Wakes the phone and brings the game to the front (the lock screen has no PIN: #66's phone)."""
+    def open_game(self, tap: Callable[[Box], None] | None = None) -> str:
+        """Wakes the phone and brings the game to the front (the lock screen has no PIN: #66's phone): "front" (it
+        was), "icon" (its launcher icon tapped by `tap`, #136: a start from the shell names the shell as its
+        referrer, a person's names the launcher) or "intent" (`am start`: no icon found, or it didn't open)."""
         self.wake()
-        time.sleep(0.5)
+        self._sleep(0.5)
         self.adb.shell("wm", "dismiss-keyguard")
-        if not self.game_in_front():
-            self.adb.launch(self.package)
+        if self.game_in_front():
+            return "front"
+        if tap is not None and self._from_icon(tap):
+            return "icon"
+        self.adb.launch(self.package)
+        return "intent"
+
+    def home(self) -> None:
+        """Home: the launcher in front, the game paused in the background (a person's way out, #136)."""
+        self.adb.key(KEY_HOME)
+
+    def _from_icon(self, tap: Callable[[Box], None]) -> bool:
+        """Home, then the icon tapped: the cached bounds first, then the launcher's UI tree (dumped only then: the
+        game is in the background, the dump is the launcher's). True once the game is in front."""
+        self.home()
+        self._sleep(1.0)
+        cached = self._cached_icon()
+        for box in ([cached] if cached else []) + [None]:
+            box = box or self._find_icon()
+            if box is None:
+                return False
+            self.touch.start(SCREEN_W, SCREEN_H)   # the launcher's rotation (portrait): the helper maps to it
+            try:
+                tap(box)
+            finally:
+                self.touch.close()
+            end = self._clock() + ICON_WAIT_S
+            while self._clock() < end:
+                if self.game_in_front():
+                    self._save_icon(box)
+                    return True
+                self._sleep(0.5)
+            self.home()   # missed (the icon moved?): the launcher's tree, once
+            self._sleep(1.0)
+        return False
+
+    def _find_icon(self) -> Box | None:
+        if not self.label:
+            return None
+        try:
+            return parse_icon(self.adb.uiautomator_dump(), self.label)
+        except NotIdle:
+            return None
+
+    def _cached_icon(self) -> Box | None:
+        if self.icon_file is None:
+            return None
+        try:
+            d = json.loads(self.icon_file.read_text())
+            return Box(*d["box"]) if d.get("label") == self.label else None
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+    def _save_icon(self, box: Box) -> None:
+        if self.icon_file is None or box == self._cached_icon():
+            return
+        try:
+            self.icon_file.write_text(json.dumps({"label": self.label, "box": [box.x, box.y, box.w, box.h]}))
+        except OSError as e:
+            self._log(f"icon cache: {e}")
 
     def start_input(self) -> None:
         """Touch helper with the game's rotation: call with the game in front, landscape."""

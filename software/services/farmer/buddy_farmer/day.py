@@ -3,13 +3,13 @@
 `Day.step(now)` decides what happens now: run the planned session, or wait (and how long) because the farmer is
 off, stopped, paused, held for Dev, screener is running, it's night or a break, the battery is low or hot, another
 device took over (`BUDDY_FARMER_YIELD_MIN`), the game is in maintenance. One step runs at most one session.
-In a break the next session moves to an upgrade's finish (`dayplan.align`, #117; the ends from `finishes.json`,
-written by the upgrade round), and the moved plan is stored.
+In a break an upgrade's finish moves the next session to it or puts a drop-in before it (`dayplan.align`, #117,
+#136; the ends from `finishes.json`, written by the upgrade round), and the changed plan is stored. A session that
+ended because nothing was left (`done`, #136) is cut to its real end in the plan, so it isn't started again.
 """
 
 import json
 import os
-import random
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -43,7 +43,7 @@ class DayState:
 
 
 class Day:
-    def __init__(self, cfg: Config, store: Store, run_session: Callable[[float], str],
+    def __init__(self, cfg: Config, store: Store, run_session: Callable[[float, bool], str],
                  battery: Callable[[], tuple[int, float]], screener_active: Callable[[], bool],
                  on_hold: Callable[[str, str], None], clock: Callable[[], float] = time.time,
                  log: Callable[[str], None] = print,
@@ -96,14 +96,15 @@ class Day:
         """The next session to a builder's or the lab's finish during this break (#117); True if it moved."""
         if self.finishes is None:
             return False
-        nxt = p.next_start(now)
-        got = align(p, now, self.finishes(), random.Random(f"{self._secret().hex()}{nxt}"))
+        got = align(p, now, self.finishes(), f"{self._secret().hex()}{self.cfg.seed}")
         if got is None:
             return False
-        s, name = got
+        s, name, how = got
         self._save(p)
         hhmm = lambda t: time.strftime("%H:%M", time.localtime(t))   # noqa: E731
-        self.log(f"session {hhmm(s.moved)} → {hhmm(s.start)}–{hhmm(s.end)}: {name} done")
+        what = f"drop-in {hhmm(s.start)}–{hhmm(s.end)}" if how == "drop-in" else \
+            f"session {hhmm(s.moved or s.start)} → {hhmm(s.start)}–{hhmm(s.end)}"
+        self.log(f"{what}: {name} done")
         return True
 
     def stored_plan(self, day: str) -> Plan | None:
@@ -191,9 +192,12 @@ class Day:
                 return self._wait("cooling", now + BATTERY_WAIT_S, now)
         self.state.state, self.state.until = "playing", cur.end
         self._tidied = False
-        reason = self.run_session(cur.end)
+        reason = self.run_session(cur.end, cur.drop)
         self.state.last_end = reason
         now = self.clock()
+        if reason == sess.DONE and now < cur.end:   # its rest isn't played: the plan says so, the day goes on
+            cur.end = max(cur.start, now)
+            self._save(p)
         if reason == sess.BATTERY:
             self._wait_battery = True
         elif reason == sess.HOT:

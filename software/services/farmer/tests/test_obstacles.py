@@ -14,6 +14,8 @@ from buddy_farmer.session import Limits, Session
 from buddy_farmer.village import Village
 from buddy_farmer.store import Store
 
+ENDED = (sess.PLANNED, sess.DONE)   # a flow then its end: the time ran out, or nothing was left (#136)
+
 BAR = VILLAGE + ["bar_remove"]
 
 
@@ -32,7 +34,7 @@ def acts(s):
 
 def test_an_obstacle_is_tapped_removed_and_left_by_the_grass(tpl, tmp_path):
     s, reason = run(tpl, tmp_path, ["loading", VILLAGE + ["obs_bush"], VILLAGE + ["obs_bush"], BAR, VILLAGE])
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     a = acts(s)
     spot = next(r for r in a if r[2] == "spot")
     b = OBSTACLES["obs_bush"]

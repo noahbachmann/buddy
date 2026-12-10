@@ -78,7 +78,7 @@ class FakePhone:
         self.stream = FakeStream()
         self.level, self.temp = battery
         self.guard = guard
-        self.closed = self.screen_is_off = False
+        self.closed = self.homed = self.screen_is_off = False
         self.reads = 0
         self.cloud_reads = 0
 
@@ -125,8 +125,9 @@ class FakePhone:
     def battery(self):
         return Battery(self.level, self.temp, False, 500)
 
-    def open_game(self):
+    def open_game(self, tap=None):
         self.guard()
+        self.opens = getattr(self, "opens", 0) + 1
 
     def start_input(self):
         pass
@@ -134,6 +135,10 @@ class FakePhone:
     def close_game(self):
         self.guard()
         self.closed = True
+
+    def home(self):
+        self.guard()
+        self.homed = True
 
     def screen_off(self):
         self.screen_is_off = True
@@ -159,6 +164,7 @@ class FakeHub:
 def run(tpl, tmp_path, phone, minutes=10, mode="idle", log=None, **lim):
     clock = Clock()
     hub = FakeHub()
+    lim = {"done_tail_s": None, **lim}   # the session rules below play to the planned end; #136's end: own tests
     s = Session(phone, tpl, _Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), hub, Limits(**lim),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=log or (lambda m: None), mode=mode)
     reason = s.run(clock() + minutes * 60)
@@ -190,12 +196,48 @@ def test_a_session_zooms_collects_idles_and_logs_off(tpl, tmp_path):
     kinds = [a for a in s.store.db.execute("SELECT kind, action FROM actions").fetchall()]
     assert kinds[0] == ("pinch", "zoom_out")
     assert ("tap", "collect_gold") in kinds and ("tap", "collect_elixir") in kinds
-    assert s.status.collected == 2 and phone.closed and phone.screen_is_off
+    assert s.status.collected == 2 and phone.homed and not phone.closed and phone.screen_is_off
     # never quiet for long: the game drops idle players after ~8 min
     ts = [r[0] for r in s.store.db.execute("SELECT ts FROM actions ORDER BY ts")]
     assert max(b - a for a, b in zip(ts, ts[1:])) < 240
     assert s.store.last_reading()["gems"] == 1000
     assert s.store.sessions(0)[0].reason == "planned"
+
+
+def test_nothing_left_to_do_ends_the_session_after_a_short_tail_without_detours(tpl, tmp_path):
+    # #136, 12-03: 8.4 h for 877 inputs; idle mode, every builder busy: a person would close the game
+    phone = FakePhone(["loading", VILLAGE, VILLAGE + ["bubble_gold"], VILLAGE])
+    s, reason, hub, clock = run(tpl, tmp_path, phone, minutes=45, done_tail_s=(75, 20, 240))
+    assert reason == sess.DONE and hub.holds == [] and phone.homed and not phone.closed and phone.screen_is_off
+    assert s.store.sessions(0)[0].reason == "done"
+    assert clock() - 1_800_000_000 < 6 * 60   # the bubble, the tail, the log-off: minutes, not the planned 45
+    taps = [a for _, a in acts(s)]
+    assert "collect_gold" in taps and not {"grass", "builders", "battle"} & set(taps)
+
+
+def test_a_sitting_still_to_come_keeps_the_session_going(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find"], PRE_ATTACK] + scouting(3) + [VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=20, mode="scout", sitting=(3, 3),
+                            done_tail_s=(75, 20, 240))
+    assert reason == sess.PLANNED and hub.holds == [] and s.status.searches == 3
+
+
+def test_a_view_left_zoomed_in_closes_the_game_at_log_off_or_restarts_it_for_work(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE])
+    clock = Clock()
+    s = Session(phone, tpl, _Reader(phone), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    s.rewards.due = lambda *a, **k: False   # the session's rewards done
+    s.reopen(lazy=True)   # a round ended in a builder row's zoom: nothing restarted yet
+    assert phone.closed is False and getattr(phone, "opens", 0) == 0
+    assert s.run(clock() + 30 * 60) == sess.DONE
+    assert phone.closed and not phone.homed and phone.opens == 1   # no restart for nothing: closed at log-off
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, VILLAGE])
+    s = Session(phone, tpl, _Reader(phone), Human(random.Random(1)), Store(tmp_path / "g.db"), FakeHub(), Limits(),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None, mode="scout")
+    s.reopen(lazy=True)
+    s.run(clock() + 5 * 60)
+    assert phone.opens == 2 and phone.closed   # a sitting due: the game restarted for its start view first
 
 
 def test_popups_are_closed_with_their_x_and_too_many_hold(tpl, tmp_path):
@@ -236,7 +278,7 @@ def test_another_device_and_maintenance_end_the_session(tpl, tmp_path, title, re
 def test_the_in_game_maintenance_screen_ends_the_session_and_logs_off(tpl, tmp_path):
     phone = FakePhone([VILLAGE, ["maint_banner"]])
     _, got, hub, _ = run(tpl, tmp_path, phone)
-    assert got == sess.MAINTENANCE and hub.holds == [] and phone.closed and phone.screen_is_off
+    assert got == sess.MAINTENANCE and hub.holds == [] and phone.homed and phone.screen_is_off
 
 
 def test_another_app_in_front_holds_with_its_name_and_no_picture(tpl, tmp_path):
@@ -258,7 +300,7 @@ def test_update_and_unknown_dialogs_hold(tpl, tmp_path):
 def test_battery_and_heat_end_the_session_and_log_off(tpl, tmp_path, battery, reason):
     phone = FakePhone([VILLAGE], battery=battery)
     s, got, _, _ = run(tpl, tmp_path, phone)
-    assert got == reason and phone.closed
+    assert got == reason and phone.homed
     assert [(r[1], r[2], r[3]) for r in s.store.battery(0, float("inf"))] == [(s.sid, *battery)]   # logged first
 
 
@@ -276,7 +318,7 @@ def test_the_kill_switch_stops_without_another_input(tpl, tmp_path):
         stop[0] = True   # Dev touches the stop file right after the first input
     phone.on_input = on_input
     s, reason, _, _ = run(tpl, tmp_path, phone)
-    assert reason == sess.STOPPED and len(phone.touch.gestures) == 1 and not phone.closed
+    assert reason == sess.STOPPED and len(phone.touch.gestures) == 1 and not phone.closed and not phone.homed
 
 
 def scouting(n, gold=300_000, cost=350):

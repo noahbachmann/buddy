@@ -21,6 +21,8 @@ from buddy_farmer.store import Store
 from buddy_farmer.upgrades import UpgradeConfig, Upgrades
 from buddy_farmer.village import Village
 
+ENDED = (sess.PLANNED, sess.DONE)   # a flow then its end: the time ran out, or nothing was left (#136)
+
 HOME = VILLAGE
 PROFILE = ["profile_inbox", "profile_close"]
 SETTINGS = PROFILE + ["settings_more"]
@@ -150,7 +152,7 @@ def test_the_searches_gold_is_never_spent(tpl, tmp_path, gd):  # noqa: F811
 
 def test_a_round_reads_the_export_and_starts_the_planned_steps(tpl, tmp_path, gd):  # noqa: F811
     s, phone, reason = run(tpl, tmp_path, gd, BOMBS)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert ("more_export", "copy") in phone.trail and ("window", "confirm") in phone.trail
     assert events(s, "upgrade")[0] == "Bomb → 2, 1,000 gold (data price, 60 s in the window)"
     assert json.loads((tmp_path / "village.json").read_text())["timestamp"] > 0
@@ -203,7 +205,7 @@ def test_a_row_of_another_level_is_closed_and_the_next_one_taken(tpl, tmp_path, 
     monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
     real_fits.texts = ["10H", "10H", "1M", "1M"]   # Bomb 1 → 2 is 60 s in the data
     s, phone, reason = run(tpl, tmp_path, gd, BOMBS)
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert phone.trail.count(("window", "close")) == 1 and phone.trail.count(("window", "confirm")) == 1
     assert events(s, "upgrade_level") == ["Bomb → 2: 36,000 s in the window, another level's"]
     assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 60 s in the window)"]
@@ -252,7 +254,7 @@ def test_a_window_closed_into_the_village_skips_the_step(tpl, tmp_path, gd, monk
 def test_a_locked_row_is_closed_and_skipped_for_the_session(tpl, tmp_path, gd):  # noqa: F811
     s, phone, reason = run(tpl, tmp_path, gd, BOMBS, screens={"locked": ["locked_title"]},
                            edges={("menu", row_mark("Bomb")): "locked", ("locked", "close"): "menu"})
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert ("locked", "close") in phone.trail and ("window", "confirm") not in phone.trail
     assert s.village.upgrades._skip == {"Bomb"}
     assert phone.trail.count(("menu", row_mark("Bomb"))) == 1   # not tried again this session
@@ -807,7 +809,7 @@ def _researched(p):
 def test_a_free_lab_researches_through_army_upgrades(tpl, tmp_path, gd):  # noqa: F811
     s, phone, reason = run(tpl, tmp_path, gd, BARBARIAN, lab=1, screens=LAB_SCREENS, edges=LAB_EDGES,
                            effects={("rwindow", "confirm"): _researched})
-    assert reason == sess.PLANNED and s.hub.holds == []
+    assert reason in ENDED and s.hub.holds == []
     assert phone.trail.index(("rwindow", "confirm")) < phone.trail.index(("running", "close"))
     assert events(s, "research") == ["Barbarian → 2, 10,000 elixir (data price, 60 s in the window)"]
     assert phone.trail.count(("rwindow", "confirm")) == 1   # never a second tap: Finish Now (gems) is there now

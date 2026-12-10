@@ -133,8 +133,8 @@ class Upgrades:
                 moved = self._walls(inv) or moved
         self._ask_th()
         self._save_finishes(inv)
-        if moved:
-            s.reopen()
+        if moved:   # #136: restarted only if the session goes on with work that needs the view
+            s.reopen(lazy=True)
 
     def _treasury(self, inv: Inventory) -> None:
         """The Treasury whenever the storages take a real share of it (`treasury`, Dev 12-07): spent below."""

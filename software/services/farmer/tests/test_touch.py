@@ -125,3 +125,12 @@ def test_guard_before_every_gesture():
         t.run([(10, {0: Contact(1, 1)})])
     assert len(h.lines) == n
 
+
+
+def test_the_launcher_s_portrait_maps_with_the_short_side_across():
+    answers = {"getevent": (DATA / "getevent.txt").read_bytes(), "dumpsys": b"  SurfaceOrientation: 0\n"}
+    adb = Adb("SER", run=lambda cmd, stdin, timeout: (0, answers[cmd[cmd.index("shell") + 1]], b""))
+    t = Touch(adb, "/nowhere", lambda: None, spawn=lambda cmd: FakeHelper())
+    t.start(2280, 1080)
+    assert (t.mapping.rotation, t.mapping.w, t.mapping.h) == (0, 1080, 2280)
+    assert t.mapping.raw(1079, 2279) == (t.mapping.panel.max_x, t.mapping.panel.max_y)

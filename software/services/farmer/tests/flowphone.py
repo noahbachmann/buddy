@@ -37,14 +37,14 @@ class FakeStream:
 class FlowPhone:
     def __init__(self, tpl, screens: dict, edges: dict, start: str, effects: dict | None = None,
                  at: dict | None = None, loading_reads: int = 6, guard=lambda: None):
-        self.tpl, self.screens, self.edges, self.home = tpl, screens, edges, start
+        self.tpl, self.screens, self.edges, self.start_name = tpl, screens, edges, start
         self.effects, self.at = effects or {}, at or {}
         self.name = "loading" if loading_reads else start
         self.loading_reads, self.reads = loading_reads, 0
         self.touch, self.stream, self.guard = FakeTouch(self), FakeStream(), guard
         self.trail: list[tuple[str, str]] = []
         self.clip = ""
-        self.closed = self.screen_is_off = False
+        self.closed = self.homed = self.screen_is_off = False
 
     # what the session reads
 
@@ -52,7 +52,7 @@ class FlowPhone:
         if self.name == "loading":
             self.reads += 1
             if self.reads > self.loading_reads:
-                self.name = self.home
+                self.name = self.start_name
             return frame([])
         return frame(self.screens[self.name] or [], at=self.at.get(self.name))
 
@@ -106,9 +106,9 @@ class FlowPhone:
                 return action
         return "tap"
 
-    def open_game(self):
+    def open_game(self, tap=None):
         self.guard()
-        self.name = self.home
+        self.name = self.start_name
 
     def start_input(self):
         pass
@@ -116,6 +116,10 @@ class FlowPhone:
     def close_game(self):
         self.guard()
         self.closed = True
+
+    def home(self):
+        self.guard()
+        self.homed = True
 
     def screen_off(self):
         self.screen_is_off = True
