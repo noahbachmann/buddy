@@ -25,6 +25,12 @@ EDGE = 0.5                 # non-grass share of a ~2.5-tile box that is the base
 IN = 2 * TILE              # the first Rage this far past the edge: its 5-tile radius takes Dragons hitting the edge
                            # from their 2.5-tile range and still holds them 3 tiles in
 RAGE_R = 5 * TILE          # Rage's radius (5 tiles)
+WIDE = (0.2, 0.8)          # the stretch when the middle quarter has too few clear points
+# a drop this far from anything but grass: the game's red zone reaches about a tile around each building (12-10
+# 18:33: a building on the diamond's edge, right on the drop line, took 5 of 10 Dragons: "You cannot deploy troops
+# on the red area!"); looked for this far past the diamond too, where such a building sticks out
+CLEAR = 2 * TILE
+REACH = OUT + 16
 # the later spells this far past the first Rage, towards the centre (never past it): the second Rage and the Poison
 # one radius on (next to the first, barely overlapping), the third half a radius further
 LATER = {"rage2": RAGE_R, "poison": RAGE_R, "rage3": 1.5 * RAGE_R}
@@ -43,13 +49,17 @@ def in_hud(x: float, y: float) -> bool:
     return any(x0 <= x < x1 and y0 <= y < y1 for x0, y0, x1, y1 in HUD)
 
 
-def stuff(frame: np.ndarray) -> np.ndarray:
-    """Mask (frame px) of what isn't grass inside the diamond: buildings, walls, the base."""
+def stuff(frame: np.ndarray, grow: float = 0) -> np.ndarray:
+    """Mask (frame px) of what isn't grass inside the diamond (grown by `grow` full px): buildings, walls, the
+    base."""
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
     grass = (hsv[:, :, 0] >= 28) & (hsv[:, :, 0] <= 58) & (hsv[:, :, 1] >= 70) & (hsv[:, :, 2] >= 90)
     k = frame.shape[1] / SCREEN_W
     inside = np.zeros(frame.shape[:2], np.uint8)
     cv2.fillPoly(inside, [np.array([(x * k, y * k) for x, y in DIAMOND], np.int32)], 1)
+    if grow:
+        r = max(1, round(grow * k))
+        inside = cv2.dilate(inside, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
     for x0, y0, x1, y1 in HUD:
         inside[int(y0 * k):int(y1 * k), int(x0 * k):int(x1 * k)] = 0
     return (~grass) & inside.astype(bool)
@@ -71,26 +81,49 @@ def busy_side(frame: np.ndarray) -> str:
     return best
 
 
-def drop_points(side: str, n: int, rng: random.Random) -> list[tuple[int, int]]:
-    """`n` points (full px) along the side's middle stretch, just outside it, jittered; none on the HUD."""
+def drop_points(side: str, n: int, rng: random.Random, frame: np.ndarray | None = None,
+                out: float = OUT) -> list[tuple[int, int]]:
+    """`n` points (full px) along the side's middle stretch, `out` px outside it, jittered; none on the HUD. With
+    `frame`: only points `CLEAR` of anything but grass (the red zone), the stretch widened when the middle has too
+    few, then any point rather than none."""
     a, b = (np.array(DIAMOND[i], float) for i in SIDES[side])
     c = _centre()
     mid = (a + b) / 2
     normal = mid - c
     normal /= np.linalg.norm(normal)
-    out = []
-    for _ in range(200):
-        if len(out) == n:
-            break
-        t = rng.uniform(*STRETCH)
-        p = a + (b - a) * t + normal * (OUT + rng.gauss(0, 6))
-        q = (round(p[0]), round(p[1]))
-        if not in_hud(*q):   # rounded first: (615.6, 719.7) passed, its tap (616, 720) sat on End Battle's box
-            out.append(q)
-    out.sort(key=lambda p: (p[0], p[1]))   # one sweep along the side, like a finger
+    blocked = _blocked(frame) if frame is not None else None
+    k = frame.shape[1] / SCREEN_W if frame is not None else 1.0
+    out_pts: list[tuple[int, int]] = []
+    for stretch, check in ((STRETCH, True), (WIDE, True), (STRETCH, False)):
+        if blocked is None and check:
+            continue
+        for _ in range(200):
+            if len(out_pts) == n:
+                break
+            t = rng.uniform(*stretch)
+            p = a + (b - a) * t + normal * (out + rng.gauss(0, 6))
+            q = (round(p[0]), round(p[1]))
+            if in_hud(*q):   # rounded first: (615.6, 719.7) passed, its tap (616, 720) sat on End Battle's box
+                continue
+            if check:
+                fx, fy = int(q[0] * k), int(q[1] * k)
+                if not (0 <= fy < blocked.shape[0] and 0 <= fx < blocked.shape[1]) or blocked[fy, fx]:
+                    continue
+            out_pts.append(q)
+    out_pts.sort(key=lambda p: (p[0], p[1]))   # one sweep along the side, like a finger
     if rng.random() < 0.5:
-        out.reverse()
-    return out
+        out_pts.reverse()
+    return out_pts
+
+
+def _blocked(frame: np.ndarray) -> np.ndarray:
+    """Mask (frame px): within `CLEAR` of anything but grass inside the diamond grown by `REACH`."""
+    k = frame.shape[1] / SCREEN_W
+    mask = stuff(frame, grow=REACH).astype(np.uint8)
+    # the grass's thin tile lines around building plots read as stuff: opened away (a building is a blob)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    r = max(1, round(CLEAR * k))
+    return cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))) > 0
 
 
 def base_centre(frame: np.ndarray) -> tuple[int, int]:

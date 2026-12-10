@@ -537,8 +537,9 @@ def test_a_hero_in_the_bar_goes_in_behind_the_dragons_and_uses_his_ability(tpl, 
     i = next(i for i, x in enumerate(screens) if isinstance(x, Sticky))
     base = screens[i].screen
     base.marks = base.marks + ["slot_queen"]
-    screens[i] = Sticky(base, 14)                                                 # + her card and her drop
-    screens[i + 1] = Sticky(Scout(TROOPS_DOWN + ["slot_queen"], loot_gold=200_000, loot_elixir=100_000), 9)
+    screens[i] = Sticky(base, 12)
+    screens.insert(i + 1, Sticky(Scout(SCOUT_MARKS + ["slot_rage", "slot_queen"], loot_gold=1, loot_elixir=1), 2))
+    screens[i + 2] = Sticky(Scout(TROOPS_DOWN + ["slot_queen"], loot_gold=200_000, loot_elixir=100_000), 9)
     phone = FakePhone(screens)
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
     a = acts(s)
@@ -600,6 +601,18 @@ def test_the_army_is_fixed_once_when_it_isn_t_the_farming_army(tpl, tmp_path):
     assert hub.holds == [], a
     assert a.count(("train", "dragon")) == 10 and a.count(("spells", "rage")) == 3 and a.count(("spells", "poison")) == 1
     assert a.count(("confirm", "okay")) == 2 and ("army", "attack") in a and len(s.store.raids()) == 1
+
+
+def test_dragons_left_in_the_bar_go_down_again_one_by_one(tpl, tmp_path):
+    # 12-10 18:33: 5 of 10 fell on the red zone of a building at the map's edge ("x5" still in the bar): held
+    screens = raid_screens()
+    i = next(i for i, x in enumerate(screens) if isinstance(x, Sticky))
+    screens.insert(i + 1, Sticky(Scout(SCOUT_ARMY, loot_gold=1, loot_elixir=1), 4))   # two more drops (card + drop)
+    phone = FakePhone(screens)
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    a = acts(s)
+    assert hub.holds == [] and reason == sess.PLANNED, a
+    assert a.count(("scout", "drop")) == 12 and a.count(("scout", "dragons")) == 3 and len(s.store.raids()) == 1
 
 
 def test_drops_that_did_not_go_in_hold(tpl, tmp_path):

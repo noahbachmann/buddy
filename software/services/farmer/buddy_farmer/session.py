@@ -47,6 +47,7 @@ ARMY = ("army_dragons10", "army_rage3", "army_poison1")   # My Army holding the 
 UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
 ATTACK_WAIT_S = 360  # an attack on us watched live (≤ 3 min of battle + its scouting) until its results, at most
 ATTACK_POLL_S = 5
+DROP_RETRIES = 10    # Dragons dropped again one by one while their card stays in the bar
 BUBBLE_TAPS = 6      # collector bubbles of one resource tapped a session at most (one tap takes them all)
 
 # why a session ended
@@ -953,17 +954,18 @@ class Session:
         centre = deploy.base_centre(frame)
         edge, fly = deploy.side_rage(frame, side, centre)
         self.tap(scout, "dragons", farm=True, wait="tap")
-        for p in deploy.drop_points(side, 10, rng):
+        for p in deploy.drop_points(side, 10, rng, frame):
             self.tap(scout, "drop", farm=True, at=p, wait="")
             self.sleep(rng.uniform(0.12, 0.45))
         t_drop = self.clock()
+        self._drop_rest(side, frame)
         # the heroes in the bar (Dev 12-09: when they're there) behind the Dragons, on their side; each one's
         # ability once he's in the fight (his card tapped again)
         heroes = [h for h in HEROES if h in actions(scout, farm=True)]
         for h in heroes:
             self.sleep(rng.uniform(0.3, 1.2))
             self.tap(scout, h, farm=True, wait="tap")
-            self.tap(scout, "drop", farm=True, at=deploy.drop_points(side, 1, rng)[0], wait="")
+            self.tap(scout, "drop", farm=True, at=deploy.drop_points(side, 1, rng, frame)[0], wait="")
         abilities = sorted((t_drop + rng.uniform(12, 22), h) for h in heroes)
         # Dev 12-04: one Rage on the core missed most Dragons. The first where they meet the base, cast as they get
         # there (a second early: the spell takes ~1 s to land, then holds 18 s); the core's once they're through
@@ -986,10 +988,6 @@ class Session:
                 self._hold(hubmod.LOOP, "a battle that never ended")
                 raise End(HOLD, "battle")
             if s.kind in (Kind.SCOUT, Kind.BATTLE):
-                if "slot_dragon" in s.hits and now - t_drop < 4:   # all 10 still in the bar: no drop went in
-                    self._save_frame("drops")
-                    self._hold(hubmod.UNKNOWN, "the drops didn't go in")
-                    raise End(HOLD, "drops")
                 if rages and now >= rages[0][0] and "rage" in actions(s, farm=True):
                     _, at, sd = rages.pop(0)
                     self.tap(s, "rage", farm=True, wait="tap")
@@ -1028,6 +1026,27 @@ class Session:
         if now - t_drop >= lim.battle_s - 30:
             ended = "timer"
         self._results(s, offer, search, side, now - t_drop, ended, hud)
+
+    def _drop_rest(self, side: str, frame) -> None:
+        """Dragons still in the bar after the sweep (12-10 18:33: 5 of 10 on the red zone of a building on the map's
+        edge) go down one by one, further out, until their card is gone; none at all going in holds."""
+        rng = self.human.rng
+        s = self.look()
+        for n in range(DROP_RETRIES + 1):
+            if s.kind not in (Kind.SCOUT, Kind.BATTLE) or "slot_dragon" not in s.hits:
+                if n:
+                    self.log(f"drops: {n} more after the red zone")
+                return
+            if n == DROP_RETRIES:
+                break
+            self.tap(s, "dragons", farm=True, wait="")
+            p = deploy.drop_points(side, 1, rng, frame, out=deploy.OUT + deploy.TILE)[0]
+            self.tap(s, "drop", farm=True, at=p, wait="tap")
+            s = self.look()
+        if s.kind in (Kind.SCOUT, Kind.BATTLE) and "slot_dragon" in s.hits:
+            self._save_frame("drops")
+            self._hold(hubmod.UNKNOWN, "the drops didn't go in")
+            raise End(HOLD, "drops")
 
     def _hud(self) -> dict:
         """Our gold, elixir and dark from two frames: where both agree. Right after a spend the numbers count down

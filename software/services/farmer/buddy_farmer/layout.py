@@ -69,7 +69,7 @@ MARKS: dict[str, Mark] = {
     # the game's own maintenance screen (12-08 08:04: news under a yellow-black "MAINTENANCE BREAK" banner, top centre)
     "maint_banner": Mark(Box(936, 12, 420, 48)),
     # the battle bar: the farming army's slots before the first drop (the count on the card changes after it)
-    "slot_dragon": Mark(Box(340, 890, 128, 172)),
+    "slot_dragon": Mark(Box(340, 890, 128, 172), search=Box(320, 850, 170, 230)),   # selected: ~20 px higher
     # the spells' cards anywhere on the bar, their icons without the count ("x3" → "x2" after a drop; since the
     # King's unlock his card sits between Dragons and Rage and pushed Rage off its old box: 0.29, 2026-12-01)
     "slot_rage": Mark(Box(668, 932, 100, 110), search=Box(300, 900, 1700, 170), threshold=0.75),

@@ -42,6 +42,23 @@ def test_drop_points_stay_outside_the_side_and_off_every_button():
             assert -60 < inside < 0, (side, x, y, inside)   # outside, but only just
 
 
+def test_with_a_frame_no_drop_point_lands_near_a_building_on_the_edge():
+    # 12-10 18:33: a building on the diamond's edge, right on the drop line: 5 of 10 Dragons on its red zone
+    a, b = (np.array(DIAMOND[i], float) for i in SIDES["top_left"])
+    hut = a + (b - a) * 0.5                                    # on the side's middle, half outside the diamond
+    img = grass()
+    x, y = int(hut[0]) // 2, int(hut[1]) // 2
+    cv2.rectangle(img, (x - 15, y - 12), (x + 15, y + 12), (120, 120, 120), -1)
+    for seed in range(50):
+        pts = drop_points("top_left", 10, random.Random(seed), img)
+        assert len(pts) == 10
+        assert all(np.hypot(px - hut[0], py - hut[1]) > 30 + 2 * TILE for px, py in pts), (seed, pts)
+    # a side with no clear spot still drops: anywhere on its middle rather than not at all
+    full = grass()
+    full[:] = (120, 120, 120)
+    assert len(drop_points("top_left", 10, random.Random(1), full)) == 10
+
+
 def test_no_drop_point_rounds_onto_the_hud():
     # 12-04 12:41 and 16:13: bottom_left's (615.6, 719.7) passed the check, its tap (616, 720) was refused → hold
     for seed in range(2000):
