@@ -92,8 +92,8 @@ def test_a_running_row_is_tapped_only_on_a_name_in_the_menu_s_top(tpl):
 # The game for the walk: the builder menu with two running rows (Cannon ends first, then the Gold Storage), the
 # storage's row selects it (its bar beside the menu), its book asks, the book's button finishes it.
 ROWS = {"run_clock": Box(2176, 114, 24, 26), "run_clock#2": Box(2176, 184, 24, 26)}
-SELECTED = MENU + ["bar_info", "village_battle"]
-BAR = {"book_bar": Box(900, 866, 170, 166)}   # right of Info (the cut's place overlaps the synthetic Info)
+SELECTED = MENU + ["bar_cancel", "village_battle"]
+BAR = {"book_bar": Box(900, 866, 170, 166)}   # right of Info (the cut's place overlaps the synthetic Cancel)
 SCREENS = {"menu": MENU + ["run_clock", "run_clock#2"], "picked": SELECTED + ["book_bar"],
            "nobook": SELECTED, "ask": ["finish_title", "finish_close", "finish_building"],
            "ask_other": ["finish_title", "finish_close", "finish_hero"]}

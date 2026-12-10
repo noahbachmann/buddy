@@ -127,9 +127,10 @@ def use(s, inv: Inventory, u: Use) -> str:
     s.sleep(s.human.delay("read"))
     s.tap(m, "run_row", at=(RUN_NAME_X, y), spend=True)
     w = s.look()
-    # a building is selected with the menu still open (its bar beside it); a hero opens his window
+    # a building is selected with the menu still open, its bar beside it (known by Cancel, never tapped: the bar is
+    # zoomed in, its Info scored 0.44 as the village's); a hero opens his window
     opened = (w.kind == Kind.RESEARCHING if u.book == "hero"
-              else w.kind == Kind.BUILDER_MENU and "bar_info" in w.hits)
+              else w.kind == Kind.BUILDER_MENU and "bar_cancel" in w.hits)
     if not opened:
         s._save_frame("book-row")
         return _skip(s, w, u, f"its row opened {w.kind.value}")

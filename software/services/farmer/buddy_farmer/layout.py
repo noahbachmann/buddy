@@ -257,6 +257,7 @@ MARKS["research_left"] = Mark(Box(1736, 900, 144, 28))   # "Time Left:" on a run
 RUN_SEARCH = Box(2150, 90, 70, 470)     # the running rows' clocks: up to 6 rows, 70 px apart from y 110
 RUN_NAME_X = 1700                       # where a running row is tapped: on its name, left of the time
 MARKS["run_clock"] = Mark(Box(2176, 114, 24, 26), search=RUN_SEARCH)
+MARKS["bar_cancel"] = Mark(Box(730, 690, 140, 140), search=Box(100, 600, 1500, 460), threshold=0.85)   # look only
 MARKS["book_bar"] = Mark(Box(614, 866, 170, 166), search=Box(100, 800, 1500, 260), threshold=0.85)
 MARKS["book_hero"] = Mark(Box(1086, 876, 274, 128), threshold=0.85)
 MARKS["finish_title"] = Mark(Box(954, 300, 296, 40))

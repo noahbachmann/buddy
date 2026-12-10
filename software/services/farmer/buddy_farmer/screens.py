@@ -258,7 +258,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SPELLS: {"rage": "spell_rage", "poison": "spell_poison", "close": SPELL_CLOSE},
     Kind.BUILDER_MENU: {"close": "builder_close", "hut": "new_builders_hut", "row_wall": "row_wall",
                         "filter": FILTER_BUTTON, "tab_lab": TAB_LAB,
-                        "book": "book_bar", "selected": "bar_info",   # a running row's building selected (#106)
+                        "book": "book_bar", "selected": "bar_cancel",   # a running row's building selected (#106)
                         **{row_mark(n): row_mark(n) for n in ROW_NAMES}},
     Kind.MENU_FILTER: {"close": FILTER_BUTTON, **FILTERS},   # toggles: free, they only sort the list
     Kind.LAB_MENU: {"close": "builder_close", **{row_mark(n): row_mark(n) for n in LAB_ROWS}},
