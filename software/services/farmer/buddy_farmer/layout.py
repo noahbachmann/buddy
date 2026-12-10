@@ -253,7 +253,7 @@ MARKS["research_left"] = Mark(Box(1736, 900, 144, 28))   # "Time Left:" on a run
 # `RUN_NAME_X`) selects the building with the menu still open: its bar's blue "Finish Now" with the book (beside
 # Cancel and the gems' Finish Now: never) or, for a hero, opens "Upgrading <hero>" (Time Left as research's) with
 # the blue "Finish Now Book of Heroes". Both ask "Finish now! … with Book of Building?": one blue button, the
-# book's picture on it (`finish_building`, `finish_hero`: the same box, cut from each), and an X.
+# book's picture on it (`finish_building`, `finish_hero`: the cover's emblem, the same box, cut from each), and an X.
 RUN_SEARCH = Box(2150, 90, 70, 470)     # the running rows' clocks: up to 6 rows, 70 px apart from y 110
 RUN_NAME_X = 1700                       # where a running row is tapped: on its name, left of the time
 MARKS["run_clock"] = Mark(Box(2176, 114, 24, 26), search=RUN_SEARCH)
@@ -261,8 +261,9 @@ MARKS["book_bar"] = Mark(Box(614, 866, 170, 166), search=Box(100, 800, 1500, 260
 MARKS["book_hero"] = Mark(Box(1086, 876, 274, 128), threshold=0.85)
 MARKS["finish_title"] = Mark(Box(954, 300, 296, 40))
 MARKS["finish_close"] = Mark(Box(1484, 280, 96, 96))
-MARKS["finish_building"] = Mark(Box(1196, 616, 100, 138), threshold=0.85)
-MARKS["finish_hero"] = Mark(Box(1196, 616, 100, 138), threshold=0.85)
+# the cover's emblem only (hammer / battlements): the whole book scored 0.94 on the other one, the emblem 0.75
+MARKS["finish_building"] = Mark(Box(1210, 680, 56, 64), threshold=0.9)
+MARKS["finish_hero"] = Mark(Box(1210, 680, 56, 64), threshold=0.9)
 # A spell's row reads "<name> Spell" ("Rage Spell"); the game data says "Rage" (`lab.row_name`)
 LAB_ROWS = ["Barbarian", "Archer", "Giant", "Goblin", "Wall Breaker", "Balloon", "Wizard", "Healer", "Dragon",
             "Baby Dragon", "Minion", "Hog Rider", "Valkyrie", "Lightning Spell", "Healing Spell", "Rage Spell",
