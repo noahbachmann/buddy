@@ -20,7 +20,7 @@ import numpy as np
 from .layout import (HERO_SLOT, HERO_TICKS, PICK_CLOSE, WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, TUTORIAL_DX, TUTORIAL_SLACK, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB, GIFT_FREE, SHOP_OFFERS_TAB,
-                     TRADER_GREEN, HH_HEROES_BG, HH_JOURNEY_BG, HH_JOURNEY_TAB, JOURNEY_BAND, SCROLL_JOURNEY)
+                     TRADER_GREEN, RUN_NAME_X, RUN_SEARCH, HH_HEROES_BG, HH_JOURNEY_BG, HH_JOURNEY_TAB, JOURNEY_BAND, SCROLL_JOURNEY)
 from . import colours
 from .phone import Box, Dialog
 from .templates import Hit, Templates
@@ -66,6 +66,7 @@ class Kind(StrEnum):
     HERO_HALL = "hero_hall"           # the Hero Hall's window on its Heroes tab: the Journey tab, X
     JOURNEY = "journey"               # its Journey tab: the nodes' green Claim! only, X
     STORAGE_FULL = "storage_full"     # a reward that doesn't fit: X (never "Sell for gems")
+    FINISH_ITEM = "finish_item"       # "Finish now! … with Book of …?": the book's blue button (`books.py`), X
     TH_UPGRADED = "th_upgraded"       # "Town Hall Upgraded!": the boosts it gives, X
     LEAGUE = "league"                 # "You've been placed in a League!": X
     LAB = "lab"                       # the Laboratory's "Choose what to upgrade" (a tap on the Lab): X
@@ -117,6 +118,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.TUTORIAL, ("tut_card", "tut_card_r")),         # a bubble with a picture
     (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
     (Kind.WALL_CONFIRM, ("walls_title",)),
+    (Kind.FINISH_ITEM, ("finish_title", "finish_close")),   # over the builder menu and the hero's window: first
     # over the builder menu: before it. The labels change colour: "Add Wall" red once the level's last wall is
     # selected, "Remove Wall" white once more than one is (12-01 18:26: all 7 selected, the bar read as the menu and
     # the walls were left). One of them is white unless a level's only wall is selected
@@ -256,10 +258,13 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SPELLS: {"rage": "spell_rage", "poison": "spell_poison", "close": SPELL_CLOSE},
     Kind.BUILDER_MENU: {"close": "builder_close", "hut": "new_builders_hut", "row_wall": "row_wall",
                         "filter": FILTER_BUTTON, "tab_lab": TAB_LAB,
+                        "book": "book_bar", "selected": "bar_info",   # a running row's building selected (#106)
                         **{row_mark(n): row_mark(n) for n in ROW_NAMES}},
     Kind.MENU_FILTER: {"close": FILTER_BUTTON, **FILTERS},   # toggles: free, they only sort the list
     Kind.LAB_MENU: {"close": "builder_close", **{row_mark(n): row_mark(n) for n in LAB_ROWS}},
     Kind.POPUP: {"close": "popup_close"},
+    # the books (#106): a Book of Building / Heroes on its own popup, only on its own picture (`books.use`)
+    Kind.FINISH_ITEM: {"close": "finish_close", "use_building": "finish_building", "use_hero": "finish_hero"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage",
                 "poison": "slot_poison", **HEROES},
     Kind.RESULTS: {"home": "results_home"},
@@ -279,9 +284,13 @@ SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.W
          (Kind.WALL_BAR, "upgrade_gold"), (Kind.WALL_BAR, "upgrade_elixir"),
          (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
+TAPS[Kind.RESEARCHING]["book"] = "book_hero"   # a hero's running upgrade, its window (#106)
+# the books (#106): a held item spent, so only for the caller that means to (`books.py`)
+SPEND |= {(Kind.BUILDER_MENU, "book"), (Kind.RESEARCHING, "book"), (Kind.FINISH_ITEM, "use_building"),
+          (Kind.FINISH_ITEM, "use_hero")}
 # Gems in or out: refused unless the caller passes `gems=True` (a reward sold, Dev 2026-12-03)
 GEMS = {(Kind.STORAGE_FULL, "sell")}
-LOOKS = {"gift", "on_offers", "tab", "tab2", "village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
+LOOKS = {"selected", "gift", "on_offers", "tab", "tab2", "village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
            Kind.SEASON: SCROLL_SEASON, Kind.JOURNEY: SCROLL_JOURNEY}
@@ -318,6 +327,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.EDIT_MODE: (("cancel",), "read", None),
     Kind.EDIT_DISCARD: (("okay",), "read", None),
     Kind.WALL_CONFIRM: (("cancel",), "read", None),            # never paid outside the wall flow
+    Kind.FINISH_ITEM: (("close",), "read", None),              # a book never used outside its flow
     Kind.PLACE: (("cancel",), "read", None),                   # a ghost left over (a hold): ✗, never ✓ (it pays)
     # rewards: claimed, Skip (keeps the reward: the game says so) or the chest tapped open, Continue
     Kind.DAILY: (("claim", "close"), "read", "rewards"),
@@ -508,6 +518,11 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         if (screen.kind != Kind.BUILDER_MENU or not spend
                 or not _in_names(at)):
             raise Forbidden(f"{screen.kind}: row_wall at {at} isn't allowed")
+        return Box(at[0] - 40, at[1] - 12, 100, 25)
+    if action == "run_row":   # a running upgrade's row (#106, `books.py`): on its name, among the top rows' clocks
+        if (screen.kind != Kind.BUILDER_MENU or at is None or not spend or at[0] != RUN_NAME_X
+                or not RUN_SEARCH.y <= at[1] < RUN_SEARCH.y + RUN_SEARCH.h):
+            raise Forbidden(f"{screen.kind}: run_row at {at} isn't allowed")
         return Box(at[0] - 40, at[1] - 12, 100, 25)
     if action == "buy_hut":   # the one gem spend (#106): the Builder's Hut row, after Dev's yes (`huts.py`)
         hut = screen.hits.get("new_builders_hut")

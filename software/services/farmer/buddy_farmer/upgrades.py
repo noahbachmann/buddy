@@ -7,7 +7,8 @@ A round (at session start, then while a builder is free, at most every `every_s`
    own steps) until a running upgrade finishes or an hour has passed.
 2. **Layout** (`bases`): the TH's, once per TH and again after pieces were placed since; before any spending (Dev,
    2026-12-02: obstacles, layout, walls, then a new piece).
-3. **Treasury** (`treasury`): read (and collected while the storages take a real share) when due.
+3. **Treasury** (`treasury`): read (and collected while the storages take a real share) when due. Then the
+   **books** (`books`, once a session): each on the running upgrade it pays most on; a finished one frees a builder.
 4. **Plan** (`planner.plan`) with the HUD's loot plus the Treasury's (Dev 2026-12-09) and the free builders; the Town Hall only up to Dev's yes (`th_yes`).
    The lab's step goes first (`lab.start`, while the HUD's lab counter reads 1/1: research competes with builders
    for elixir). Then the builders' list (Dev, #112): Laboratory, new walls, new storages, new buildings, heroes,
@@ -34,7 +35,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import builder, export, lab, pieces, walls
+from . import books, builder, export, lab, pieces, walls
 from .dayplan import Plan as DayPlan
 from .dayplan import plan_day
 from .gamedata import GameData
@@ -101,6 +102,7 @@ class Upgrades:
         self._short = False                 # a planned step the storages can't pay alone: waits for the Treasury
         self.treasury: Treasury | None = None
         self._treasury_th = 0
+        self._books_done = False            # the books looked at this session (#106)
 
     def due(self, builders: tuple[int, int] | None, lab: tuple[int, int] | None = None) -> bool:
         """The first round of a session always (the inventory is read), later ones while a builder or the lab is
@@ -119,7 +121,7 @@ class Upgrades:
         if self.bases is not None and self.bases.due(inv.th):
             self.bases.apply(inv.th)   # the export left the village in front: the copy link needs it
         self._treasury(inv)
-        moved = False
+        moved = self._books(inv)   # a book frees a builder: before the passes plan with them
         for n in range(MAX_PASSES):
             if n:
                 more, moved = self._collect(inv, moved)
@@ -135,6 +137,24 @@ class Upgrades:
         self._save_finishes(inv)
         if moved:   # #136: restarted only if the session goes on with work that needs the view
             s.reopen(lazy=True)
+
+    def _books(self, inv: Inventory) -> bool:
+        """Once a session: each book on the running upgrade it pays most on (`books.pick`, Dev 2026-12-10), unless
+        the last look found none held. True if a menu was opened."""
+        if self._books_done:
+            return False
+        self._books_done = True
+        s, moved = self.s, False
+        for u in books.pick(inv, self.cfg.gamedata, s.clock(), self.pace):
+            if books.held_none(s.store, s.clock(), u.book):
+                continue
+            moved = True
+            got = books.use(s, inv, u)
+            if got == books.USED:
+                inv.finished(u.piece)
+            elif got == books.STOP:
+                break
+        return moved
 
     def _treasury(self, inv: Inventory) -> None:
         """The Treasury whenever the storages take a real share of it (`treasury`, Dev 12-07): spent below."""

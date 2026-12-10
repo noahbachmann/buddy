@@ -79,6 +79,13 @@ class Inventory:
                 out.append(p)
         self.pieces = out
 
+    def finished(self, piece: Piece) -> None:
+        """A running upgrade finished now (a book, #106): the piece one level up, nothing running."""
+        for i, p in enumerate(self.pieces):
+            if p is piece:
+                self.pieces[i] = Piece(p.item, p.level + 1, p.count)
+                return
+
     def started(self, item: Item, level: int, now: float | None = None, seconds: int | None = None) -> None:
         """One piece at `level` started its upgrade at `now` (seen in game, before the next export shows it), for
         `seconds` (the window's at a sale) or the data's."""
