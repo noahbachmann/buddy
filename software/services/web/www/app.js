@@ -582,8 +582,20 @@ function updateProgress() {
 setInterval(updateProgress, 1000);
 
 // Spotify can't push: the service polls only while some panel shows the music card and says so every 20 s.
+// A panel nobody touches for 30 min stops: a tab left open (a headless browser is always "visible") polled
+// Spotify every 3 s for days and got the app locked out for hours (HTTP 429).
+const WATCH_IDLE_MS = 30 * 60 * 1000;
+let lastInput = Date.now();
+function noteInput() {
+  const idle = Date.now() - lastInput > WATCH_IDLE_MS;
+  lastInput = Date.now();
+  if (idle) watchSpotify();  // back from idle: fresh state now, not in 20 s
+}
+for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(type, noteInput, { passive: true });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") noteInput(); });
 function watchSpotify() {
   if (document.visibilityState !== "visible" || page() !== "dashboard") return;
+  if (Date.now() - lastInput > WATCH_IDLE_MS) return;
   fetch("/api/cmd/spotify", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"action":"watch"}' })
     .catch(() => {});  // offline: the link indicator says so
 }
