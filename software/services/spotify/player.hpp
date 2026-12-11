@@ -93,6 +93,8 @@ public:
     void set_speakers(const nlohmann::json& state);
     // Called with a Nest's id (bt:<mac>) before playback starts on it: main sends buddy/speakers/cmd output.
     void on_output(std::function<void(const std::string&)> fn) { on_output_ = std::move(fn); }
+    // Spotify answered 429: no Web API request until its Retry-After has passed (requests meanwhile can extend it).
+    bool locked() const { return std::chrono::steady_clock::now() < locked_until_; }
     // Volume to report: while ducked, the one restore() brings back.
     std::optional<int> volume() const { return duck_ ? std::optional(duck_->restore_to) : std::nullopt; }
 
@@ -151,6 +153,8 @@ private:
     std::optional<Duck> duck_;
     nlohmann::json playlists_;  // own_playlists() cache
     std::chrono::steady_clock::time_point playlists_at_{};
+    std::chrono::steady_clock::time_point locked_until_{};  // 429 lockout (locked())
+    std::string locked_say_;                                 // what voice says meanwhile
     bool duck_disallowed_ = false;  // box refuses remote volume (403): stop trying
     bool snapshot_failing_ = false;  // log a failing snapshot once, not every poll
     std::optional<nlohmann::json> nests_;  // [{id, name}] from speakers; nullopt = never heard from it

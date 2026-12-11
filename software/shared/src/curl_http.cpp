@@ -74,6 +74,9 @@ HttpResponse CurlHttp::request(const std::string& method, const std::string& url
     curl_slist_free_all(list);
     if (rc != CURLE_OK) throw HttpError(method + " " + url + ": " + curl_easy_strerror(rc));
     curl_easy_getinfo(curl_, CURLINFO_RESPONSE_CODE, &response.status);
+    curl_off_t retry_after = 0;
+    if (curl_easy_getinfo(curl_, CURLINFO_RETRY_AFTER, &retry_after) == CURLE_OK)
+        response.retry_after_s = static_cast<long>(retry_after);
     return response;
 }
 

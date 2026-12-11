@@ -11,6 +11,7 @@ namespace buddy {
 struct HttpResponse {
     long status = 0;
     std::string body;
+    long retry_after_s = 0;  // Retry-After header (429, 503), 0 = none
 };
 
 // Transport failure (DNS, timeout, TLS). HTTP error statuses are not exceptions.

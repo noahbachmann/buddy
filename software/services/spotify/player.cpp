@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <ctime>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -143,7 +144,7 @@ Result Player::run(const Command& c) {
 }
 
 void Player::duck() {
-    if (duck_) return;
+    if (duck_ || locked()) return;  // locked: every request would only fail (and log)
     if (cfg_.duck_percent >= 100 || duck_disallowed_) return warm_up();
     try {
         // The active device and whether it plays, in one request. 204 = nothing active.
@@ -177,6 +178,14 @@ void Player::duck() {
 
 void Player::restore() {
     if (!duck_) return;
+    if (locked()) {  // nothing was ducked through Spotify while locked; a duck from before waits for the end
+        if (std::chrono::steady_clock::now() + std::chrono::minutes(5) < locked_until_) {
+            std::cout << "[spotify] restore: locked out by Spotify, leaving the volume at " << duck_->ducked_to << std::endl;
+            duck_.reset();
+            save_duck();
+        }
+        return;
+    }
     try {
         const json list = fetch_devices();
         // Duck files from before the device id was saved: the box
@@ -231,6 +240,7 @@ void Player::save_duck() const {
 }
 
 void Player::warm_up() {
+    if (locked()) return;
     try {
         warm_list_ = fetch_devices();
         warmed_at_ = std::chrono::steady_clock::now();
@@ -714,7 +724,23 @@ bool Player::in_room(const std::string& name) const {
                        [&](const std::string& d) { return lower(d) == lower(name); });
 }
 
+// "until 18:59" (local time) for a lockout of more than a few minutes, else "for a minute".
+static std::string lock_phrase(long seconds) {
+    if (seconds <= 120) return "for a minute";
+    const std::time_t t = std::time(nullptr) + seconds;
+    std::tm local{};
+    localtime_r(&t, &local);
+    char hhmm[8];
+    std::strftime(hhmm, sizeof hhmm, "%H:%M", &local);
+    return std::string("until ") + hhmm;
+}
+
 HttpResponse Player::api(const std::string& method, const std::string& path, const json& body) {
+    // Spotify's quota lockouts last hours and requests during one may extend it: send nothing until it's over
+    if (locked()) {
+        const auto left = std::chrono::duration_cast<std::chrono::seconds>(locked_until_ - std::chrono::steady_clock::now());
+        throw Failure("locked out by Spotify (429) for " + std::to_string(left.count()) + " s more", locked_say_, 429);
+    }
     for (int attempt = 0;; ++attempt) {
         std::vector<std::string> headers = {"Authorization: Bearer " + auth_.access_token()};
         if (!body.is_null()) headers.emplace_back("Content-Type: application/json");
@@ -722,6 +748,13 @@ HttpResponse Player::api(const std::string& method, const std::string& path, con
         if (r.status == 401 && attempt == 0) {  // access token expired early or revoked: refresh once
             auth_.invalidate();
             continue;
+        }
+        if (r.status == 429) {
+            const long s = std::max(r.retry_after_s, 30L);  // no header: still back off a little
+            locked_until_ = std::chrono::steady_clock::now() + std::chrono::seconds(s);
+            locked_say_ = "Spotify has blocked me " + lock_phrase(s) + ", too many requests.";
+            std::cout << "[spotify] HTTP 429 " << error_reason(r) << ": no Spotify requests for " << s << " s ("
+                      << lock_phrase(s) << ")" << std::endl;
         }
         return r;
     }
@@ -732,7 +765,7 @@ void Player::expect_ok(const HttpResponse& r, const std::string& what) {
     const std::string reason = error_reason(r);
     const std::string detail = what + ": HTTP " + std::to_string(r.status) + " " + reason;
     if (reason == "PREMIUM_REQUIRED") throw Failure(detail, "Spotify Premium is required for that.", r.status);
-    if (r.status == 429) throw Failure(detail, "Spotify is busy, try again in a minute.", r.status);
+    if (r.status == 429) throw Failure(detail, locked_say_, r.status);
     if (r.status == 404) throw Failure(detail, "There's nothing to play on " + cfg_.device_name + ".", r.status);
     throw Failure(detail, "Spotify didn't accept that.", r.status);
 }

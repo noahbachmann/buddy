@@ -25,8 +25,8 @@ struct FakeHttp : Http {
     explicit FakeHttp(std::vector<std::pair<std::string, std::string>> prefixes = {}) : prefixes_(std::move(prefixes)) {}
 
     // Responses for `route` ("PUT /me/player/volume", "POST token") in order; once used up, the last one repeats.
-    void on(const std::string& route, long status, std::string body = "") {
-        routes_[route].queue.push_back({status, std::move(body)});
+    void on(const std::string& route, long status, std::string body = "", long retry_after_s = 0) {
+        routes_[route].queue.push_back({status, std::move(body), retry_after_s});
     }
 
     HttpResponse request(const std::string& method, const std::string& url, const std::vector<std::string>&,

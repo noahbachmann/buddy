@@ -491,3 +491,28 @@ TEST_F(PlayerTest, AnUnknownReasonLogsSpotifysMessage) {
     EXPECT_FALSE(r.ok);
     EXPECT_NE(log.find("HTTP 403 UNKNOWN (Player command failed: Restriction violated)"), std::string::npos) << log;
 }
+
+// --- 429: Spotify's quota lockout ---
+
+TEST_F(PlayerTest, A429LocksOutEveryRequestUntilRetryAfter) {
+    http.on("GET /me/player/devices", 429, R"({"error":{"status":429,"reason":"QUOTA_EXCEEDED"}})", 32496);
+    const Result r = run({.action = "next"});
+    EXPECT_FALSE(r.ok);
+    EXPECT_TRUE(has(r.say, "blocked me until ")) << r.say;
+    EXPECT_TRUE(player->locked());
+
+    const size_t sent = http.calls.size();
+    const Result again = run({.action = "play"});
+    EXPECT_FALSE(again.ok);
+    EXPECT_EQ(again.say, r.say);
+    player->duck();
+    player->warm_up();
+    EXPECT_FALSE(player->snapshot());
+    EXPECT_EQ(http.calls.size(), sent);  // nothing reaches Spotify while locked
+}
+
+TEST_F(PlayerTest, A429WithoutRetryAfterBacksOffBriefly) {
+    http.on("GET /me/player/devices", 429, "");
+    EXPECT_EQ(run({.action = "next"}).say, "Spotify has blocked me for a minute, too many requests.");
+    EXPECT_TRUE(player->locked());
+}
