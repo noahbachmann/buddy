@@ -307,6 +307,8 @@ def test_the_new_marks_sit_off_each_other(tpl):
     assert classify(frame(["room_continue"]), tpl).kind == Kind.REWARD
     room = classify(frame(["room_scene"]), tpl)
     assert room.kind == Kind.CHEST and actions(room, farm=True, spend=True) == ["open"]
+    hall = classify(frame(["room_scene2"]), tpl)
+    assert hall.kind == Kind.CHEST and actions(hall, farm=True, spend=True) == ["open"]
     hog = classify(frame(["room_scene", "hog_title", "hog_continue"]), tpl)
     assert hog.kind == Kind.REWARD and actions(hog, farm=True, spend=True) == ["continue_hog"]
     choose = classify(frame(["choose_title", "choose_close"]), tpl)

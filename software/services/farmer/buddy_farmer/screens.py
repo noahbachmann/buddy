@@ -138,6 +138,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.REWARD, ("room_continue",)),
     (Kind.REWARD, ("hog_title",)),
     (Kind.CHEST, ("room_scene",)),            # the bare room: after its rewards (dimmed behind them)
+    (Kind.CHEST, ("room_scene2",)),           # the season chests' hall, Tap! hidden by a hammer's swing
     (Kind.STAR_BONUS, ("bonus_claim",)),
     (Kind.TUTORIAL, ("tut_continue",)),       # an event's explainer over its window (its X): after REWARD's Continues
     (Kind.TRAIN, ("train_label",)),
@@ -330,9 +331,10 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.WALL_CONFIRM: (("cancel",), "read", None),            # never paid outside the wall flow
     Kind.FINISH_ITEM: (("close",), "read", None),              # a book never used outside its flow
     Kind.PLACE: (("cancel",), "read", None),                   # a ghost left over (a hold): ✗, never ✓ (it pays)
-    # rewards: claimed, Skip (keeps the reward: the game says so) or the chest tapped open, Continue
+    # rewards: claimed, the chest tapped open (Dev 12-12: each tap swings a hammer that can raise its rarity, 4 taps
+    # took a season chest Common → Rare; Skip would give that up), Continue
     Kind.DAILY: (("claim", "close"), "read", "rewards"),
-    Kind.CHEST: (("skip", "open"), "tap", "rewards"),
+    Kind.CHEST: (("open", "skip"), "tap", "rewards"),
     Kind.REWARD: (("continue", "continue_room", "continue_hog"), "read", "rewards"),
     Kind.STAR_BONUS: (("claim",), "read", "rewards"),
     Kind.TUTORIAL: (("next", "next_card", "continue"), "read", "tutorial"),   # a guide's lines tapped through (#137)

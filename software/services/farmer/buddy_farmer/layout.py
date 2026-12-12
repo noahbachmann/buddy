@@ -457,6 +457,9 @@ MARKS["room_continue"] = Mark(Box(1060, 964, 194, 36))
 # The room's own background (stained-glass shield between the torches): every reward in it is tapped through
 # (Dev); seen bare (no Tap!) with the Hoggy Bank at the season's end, 2026-12-01: several taps, then its rewards
 MARKS["room_scene"] = Mark(Box(940, 40, 400, 300))
+# The season chests' hall (arched window, torch left, roped pillar right; 2026-12-12): between taps a hammer's swing
+# hides Tap! and Skip (held as unknown after 20 s): the pillar alone, 0.98–1.0 on every frame, ≤ 0.21 elsewhere
+MARKS["room_scene2"] = Mark(Box(1580, 40, 140, 300))
 MARKS["hog_title"] = Mark(Box(820, 116, 640, 56))        # "Hoggy Bank Rewards" (the room dimmed behind): Continue
 MARKS["hog_continue"] = Mark(Box(1036, 956, 212, 44))
 

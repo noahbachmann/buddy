@@ -472,10 +472,21 @@ def test_a_dialog_inside_the_game_window_is_still_found(tpl, tmp_path):
     assert hub.holds == [] and ("inactivity", "RELOAD GAME") in acts(s)
 
 
-def test_a_reward_chest_is_skipped_and_the_skip_confirmed(tpl, tmp_path):
-    phone = FakePhone([VILLAGE, ["chest_skip"], ["confirm_yes", "confirm_no", "confirm_chest"], VILLAGE])
+def test_a_reward_chest_is_tapped_open_never_skipped(tpl, tmp_path):
+    phone = FakePhone([VILLAGE, Sticky(["chest_skip"], 4), ["reward_continue"], VILLAGE])
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
-    assert hub.holds == [] and ("chest", "skip") in acts(s) and ("confirm", "yes") in acts(s)
+    a = acts(s)
+    assert hub.holds == [] and a.count(("chest", "open")) == 4 and ("chest", "skip") not in a
+
+
+def test_the_season_hall_s_chest_is_tapped_through_its_hammer_swings(tpl, tmp_path):
+    # 12-12: between taps the swing hides Tap! and Skip; the hall alone still reads as the chest
+    phone = FakePhone([VILLAGE, ["room_tap", "chest_skip", "room_scene2"], ["room_scene2"],
+                       ["room_tap", "chest_skip", "room_scene2"], ["room_scene2"], ["room_continue"], VILLAGE])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=3)
+    a = acts(s)
+    assert hub.holds == [] and a.count(("chest", "open")) == 4 and ("chest", "skip") not in a
+    assert ("reward", "continue_room") in a
 
 
 def test_end_battle_s_question_outside_a_raid_ends_the_battle(tpl, tmp_path):

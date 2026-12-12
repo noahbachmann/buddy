@@ -98,7 +98,7 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   (`target(…, farm=True)`); a builder menu row and the upgrade window's Confirm are `SPEND` actions (`spend=True`,
   only `upgrades.py`). A drop's point is checked against the HUD's buttons. Okay answers only "Remove troops /
   Spells" (farm), "End Battle?" (`end_okay`, any session) and "Collect resources?" (`collect_okay`, the Treasury), Yes
-  only "Skip Chest opening"; any other question is cancelled, one during a raid holds.
+  only "Skip Chest opening" (a fallback: chests are tapped open); any other question is cancelled, one during a raid holds.
 - Confirm only when the upgrade window's coin is the step's resource; after it anything but the builder menu holds,
   but "You need more <resource>" (`NEED_MORE`, a gem offer for the missing loot: Dev 12-07, out, never buy): its X,
   a ghost under it cancelled (`builder.leave_short`), the step skipped (`upgrade_skip`/`new_skip`/`walls_skip` "short
@@ -128,7 +128,8 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   The plan is an upper bound anyway: with full storages and every builder busy there's nothing to do (#104/#105).
 - Find a Match opens My Army first (Attack! instead of Battle at the bottom right); the search starts there.
 - A native dialog can sit inside the game's window (focus …/GameApp): an unknown frame gets a UI dump first.
-- A reward chest opening ("Tap!") can follow a reload: Skip → "Skip Chest opening" → Yes keeps the reward.
+- A reward chest opening ("Tap!") can follow a reload. Every chest is tapped open, never skipped (Dev 12-12: each tap
+  swings a hammer that can raise the chest's rarity; Skip → "Skip Chest opening" → Yes kept the reward but gave that up).
 - End Battle reads Surrender while troops are down and no star is in, End Battle again after one. Tapped while the
   battle runs, it asks "End Battle? … are you sure" (Okay / Cancel, 12-02: the first raid ended by a stall held on it).
 - Look-alike marks need margins: Okay vs Yes 0.86 on each other, a full (grey) Rage card 0.84: those take 0.92.
@@ -217,7 +218,7 @@ first shows under the New filter (#112; until then that piece takes the first Ne
 - A hold is released with `resume` (`buddy/farmer/cmd` `{"action": "resume"}` or Telegram's Resume): deleting the
   `hold` file alone leaves the service's state at hold.
 - Reward chests open in the same kitchen: its pancakes mark the screen (Tap!/Skip come and go, one rolling pin
-  lights per tap). The session taps until the chest is gone (Skip when it shows).
+  lights per tap). The session taps until the chest is gone (never Skip, Dev 12-12).
 - Walls: the builder menu has one "Wall x N" row per level (the price of one wall up; its icon's badge is the level
   it reaches; seen 12-01: x 125 → 8, x 50 → 5, x 5 → 2), not sorted by level: `walls.py` picks it by price. The row
   selects one wall of that level → Upgrade More → Remove, +10, +1 (one preselected; fewer than 10 left: +10's label
@@ -234,7 +235,11 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   Collect takes what fits, the rest stays in the cart.
 - The season window: the free row's claimable tiles are green (claimed grey with ✓, not reached light blue); "Claim!"
   as a template scored 0.4–0.7 over the tiles' art, the colour finds them all. An item claims in place; a chest
-  opens in a room (torch, window: `room_tap`, `room_continue`), not the kitchen. A resource that doesn't fit: Storage
+  opens in a room (torch, window: `room_tap`, `room_continue`), not the kitchen. That hall (walked 2026-12-12, a
+  season chest): the chest on a pedestal with its rarity ("Common") and 4 hammers under it, "Tap!" and Skip; each
+  tap swings a hammer (it darkens) and may raise the rarity (Common → Rare on the 4th), and while it swings Tap! and
+  Skip are gone: the frame held as unknown after 20 s until `room_scene2` (the roped pillar on the right) came. After
+  the 4th tap the chest opens: one item at a time ("Wall Ring" ×2) with Continue (`room_continue`), then the track. A resource that doesn't fit: Storage
   Full, "Sell the extra for 5 Gems?" (X: all or nothing, the tile stays; `BUDDY_FARMER_SELL_FULL=on`: Sell, Dev 12-03, only when the popup reads as a resource: gold/elixir/dark icon and ≥ 1,000, never an item ⚠️ the screen after it unseen). Unsold: an upgrade round
   that spent loot sends the bot back to the track (at most hourly) for what was left. "Choose your reward!": gold
   card left, elixir right, a red "Storage full!" over a card that doesn't fit. A stroke at the track's start changes ~3 % of the row (tile shine), a real
@@ -341,7 +346,8 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   Pieces under construction take builders; the Data Export doesn't show it, the HUD's `x/4` does.
 - The season's end (1st of the month, 09:00 CET) pays the **Hoggy Bank** (its stored loot, 2M gold seen) in the
   reward room: no Tap!, a few taps on it, then "Hoggy Bank Rewards" → Continue. Then the new season's Gold Pass ad
-  (CHF button: only its X). Every reward room has the same background (stained-glass shield between two torches).
+  (CHF button: only its X). The Hoggy Bank's room has a stained-glass shield between two torches (`room_scene`); the
+  season chests' hall another background (`room_scene2`).
 - Storages can be overfilled by rewards (6.23M gold at TH8's 4.25M cap, 12-01; Dev: overfilled): the HUD then
   reads above `caps()`, room is 0 either way. `caps()` checked against the HUD's bars (they fill from the right):
   12-02 gold full at 4.75M, elixir 2.95M at ~67 % → ~4.4M; data 4,501,500 (TH8 1M + 2 × Gold Storage 11 + a
