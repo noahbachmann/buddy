@@ -166,6 +166,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.CHOOSE, ("choose_title",)),
     (Kind.SEASON, ("season_bank",)),
     (Kind.JOURNEY, ("hh_journey", "hh_close")),   # HERO_HALL unless its tab is the open one (`_tab`); X: before POPUP
+    (Kind.JOURNEY, ("hh_journey2", "hh_close")),
     (Kind.SHOP, ("shop_tab", "shop_close")),     # one of the first two tabs unselected: never both open
     (Kind.SHOP, ("shop_tab2", "shop_close")),
     (Kind.POPUP, ("popup_close",)),

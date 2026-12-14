@@ -575,7 +575,8 @@ COLOURED = frozenset({"loot_gold", "loot_elixir", "loot_dark"})
 MARKS["hero_hall"] = Mark(Box(1490, 458, 96, 80), search=Box(260, 0, 1760, 1040), threshold=0.75)
 MARKS["bar_hero_hall"] = Mark(Box(1378, 874, 150, 30), search=Box(300, 700, 1700, 300))   # the button's label
 MARKS["hh_close"] = Mark(Box(2078, 62, 70, 66))
-MARKS["hh_journey"] = Mark(Box(1320, 80, 260, 60))     # the "Journey" tab's label, open or not
+MARKS["hh_journey"] = Mark(Box(1320, 80, 260, 60))     # the "Journey" tab's label, cut open
+MARKS["hh_journey2"] = Mark(Box(1320, 80, 260, 60))    # same, closed (Heroes tab open, 12-14): dark stripe, 0.42 on the first
 HH_HEROES_BG = Box(580, 80, 60, 20)    # each tab's plain brown left of its label
 HH_JOURNEY_BG = Box(1200, 80, 60, 20)
 HH_JOURNEY_TAB = Box(1250, 76, 420, 64)

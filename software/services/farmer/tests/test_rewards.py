@@ -600,6 +600,8 @@ def test_a_claim_node_is_allowed_only_on_the_journey_in_its_band(tpl, monkeypatc
     journey_open[0] = False
     hall = classify(frame(JOURNEY), tpl)
     assert hall.kind == Kind.HERO_HALL and actions(hall, farm=True, spend=True) == ["close", "journey"]
+    hall2 = classify(frame(["hh_journey2", "hh_close"]), tpl)   # the closed tab's own label (12-14)
+    assert hall2.kind == Kind.HERO_HALL and actions(hall2, farm=True, spend=True) == ["close", "journey"]
     bar = classify(frame(VILLAGE + ["bar_info", "bar_hero_hall"]), tpl)
     assert bar.kind == Kind.BUILDING and "hero_hall" in actions(bar)
     assert "hero_hall" in actions(classify(frame(J_HOME), tpl))
