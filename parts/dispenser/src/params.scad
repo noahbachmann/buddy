@@ -344,6 +344,7 @@ rail        = [3, 0.2];       // rail over the tabs (garage front wall): height,
 gar_top     = tray_top + pile_max + 1.5;   // inside: over a full pile
 gar_rear    = 0.5;            // tray in .. the rear wall
 gar_ear     = [6, 3];         // bolt ears: out from the walls, thickness (on the left wall)
+gar_head    = 5.9;           // M3 socket head (5.5) seat through the ears' 45° backs: < gar_ear[0], the bolt is 3 off the wall
 // Bury (#127): the playfield's head comes down into the open garage to set a card onto the held pile. Since the tray
 // got longer (#133) its hub sits over the garage's tunnel, clear of the rear wall: the rear wall's slot is gone
 gar_bolt_z  = [112, 136];     // 2 front and 2 back: inside the box clear of the cards, borders and the pusher's bar

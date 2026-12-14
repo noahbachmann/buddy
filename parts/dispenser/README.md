@@ -285,7 +285,9 @@ pile stays in its pocket: the tray slides out under it and back.
   bury's head hangs over that part, 3 clear of the rear wall (#127's slot in it is gone). Outside to x −110.1 (107.1
   from the left wall), y −148…−11.9. The rail over the tab along its front wall; the servo's mount under the floor,
   the lever's arc slot through it. 4 ears on the
-  left wall, M3 bolts through it at y −151 / −8.9, z 112 / 136, nuts inside the box (in front of border H's top and
+  left wall, M3×10 through ear and wall at y −151 / −8.9, z 112 / 136, nuts inside the box; each ear's 45° back is
+  counterbored (Ø5.9) down to the 3 mm plate, so the head sits flat on it (until 2026-12-14 the hole stopped in the
+  back: blind) (in front of border H's top and
   behind the servo's arms: clear of the cards, the borders and the pusher's bar). Prints on its rear wall, 107 high.
 - **Garage spares** (`hold-garage-spares.scad`): the same garage with ~15 cm³ less solid volume (96.3 → 80.8 cm³,
   ≈ 20 g PETG), same print; print either one. Windows where nothing rides or bolts, a 6 mm rim round each: both side

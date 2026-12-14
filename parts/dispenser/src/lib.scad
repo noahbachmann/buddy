@@ -1029,6 +1029,7 @@ assert(tray_lx - tray_stroke / 2 - lev_w / 2 >= gar_x[0] && lev_ring_x(tray_lx)[
        && tray_lx + tray_stroke / 2 + lev_w / 2 <= lw_out - 1 && lev_ring_x(tray_lx)[1] <= lw_out - 1, "lever: out of the garage");
 assert(gar_bolt_y[0] - gar_ear[0] / 2 >= box_front, "garage: front ear past the box front");
 assert(gar_bolt_y[1] + 5.5 / 2 <= back_wall - 0.5, "garage: back nuts in the back wall");
+assert(gar_ear[0] / 2 - gar_head / 2 > 0, "garage: head seat cuts into the garage's wall");
 assert(arm_y[0] - tray_yb >= 0.5 && arm_zs[0][0] > slide_z, "servo arms: in the tray's way");
 assert(stop_strut[0] < stop_strut[1] && stop_strut[1] < tray_yb - 5, "stop: strut");
 servo_slot_x = [servo_slot[0], servo_slot[0] + servo_slot[1]];
@@ -1170,8 +1171,11 @@ module garage_shell() difference() {
   box([gar_x[0], x1 + 1], [tray_yf - 0.5, gar_y[1]], [slide_z, gar_top]);
   box([gar_x[0], x1 + 1], gar_y, [rz + rail[0], gar_roof[1] + 1]);
   lev_floor_slot(tray_lx, tray_stroke);
-  // bolts through the ears (vertical in print)
-  for (y = gar_bolt_y, z = gar_bolt_z) translate([x1 - gar_ear[1] - 1, y, z]) rotate([0, 90, 0]) cylinder(d = screw_clear, h = gar_ear[1] + 2);
+  // bolts through the ears (vertical in print), the head's seat counterbored through the 45° back to the plate
+  for (y = gar_bolt_y, z = gar_bolt_z) {
+    translate([x1 - gar_ear[1] - 1, y, z]) rotate([0, 90, 0]) cylinder(d = screw_clear, h = gar_ear[1] + 2);
+    translate([x1 - gar_ear[1] - gar_ear[0] - 2, y, z]) rotate([0, 90, 0]) cylinder(d = gar_head, h = gar_ear[0] + 2);
+  }
 }
 // Garage spares: the same garage minus what carries nothing (hold-garage-spares.scad). Kept solid: the floor (the tray
 // slides on it, the lever's slot and mount under it), the rail, the ears and a rim round every window. Prints on its
