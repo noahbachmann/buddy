@@ -31,7 +31,7 @@ module piece(name) {
   else if (name == "lift-coupling") lift_coupling();
   else if (name == "lift-screw") lift_screw();
   else if (name == "pusher-nut") pu_nut(push);
-  else if (name == "case")       case();
+  else if (name == "case")       case(struts = false);
   else if (name == "border-h")   h_insert();
   else if (name == "border-b")   b_insert();
   else if (name == "lift")       lift_part(lift_top);

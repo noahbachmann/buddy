@@ -394,8 +394,10 @@ the back the bay gets one USB, one camera ribbon (≤ 300 mm, Pi 5 CAM0) and giv
   sockets to the back, a cradle for the DC socket (plug from the back, 2 tie slots to strap it), a row of tie slots
   along the back strip (USB strain relief, coiled cable). It lies on the table in front of the lift motor
   (x 30…142.5, y −130…−62) and comes out to the right through a **window in the right rail**. The window keeps a
-  1.5 mm chord at the bottom: the plate's right end sits behind it, the finger tab's tooth outside it, so the sled
-  can't slide on its own. Lift the tab ~2 mm and pull. The window's front edge is a 45° point (the case prints on its
+  3 mm chord at the bottom: the plate's right end sits behind it, the finger tab's tooth outside it, so the sled
+  can't slide on its own. Lift the tab ~3.5 mm and pull. In print the chord is a post 70 tall (1.5 × 3 failed,
+  2026-12-14): 2 struts (1.6 × 2, 45°) tie it to the rail over the window while it prints. **Snip them off with flush
+  cutters** after printing and file the stubs flush with the chord's top (the sled's plate slides along it). The window's front edge is a 45° point (the case prints on its
   back: a square edge would be a 36 mm bridge); top at z −2, 4 mm of rail left under the floor.
 - **Height:** table z −40, floor underside z 2. Sled 2.5 + standoffs 5 + PCB 1.6 + parts with plugs 13 (⚠️) +
   cables bending up 10 = z −7.9, under the window's top (z −2) with the sled lifted (asserted in `lib.scad`).
@@ -662,7 +664,7 @@ another job at the same layer height (other infill or brim, or parts that change
 | `3b-hold.stl` | hold tray, stop (#115) | PLA | 0.20 mm, 4 walls, 15 %, no supports |
 | `4-garage.stl` | hold garage (#115), on its rear wall | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/hold-garage-spares.stl` | or this one instead: the garage with ~20 g less PETG ("Garage spares") | PETG | as `4-garage` |
-| `stl/case.stl` | case, on its back (a job of its own) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
+| `stl/case.stl` | case, on its back (a job of its own); snip the 2 struts in the sled window after (Cables) | PETG | 0.20 mm, 4 walls, 15 %, no supports, textured PEI |
 | `stl/case-spares.stl` | or this one instead: the case with ~100 g less PETG | PETG | as the case |
 
 Why these settings:

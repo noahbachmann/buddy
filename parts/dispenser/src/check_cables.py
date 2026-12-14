@@ -3,7 +3,7 @@ out through the right rail's window, the Pi bay with the Pi, and the camera on i
 
     cd parts/tools && uv run python ../dispenser/src/check_cables.py
 
-The sled is lifted 2 mm while it moves (over the window's 1.5 mm chord). Self-test: pulled out without lifting, it must
+The sled is lifted 3.5 mm while it moves (over the window's 3 mm chord). Self-test: pulled out without lifting, it must
 hit the chord. Exit 1 on any overlap.
 """
 
@@ -45,7 +45,7 @@ def main() -> int:
         fixed = {n: piece(n) for n in FIXED}
         hits = []
         for out in OUTS:
-            up = 0 if out == 0 else 2
+            up = 0 if out == 0 else 3.5
             moving = {"sled": piece("sled", sled_out=out, sled_up=up), "skr": piece("skr", sled_out=out, sled_up=up)}
             for (a, ma), (b, mb) in itertools.product(moving.items(), fixed.items()):
                 hits.append((f"out {out}: {a} x {b}", (ma ^ mb).volume()))

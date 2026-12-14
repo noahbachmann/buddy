@@ -602,10 +602,13 @@ module lift_switch(lever = true) {
 }
 // The printed case: Dev's box with every change, as it sits (case.scad turns it onto its back)
 // ties: the lane's tie holes through the left rail. case-spares leaves them out: its truss windows take the ties.
-module case(ties = true) difference() {
-  union() { box_trimmed(); case_add(); switch_pad(); }
-  box_cuts();
-  if (ties) lane_tie_holes();
+module case(ties = true, struts = true) {
+  difference() {
+    union() { box_trimmed(); case_add(); switch_pad(); }
+    box_cuts();
+    if (ties) lane_tie_holes();
+  }
+  if (struts) window_struts();
 }
 
 // Case spares: the same case minus what carries nothing (case-spares.scad). Still on its back, still no supports:
@@ -859,6 +862,11 @@ module rail_window() let(h = win_z[1] - win_z[0])
   translate([right_wall[0] - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(feet_t + 2)
     polygon([[win_y[1], win_z[0]], [win_y[1], win_z[1]], [win_y[0], win_z[1]], [win_y[0] - h / 2, win_z[0] + h / 2],
              [win_y[0], win_z[0]]]);
+// The lower chord stands 70 tall in print (a free post: the case-spares print's wobbled): 2 struts tie it to the upper
+// chord at 45° while it prints, snipped off after (flush cutters). Not in the assembly: the sled passes there.
+module window_struts() let(zt = win_z[1] + 1, zb = win_z[0] - 1, d = zt - zb, s = 2, t = 1.6)
+  for (y = win_strut) translate([right_wall[0] + (feet_t - t) / 2, 0, 0]) rotate([90, 0, 90]) linear_extrude(t)
+    polygon([[y, zt], [y - s, zt], [y - s - d, zb], [y - d, zb]]);
 // Lane: zip tie pairs through the left rail hold the camera ribbon (on edge) against its inner face, out of the back.
 module lane_tie_holes() for (y = lane_ties, z = tie_z) hole_x(y, z, tie_hole, -1, feet_t + 1, front = true);
 // Pusher cable down the right wall's outer face: blocks with a tie slot along Y (vertical in print), 45° on +Y.
@@ -887,7 +895,8 @@ pcb_top   = sled_top + standoff[1] + board[2];
 tab_y     = [-100, -80];                     // finger tab: beside the board's heater terminals (unused) ⚠️
 tab_top   = pcb_top + sled_tab[1];
 tooth_x   = right_wall[0] + feet_t + 0.3;    // tooth's inner face: 0.3 off the rail's outer face
-assert(pcb_top + skr_parts + cable_bend <= win_z[1] - 2, "board, plugs and cables don't pass the rail window");
+sled_lift = win_chord[0] + 0.5;              // lift to pull the sled out over the window's lower chord
+assert(pcb_top + sled_lift + skr_parts + cable_bend <= win_z[1] - 2, "board, plugs and cables don't pass the rail window");
 assert(sled_board[0] + board[0] <= sled_xy[0][1] - sled_tab[0] - 0.5, "board runs into the finger tab");
 assert(sled_board[1] >= sled_xy[1][0] && sled_board[1] + board[1] <= sled_xy[1][1] - 6, "board off the sled");
 assert(tab_y[0] >= win_y[0] && tab_y[1] <= win_y[1], "tab outside the rail window");
