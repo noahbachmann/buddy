@@ -184,9 +184,14 @@ m44_shaft  = [5, 24];        // from the face
 m44_holes  = 31;
 nut_d      = 11;             // TR8 nut: body, length incl. flange, flange, screw circle
 nut_len    = 15;             // lift nut (its weight sits on the tab, it can't rock)
-pu_nut_len = 25;             // pusher nut: the carriage hangs on it alone, so it rocks by its thread's radial gap
-                             // (nut_flank / sin 15° per side): lean at the plate's lower edge = 2 gap / length · 59.
-                             // 15 leaned 3.0 of 3.06 clearance (bench 2026-12-04: the plate met the lift); 25: 1.8.
+pu_nut_len = 25;             // pusher nut: the carriage hangs on it alone, so it rocks on it. Threaded all 25 it rocked by
+                             // the thread's radial gap (nut_flank / sin 15°: 0.39 per side; 15 long leaned 3.0 of 3.06
+                             // clearance, bench 2026-12-04) but bound (Dev 2026-12-14: pitch error adds up over 25, 15
+                             // turned fine). So: thread in the middle, plain bores at both ends set the rock (pu_bush)
+pu_bush    = [6, 0.15];      // pusher nut's guide bores at each end: length, gap per side on the screw's crests (Ø8).
+                             // Vertical hole: fit_slip (0.1) + 0.05, it turns and slides the whole stroke
+pu_flank   = 0.15;           // pusher nut's thread per flank: 0.10 (nut_flank) printed too tight on the 25 nut (Dev
+                             // 2026-12-14); the bores hold the lean now, so the thread may be loose (thread test ring 2)
                              // At the stroke's end its left end stays 9.5 inside the left wall
 nut_flange = [22, 3.5];
 nut_pcd    = 16;

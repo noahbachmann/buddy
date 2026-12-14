@@ -776,12 +776,20 @@ module d_bore(h, gap = bore_gap) {
   translate([0, 0, -eps]) linear_extrude(h + 2 * eps) d(0);
   translate([0, 0, -eps]) hull() { linear_extrude(eps) d(0.4); translate([0, 0, 0.4]) linear_extrude(eps) d(0); }
 }
-module pusher_nut() difference() {
+// Pusher nut: thread pu_thread long in the middle, a guide bore pu_bush at each end (0.4 chamfer on the bed side).
+// The bores' contact points ~(pu_nut_len - pu_bush[0]) apart set the carriage's rock (check_pusher: pu_rock).
+pu_thread = pu_nut_len - 2 * pu_bush[0];
+pu_rock   = 2 * pu_bush[1] / (pu_nut_len - pu_bush[0]);   // rad
+assert(pu_bush[1] < pu_flank / sin(15), "pusher nut: thread rocks before the guide bores");
+assert(pu_thread >= 12 && pu_thread <= nut_len, "pusher nut: thread longer than the 15 that turned, or too short");
+module pusher_nut() let(d = 8 + 2 * pu_bush[1]) difference() {
   union() {
     nut_outside();
     for (a = [0 : 90 : 270]) rotate(a) translate([nut_pcd / 2, 0, nut_flange[1] - eps]) peg_z(nut_peg_h + eps);
   }
-  tr8_thread(pu_nut_len);
+  translate([0, 0, pu_bush[0]]) tr8_thread(pu_thread, pu_flank);
+  for (z = [-eps, pu_nut_len - pu_bush[0]]) translate([0, 0, z]) cylinder(d = d, h = pu_bush[0] + 2 * eps, $fn = 64);
+  translate([0, 0, -eps]) cylinder(d1 = d + 0.8, d2 = d, h = 0.4 + eps, $fn = 64);
 }
 module lift_nut_part() difference() {
   union() {
