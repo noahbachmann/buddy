@@ -510,8 +510,8 @@ STAR_IN = ["battle_damage", "scout_end", "slot_rage"]
 END_Q = ["confirm_okay", "confirm_cancel", "confirm_end"]   # "End Battle?"
 
 
-def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),)):
-    out = ["loading", VILLAGE, VILLAGE, ["battle_find"]] + (army if isinstance(army[0], (list, Sticky)) else [army])
+def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),), menu=(["battle_find", "ranked_signed"],)):
+    out = ["loading", VILLAGE, VILLAGE, *menu] + (army if isinstance(army[0], (list, Sticky)) else [army])
     gold = 300_000
     for i, (g, e) in enumerate(offers):
         gold -= 350
@@ -522,6 +522,39 @@ def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),)):
                   Scout(STAR_IN, loot_gold=1_000, loot_elixir=500),
                   END_Q,   # the game asks after End Battle (12-02)
                   Scout(["results_home"], won_gold=399_000, won_elixir=299_000, won_dark=0), VILLAGE]
+
+
+JOIN = ["join_title", "popup_close", "join_go"]   # "Join a Tournament" (#135)
+
+
+def test_a_raid_sitting_signs_up_for_ranked_first(tpl, tmp_path):
+    """12-14: "Stay signed up" didn't carry over, the card read Join Tournament again."""
+    menu = (["battle_find", "ranked_join"], JOIN, ["battle_find", "ranked_signed"])
+    s, reason, hub, _ = run(tpl, tmp_path, FakePhone(raid_screens(menu=menu)), minutes=15, mode="farm")
+    assert hub.holds == [] and reason == sess.PLANNED
+    a = acts(s)
+    assert a[:4] == [("village", "battle"), ("battle_menu", "ranked_join"), ("ranked_join", "join"),
+                     ("battle_menu", "find")]
+    assert [d for _, _, d in s.store.events(0, "ranked")] == ["signed up"]
+    assert len(s.store.raids()) == 1
+
+
+def test_a_signed_up_card_is_left_and_scouting_never_signs_up(tpl, tmp_path):
+    s, _, hub, _ = run(tpl, tmp_path / "a", FakePhone(raid_screens()), minutes=15, mode="farm")
+    assert hub.holds == [] and s.store.events(0, "ranked") == [] and len(s.store.raids()) == 1
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find", "ranked_join"], PRE_ATTACK] + scouting(3) + [VILLAGE])
+    s, _, _, _ = run(tpl, tmp_path / "b", phone, minutes=10, mode="scout", sitting=(3, 3))
+    assert ("battle_menu", "ranked_join") not in acts(s) and s.store.searches()
+
+
+def test_an_unseen_ranked_card_saves_its_frame_once_and_taps_nothing_on_it(tpl, tmp_path):
+    """The battle phase (from ~12-18 06:00) is unwalked: neither Join nor Signed up! shows."""
+    s, _, hub, _ = run(tpl, tmp_path, FakePhone(raid_screens(menu=(["battle_find"],))), minutes=15, mode="farm")
+    assert hub.holds == [] and len(s.store.raids()) == 1
+    (ev,) = [d for _, _, d in s.store.events(0, "ranked")]
+    assert ev.startswith("card unseen: ")
+    assert any(f.name.endswith("-ranked.png") for f in (tmp_path / "unknown").glob("*.png"))
+    assert not any(a[0] == "battle_menu" and a[1] != "find" for a in acts(s))
 
 
 def test_a_raid_picks_the_offer_drops_rages_and_poison_ends_and_stores_the_result(tpl, tmp_path):

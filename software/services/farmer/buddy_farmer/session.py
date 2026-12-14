@@ -159,6 +159,7 @@ class Session:
         self.misread: tuple[str, list] = ("", [])   # the last HUD read that failed: its reads, its two live frames
         self._next_sitting = 0.0
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
+        self._ranked_done = False       # Ranked's card looked at this session (#135: sign-up, its frame)
         self._gold_saved = False        # a frame whose gold didn't read was saved this session
         self._blind = False             # offers stopped reading this session: no more searches (each costs gold)
         self._full_noted = False        # "storages full" stored once a session
@@ -778,6 +779,12 @@ class Session:
         menu = self.look()
         if menu.kind != Kind.BATTLE_MENU:
             return
+        if raid and not self._ranked_done:
+            self._ranked_done = True
+            got = self._ranked(menu)
+            if got is None:
+                return
+            menu = got
         self._gold = self._read_gold() or self._gold   # the menu shows the HUD: gold now, not at the last reading
         self.sleep(self.human.delay("read"))
         self.tap(menu, "find", farm=True)
@@ -833,6 +840,33 @@ class Session:
                 return
             t0 = self.clock()
             self.tap(scout, "next", farm=True)
+
+    def _ranked(self, menu: Screen) -> Screen | None:
+        """Ranked Battle's card (#135), once a session at the first raid sitting's Battle menu. Join Tournament
+        showing: signed up (Join → "Join a Tournament" → its Join; 12-14 "Stay signed up" hadn't carried over to
+        the next week). Neither Join nor "Signed up!": the battle (or results) phase, unwalked: its frame saved
+        once a day for the walk, nothing tapped. Returns the Battle menu to go on from, None when it's gone."""
+        if "ranked_join" in menu.hits:
+            self.sleep(self.human.delay("read"))
+            self.tap(menu, "ranked_join", farm=True)
+            join = self.look()
+            if join.kind != Kind.RANKED_JOIN:
+                return None
+            self.sleep(self.human.delay("read"))
+            self.tap(join, "join", farm=True)
+            menu = self.look()
+            if menu.kind != Kind.BATTLE_MENU:
+                return None
+            ok = "ranked_signed" in menu.hits
+            detail = "signed up" if ok else f"joined, card unread: {self._save_frame('ranked')}"
+            self.store.add_event(self.sid, "ranked", detail, ts=self.clock())
+            self.log(f"ranked: {detail}")
+            return menu
+        if "ranked_signed" not in menu.hits and not self.store.events(self.clock() - 86400, "ranked"):
+            name = self._save_frame("ranked")
+            self.store.add_event(self.sid, "ranked", f"card unseen: {name}", ts=self.clock())
+            self.log(f"ranked: card unseen, frame {name}")
+        return menu
 
     def _missing_attack(self) -> None:
         """My Army from Find a Match without Attack!: something covers it (12-02 → 12-04: the Hero Hall's tutorial,

@@ -39,6 +39,13 @@ MARKS: dict[str, Mark] = {
     "bar_info": Mark(Box(540, 780, 150, 150), search=Box(300, 700, 1700, 300)),
     # menus
     "battle_find": Mark(Box(150, 740, 416, 120)),          # Multiplayer → Find a Match (350 gold)
+    # Ranked Battle's card on the Battle menu (#135, 12-14): its blue Join Tournament (not signed up: the weekly
+    # sign-up, "Stay signed up" didn't carry over), its grey "Signed up!" (preparing); the battle phase's card unseen
+    "ranked_join": Mark(Box(730, 768, 340, 56)),
+    "ranked_signed": Mark(Box(790, 748, 216, 44)),
+    # "Join a Tournament" (the card's Join): its title, its own Join Tournament button; "Stay signed up" never touched
+    "join_title": Mark(Box(904, 136, 468, 54)),
+    "join_go": Mark(Box(1280, 792, 424, 128)),
     "army_tab": Mark(Box(440, 76, 240, 44)),               # My Army
     "army_attack": Mark(Box(1716, 938, 366, 72)),          # Find a Match opens My Army with Attack! (Battle otherwise)
     "builder_title": Mark(Box(1770, 20, 290, 44)),         # Buildings & Heroes

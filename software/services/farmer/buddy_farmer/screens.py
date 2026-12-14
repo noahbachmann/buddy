@@ -37,6 +37,7 @@ class Kind(StrEnum):
     EDIT_DISCARD = "edit_discard"     # "Cancel editing?"
     EDIT_MODE = "edit_mode"           # Village Edit Mode (Remove All / Move All: never)
     BATTLE_MENU = "battle_menu"
+    RANKED_JOIN = "ranked_join"       # "Join a Tournament" from Ranked Battle's card (#135)
     ARMY = "army"
     HERO_PICK = "hero_pick"           # My Army's Select Hero popup
     EQUIP_PICK = "equip_pick"         # the same popup on Select Equipment: no other hero free to swap in
@@ -108,6 +109,7 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
     Kind.PASS_AD: (("passad_icon", "passad_close"), "passad_close"),   # its title changes each season
     Kind.TREASURY: (("treasury_title",), "treasury_close"),
     Kind.TRADER: (("trader_title",), "trader_close"),
+    Kind.RANKED_JOIN: (("join_title",), "popup_close"),   # + its Join (`join`, farm)
 }
 
 # The game's screens by their marks, most specific first: menus with their own red X before any popup, a popup
@@ -243,7 +245,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.EDIT_NOTICE: {"okay": NOTICE_OKAY},
     Kind.EDIT_MODE: {"cancel": "edit_cancel", "save": "edit_save"},
     Kind.EDIT_DISCARD: {"okay": DISCARD_OKAY},
-    Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find"},
+    Kind.BATTLE_MENU: {"close": VILLAGE_GRASS, "find": "battle_find", "ranked_join": "ranked_join",
+                       "ranked_signed": "ranked_signed"},   # Ranked's card (#135)
     Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
                 "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,
                 "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3",
@@ -287,13 +290,15 @@ SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.W
          (Kind.WALL_BAR, "upgrade_gold"), (Kind.WALL_BAR, "upgrade_elixir"),
          (Kind.BUILDER_MENU, "row_wall"), (Kind.EDITOR, "activate"), (Kind.EDIT_MODE, "save"), (Kind.UPGRADE, "confirm"), (Kind.TH_WARNING, "continue"), (Kind.OBSTACLE, "remove"), (Kind.PLACE, "ok"), (Kind.BUILDER_MENU, "new")} | {(Kind.BUILDER_MENU, row_mark(n)) for n in ROW_NAMES}
 SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
+TAPS[Kind.RANKED_JOIN]["join"] = "join_go"   # Ranked's weekly sign-up (#135)
+FARM |= {(Kind.BATTLE_MENU, "ranked_join"), (Kind.RANKED_JOIN, "join")}
 TAPS[Kind.RESEARCHING]["book"] = "book_hero"   # a hero's running upgrade, its window (#106)
 # the books (#106): a held item spent, so only for the caller that means to (`books.py`)
 SPEND |= {(Kind.BUILDER_MENU, "book"), (Kind.RESEARCHING, "book"), (Kind.FINISH_ITEM, "use_building"),
           (Kind.FINISH_ITEM, "use_hero")}
 # Gems in or out: refused unless the caller passes `gems=True` (a reward sold, Dev 2026-12-03)
 GEMS = {(Kind.STORAGE_FULL, "sell")}
-LOOKS = {"selected", "gift", "on_offers", "tab", "tab2", "village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
+LOOKS = {"ranked_signed", "selected", "gift", "on_offers", "tab", "tab2", "village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
            Kind.SEASON: SCROLL_SEASON, Kind.JOURNEY: SCROLL_JOURNEY}
