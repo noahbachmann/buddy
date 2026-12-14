@@ -109,7 +109,7 @@ CLOSED_BY_X: dict[Kind, tuple[tuple[str, ...], str]] = {
     Kind.PASS_AD: (("passad_icon", "passad_close"), "passad_close"),   # its title changes each season
     Kind.TREASURY: (("treasury_title",), "treasury_close"),
     Kind.TRADER: (("trader_title",), "trader_close"),
-    Kind.RANKED_JOIN: (("join_title",), "popup_close"),   # + its Join (`join`, farm)
+    Kind.RANKED_JOIN: (("join_title",), "join_close"),   # + its Join (`join`, farm)
 }
 
 # The game's screens by their marks, most specific first: menus with their own red X before any popup, a popup

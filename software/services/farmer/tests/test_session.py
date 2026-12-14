@@ -524,7 +524,7 @@ def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),), menu=(["battle_fi
                   Scout(["results_home"], won_gold=399_000, won_elixir=299_000, won_dark=0), VILLAGE]
 
 
-JOIN = ["join_title", "popup_close", "join_go"]   # "Join a Tournament" (#135)
+JOIN = ["join_title", "join_close", "join_go"]   # "Join a Tournament" (#135)
 
 
 def test_a_raid_sitting_signs_up_for_ranked_first(tpl, tmp_path):

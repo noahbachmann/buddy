@@ -46,6 +46,7 @@ MARKS: dict[str, Mark] = {
     # "Join a Tournament" (the card's Join): its title, its own Join Tournament button; "Stay signed up" never touched
     "join_title": Mark(Box(904, 136, 468, 54)),
     "join_go": Mark(Box(1280, 792, 424, 128)),
+    "join_close": Mark(Box(1738, 124, 68, 66)),            # its red X (popup_close 0.57 on it)
     "army_tab": Mark(Box(440, 76, 240, 44)),               # My Army
     "army_attack": Mark(Box(1716, 938, 366, 72)),          # Find a Match opens My Army with Attack! (Battle otherwise)
     "builder_title": Mark(Box(1770, 20, 290, 44)),         # Buildings & Heroes
