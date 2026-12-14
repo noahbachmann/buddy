@@ -199,3 +199,18 @@ def test_a_guide_s_arrow_points_only_at_the_playfield(tpl):
         target(hud, "point")
     with pytest.raises(Forbidden):
         target(classify(frame(["village_battle", "village_build"]), tpl), "point")
+
+
+@pytest.mark.parametrize("mark, dx", [("shop_tab", 0), ("shop_tab", 80), ("shop_tab2", 80), ("shop_tab2", -80)])
+def test_shop_offers_tab_moves_with_the_tabs(mark, dx):
+    # 12-14: a 7th tab moved the centred row 80 px right; Offers stays 5 tabs right of the sword's
+    from buddy_farmer.layout import SHOP_OFFERS_TAB
+    from buddy_farmer.templates import Hit
+    b = MARKS[mark].box
+    s = Screen(Kind.SHOP, {mark: Hit(0.93, Box(b.x + dx, b.y, b.w, b.h)), "shop_close": Hit(0.99, MARKS["shop_close"].box)})
+    assert target(s, "offers").x == SHOP_OFFERS_TAB.x + dx
+
+
+def test_shop_offers_needs_a_tab():
+    with pytest.raises(Forbidden):
+        target(Screen(Kind.SHOP, {}), "offers")

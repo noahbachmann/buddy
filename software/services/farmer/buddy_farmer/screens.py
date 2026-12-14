@@ -551,6 +551,12 @@ def target(screen: Screen, action: str, farm: bool = False, at: tuple[int, int] 
         if not farm or screen.kind not in DROPS or at is None or in_hud(*at):
             raise Forbidden(f"{screen.kind}: drop at {at} isn't allowed")
         return Box(at[0] - 6, at[1] - 6, 13, 13)
+    if action == "offers" and screen.kind == Kind.SHOP:   # 5 tabs right of the sword's: found from its hit or the gems'
+        for m in ("shop_tab", "shop_tab2"):
+            if m in screen.hits:
+                o = SHOP_OFFERS_TAB
+                return Box(o.x + screen.hits[m].box.x - MARKS[m].box.x, o.y, o.w, o.h)
+        raise Forbidden("shop: no tab to find Offers from")
     spec = TAPS.get(screen.kind, {}).get(action)
     if (spec is None or action in LOOKS or ((screen.kind, action) in FARM and not farm)
             or ((screen.kind, action) in SPEND and not spend) or ((screen.kind, action) in GEMS and not gems)):

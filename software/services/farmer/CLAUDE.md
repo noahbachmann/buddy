@@ -268,7 +268,9 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   the right edge jumps to the row's end, where "Free Gift!" (115,000 elixir, green) is 2nd from the right. Its FREE
   closed the shop at once on 12-04 ("Special Offer received!" over the village); since 12-06 the shop stays open
   with the card claimed and is closed by hand (`claim unseen (shop)` until 12-09). The loot overfills a full storage. Every
-  other card costs gems or CHF.
+  other card costs gems or CHF. The tab row is centred: 12-14 a 7th tab (keys and hammer) on its left moved every
+  tab 80 px right and the shop read unknown (a hold): `shop_tab`/`shop_tab2` are looked for along the whole row, the
+  Offers tap follows whichever matched (`target`'s `offers`).
 - The Treasury (walked 2026-12-03): the Clan Castle's bar (Info, Upgrade, a Hammer item's Upgrade, Slices, Clan,
   Treasury, Guard) → window: a bar per resource ("Gold: 847 629/2 000 000", the text over the bar: its bottom rows
   are clear) and Collect → "Collect resources? … transfer all resources" (Cancel / Okay) → back on the bar. Collect
