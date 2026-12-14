@@ -304,7 +304,8 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   had closed My Army quietly for two days (0 searches): now `no_attack` events, then a hold.
 - The Hero Hall's Journey (walked 2026-12-06): Hero Hall (beside the Dragons' camp; a white "!" bubble over it
   while news waits) → bar → Hero Hall button (its own "!") → Heroes / Journey tabs; the open tab is a lighter brown
-  (R ~120 vs ~83). Journey's "!" stayed after all five claims: it is no sign of a claim, only a reason to look.
+  (R ~120 vs ~83); the hall opens on either tab (12-14: Heroes, after days on Journey), and the Journey label on
+  the closed tab's dark stripe needs its own cut (`hh_journey2`: `hh_journey` scored 0.42 there). Journey's "!" stayed after all five claims: it is no sign of a claim, only a reason to look.
   Claim! is a lighter green than the season's (hue 38–48, saturation from 72), 254 × 80 px, each node's time under it
   ("5d 15h", "20h 20m": the oldest node had 20 h left, 3,000 dark) ~7 px high in the stream: read off a screencap.
   Claims go in place; equipment shows "<name> Unlocked!" over the dimmed track ~2 s. The view opens at the levels
