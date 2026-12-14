@@ -799,3 +799,25 @@ def test_a_guide_that_never_ends_holds(tpl, tmp_path):
     phone = FakePhone([VILLAGE] + [BUBBLE, VILLAGE + ["tut_arrow"]] * 40)
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=20)
     assert reason == sess.HOLD and hub.holds == ["loop"]
+
+
+def test_a_hud_read_that_fails_keeps_its_reads_and_live_frames(tpl, tmp_path):
+    class Flaky:   # gold flickers between two values; the builders counter reads once, then not
+        def __init__(self):
+            self.n, self.ratios = 0, [(1, 4), None]
+
+        def read_int(self, f, box, coloured=False, right=False):
+            self.n += 1
+            return 7_704_490 + (self.n // 3) % 2 if box is NUMBERS["gold"] else 1000
+
+        def read_ratio(self, f, box):
+            return self.ratios.pop(0)
+    phone = FakePhone([VILLAGE])
+    clock = Clock()
+    s = Session(phone, tpl, Flaky(), Human(random.Random(1)), Store(tmp_path / "f.db"), FakeHub(), Limits(),
+                tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    assert "gold" not in s._hud()
+    why, frames = s.misread
+    assert why.startswith("gold 77044") and "elixir" not in why and len(frames) == 2
+    assert s.free_builders() is None
+    assert s.misread[0] == "builders 1/4 then unread" and len(s.misread[1]) == 2

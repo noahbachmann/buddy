@@ -232,10 +232,13 @@ class Upgrades:
 
     def _plan(self, inv: Inventory) -> Plan | None:
         s = self.s
+        s.misread = ("", [])
         have, free = s._hud(), s.free_builders()
         if free is None or len(have) < 3:
-            s._save_frame("hud")   # 12-01 18:26: unread after the walls left a zoomed view; what was in front?
-            s.store.add_event(s.sid, "upgrade", "HUD unread: round ends", ts=s.clock())
+            why, frames = s.misread   # the live pair that failed (the last looked-at frame read fine, 12-14)
+            names = [s._save_frame(f"hud{i}", f) for i, f in enumerate(frames, 1)] or [s._save_frame("hud")]
+            s.store.add_event(s.sid, "upgrade", f"HUD unread: round ends ({why or '?'}; {', '.join(names)})",
+                              ts=s.clock())
             return None
         self._have = have
         # the Treasury's loot counts (Dev 2026-12-09) unless its castle wasn't reached this session

@@ -94,6 +94,10 @@ def _n(v: int | None) -> str:
     return "?" if v is None else f"{v:,}"
 
 
+def _ratio(r: tuple[int, int] | None) -> str:
+    return "unread" if r is None else f"{r[0]}/{r[1]}"
+
+
 def _readable(offer: dict) -> bool:
     return "loot_gold" in offer and "loot_elixir" in offer
 
@@ -152,6 +156,7 @@ class Session:
         self._frame = None
         self._bubbles: dict[str, int] = {}   # collector bubbles tapped this session, per resource
         self._saved: tuple[float, Path] | None = None   # (when, where) the last frame went to disk
+        self.misread: tuple[str, list] = ("", [])   # the last HUD read that failed: its reads, its two live frames
         self._next_sitting = 0.0
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
         self._gold_saved = False        # a frame whose gold didn't read was saved this session
@@ -302,10 +307,15 @@ class Session:
 
     def free_builders(self) -> int | None:
         """The HUD's free builders, read the same from two frames."""
-        a = self.reader.read_ratio(self.phone.frame(), NUMBERS["builders"])
+        fa = self.phone.frame()
+        a = self.reader.read_ratio(fa, NUMBERS["builders"])
         self.sleep(0.3)
-        b = self.reader.read_ratio(self.phone.frame(), NUMBERS["builders"])
-        return a[0] if a is not None and a == b else None
+        fb = self.phone.frame()
+        b = self.reader.read_ratio(fb, NUMBERS["builders"])
+        if a is not None and a == b:
+            return a[0]
+        self.misread = (f"builders {_ratio(a)} then {_ratio(b)}", [fa, fb])
+        return None
 
     def lab_free(self) -> int | None:
         """The HUD's lab counter: 1 free, 0 researching; read the same from two frames."""
@@ -1058,7 +1068,8 @@ class Session:
         """Our gold, elixir and dark from two frames: where both agree. Right after a spend the numbers count down
         for a moment (12-01: the walls' round ended as "HUD unread"): read again until they settle, ≤ HUD_SETTLE."""
         keys = ("gold", "elixir", "dark")
-        a = {k: self.reader.read_int(self.phone.frame(), NUMBERS[k], right=True) for k in keys}
+        fa = self.phone.frame()
+        a = {k: self.reader.read_int(fa, NUMBERS[k], right=True) for k in keys}
         got: dict = {}
         for _ in range(HUD_SETTLE):
             self.sleep(0.3)
@@ -1067,7 +1078,9 @@ class Session:
             got = {k: v for k, v in a.items() if v is not None and b[k] == v}
             if len(got) == len(keys):
                 break
-            a = b
+            if _ == HUD_SETTLE - 1:   # unsettled: the last pair's reads and frames (12-14: daily, cause unseen)
+                self.misread = (" ".join(f"{k} {a[k]} then {b[k]}" for k in keys if k not in got), [fa, f])
+            a, fa = b, f
         return got
 
     def _results(self, s: Screen, offer: dict, search: int, side: str, secs: float, ended: str,
