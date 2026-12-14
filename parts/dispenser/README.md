@@ -356,6 +356,9 @@ which prints solid). Same print: on its back, no supports. `case.scad` stays as 
 - **Rear top cut down:** behind the pusher motor the walls end at z 143.99 (3 over the pusher's notch; the highest card
   is at 140.49, the pushed pile on the lift at push height). In front of y −121.75 (motor face + 3) full height for
   the motor and the screw, 45° in between (prints as a 45° edge).
+  The left wall ends higher over the hold's window: z 152.49 (12 over its top), 45° down to 143.99 behind it. Cut to
+  143.99 the strip over the window was 3.5 × 3, in print a free post 72 tall: it failed (2026-12-14). Cut away
+  entirely, the 45° above it would start in mid-air.
 - **Back wall windows** (on the bed, any shape): above pile H's back border (x 6…69, z 110.49…137.99), and behind
   pile B: open from the floor to a crossbar at z 64.29…70.29, above it a solid post behind the lift tab's path
   (x 96.3…123.3; the tab runs 1.4 mm off the wall, the screw can lean it that far, and it

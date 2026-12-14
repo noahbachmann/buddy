@@ -381,6 +381,7 @@ insert_pins_br = [[-148, 20], [-148, 50], [-148, 80]];   // border B: (y, z), pr
 // --- Case spares (case-spares.scad): the case minus material nothing needs, still no supports ---------------------
 spare_top   = notch_hi[1][1] + wall_t;     // behind the pusher motor the walls end here: 3 over the notch, above any card
 spare_y     = pu_y + m44_sq / 2 + wall_t;  // full height in front of this (pusher motor face + 3), 45° down behind it
+spare_lw    = gar_top + 12;  // left wall over the hold window (case-spares): a 12 × 3 strip over it, prints as a fin
 spare_rim   = 6;             // frame left around each window
 spare_tab   = 3;             // back wall kept solid this far around the lift tab's path (tab 1.4 off the wall)
 spare_strut = 3;             // X-braces beside the post behind the lift tab

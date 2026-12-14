@@ -74,6 +74,10 @@ Change things for one part only: right-click it → Add settings. Keeps the pres
   centres the shaft along its length, a grub screw tilts it (~1° in a 12 mm bore at 0.1 per side).
 - Strongest along the layers: orient so it doesn't split between them.
 - Largest flat face down.
+- **No free-standing posts.** A strip that stands on its own in the print direction, tied only at its ends, wobbles
+  under the nozzle: 1.5 × 3 and 3.5 × 3 mm strips 72 mm tall turned to spaghetti (log #11). Keep such a strip ≥ 12 wide
+  or tie it to the rest every ~40 mm (the left rail's truss chords: 6.5 × 3, printed fine). Slice before a plate goes out
+  and flag sections that thin over tall runs, as well as islands.
 
 ## Fits
 
@@ -128,3 +132,4 @@ M3 machine screw straight into PETG (no insert, no nut), vertical pilot hole, 0.
 | 8 | 2026-11-24 | Dispenser roller frame + front plate (PETG, 0.20) | Ø5 steel pin holes: Ø5.2 horizontal teardrop (frame), Ø4.95 vertical (front plate) | Measured ~5.2 and 4.9: pins don't fit the front plate | `pin_hole` Ø5.05 in both (Dev); both plates now print with horizontal holes (roller split into frame + back plate) |
 | 9 | 2026-11-25 | Pilot test (PETG, 0.20) | M3 machine-screw pilots Ø2.6–3.0, vertical, 10 deep in a 6 mm wall | Ø2.5 (roller plates) too tight by hand; hole 2 (Ø2.7) right | `screw_pilot` 2.7, plate 2b rebuilt |
 | 10 | 2026-11-26 | Dispenser 2c borders (PETG, 0.20) | Border B's 2 pin holes from below: horizontal teardrop, press 0 per side | Very slightly loose: the pins hang, gravity pulls them out | `bpin_up_fit` −0.025 for those two only; reprint `stl/border-b.stl` |
+| 11 | 2026-12-14 | Dispenser case-spares (PETG) | Right rail's sled window chord 1.5 × 3; left wall's strip over the hold window 3.5 × 3: both free posts ~72 tall in print | Both failed (spaghetti); garage ears: bolt holes blind (stopped in the ears' 45° backs) | Left wall kept 12 over the window (`spare_lw`); ears counterbored through (`gar_head`); sled chord: open, #93. Pusher nut 25 long at 0.10 per flank: too tight (15 long was fine), cause open |

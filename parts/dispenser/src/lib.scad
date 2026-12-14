@@ -616,9 +616,16 @@ module case_spares() difference() {
 }
 module spare_cuts() {
   // rear top: behind the pusher motor nothing needs the walls above spare_top (cards end at push_lift + pile_max)
-  translate([left_wall[0] - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(m44_face + 2 - (left_wall[0] - 1))
+  translate([0.5, 0, 0]) rotate([90, 0, 90]) linear_extrude(m44_face + 2 - 0.5)
     polygon([[spare_y - 1, box_top + 1], [spare_y + box_top - spare_top, spare_top], [back_out + 1, spare_top],
              [back_out + 1, box_top + 1]]);
+  // left wall: the same, but kept spare_lw high over the hold window, 45° down to spare_top behind it. Cut to spare_top
+  // the strip over the window was 3.5 × 3: in print a free post 72 tall, it failed (2026-12-14); cut away entirely the
+  // slope above it starts in mid-air
+  translate([left_wall[0] - 1, 0, 0]) rotate([90, 0, 90]) linear_extrude(1.5 - left_wall[0])
+    let(yb = hold_open[0][1])
+      polygon([[spare_y - 1, box_top + 1], [spare_y + box_top - spare_lw, spare_lw], [yb, spare_lw],
+               [yb + spare_lw - spare_top, spare_top], [back_out + 1, spare_top], [back_out + 1, box_top + 1]]);
   // back wall windows (on the bed): pile H above its back border; pile B around a post behind the lift tab's path
   r = spare_rim;
   tab_x = [lift_axis[0] - lift_tab_r - spare_tab, lift_axis[0] + lift_tab_r + spare_tab];
