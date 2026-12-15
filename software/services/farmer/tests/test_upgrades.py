@@ -2,6 +2,7 @@ import json
 import random
 
 import cv2
+import numpy as np
 import pytest
 from flowphone import FlowPhone
 from synth import frame
@@ -13,7 +14,7 @@ from buddy_farmer import pieces
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
 from buddy_farmer.layout import (FILTER_BUTTON, FILTERS, GHOST_BELOW, GHOST_ZOOM, MARKS, NEW_COIN, NEW_PRICE, NUMBERS,
-                                 WALL_PRICE, row_mark)
+                                 ROW_PRICE, row_mark)
 from buddy_farmer.phone import Box, parse_clip_parcel
 from buddy_farmer.screens import Forbidden, Kind, classify, stroke, target
 from buddy_farmer.session import Limits, Session
@@ -58,7 +59,7 @@ class Game(FlowPhone):
     last = None   # the game of the running test: the patched colour check reads its filter
 
     def __init__(self, tpl, export, clock, screens=None, edges=None, effects=None, at=None, free=2,  # noqa: F811
-                 wall_price=1000, lab=0, filters=(), new_price=(500, "gold")):
+                 wall_price=1000, lab=0, filters=(), new_price=(500, "gold"), row_prices=None):
         fx = {("more_export", "copy"): lambda p: setattr(p, "clip", json.dumps({**export, "timestamp": int(clock())})),
               ("window", "confirm"): lambda p: setattr(p, "free", p.free - 1),
               **{("filter", n): (lambda p, n=n: p.filters.symmetric_difference_update({n})) for n in FILTERS}}
@@ -68,6 +69,7 @@ class Game(FlowPhone):
         self.hud: dict[str, int] = {}   # the HUD's loot where a test moves it (else 10**6 each)
         self.wall_price = wall_price   # one "Wall x N" row's price (synthetic data: level 1 → 2 costs 1000)
         self.new_price = new_price     # every "New" row's price and coin ((None, None): unread)
+        self.row_prices = row_prices or {}   # a row's price per screen, else per row y (else `wall_price`)
         Game.last = self
 
 
@@ -101,8 +103,9 @@ class Reader:
         self.phone = phone
 
     def read_int(self, frame, box, coloured=False, right=False):
-        if (box.w, box.h) == (WALL_PRICE.w, WALL_PRICE.h):   # a "Wall x N" row's price
-            return self.phone.wall_price
+        if (box.w, box.h) == (ROW_PRICE.w, ROW_PRICE.h):   # a menu row's price
+            p = self.phone.row_prices
+            return p.get(self.phone.name, p.get(box.y - ROW_PRICE.y, self.phone.wall_price))
         if (box.w, box.h) == (NEW_PRICE.w, NEW_PRICE.h):    # a "New" row's price
             return self.phone.new_price[0]
         for k in ("gold", "elixir", "dark"):
@@ -190,21 +193,43 @@ def test_the_learned_pace_tells_the_levels_apart(tpl, tmp_path, gd, real_fits): 
 def test_a_window_time_that_does_not_read_starts_nothing(tpl, tmp_path, gd, real_fits):  # noqa: F811
     # 12-03 17:02: Archer Tower → 2 unread on the name's only row in view; the level-8 one went up
     real_fits.texts = ["30S", "1H"]   # two reads differ
-    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, row_prices={"menu": None})   # nor does the row's price
     assert ("window", "confirm") not in phone.trail and s.village.upgrades._skip == {"Bomb"}
     assert events(s, "upgrade_skip") == ["Bomb: window time unread"]
 
 
+def test_the_exact_price_names_the_level_when_the_time_does_not_read(tpl, tmp_path, gd, real_fits):  # noqa: F811
+    # 12-10 19:48: Hidden Tesla → 2 skipped after 5 windows, the last one's time unread
+    real_fits.texts = []   # Bomb 1 → 2: 1,000 gold, the row's price
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
+    assert phone.trail.count(("window", "confirm")) == 1 and events(s, "upgrade_skip") == []
+    assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price)"] and s.window_seconds == 60
+
+
+def test_at_a_sale_an_unread_time_never_trusts_the_price(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
+    # a half price can be another level's full one (walls 12-01)
+    monkeypatch.setattr("buddy_farmer.colours.struck", lambda f, b: True)
+    real_fits.texts = []
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
+    assert ("window", "confirm") not in phone.trail and events(s, "upgrade_skip") == ["Bomb: window time unread"]
+
+
 def twice(s, row):
-    """Two rows of the name in the menu (synthetic frames draw a mark once: the same row stands in for both)."""
+    """Two rows of the name in the menu (synthetic frames draw a mark once: the same row stands in for both); their
+    prices don't read unless a test says so (`unpriced`)."""
     return list(s.tpl.find_all(row, s._frame)) * 2 if s._frame is not None else []
+
+
+def unpriced():
+    """`row_prices` for every menu screen: no row's price reads."""
+    return {"menu": None}
 
 
 def test_a_row_of_another_level_is_closed_and_the_next_one_taken(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
     # 12-03: two Wizard Tower rows, the first the level-4 one (10 h): the plan's 1 → 2 went to it
     monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
     real_fits.texts = ["10H", "10H", "1M", "1M"]   # Bomb 1 → 2 is 60 s in the data
-    s, phone, reason = run(tpl, tmp_path, gd, BOMBS)
+    s, phone, reason = run(tpl, tmp_path, gd, BOMBS, row_prices=unpriced())
     assert reason in ENDED and s.hub.holds == []
     assert phone.trail.count(("window", "close")) == 1 and phone.trail.count(("window", "confirm")) == 1
     assert events(s, "upgrade_level") == ["Bomb → 2: 36,000 s in the window, another level's"]
@@ -216,7 +241,8 @@ def test_another_level_s_window_without_the_coin_is_passed_not_the_step(tpl, tmp
     monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
     real_fits.texts = ["10H", "10H", "1M", "1M"]
     own = {("window", "close"): lambda p: p.screens.update(window=WINDOW + ["coin_gold"])}
-    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens={"window": WINDOW + ["coin_elixir"]}, effects=own)
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens={"window": WINDOW + ["coin_elixir"]}, effects=own,
+                      row_prices=unpriced())
     assert phone.trail.count(("window", "close")) == 1 and phone.trail.count(("window", "confirm")) == 1
     assert events(s, "upgrade_skip") == [] and events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 60 s in the window)"]
 
@@ -228,25 +254,57 @@ def test_its_own_window_without_the_coin_skips_with_a_frame(tpl, tmp_path, gd, r
     assert any((tmp_path / "unknown").glob("*-price.png"))
 
 
-def test_the_row_of_its_level_is_looked_for_down_the_menu(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
+def test_the_row_of_its_level_is_looked_for_down_the_menu(tpl, tmp_path, gd, real_fits):  # noqa: F811
     # 12-03 17:01: the level-1 Wizard Tower sat views below the level-4 and 5 ones
-    views = []
-
-    def one_a_view(s, row):
-        views.append(1)
-        return list(s.tpl.find_all(row, s._frame)) if s._frame is not None else []
-    monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", one_a_view)
     real_fits.texts = ["10H", "10H", "10H", "10H", "1M", "1M"]   # two of another level, then its own
-    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)
-    assert phone.trail.count(("window", "close")) == 2 and phone.trail.count(("window", "confirm")) == 1
+    menus = {"menu2": SCREENS["menu"], "menu3": SCREENS["menu"]}
+    down = {("menu", "drag"): "menu2", ("menu2", "drag"): "menu3", ("menu2", "close"): "home",
+            ("menu3", "close"): "home", ("menu2", row_mark("Bomb")): "window2", ("window2", "close"): "menu2",
+            ("menu3", row_mark("Bomb")): "window", ("window", "close"): "menu"}
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens={**menus, "window2": SCREENS["window"]}, edges=down,
+                      row_prices={"menu": None, "menu2": None, "menu3": None},
+                      effects={("window2", "confirm"): lambda p: setattr(p, "free", p.free - 1)})
+    assert phone.trail.count(("window", "close")) == 1 and phone.trail.count(("window2", "close")) == 1
+    assert phone.trail.count(("window", "confirm")) == 1
     assert events(s, "upgrade_level") == ["Bomb → 2: 36,000 s in the window, another level's"]   # once per time
     assert events(s, "upgrade") == ["Bomb → 2, 1,000 gold (data price, 60 s in the window)"]
+
+
+def test_a_row_priced_for_another_level_is_never_opened(tpl, tmp_path, gd, real_fits):  # noqa: F811
+    # 12-10 19:46: five Wizard Tower windows for one step; the rows' prices tell the levels apart unopened
+    real_fits.texts = []
+    down = {("menu", "drag"): "menu2", ("menu2", "close"): "home", ("menu2", row_mark("Bomb")): "window",
+            ("window", "confirm"): "menu2"}
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens={"menu2": SCREENS["menu"]}, edges=down,
+                      row_prices={"menu": 4000, "menu2": 1000})   # Bomb 1 → 2: 1,000 gold
+    assert ("menu", row_mark("Bomb")) not in phone.trail and ("menu", "drag") in phone.trail
+    assert phone.trail.count(("window", "confirm")) == 1 and ("window", "close") not in phone.trail
+    assert events(s, "upgrade_level") == []
+
+
+def test_a_row_tried_once_is_not_opened_again_after_the_scroll(tpl, tmp_path, gd, real_fits):  # noqa: F811
+    # 12-10: each stroke brought the rows already opened ~425 px up, and they were opened again
+    real_fits.texts = ["10H", "10H"]   # the one row is another level's; the rest of the menu shows it again
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS)   # the stroke moves nothing: the same row at its price
+    assert phone.trail.count(("menu", row_mark("Bomb"))) == 1 and ("window", "confirm") not in phone.trail
+    assert events(s, "upgrade_skip") == ["Bomb: no row of its level"]
+
+
+def test_the_menu_s_scroll_is_measured_off_its_rows():
+    from buddy_farmer.builder import menu_shift
+    a = frame([])
+    a[60:480, 860:1100] = np.random.default_rng(3).integers(0, 255, (420, 240, 3), dtype=np.uint8)
+    b = a.copy()
+    b[50:480 - 212, 860:1100] = a[50 + 212:480, 860:1100]   # 212 frame px up: 424 full px, new rows below
+    b[480 - 212:480, 860:1100] = np.random.default_rng(4).integers(0, 255, (212, 240, 3), dtype=np.uint8)
+    assert menu_shift(a, b) == 424
+    assert menu_shift(a, frame([])) is None   # the rows not found again
 
 
 def test_a_window_closed_into_the_village_skips_the_step(tpl, tmp_path, gd, monkeypatch, real_fits):  # noqa: F811
     monkeypatch.setattr("buddy_farmer.builder.upgrade_rows", twice)
     real_fits.texts = ["10H", "10H"]
-    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, edges={("window", "close"): "home"})
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, edges={("window", "close"): "home"}, row_prices=unpriced())
     assert ("window", "confirm") not in phone.trail
     assert events(s, "upgrade_skip") == ["Bomb: no row of its level (menu left)"]
 

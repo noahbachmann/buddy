@@ -323,7 +323,9 @@ LOCKED_OKAY = Box(1010, 880, 260, 100)      # Upgrade Locked: Okay
 # Beside the builder menu a bar with more than three buttons wraps into two rows (walls from level 4: two Upgrade
 # buttons, gold and elixir; the Laboratory: Research): its top row starts ~100 px higher (seen 11-30, 12-01)
 _BAR = Box(300, 560, 1500, 520)   # to the bottom: the wrapped Upgrades end at ~1030
-WALL_PRICE = Box(218, 32, 250, 30)   # a "Wall x N" row's price (one wall), from its name's top-left
+# any builder menu row's price, from its name's top-left (a "Wall x N" row: one wall's; 12-15: the TH9 menu's
+# Laboratory, Hero Hall, Gold Mine, King, … read with the HUD's glyphs)
+ROW_PRICE = Box(218, 32, 250, 30)
 MARKS["row_wall"] = Mark(Box(1712, 290, 96, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)
 # the new walls' row: a new piece's name is green (white "Wall x" scored 0.81 on it, 2026-12-01)
 MARKS["row_wall_new"] = Mark(Box(1712, 542, 96, 28), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)

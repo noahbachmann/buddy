@@ -12,8 +12,6 @@ of the resource opens the ordinary upgrade window → Confirm when its coin is t
 """
 
 from . import builder, hub
-from .layout import WALL_PRICE
-from .phone import Box
 from .screens import Kind, Screen
 
 
@@ -34,8 +32,7 @@ def wall_row(s, m: Screen, cost: int, costs: set[int]):
         return None
     rows = []
     for h in builder.upgrade_rows(s, "row_wall"):
-        p = WALL_PRICE
-        rows.append((h, s.reader.read_int(s._frame, Box(h.box.x + p.x, h.box.y + p.y, p.w, p.h))))
+        rows.append((h, builder.row_price(s, h)))
     half = sale([price for _, price in rows if price is not None], costs | {cost})
     if half is None:
         return None

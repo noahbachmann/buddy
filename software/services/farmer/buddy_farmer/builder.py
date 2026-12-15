@@ -8,8 +8,12 @@ new pieces (all of them at the list's top, Dev 2026-12-02), off for everything e
 
 from collections.abc import Callable
 
+import cv2
+import numpy as np
+
 from . import colours, digits, hub
-from .layout import FILTER_BUTTON, FILTERS, MARKS, NEW_NAME_DY, NUMBERS, SALE_STRIKE, row_mark
+from .layout import FILTER_BUTTON, FILTERS, MARKS, NEW_NAME_DY, NUMBERS, ROW_PRICE, ROW_SEARCH, SALE_STRIKE, row_mark
+from .phone import SCREEN_W, Box
 from .pace import Pace
 from .planner import Step
 from .screens import Kind, Screen
@@ -131,7 +135,8 @@ def start(s, step: Step, skip: set[str], pace: Pace | None = None) -> str:
     if isinstance(found, str):
         return skipped(s, step, skip, None, found)
     w, sale, read = found
-    s.window_read = s.window_seconds = read   # the game's own time: the end (#117)
+    s.window_read = read   # the game's own time: the end (#117); unread (its exact price named it): the data's
+    s.window_seconds = read if read is not None else int(step.seconds * pace.of("builder"))
     s.tap(w, "confirm", spend=True)
     after = s.look()
     if after.kind == Kind.TH_WARNING and step.item.name == "Town Hall":
@@ -155,22 +160,71 @@ def start(s, step: Step, skip: set[str], pace: Pace | None = None) -> str:
 
 
 MAX_WINDOWS = 6   # windows opened looking for one step's row: a name has a few pieces at most
+SAME_ROW_DY = 40  # px: a row this close to where a tried one went after the scroll is that one
+
+
+def row_price(s, hit) -> int | None:
+    """A menu row's price from its name's hit (`ROW_PRICE`); None if it doesn't read (red: the loot can't pay)."""
+    p = ROW_PRICE
+    return s.reader.read_int(s._frame, Box(hit.box.x + p.x, hit.box.y + p.y, p.w, p.h))
+
+
+def menu_shift(before: np.ndarray, after: np.ndarray) -> int | None:
+    """How far a scroll moved the menu's rows up (full-size px), from a strip of the rows' column found again in the
+    next frame; None when it isn't found clearly (then a row is told apart by its price only)."""
+    if before is None or after is None or before.shape != after.shape:
+        return None
+    x, y, w, h = ROW_SEARCH.scaled(before.shape[1])
+    col_a = cv2.cvtColor(before[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY)
+    col_b = cv2.cvtColor(after[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY)
+    sy, sh = h * 5 // 8, h // 4   # the column's lower part: a stroke moves the rows up, the top's go out of view
+    strip = col_a[sy:sy + sh]
+    if float(strip.std()) < 8:
+        return None
+    res = cv2.matchTemplate(col_b, strip, cv2.TM_CCOEFF_NORMED)
+    _, best, _, (_, at) = cv2.minMaxLoc(res)
+    if best < 0.85:
+        return None
+    return round((sy - at) * SCREEN_W / before.shape[1])
 
 
 def window_of_level(s, step: Step, row: str, m: Screen, rows: list, pace: Pace | None = None):
-    """The upgrade window of the step's own piece: rows of the name opened one by one, top to bottom over the whole
-    menu (12-03: the level-1 Wizard Tower sat views below the level-4 and 5 ones), until the window's time `fits`
-    the step. (window, sale, time read) or why not (back in the village). A time that doesn't read never starts
-    anything (12-03 17:02: Archer Tower → 2 unread, the level-8 one went up): its frame is saved for the glyphs.
-    A step `alone` takes its first window whatever its time and teaches `pace` with it (12-07: Laboratory → 7 read
-    12 h, the data 24 h, no sale: skipped as another level's)."""
+    """The upgrade window of the step's own piece. The menu lists a name's pieces one row per level, each with its
+    price (12-15): a row whose price reads and is neither the step's nor half of it (a sale) is passed over
+    unopened, the step's own price opened first; a price or a row tried once (the rows' scroll measured off the
+    frames, `menu_shift`) never again (12-10: after each stroke the rows already opened ~425 px up were opened
+    again, 5 windows for one Wizard Tower). Opened, the window's time must `fit` the step (another piece of the
+    name at another level is far off; 12-03: the level-1 Wizard Tower sat views below the level-4 and 5 ones); a
+    time that doesn't read takes the row only at its exact price without a sale (a half price can be another
+    level's full one; 12-03 17:02: Archer Tower → 2 unread, the level-8 one went up), else the next row.
+    (window, sale, time read or None) or why not (back in the village). A step `alone` takes its first window
+    whatever its time and teaches `pace` with it (12-07: Laboratory → 7 read 12 h, the data 24 h, no sale)."""
     pace = pace or Pace(None)
-    seen: set[int] = set()   # times of other levels' windows: the same time again is another such piece
-    opened, done = 0, 0      # windows opened; rows of the current view already tried
+    seen: set[int] = set()     # times of other levels' windows: the same time again is another such piece
+    prices: set[int] = set()   # prices of rows tried or passed over
+    tried: list[int] = []      # rows opened in earlier views whose price didn't read: their y in this view
+    opened, unread = 0, 0
     for _ in range(SCROLLS + 1):
-        while done < len(rows) and opened < MAX_WINDOWS:
-            m.hits[row] = rows[done]   # that row, not the name's best match (it may be a "New" one to buy)
-            done += 1
+        todo, here = [], []   # `here`: this view's unpriced rows opened (two rows of one view are never one)
+        for h in rows:
+            price = row_price(s, h)
+            if price is None:
+                if any(abs(h.box.y - y) < SAME_ROW_DY for y in tried):
+                    continue
+            elif price in prices:
+                continue
+            elif price not in (step.cost, step.cost // 2) and not step.alone:
+                prices.add(price)   # another level's: never opened (no event: every round would add one)
+                continue
+            todo.append((price != step.cost, h.box.y, h, price))
+        for _, _, h, price in sorted(todo, key=lambda c: c[:2]):
+            if opened >= MAX_WINDOWS:
+                break
+            if price is None:
+                here.append(h.box.y)
+            else:
+                prices.add(price)
+            m.hits[row] = h   # that row, not the name's best match (it may be a "New" one to buy)
             s.tap(m, row, spend=True)
             opened += 1
             w = s.look()
@@ -180,25 +234,25 @@ def window_of_level(s, step: Step, row: str, m: Screen, rows: list, pace: Pace |
                 return f"opened {w.kind.value}"
             s.sleep(s.human.delay("read"))
             sale, read = colours.struck(s._frame, SALE_STRIKE), window_time(s)
+            exact = price == step.cost and not sale
             if read is None:
+                unread += 1
                 s._save_frame("window_time")
-                s.back(w)
-                return "window time unread"
-            # the coin only on the step's own window (12-08: another level's first row, its coin unseen, dropped
-            # Elixir Storage, Air Defense, … every round without a look at their other rows)
-            mine = step.alone or fits(read, step, sale, pace=pace.of("builder"))
+                mine = exact
+            else:
+                # the coin only on the step's own window (12-08: another level's first row, its coin unseen,
+                # dropped Elixir Storage, Air Defense, … every round without a look at their other rows)
+                mine = step.alone or fits(read, step, sale, pace=pace.of("builder"))
             if mine and f"coin_{step.resource}" not in w.hits:
                 s._save_frame("price")
                 s.back(w)
                 return f"no {step.resource} price"
-            if step.alone:
-                if not sale and pace.learn("builder", read, step.seconds):
-                    s.store.add_event(s.sid, "pace", f"builder {pace.of('builder')} ({step.item.name} → {step.to}: "
-                                      f"{read:,} s, data {step.seconds:,} s)", ts=s.clock())
-                return w, sale, read
             if mine:
+                if step.alone and read is not None and not sale and pace.learn("builder", read, step.seconds):
+                    s.store.add_event(s.sid, "pace", f"builder {pace.of('builder')} ({step.item.name} → "
+                                      f"{step.to}: {read:,} s, data {step.seconds:,} s)", ts=s.clock())
                 return w, sale, read
-            if read not in seen:
+            if read is not None and read not in seen:
                 seen.add(read)
                 s.store.add_event(s.sid, "upgrade_level",
                                   f"{step.item.name} → {step.to}: {read:,} s in the window, another level's",
@@ -211,13 +265,16 @@ def window_of_level(s, step: Step, row: str, m: Screen, rows: list, pace: Pace |
                 return "no row of its level (menu left)"
         if opened >= MAX_WINDOWS:
             break
+        before = s._frame
         s.scroll(m)   # the view's rows tried: on down the menu
         m = s.look()
         if m.kind != Kind.BUILDER_MENU:
             break
-        rows, done = upgrade_rows(s, row), 0
+        dy = menu_shift(before, s._frame)
+        tried = [] if dy is None else [y - dy for y in tried + here]
+        rows = upgrade_rows(s, row)
     s.back(m)
-    return "no row of its level"
+    return "window time unread" if unread and not seen else "no row of its level"
 
 
 def leave_short(s, screen: Screen) -> None:
