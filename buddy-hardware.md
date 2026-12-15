@@ -20,7 +20,8 @@ Current hardware and software used for the Buddy desk robot. Roadmap, architectu
 |---|---|
 | Board | Raspberry Pi 5, 8 GB |
 | Cooling | Official Raspberry Pi 5 Active Cooler (aluminium heatsink + PWM fan on the 4-pin FAN header, push-pin mount) |
-| Power | Official Raspberry Pi 27W USB-C power supply |
+| Power | Official Raspberry Pi 27W USB-C power supply (stays the Pi's own, not on the motors' 12 V: #142) |
+| Motor power (#142, to buy) | One 12 V supply for all three SKR Picos: Mean Well GST160A12 desktop brick (12 V 11.5 A, IEC cable, no mains wiring) → DIN socket → "MOTORS" switch → 6-way blade fuse box, 5 A per board, ending in 5.5 × 2.1 plugs to the sleds' DC sockets. In a printed power box |
 | Storage | 128 GB microSD |
 
 ## Audio
@@ -49,7 +50,7 @@ All bought 2026-11-26 (parts per module: `parts/dispenser/README.md` → Parts).
 | Motors | 2 × NEMA 17 17HS4401 (lift, pusher), 1 × NEMA 17 pancake 17HS4023 (roller); cables 6p PH2.0 → 4p XH2.54 |
 | Motion | 2 × TR8 lead screw 200 mm, pitch 8 (printed nuts); 2 × mechanical limit switch (lift home + spare; the pusher homes by stall detection) |
 | Roller | 3 × NBR O-ring 80 × 3 mm (belts), 4 × 685ZZ bearing, Ø5 × 20 dowel pins (drum axles), M3 grub screw |
-| Power | 12 V 4 A plug-in supply (5.5/2.1) + DC socket with screw terminals |
+| Power | 12 V 4 A plug-in supply (5.5/2.1) + DC socket with screw terminals; the supply becomes the bench spare once the power box (#142) is in |
 | Screws | M3 stainless assortment (340 pcs) |
 | Hold on top (#115) | **To buy:** 2 × MG90S metal-gear servo: the stop (SERVOS) and the tray (#124: a servo lever, no 4023; RGB header). The motion controller's servo 2 is a spare for one of them. 4 × M2×5 for their tabs; 4× M3×10 + nuts for the garage; 2 × JST-XH 3-pin → Dupont male leads ("BLTouch extension cable"), 15 cm (stop) and 30 cm (tray): the SKR Pico's SERVOS and RGB are XH sockets, the MG90S plug is Dupont, and its lead doesn't reach; the RGB one gets re-pinned (signal in the middle, wiring sheet → Servos) |
 
@@ -59,7 +60,7 @@ Modelled 2026-12-03 (#118), nothing bought yet (parts per module: `parts/deck-di
 
 | Item | Details |
 |---|---|
-| **To buy** | BTT SKR Pico V1.0 + 12 V supply (2 of 4 drivers used, the comb servo on SERVOS); 1 × NEMA 17 pancake 17HS4023 + cable (bottom roller, which also drives the upper roller (#120)); 1 × MG90S metal-gear servo (comb, #124) + 2 × M2×5; 1 × 17HS4401 + TR8 lead screw 200 mm (lift); 4 × NBR O-ring 80 × 3 mm (3 bottom belts, 1 cross drive), 3 × NBR O-ring **50 × 3 mm** (upper roller); 8 × 685ZZ; 6 × Ø5 × 20 and 2 × Ø5 × 25 dowel pins; 1 endstop board like #100's (lift home); M2.5×6 × 4 (SKR Pico); M3 from the assortment |
+| **To buy** | BTT SKR Pico V1.0 (12 V from the power box, #142; 2 of 4 drivers used, the comb servo on SERVOS); 1 × NEMA 17 pancake 17HS4023 + cable (bottom roller, which also drives the upper roller (#120)); 1 × MG90S metal-gear servo (comb, #124) + 2 × M2×5; 1 × 17HS4401 + TR8 lead screw 200 mm (lift); 4 × NBR O-ring 80 × 3 mm (3 bottom belts, 1 cross drive), 3 × NBR O-ring **50 × 3 mm** (upper roller); 8 × 685ZZ; 6 × Ø5 × 20 and 2 × Ø5 × 25 dowel pins; 1 endstop board like #100's (lift home); M2.5×6 × 4 (SKR Pico); M3 from the assortment |
 
 ## Playfield & head (Phase 5, `parts/playfield`, #125)
 
@@ -80,7 +81,7 @@ sensor.
 
 **Gantry: after Dev's review of #125** (lengths from the model, stand-ins so far; no links yet, no Swiss stock found
 for MGN rails; 2020 profile: [waerchzueg.ch](https://www.waerchzueg.ch/en/products/aluminum-profile-20mm-x-20mm-1850mm-long-with-groove-b-black)):
-BTT SKR Pico + 12 V supply (X, Y, Z; E free; turning servo on SERVOS, grip servo on the RGB header (GPIO24)); 3 × 17HS4401 (Z with an integrated
+BTT SKR Pico, 12 V from the power box (#142) (X, Y, Z; E free; turning servo on SERVOS, grip servo on the RGB header (GPIO24)); 3 × 17HS4401 (Z with an integrated
 TR8 lead 2 screw + brass nut); 2020 profile: 4 posts ~236, 2 Y beams ~387, bridge ~423; MGN12: 2 rails ~387 + 2 H
 blocks, 1 rail ~400 + 1 H block; MGN9: 1 rail 150 + 1 H block; GT2 6 mm belt, 20T pulleys, idlers; Ø 8 cross shaft
 ~430 + 2 bearings; 3 endstop switches.
