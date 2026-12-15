@@ -19,7 +19,7 @@ def learned(tmp_path) -> Reader:
 
 def test_reads_numbers_in_the_learned_font(tmp_path):
     r = learned(tmp_path)
-    img = frame(numbers={"gold": "9876543", "dark": "10520", "elixir": "1/4"})
+    img = frame(numbers={"gold": "9876543", "dark": "10520", "elixir": "1/4"}).copy()
     assert r.read_int(img, NUMBERS["gold"]) == 9876543
     assert r.read_int(img, NUMBERS["dark"]) == 10520
     assert r.read_ratio(img, NUMBERS["elixir"]) == (1, 4)
@@ -29,9 +29,9 @@ def test_reads_numbers_in_the_learned_font(tmp_path):
 def test_a_hud_number_that_stops_short_of_its_icon_lost_its_end(tmp_path):
     # 12-08: our 1,7xx,xxx gold read "1" twice (the rest lost), no raid for 6 min under the 30k floor
     r = learned(tmp_path)
-    img = frame(numbers={"gold": "9876543"})
+    img = frame(numbers={"gold": "9876543"}).copy()
     assert r.read_int(img, NUMBERS["gold"], right=True) == 9876543
-    img = frame()
+    img = frame().copy()
     draw_number(img, NUMBERS["gold"], "1")   # at the box's left, the rest gone
     assert r.read_int(img, NUMBERS["gold"]) == 1 and r.read_int(img, NUMBERS["gold"], right=True) is None
 
@@ -55,7 +55,7 @@ def test_an_unknown_glyph_is_unreadable_not_a_guess(tmp_path):
 def test_touching_digits_are_cut_apart(tmp_path):
     from buddy_farmer.digits import components
     r = learned(tmp_path)
-    img = frame(numbers={"gold": "2402"}, advance=9)
+    img = frame(numbers={"gold": "2402"}, advance=9).copy()
     region = NUMBERS["gold"].crop(img)   # a view: drawn into img
     blobs = components(region)
     for a, b in zip(blobs, blobs[1:]):   # the game's "02": neighbours joined by a pixel or two, one blob
@@ -72,7 +72,7 @@ YELLOW = (40, 230, 250)   # BGR: the 2x offers' digits
 def yellow_offer(text: str, cupcake: bool = True, snow_at: int | None = None):
     """The loot_gold box as on a 2x offer: yellow digits by threes, the cupcake right of them spanning the box."""
     from synth import draw_number
-    img = frame()
+    img = frame().copy()
     box = NUMBERS["loot_gold"]
     draw_number(img, box, text, advance=11, colour=YELLOW, space=6)
     x, y, w, h = box.scaled(img.shape[1])
@@ -170,7 +170,7 @@ def test_own_glyphs_first_the_fallback_s_only_for_the_rest(tmp_path):
 def test_a_struck_price_is_a_sale():
     from buddy_farmer import colours
     from buddy_farmer.layout import SALE_STRIKE
-    img = frame()
+    img = frame().copy()
     assert not colours.struck(img, SALE_STRIKE)
     x, y, w, h = SALE_STRIKE.scaled(img.shape[1])
     cv2.line(img, (x + 10, y + h // 2), (x + w - 15, y + h // 2), (40, 40, 230), 2)   # BGR red

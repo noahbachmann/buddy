@@ -292,7 +292,7 @@ def test_a_row_tried_once_is_not_opened_again_after_the_scroll(tpl, tmp_path, gd
 
 def test_the_menu_s_scroll_is_measured_off_its_rows():
     from buddy_farmer.builder import menu_shift
-    a = frame([])
+    a = frame([]).copy()
     a[60:480, 860:1100] = np.random.default_rng(3).integers(0, 255, (420, 240, 3), dtype=np.uint8)
     b = a.copy()
     b[50:480 - 212, 860:1100] = a[50 + 212:480, 860:1100]   # 212 frame px up: 424 full px, new rows below
@@ -700,6 +700,7 @@ def test_a_check_and_a_cross_apart_are_no_ghost(tpl):  # noqa: F811
 
 def _zoomed(img, marks: dict[str, tuple[int, int]], k: float = GHOST_ZOOM):
     """Marks pasted `k` × their cut size at full-px top-lefts: a building's ghost after its row zoomed in."""
+    img = img.copy()   # synth's frames are shared, read-only
     for name, (x, y) in marks.items():
         crop = cv2.resize(MARKS[name].box.crop(frame([name])), None, fx=k, fy=k, interpolation=cv2.INTER_NEAREST)
         x, y = x // 2, y // 2   # the stream's half size
@@ -804,7 +805,7 @@ def test_a_drag_that_moved_nothing_ends_the_rows(tpl, tmp_path, gd, monkeypatch)
 
 def test_wall_arrows_are_pale_green_blobs_on_the_playfield():
     from buddy_farmer.colours import wall_arrows
-    img = frame([])
+    img = frame([]).copy()
     img[:] = (40, 160, 90)                                     # grass-ish
     for x, y in ((520, 300), (1080, 140)):                     # one beside a wall, one at the HUD's gem
         img[y - 4:y + 4, x - 5:x + 5] = (170, 250, 225)        # BGR of the measured arrows (HSV ~42, 80, 250)

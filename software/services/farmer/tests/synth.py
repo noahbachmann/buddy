@@ -2,6 +2,7 @@
 for the real templates, which stay on the host), digits drawn in an OpenCV font with a dark outline."""
 
 import zlib
+from collections import OrderedDict
 
 import cv2
 import numpy as np
@@ -18,9 +19,39 @@ def patch(name: str, w: int, h: int) -> np.ndarray:
     return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
 
 
+FRAMES_KEPT = 256   # drawn frames kept per worker (~1.8 MB each)
+_frames: OrderedDict = OrderedDict()   # its arguments → the frame drawn
+_matches: dict[int, tuple] = {}        # id of a kept frame → (the frame, its template matches): `memo`
+
+
 def frame(marks: list[str] = (), numbers: dict[str, str] | None = None, at: dict[str, Box] | None = None,
           seed: int = 0, advance: int = 13) -> np.ndarray:
-    """A frame with the given marks drawn at their boxes (or at `at[name]`) and numbers in their boxes."""
+    """A frame with the given marks drawn at their boxes (or at `at[name]`) and numbers in their boxes. The same
+    arguments give the same frame object, read-only: fake phones show one screen for many looks, and `memo`
+    keeps each frame's template matches (a look is ~55 matches, ~0.1 s: the suite's time went there)."""
+    key = (tuple(marks), tuple(sorted((numbers or {}).items())), tuple(sorted((at or {}).items())), seed, advance)
+    img = _frames.get(key)
+    if img is not None:
+        _frames.move_to_end(key)
+        return img
+    img = _draw(marks, numbers, at, seed, advance)
+    img.flags.writeable = False   # shared: a test that draws into it must copy it first
+    _frames[key] = img
+    _matches[id(img)] = (img, {})
+    if len(_frames) > FRAMES_KEPT:
+        _, old = _frames.popitem(last=False)
+        del _matches[id(old)]
+    return img
+
+
+def memo(img: np.ndarray) -> dict | None:
+    """The match cache of a frame `frame` drew and still keeps (its id can't be reused while kept); None for any
+    other frame (a copy, a crop, a test's own)."""
+    m = _matches.get(id(img))
+    return m[1] if m is not None and m[0] is img else None
+
+
+def _draw(marks, numbers, at, seed, advance) -> np.ndarray:
     rng = np.random.default_rng(seed)
     img = np.full((H, W, 3), 90, np.uint8)
     img += rng.integers(0, 12, size=img.shape, dtype=np.uint8)   # some texture, like grass

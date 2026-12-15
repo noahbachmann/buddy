@@ -1,7 +1,7 @@
 """Fixtures shared by the farmer's tests."""
 
 import pytest
-from synth import frame
+from synth import frame, memo
 
 from buddy_farmer.layout import MARKS
 from buddy_farmer.builder import fits as REAL_FITS
@@ -15,6 +15,24 @@ def tpl(tmp_path_factory):
     t = Templates(tmp_path_factory.mktemp("tpl"))
     for name in MARKS:   # one frame per mark: some share a place (End Battle / Surrender)
         t.cut(name, frame([name]))
+    match, find_all = t.match, t.find_all
+
+    def memo_match(name, img):   # a synthetic frame's matches once (`synth.memo`): the same screen is looked at often
+        m = memo(img)
+        if m is None:
+            return match(name, img)
+        if ("match", name) not in m:
+            m[("match", name)] = match(name, img)
+        return m[("match", name)]
+
+    def memo_find_all(name, img, limit=40):
+        m = memo(img)
+        if m is None:
+            return find_all(name, img, limit)
+        if ("all", name, limit) not in m:
+            m[("all", name, limit)] = find_all(name, img, limit)
+        return list(m[("all", name, limit)])
+    t.match, t.find_all = memo_match, memo_find_all
     return t
 
 

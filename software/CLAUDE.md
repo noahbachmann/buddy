@@ -139,6 +139,10 @@ gates and 100 session soak games: ~160 s under ASan), skipped by default; only t
 - pytest runs on 6 workers (pytest-xdist, `addopts` in `pyproject.toml`; Dev: 6 of the VM's 8 cores): the farmer's
   flow tests match templates for real, 11:19 serial → 3:11. `-n 0` for a serial run (pdb, one test). The farmer's
   `tpl` (every mark's template, ~1.2 s) is session-scoped in `conftest.py`: built once per worker, never changed by a test.
+  `synth.frame` gives the same arguments the same frame object, **read-only** (a test that paints on one takes
+  `.copy()`), and `tpl`'s `match`/`find_all` remember each such frame's matches (`synth.memo`): replayed sessions look
+  at one screen hundreds of times, ~55 matches a look. #141, 12-15: 14:21 → 0:46 on 6 workers (the Trader test
+  230 s → 12 s). A test that looks hung is a slow one: `-o faulthandler_timeout=150` names it.
 - `buddy_add_tests(<name> <files…> LIBS … [LABELS …])` (root CMakeLists): every TEST is its own ctest entry (and in
   CLion), with the ctest labels.
   `BUDDY_SOURCE_DIR` points at `software/` for data files. deploy.sh builds with `BUDDY_TESTS=OFF`.
