@@ -143,6 +143,8 @@ first shows under the New filter (#112; until then that piece takes the first Ne
 - The red zone (12-10 18:33): a building on the map's diamond edge (partly outside `DIAMOND`) sat on the drop line;
   5 of 10 Dragons went in, the rest raised "You cannot deploy troops on the red area!" and stayed in the bar ("x5").
   A selected card sits ~20 px higher (`slot_dragon` searched there too); a spent one greys out (no match).
+  `slot_dragon` is the Dragon's head only: the count (x10 → x11) and the level badge (blue ↔ black) change; with
+  them in the cut it fell to 0.77 and held two sessions at the scout view (12-15).
 - A hero down (12-10): his card rises ~20 px while selected, a health bar on top, the ability's icon (the King's
   fist) over the portrait's lower half: the plain portrait scored 0.72, above its band, so no ability fired in the
   King's first 3 raids. Hero Hall 3's second slot held the Minion Prince (level 10), never dropped until his mark.
