@@ -33,7 +33,7 @@ CLEAR = 2 * TILE
 REACH = OUT + 16
 # the later spells this far past the first Rage, towards the centre (never past it): the second Rage and the Poison
 # one radius on (next to the first, barely overlapping), the third half a radius further
-LATER = {"rage2": RAGE_R, "poison": RAGE_R, "rage3": 1.5 * RAGE_R}
+LATER = {"rage2": RAGE_R, "poison": RAGE_R, "rage3": 1.5 * RAGE_R}   # past the first Rage; rage4 on: +0.5 R each
 DRAGON_SPEED = 2.0         # tiles/s ⚠️ (data Speed 200, 100 units a tile; not timed in the game)
 # Where a tap isn't a drop, with a margin: loot and resources (top corners), End Battle + Boost Army (Boost spends
 # potions or gems: never near it), Next, and the troop bar. Next takes touches well left of its picture (drawn from
@@ -170,14 +170,16 @@ def side_rage(frame: np.ndarray, side: str, centre: tuple[int, int]) -> tuple[tu
     return (round(p[0]), round(p[1])), fly
 
 
-def path_spells(first: tuple[int, int], centre: tuple[int, int]) -> dict[str, tuple[int, int]]:
-    """The later spells (full px, `LATER`'s keys): on the line from the first Rage to `centre`, `LATER` past the first
-    Rage, never past the centre; off the HUD (pulled back towards the first Rage, which is off it)."""
+def path_spells(first: tuple[int, int], centre: tuple[int, int], rages: int = 3) -> dict[str, tuple[int, int]]:
+    """The later spells (full px, `LATER`'s keys and "rage4" … "rage<rages>" another half radius on each): on the line
+    from the first Rage to `centre`, `LATER` past the first Rage, never past the centre; off the HUD (pulled back
+    towards the first Rage, which is off it)."""
     a, c = np.array(first, float), np.array(centre, float)
     d = c - a
     span = float(np.linalg.norm(d))
     out = {}
-    for name, dist in LATER.items():
+    dists = {**LATER, **{f"rage{i}": (1.5 + 0.5 * (i - 3)) * RAGE_R for i in range(4, rages + 1)}}
+    for name, dist in dists.items():
         t = min(dist, span)
         p = a + d / span * t if span >= 1 else a
         while in_hud(round(p[0]), round(p[1])) and t > 0:

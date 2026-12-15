@@ -93,12 +93,11 @@ MARKS: dict[str, Mark] = {
     "slot_king_up": Mark(Box(512, 884, 96, 60), search=Box(300, 850, 1700, 200), threshold=0.75),
     "slot_queen_up": Mark(Box(512, 884, 96, 60), search=Box(300, 850, 1700, 200), threshold=0.75),
     "slot_prince_up": Mark(Box(512, 884, 96, 60), search=Box(300, 850, 1700, 200), threshold=0.75),
-    # My Army holding the farming army (#104: 10 Dragons, 3 Rage, 1 Poison since TH8's Dark Spell Factory: 7/7, Dev
-    # 2026-12-01): the cards with their counts (right of the hero
-    # column since the King's unlock, 2026-11-30: +276 px)
-    "army_dragons10": Mark(Box(1016, 286, 148, 146)),
-    "army_rage3": Mark(Box(1016, 562, 148, 146)),
-    "army_poison1": Mark(Box(1176, 562, 148, 146)),
+    # My Army's cards of the farming army (#104; right of the hero column since the King's unlock, 2026-11-30:
+    # +276 px). Their counts don't decide (#140: "x10" scored 0.96 on x10, "x3" 0.93 on x4): the space does
+    "army_dragon": Mark(Box(1016, 286, 148, 146)),
+    "army_rage": Mark(Box(1016, 562, 148, 146)),
+    "army_poison": Mark(Box(1176, 562, 148, 146)),
     "troop_bin": Mark(Box(2044, 220, 40, 44)),
     "spell_bin": Mark(Box(1648, 496, 40, 40)),
     "battle_edit": Mark(Box(104, 976, 216, 84)),           # battle menu: Edit Army
@@ -120,9 +119,10 @@ MARKS: dict[str, Mark] = {
     "chest_scene": Mark(Box(180, 590, 330, 220)),
     "reward_continue": Mark(Box(950, 904, 340, 106)),      # an item out of a chest: Continue
     "bonus_claim": Mark(Box(996, 796, 290, 108)),          # Star Bonus received!: Claim (loot to the Treasury)
-    # the training panels under My Army: their section labels, the farming army's cards
-    "train_label": Mark(Box(564, 590, 224, 32)),           # Elixir Troops
-    "train_dragon": Mark(Box(1304, 644, 176, 172), threshold=0.92),   # colour while space is left (grey: 0.79)
+    # the training panels under My Army: their section labels, the farming army's cards (12-15: a Squads column on
+    # the troops' left moved Elixir Troops 76 px right, the Dragon 80: the old cuts scored 0.32)
+    "train_label": Mark(Box(640, 590, 224, 32)),           # Elixir Troops
+    "train_dragon": Mark(Box(1384, 644, 176, 172), threshold=0.92),   # colour while space is left (grey: 0.79)
     "spell_label": Mark(Box(228, 590, 204, 32)),           # Elixir Spells
     "spell_rage": Mark(Box(372, 644, 176, 172), threshold=0.92),     # grey when full: 0.84
     "spell_poison": Mark(Box(796, 644, 176, 172), threshold=0.92),   # Dark Elixir Spells' first card, grey when full

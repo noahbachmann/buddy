@@ -114,10 +114,10 @@ def test_two_reads_agree_only_on_the_same_screen(tpl):
 
 
 def test_army_edit_and_drops_only_when_farming(tpl):
-    army = classify(frame(["army_tab", "army_close", "troop_bin", "army_dragons10"]), tpl)
+    army = classify(frame(["army_tab", "army_close", "troop_bin", "army_dragon"]), tpl)
     assert "bin_troops" in actions(army, farm=True) and "bin_troops" not in actions(army)
     with pytest.raises(Forbidden):
-        target(army, "dragons10", farm=True)   # a look, never a tap
+        target(army, "has_dragon", farm=True)   # a look, never a tap
     battle = classify(frame(["battle_damage", "scout_end", "slot_dragon"]), tpl)
     assert target(battle, "drop", farm=True, at=(1000, 400)).x == 994
     for bad in ((1000, 400, False), (300, 800, True), (2000, 760, True), (100, 100, True)):   # not farming; Boost Army; Next; HUD

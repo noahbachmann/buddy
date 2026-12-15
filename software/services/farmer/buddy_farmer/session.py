@@ -26,6 +26,7 @@ import cv2
 
 from buddy_shared.android import AdbError, Stopped
 
+from . import army as armymod
 from . import colours, deploy
 from . import hub as hubmod
 from .digits import Reader
@@ -43,7 +44,6 @@ NO_ATTACK_HOLD = 2   # My Army without Attack! this often in a session → hold 
 RAID_ROOM = 300_000  # room a raid needs, gold-equivalents (offers ~530k, ~half won; dark by `Need.of_caps`)
 MIN_PAN = 200       # full px: a shorter drag isn't worth a look (`pan_by`'s clip)
 HUD_SETTLE = 10      # HUD read pairs tried until the numbers stop counting (0.3 s apart)
-ARMY = ("army_dragons10", "army_rage3", "army_poison1")   # My Army holding the farming army (#104)
 UNREAD_STREAK = 3    # offers unread in a row that end the session's searching
 ATTACK_WAIT_S = 360  # an attack on us watched live (≤ 3 min of battle + its scouting) until its results, at most
 ATTACK_POLL_S = 5
@@ -159,6 +159,7 @@ class Session:
         self.misread: tuple[str, list] = ("", [])   # the last HUD read that failed: its reads, its two live frames
         self._next_sitting = 0.0
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
+        self.army = armymod.DEFAULT     # what My Army held at that check (#140): the attack drops and casts it
         self._ranked_done = False       # Ranked's card looked at this session (#135: sign-up, its frame)
         self._gold_saved = False        # a frame whose gold didn't read was saved this session
         self._blind = False             # offers stopped reading this session: no more searches (each costs gold)
@@ -907,39 +908,69 @@ class Session:
         self.log(f"attack threshold {value:,.0f} from {len(rows)} offers{fits}")
         return value
 
+    def _army_space(self) -> tuple[tuple[int, int], tuple[int, int]] | None:
+        """My Army's troops and spells as (used, cap), read the same on two frames; None if they don't read."""
+        def once(f):
+            got = tuple(self.reader.read_ratio(f, NUMBERS[k]) for k in ("army_space", "spell_space"))
+            return got if None not in got else None
+        a = once(self._frame)
+        self.sleep(0.3)
+        b = once(self.phone.frame())
+        return a if a is not None and a == b else None
+
     def _ensure_army(self, army: Screen) -> Screen:
-        """My Army must hold the farming army (10 Dragons; 3 Rage + 1 Poison: 7/7 since TH8). A part that doesn't:
-        binned (Okay; the spells' bin takes every spell), refilled from its panel (each card tapped until it greys:
-        Rage greys at 6/7, then the Poison fills the last slot), the panel closed. A hold if it still isn't."""
-        steps = ((("army_dragons10",), "bin_troops", "edit_troops", Kind.TRAIN, (("dragon", 10),)),
-                 (("army_rage3", "army_poison1"), "bin_spells", "edit_spells", Kind.SPELLS, (("rage", 3), ("poison", 1))))
-        for have, bin_, edit, panel_kind, cards in steps:
-            if all(h in army.hits for h in have):
-                continue
-            if bin_ in actions(army, farm=True):
-                self.tap(army, bin_, farm=True)
-                q = self.look()
-                if q.kind == Kind.CONFIRM:
-                    self.tap(q, "okay", farm=True)   # Forbidden unless it's the Remove troops / Spells question
+        """My Army must hold the farming army for the space it has now (#140, Dev 12-15: the camps' and the spell
+        factories' upgrades show by themselves): its counters ("200/220", "9/9") say what fits (`army.farming`).
+        A part with room left: binned first if its cards aren't the farming army's (Okay; the spells' bin takes
+        every spell), then refilled from its panel (each card tapped until it greys: Dragons; Rage, then the
+        Poison in what the Rages leave), the panel closed. Counters that don't read: the cards decide and the
+        attack plans TH8's army (an event, the frame saved). A hold if it still isn't full."""
+        space = self._army_space()
+        if space is None:
+            self._save_frame("army_space")
+            self.store.add_event(self.sid, "army", "space unread: the cards only", ts=self.clock())
+            if not {"army_dragon", "army_rage", "army_poison"} <= set(army.hits):
+                self._hold_army("space unread, not the farming army")
+            self.army = armymod.DEFAULT
+        else:
+            want = self.army = armymod.farming(space[0][1], space[1][1])
+            troops, spells = space
+            parts = ((troops[1] - troops[0] >= armymod.DRAGON, troops[0] and "army_dragon" not in army.hits,
+                      "bin_troops", "edit_troops", Kind.TRAIN, (("dragon", want.dragons),)),
+                     (spells[0] < spells[1], spells[0] and "army_rage" not in army.hits and want.rages,
+                      "bin_spells", "edit_spells", Kind.SPELLS, (("rage", want.rages), ("poison", want.poisons))))
+            for room, foreign, bin_, edit, panel_kind, cards in parts:
+                if not (room or foreign):
+                    continue
+                if foreign and bin_ in actions(army, farm=True):
+                    self.tap(army, bin_, farm=True)
+                    q = self.look()
+                    if q.kind == Kind.CONFIRM:
+                        self.tap(q, "okay", farm=True)   # Forbidden unless it's the Remove troops / Spells question
+                    army = self.look()
+                self.tap(army, edit, farm=True)
+                panel = self.look()
+                if panel.kind != panel_kind:
+                    self._hold_army(f"no {panel_kind.value} panel")
+                for card, n in cards:
+                    for _ in range(n + 2):
+                        if card not in actions(panel, farm=True):
+                            break
+                        self.tap(panel, card, farm=True, wait="tap")
+                        panel = self.look()
+                self.tap(panel, "close")
                 army = self.look()
-            self.tap(army, edit, farm=True)
-            panel = self.look()
-            if panel.kind != panel_kind:
-                self._hold_army(f"no {panel_kind.value} panel")
-            for card, n in cards:
-                for _ in range(n + 2):
-                    if card not in actions(panel, farm=True):
-                        break
-                    self.tap(panel, card, farm=True, wait="tap")
-                    panel = self.look()
-            self.tap(panel, "close")
-            army = self.look()
-            if army.kind != Kind.ARMY:
-                self._hold_army("My Army didn't come back")
-        if not set(ARMY) <= set(army.hits):
-            self._hold_army("still not 10 Dragons, 3 Rage and 1 Poison")
+                if army.kind != Kind.ARMY:
+                    self._hold_army("My Army didn't come back")
+                space = self._army_space()
+                if space is None:
+                    self._hold_army("space unread after the refill")
+            if not armymod.full(*space):
+                self._hold_army(f"still not full: troops {space[0][0]}/{space[0][1]}, "
+                                f"spells {space[1][0]}/{space[1][1]}")
         army, heroes = self._ensure_heroes(army)
-        self.store.add_event(self.sid, "army", f"farming army checked{heroes}", ts=self.clock())
+        got = "" if space is None else f" ({space[0][0]}/{space[0][1]}, {space[1][0]}/{space[1][1]})"
+        self.store.add_event(self.sid, "army", f"farming army checked: {self.army}{got}{heroes}", ts=self.clock())
         return army
 
     def _ensure_heroes(self, army: Screen) -> tuple[Screen, str]:
@@ -998,8 +1029,9 @@ class Session:
         side = deploy.busy_side(frame)
         centre = deploy.base_centre(frame)
         edge, fly = deploy.side_rage(frame, side, centre)
+        army = self.army
         self.tap(scout, "dragons", farm=True, wait="tap")
-        for p in deploy.drop_points(side, 10, rng, frame):
+        for p in deploy.drop_points(side, army.dragons, rng, frame):
             self.tap(scout, "drop", farm=True, at=p, wait="")
             self.sleep(rng.uniform(0.12, 0.45))
         t_drop = self.clock()
@@ -1020,12 +1052,19 @@ class Session:
         # there (a second early: the spell takes ~1 s to land, then holds 18 s); the core's once they're through
         first = t_drop + min(8.0, max(1.0, fly - 1)) + rng.uniform(0, 1)
         second = first + rng.uniform(9, 12)
-        # Dev 12-09: the later ones on the centre were mostly wasted: on the Dragons' path past the first, short of it
-        later = deploy.path_spells(edge, centre)
-        rages = [(first, edge, 20), (second, later["rage2"], 20),
-                 (max(second + 6, t_drop + rng.uniform(24, 32)), later["rage3"], 20)]
-        # Poison where the Dragons fight: defending troops (CC, heroes) come out at them there
-        poison = t_drop + rng.uniform(17, 22)
+        # Dev 12-09: the later ones on the centre were mostly wasted: on the Dragons' path past the first, short of it.
+        # #140: every Rage the army holds (4 since Spell Factory 4), each further on and 9–12 s after the last
+        later = deploy.path_spells(edge, centre, army.rages)
+        rages = [(first, edge, 20)][:army.rages]
+        for i in range(2, army.rages + 1):
+            due = rages[-1][0] + rng.uniform(9, 12)
+            if i == 3:
+                due = max(rages[-1][0] + 6, t_drop + rng.uniform(24, 32))
+            rages.append((due, later[f"rage{i}"], 20))
+        # Poison where the Dragons fight: defending troops (CC, heroes) come out at them there; a second 8–12 s on
+        poisons = [t_drop + rng.uniform(17, 22)][:army.poisons]
+        while len(poisons) < army.poisons:
+            poisons.append(poisons[-1] + rng.uniform(8, 12))
         last_loot, last_change, ended = None, t_drop, "all"
         while True:
             s = self.look()
@@ -1051,8 +1090,8 @@ class Session:
                         continue
                     if now - due < 10:   # his card not seen this frame: again on the next look (dead: gone)
                         abilities.insert(0, (due, h))
-                if poison and now >= poison and "poison" in actions(s, farm=True):
-                    poison = 0
+                if poisons and now >= poisons[0] and "poison" in actions(s, farm=True):
+                    poisons.pop(0)
                     self.tap(s, "poison", farm=True, wait="tap")
                     x, y = later["poison"]
                     q = (x + round(rng.gauss(0, 20)), y + round(rng.gauss(0, 15)))

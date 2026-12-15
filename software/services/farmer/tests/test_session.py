@@ -186,7 +186,14 @@ class _Reader:
         return self.gold if key == "gold" else 1000
 
     def read_ratio(self, frame, box):
-        return (2, 4)
+        key = next((k for k, b in NUMBERS.items() if b == box), None)
+        c = self.phone.current()
+        if isinstance(c, Scout) and key in c.nums:   # My Army's counters where a test sets them
+            return c.nums[key]
+        return ARMY_FULL.get(key, (2, 4))
+
+
+ARMY_FULL = {"army_space": (200, 200), "spell_space": (7, 7)}   # TH8's camps and factories, full
 
 
 def test_a_session_zooms_collects_idles_and_logs_off(tpl, tmp_path):
@@ -504,14 +511,14 @@ def test_a_question_nobody_asked_is_cancelled(tpl, tmp_path):
 # --- raids ---
 
 SCOUT_ARMY = SCOUT_MARKS + ["slot_dragon", "slot_rage"]
-FARM_ARMY = PRE_ATTACK + ["army_dragons10", "army_rage3", "army_poison1", "troop_bin", "spell_bin"]
+FARM_ARMY = PRE_ATTACK + ["army_dragon", "army_rage", "army_poison", "troop_bin", "spell_bin"]
 TROOPS_DOWN = ["battle_damage", "battle_surrender", "slot_rage", "slot_poison"]
 STAR_IN = ["battle_damage", "scout_end", "slot_rage"]
 END_Q = ["confirm_okay", "confirm_cancel", "confirm_end"]   # "End Battle?"
 
 
 def raid_screens(army=FARM_ARMY, offers=((400_000, 300_000),), menu=(["battle_find", "ranked_signed"],)):
-    out = ["loading", VILLAGE, VILLAGE, *menu] + (army if isinstance(army[0], (list, Sticky)) else [army])
+    out = ["loading", VILLAGE, VILLAGE, *menu] + (army if isinstance(army[0], (list, Sticky, Scout)) else [army])
     gold = 300_000
     for i, (g, e) in enumerate(offers):
         gold -= 350
@@ -630,22 +637,65 @@ def test_no_free_hero_opens_select_equipment_and_the_raid_goes_without(tpl, tmp_
                (r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = 'army'")))
 
 
+def my_army(marks, troops, spells):
+    """My Army with its counters: (used, cap) each."""
+    return Scout(PRE_ATTACK + marks, army_space=troops, spell_space=spells)
+
+
+def army_events(s):
+    return [r[0] for r in s.store.db.execute("SELECT detail FROM events WHERE kind = 'army'")]
+
+
 def test_the_army_is_fixed_once_when_it_isn_t_the_farming_army(tpl, tmp_path):
-    army = [PRE_ATTACK + ["troop_bin", "spell_bin"],                             # Barch
+    army = [my_army(["troop_bin", "spell_bin"], (200, 200), (7, 7)),              # Barch, some spells
             ["confirm_okay", "confirm_cancel", "confirm_troops"],
-            PRE_ATTACK + ["spell_bin"],                                          # troops gone
+            my_army(["spell_bin"], (0, 200), (7, 7)),                            # troops gone
             Sticky(["train_label", "train_dragon"], 10), ["train_label"],        # 10 Dragons, the card greys
-            PRE_ATTACK + ["army_dragons10", "troop_bin", "spell_bin"],
+            my_army(["army_dragon", "troop_bin", "spell_bin"], (200, 200), (7, 7)),
             ["confirm_okay", "confirm_cancel", "confirm_spells"],
-            PRE_ATTACK + ["army_dragons10", "troop_bin"],
+            my_army(["army_dragon", "troop_bin"], (200, 200), (0, 7)),
             Sticky(["spell_label", "spell_rage"], 3), ["spell_label", "spell_poison"], ["spell_label"],
-            FARM_ARMY]
+            my_army(["army_dragon", "army_rage", "army_poison", "troop_bin", "spell_bin"], (200, 200), (7, 7))]
     phone = FakePhone(raid_screens(army=army))
     s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
     a = acts(s)
     assert hub.holds == [], a
     assert a.count(("train", "dragon")) == 10 and a.count(("spells", "rage")) == 3 and a.count(("spells", "poison")) == 1
     assert a.count(("confirm", "okay")) == 2 and ("army", "attack") in a and len(s.store.raids()) == 1
+    assert army_events(s) == ["farming army checked: 10 Dragons, 3 Rage, 1 Poison (200/200, 7/7)"]
+
+
+def test_new_space_is_filled_and_attacked_with(tpl, tmp_path):
+    # 12-15: Army Camps at 7 (200/220) and Spell Factory 4 (9/9, 4 Rage): "checked" every session on the x10 / x3
+    # marks, 10 Dragons and 3 Rages went down
+    farm = ["army_dragon", "army_rage", "army_poison", "troop_bin", "spell_bin"]
+    army = [my_army(farm, (200, 220), (7, 9)),
+            Sticky(["train_label", "train_dragon"], 1), ["train_label"],        # the 11th Dragon, the card greys
+            my_army(farm, (220, 220), (7, 9)),
+            Sticky(["spell_label", "spell_rage"], 1), ["spell_label"],           # the 4th Rage: full
+            my_army(farm, (220, 220), (9, 9))]
+    screens = raid_screens(army=army)
+    i = next(i for i, x in enumerate(screens) if isinstance(x, Sticky) and isinstance(x.screen, Scout))
+    screens[i] = Sticky(screens[i].screen, 13)           # a pinch, the slot, 11 drops
+    screens[i + 1] = Sticky(screens[i + 1].screen, 10)   # 4 Rages, a Poison: slot + drop
+    phone = FakePhone(screens)
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    a = acts(s)
+    assert hub.holds == [], a
+    assert ("army", "bin_troops") not in a and ("army", "bin_spells") not in a   # nothing foreign: topped up
+    assert a.count(("train", "dragon")) == 1 and a.count(("spells", "rage")) == 1 and ("spells", "poison") not in a
+    assert army_events(s) == ["farming army checked: 11 Dragons, 4 Rage, 1 Poison (220/220, 9/9)"]
+    assert a.count(("scout", "drop")) == 11
+    assert a.count(("battle", "rage")) == 4 and a.count(("battle", "poison")) == 1
+
+
+def test_an_army_that_won_t_fill_holds(tpl, tmp_path):
+    farm = ["army_dragon", "army_rage", "army_poison", "troop_bin", "spell_bin"]
+    army = [my_army(farm, (200, 220), (9, 9)), ["train_label"],   # the Dragon's card grey: nothing taps
+            my_army(farm, (200, 220), (9, 9))]
+    phone = FakePhone(raid_screens(army=army))
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    assert reason == sess.HOLD and hub.holds == ["unknown"] and s.store.raids() == []
 
 
 def test_dragons_left_in_the_bar_go_down_again_one_by_one(tpl, tmp_path):

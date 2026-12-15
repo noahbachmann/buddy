@@ -249,8 +249,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
                        "ranked_signed": "ranked_signed"},   # Ranked's card (#135)
     Kind.ARMY: {"close": "army_close", "attack": "army_attack",   # Attack! only when Find a Match opened it
                 "bin_troops": "troop_bin", "bin_spells": "spell_bin", "edit_troops": TROOPS_EDIT,
-                "edit_spells": SPELLS_EDIT, "dragons10": "army_dragons10", "rage3": "army_rage3",
-                "poison1": "army_poison1", "heroes": HERO_SLOT},
+                "edit_spells": SPELLS_EDIT, "has_dragon": "army_dragon", "has_rage": "army_rage",
+                "has_poison": "army_poison", "heroes": HERO_SLOT},
     Kind.HERO_PICK: {"close": PICK_CLOSE, **{f"pick{i}": f"pick{i}" for i in range(len(HERO_TICKS))}},   # derived
     Kind.EQUIP_PICK: {"close": PICK_CLOSE},
     Kind.CONFIRM: {"okay": "confirm_okay", "cancel": "confirm_cancel", "yes": "confirm_yes", "no": "confirm_no",
@@ -298,7 +298,7 @@ SPEND |= {(Kind.BUILDER_MENU, "book"), (Kind.RESEARCHING, "book"), (Kind.FINISH_
           (Kind.FINISH_ITEM, "use_hero")}
 # Gems in or out: refused unless the caller passes `gems=True` (a reward sold, Dev 2026-12-03)
 GEMS = {(Kind.STORAGE_FULL, "sell")}
-LOOKS = {"ranked_signed", "selected", "gift", "on_offers", "tab", "tab2", "village", "dragons10", "rage3", "poison1", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
+LOOKS = {"ranked_signed", "selected", "gift", "on_offers", "tab", "tab2", "village", "has_dragon", "has_rage", "has_poison", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
            Kind.SEASON: SCROLL_SEASON, Kind.JOURNEY: SCROLL_JOURNEY}
