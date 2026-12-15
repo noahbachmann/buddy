@@ -396,10 +396,12 @@ MARKS["cart_title"] = Mark(Box(1010, 698, 264, 42), search=Box(300, 560, 1700, 3
 MARKS["cart_collect"] = Mark(Box(1086, 876, 124, 34), search=Box(300, 700, 1700, 340))
 # The Treasury (#105, walked 2026-12-03): the Clan Castle (wherever the layout puts it: the whole playfield) → its
 # bar's Treasury → the window: three bars (gold, elixir, dark), Collect → "Collect resources?" Okay → back on the bar.
-# `cc`: the level-4 castle's roof and upper walls, no clan (Dev left it 2026-12-10: the clan's badge and name sat on
-# the castle and the cuts of them kept failing, every visit missed it 12-09 13:25 → 12-10). 1.00 on the castle,
-# 0.78 on it with the old badge, ≤ 0.75 on 220 saved frames (the top ones the badged castle itself)
-MARKS["cc"] = Mark(Box(1148, 608, 80, 68), search=Box(200, 60, 1600, 880), threshold=0.82)
+# `cc`: the castle's crenellated ring and walls, no tip (a badge hangs there), no clan (Dev left it 12-10). The
+# village's zoom differs per visit by up to 7.5 %: the 12-10 cut scored 0.71–0.80 on the castle in plain view, 7 of 9
+# visits missed it. Cut 12-15 from a mid-zoom frame, matched at ±5 %: ≥ 0.84 on all 8 missed visits (badge or not),
+# ≤ 0.72 on every other village frame (enemy castles in the scout view 0.80–0.83: never looked for there)
+MARKS["cc"] = Mark(Box(1134, 668, 82, 74), search=Box(200, 60, 1600, 880), threshold=0.80,
+                   scales=(0.95, 0.975, 1.0, 1.025, 1.05))
 # the castle with an empty Treasury: bare roof, no badge (cc scored 0.70 on it, 12-04)
 MARKS["cc_empty"] = Mark(Box(608, 754, 84, 108), search=Box(200, 60, 1600, 880))
 # My Army's "Select Hero" popup (2026-12-09). It hangs off the first hero's card, whose width follows the Hero

@@ -303,6 +303,11 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   change, so **Dev left the clan 2026-12-10** (the castle's bar keeps its Treasury without one; Clan, Sleep beside
   it). `cc` is now the bare level-4 castle's roof and upper walls (1.00, 0.78 with the old badge, ≤ 0.75 elsewhere;
   threshold 0.82). Joining a clan again puts a badge on it: a new cut. Its look with the Treasury emptied: ⚠️ unseen.
+  That cut missed 7 of 9 visits to 12-15 (0.71–0.80, castle in plain view): **the village's zoom differs per visit
+  by up to 7.5 %** (the pinch), and a few-dozen-px cut falls fast off its scale. 12-15: `cc` is the crenellated ring
+  and walls without the tip (where a badge hangs), cut from a mid-zoom frame and matched at 0.95–1.05 (`scales`):
+  ≥ 0.84 on all 8 missed frames, ≤ 0.72 on other village frames; threshold 0.80. An enemy castle in the scout view
+  scores 0.80–0.83: harmless, `cc` is only looked for on the village.
 - Collectors' bubbles stay up while their storage is full (12-03: pink ones over every collector at 4.7M elixir; the
   elixir template scored 0.65 on them). The drills' dark ones need their own template (`bubble_dark`).
 - Raided (2026-12-02 21:24): a game start while the village is under attack shows the attack live, then its
