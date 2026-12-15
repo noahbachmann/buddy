@@ -96,7 +96,9 @@ class Day:
         """The next session to a builder's or the lab's finish during this break (#117); True if it moved."""
         if self.finishes is None:
             return False
-        got = align(p, now, self.finishes(), f"{self._secret().hex()}{self.cfg.seed}")
+        # a set seed alone, like `day_seed` (the tests' seed 7 drew differently with each run's fresh secret)
+        key = str(self.cfg.seed) if self.cfg.seed else self._secret().hex()
+        got = align(p, now, self.finishes(), key)
         if got is None:
             return False
         s, name, how = got
