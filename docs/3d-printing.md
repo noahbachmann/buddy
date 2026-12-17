@@ -102,9 +102,10 @@ Round holes, PETG at 0.20 mm (fit test, log #3), gap per side:
 | TR8 nut, per flank (standing, 0.12 mm) | ? | 0.10 (thread test, log #7) |
 | D-bore on a 5 mm motor shaft (0.12 mm) | 0.10 | 0.125 ⚠️ (0.15 very slightly loose) |
 
-MG90S single-arm horn pressed into a pocket (PETG): the pocket **21 long × 6.5 wide** at the hub, 4 at the tip, 1.8 deep,
-no extra gap (20 × 7.5 was 1 too short and 1 too wide, Dev 2026-12-08; 6 wide was Dev's first number, 6.5 his correction). One `horn2d()` in `parts/dispenser/src/lib.scad`.
-Still a touch too narrow and too short (Dev 2026-12-17): `0b-horn-test.stl` grows it w/l = 0.2/0.2, 0.2/0.4, 0.4/0.6 (per side across / per end along); result ⚠️ open.
+MG90S single-arm horn pressed into a pocket (PETG, 0.12 mm, pocket on the bed): the pocket **21.8 long × 6.9 wide** at
+the hub, 4.4 at the tip, 1.8 deep, no extra gap. History: 20 × 7.5 was 1 too short and 1 too wide, 21 × 6.5 a touch
+small (Dev 2026-12-08 → 12-17); the horn test grew 21 × 6.5 by w/l = 0.2/0.2, 0.2/0.4, 0.4/0.6 (per side across / per
+end along) and 0.2/0.4 fit (Dev 2026-12-17). One `horn2d()` in `parts/dispenser/src/lib.scad`.
 
 M3 machine screw straight into PETG (no insert, no nut), vertical pilot hole, 0.20 mm: **Ø2.7** (pilot test 2.6…3.0,
 `parts/dispenser/README.md`, Dev 2026-11-25). Ø2.5 is too tight by hand (prints ~2.4 = the screw's core).

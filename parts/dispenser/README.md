@@ -257,7 +257,7 @@ pile stays in its pocket: the tray slides out under it and back.
   cards' y range is above a full pile going in.
 - **Servo:** MG90S inside the box behind the cards, shaft to the left on the stop's axis, body hanging down
   (x 11.5…39.7, y −31…−19, z 111.74…134.49: box and gear boss, from Dev's model `ws90mgs_real.stl`, 2026-12-07). Its tabs rest against two arms from the back wall (case, x 15.9…18.9,
-  M2 pilots at z 109.37 / 136.87). The horn's arm sits in a pocket in the stop's hub (pointing up, 21 × 6.5, 1.8 deep: Dev's print 2026-12-08), pressed in; no
+  M2 pilots at z 109.37 / 136.87). The horn's arm sits in a pocket in the stop's hub (pointing up, 21.8 × 6.9, 1.8 deep: Dev's horn test 2026-12-17), pressed in; no
   centre screw: the left wall, 2 off the stop, keeps it on the spline ⚠️ (the horn's height: check).
 - **Posts** (#133, in the garage): 2 posts on the floor at the held pile's left edge (x −68.5…−65.5, 0.5 off the
   pile; y −125.4 and −70.9, 3 wide), 2.5 over the tray top, through the tray's left slots. The tray's friction drags
@@ -477,7 +477,6 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `border-pin.scad` | Pin with a head, 11×: holds the borders through the case's screw holes (9) and the lift's home switch (2) | head down |
 | `fit-test.scad` | Fit test for the printed joints: peg holes (vertical, horizontal), steel pin holes | as in the file |
 | `pilot-test.scad` | Pilot test: M3 pilot holes 2.6…3.0 in a 6 mm wall, as in the roller plates' feet | as in the file |
-| `horn-test-{a,b,c}.scad` | Horn pocket test: the MG90S horn's pocket grown w/l = 0.2/0.2, 0.2/0.4, 0.4/0.6 (per side across / per end along, engraved in tenths), 4 thick as the lever | as placed: pocket down |
 | `make_model.py` | `hand-dispenser.stl`: every placed piece of `assembly.scad` (case, roller, pusher, lift, lift motor under the floor, cables, hold) | – |
 | `ref/` | Box, lift and 4023 as cut out of Dev's Onshape model once (frozen: the model itself is no longer in the repo) | – |
 | `sled.scad` | Sled for the SKR Pico: standoffs, DC socket cradle, tie slots, finger tab ("Cables") | plate down, no supports |
@@ -658,7 +657,6 @@ another job at the same layer height (other infill or brim, or parts that change
 | Plate | Parts | Filament | Settings (rest: Bambu's preset) |
 |---|---|---|---|
 | `0-tests.stl` | fit test + 2 test pins ("Printed joints"), pilot test ("Pilot test"): after a printer or filament change. The thread test is `stl/thread-test.stl` (0.12 mm) | PETG | 0.20 mm, 4 walls, 15 %, no supports |
-| `0b-horn-test.stl` | 3 horn pockets grown w/l = 0.2/0.2, 0.2/0.4, 0.4/0.6 (per side across / per end along, engraved 2/2, 2/4, 4/6): press the horn's flat side into each; the snuggest that goes fully in by hand sets the pocket for the stop, the levers and the playfield's foot and rocker | PETG | 0.12 mm, 4 walls, 15 %, no supports |
 | `1-petg-fine.stl` | drive drum, idler drum, motor gear, left gate, pusher nut, lift nut, hold lever | PETG | 0.12 mm, 4 walls, 15 %, no supports, **brim: outer only** (the drums stand 107 mm on Ø15–18) |
 | `1b-couplings.stl` | 2 plug couplings (lift, pusher) | PETG | 0.12 mm, 4 walls, **100 % infill**, no supports |
 | `2-petg.stl` | roller frame, back plate | PETG | 0.20 mm, 4 walls, 15 %, no supports, **brim** (the back plate stands on its 6 mm edge) |
@@ -939,7 +937,7 @@ sleeved card needs to slide on PETG. The slit's relief (#99) only lowers the dra
   z ~234, 47 over the box top. Cables: the servo's slot passes a JR plug on edge (~7.6 × 3.5, not measured) and its
   lead is taken as ~250 mm (extensions in the BOM).
 - Tray servo (#124): the MG90S's full range covers ±57° (any servo's does, but its end pulse widths are calibrated, not
-  read from a data sheet); the horn presses into the lever's 21 × 6.5 pocket (as the stop's; 20 × 7.5 didn't fit, 2026-12-08); the lever's 0.5 gap under
+  read from a data sheet); the horn presses into the lever's 21.8 × 6.9 pocket (as the stop's; horn test 2026-12-17); the lever's 0.5 gap under
   the floor keeps the horn on the spline under the pin's push; the 13 mm bridge over the ring's body hole prints flat
   enough for the tabs to sit on it.
 

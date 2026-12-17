@@ -1095,11 +1095,11 @@ module stop(a = 0) translate([0, stop_axis[0], stop_axis[1]]) rotate([a * stop_o
       translate([stop_strut[0], bz + 1]) square([stop_strut[1] - stop_strut[0], za - (bz + 1)]);
       translate([stop_strut[0], za - 3.5]) square([ya - stop_strut[0], 7]);
       translate([ya, za]) circle(d = stop_hub[0]);
-      hull() { translate([ya, za]) circle(d = stop_hub[0] - 1); translate([ya, za + horn_arm]) circle(d = 8); }   // under the hub, 0.5 wider
+      hull() { translate([ya, za]) circle(d = stop_hub[0] - 1); translate([ya, za + stop_arm_end - 4]) circle(d = 8); }   // under the hub, 0.5 wider
     }
     // hub right of the plate (towards the servo), up over the horn's arm
     translate([stop_x[1] - eps, 0, 0]) rotate([90, 0, 90]) linear_extrude(stop_hub[1] + eps)
-      hull() { translate([ya, za]) circle(d = stop_hub[0] - 2); translate([ya, za + horn_arm]) circle(d = 7); }
+      hull() { translate([ya, za]) circle(d = stop_hub[0] - 2); translate([ya, za + stop_arm_end - 3.6]) circle(d = 7); }
   }
   // horn: its arm in a pocket in the hub's face (pointing up, out of the cards' way), pressed in. No centre screw: the left wall,
   // 2 off the stop, keeps it on the spline ⚠️ measure the horn
@@ -1112,21 +1112,6 @@ module stop(a = 0) translate([0, stop_axis[0], stop_axis[1]]) rotate([a * stop_o
 }
 // Horn pocket outline: shaft at the origin, arm along +x; l = the arm cut shorter (shaft .. tip circle's centre)
 module horn2d(l = horn_arm) hull() { circle(d = horn_hub); translate([l, 0]) circle(d = horn_tip); }
-// Horn test (plate 0b): one lever-like block, the horn pocket grown by w per side across and by l at each end along
-// the arm, pocket on the bed as the lever prints. Engraved on top in tenths: "w/l".
-module horn_test(w, l) {
-  t = lev_t;
-  difference() {
-    linear_extrude(t) translate([-horn_hub / 2 - 3, -horn_hub / 2 - 3]) square([horn_l + 6, horn_hub + 6]);
-    translate([0, 0, -eps]) linear_extrude(horn_depth + eps) hull() {
-      translate([-(l - w), 0]) circle(d = horn_hub + 2 * w);
-      translate([horn_arm + l - w, 0]) circle(d = horn_tip + 2 * w);
-    }
-    translate([0, 0, -1]) cylinder(d = 2.5, h = t + 2);
-    translate([horn_arm / 2 + 1, 0, t - 0.6]) linear_extrude(1)
-      text(str(round(w * 10), "/", round(l * 10)), size = 4, halign = "center", valign = "center");
-  }
-}
 // Lever, local: shaft at the origin, arm along -Y, z 0 = its underside (the horn's face). The horn's long arm presses
 // into a pocket in the underside; no centre screw: the floor, lev_gap over the arm, keeps it on the spline (as the
 // stop's) ⚠️ measure the horn. The pin stands on the arm's end. PETG, prints as placed (pocket on the bed).
@@ -1251,3 +1236,4 @@ module hold_case_cuts() {
   box(servo_slot_x, [back_wall - servo_slot_d, back_out + 1], servo_slot_z);
 }
 module hold_case_add() for (z = arm_zs) box(arm_x, arm_y, z);
+assert(stop_arm_end - 0.1 - (horn_arm + horn_tip / 2) >= 1.2, "stop hub: wall round the horn's tip under 1.2");
