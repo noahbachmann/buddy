@@ -285,6 +285,8 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   other card costs gems or CHF. The tab row is centred: 12-14 a 7th tab (keys and hammer) on its left moved every
   tab 80 px right and the shop read unknown (a hold): `shop_tab`/`shop_tab2` are looked for along the whole row, the
   Offers tap follows whichever matched (`target`'s `offers`).
+  12-17 (walked): the Shop button read "Free!" (gold and a gem, a red 1) with no Free Gift anywhere: the Offers row
+  ends at the Builder Base Builder, nothing free under Gems or Cosmetics. The sign alone is no gift: "none free" is right.
 - The Treasury (walked 2026-12-03): the Clan Castle's bar (Info, Upgrade, a Hammer item's Upgrade, Slices, Clan,
   Treasury, Guard) → window: a bar per resource ("Gold: 847 629/2 000 000", the text over the bar: its bottom rows
   are clear) and Collect → "Collect resources? … transfer all resources" (Cancel / Okay) → back on the bar. Collect
@@ -417,6 +419,10 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   troops) scrolled sideways: not used. Lab 6 at TH8: Dragon 3 (its cap at TH8), Rage 5, Poison 2. A level's
   `LaboratoryLevel` is the lab it needs: research is capped by the lab built now, not the TH's top lab (12-07, TH9 at
   lab 6: Poison 2 and Dragon 3 are maxed until lab 7).
+  A research step whose row has no template (`lab.row_known`) is skipped without a menu and costs none of the round's
+  `MAX_RESEARCH` tries (12-16 16:29 → 12-17 the lab sat idle: Barbarian, Archer, Giant had none and used all three).
+  12-17: every TH9 lab row cut (`shots/lab1`, `lab2`, `lab5`); Witch and Lava Hound wait for their unlock (Dark
+  Barracks 5, 6): a new row → `--cmd template row_<name>` as above.
 - A building's footprint needs ~85 px of plain grass at full zoom-out; a one-tile window found the gaps between
   buildings inside the walls first (TH8's tray Barracks never fitted).
 - The phone is shared and can be touched (12-01 13:04: Home, then another app from the dock, no ssh session): the
