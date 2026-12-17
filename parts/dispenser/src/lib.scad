@@ -1112,6 +1112,18 @@ module stop(a = 0) translate([0, stop_axis[0], stop_axis[1]]) rotate([a * stop_o
 }
 // Horn pocket outline: shaft at the origin, arm along +x; l = the arm cut shorter (shaft .. tip circle's centre)
 module horn2d(l = horn_arm) hull() { circle(d = horn_hub); translate([l, 0]) circle(d = horn_tip); }
+// Horn test (plate 0b): one lever-like block, the horn pocket grown by `grow` per side (width +2 × grow, length too),
+// pocket on the bed as the lever prints. The grow is engraved on top in tenths ("1" = +0.1).
+module horn_test(grow) {
+  t = lev_t;
+  difference() {
+    linear_extrude(t) translate([-horn_hub / 2 - 3, -horn_hub / 2 - 3]) square([horn_l + 6, horn_hub + 6]);
+    translate([0, 0, -eps]) linear_extrude(horn_depth + eps) offset(r = grow) horn2d();
+    translate([0, 0, -1]) cylinder(d = 2.5, h = t + 2);
+    translate([horn_arm / 2 + 1, 0, t - 0.6]) linear_extrude(1)
+      text(str(round(grow * 10)), size = 5, halign = "center", valign = "center");
+  }
+}
 // Lever, local: shaft at the origin, arm along -Y, z 0 = its underside (the horn's face). The horn's long arm presses
 // into a pocket in the underside; no centre screw: the floor, lev_gap over the arm, keeps it on the spline (as the
 // stop's) ⚠️ measure the horn. The pin stands on the arm's end. PETG, prints as placed (pocket on the bed).

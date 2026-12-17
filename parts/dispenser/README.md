@@ -477,6 +477,7 @@ STLs and `parts/cad render dispenser` for the sheets (`parts/CLAUDE.md`).
 | `border-pin.scad` | Pin with a head, 11×: holds the borders through the case's screw holes (9) and the lift's home switch (2) | head down |
 | `fit-test.scad` | Fit test for the printed joints: peg holes (vertical, horizontal), steel pin holes | as in the file |
 | `pilot-test.scad` | Pilot test: M3 pilot holes 2.6…3.0 in a 6 mm wall, as in the roller plates' feet | as in the file |
+| `horn-test-{1,2,4}.scad` | Horn pocket test: the MG90S horn's pocket grown +0.1 / +0.2 / +0.4 per side (engraved 1, 2, 4), 4 thick as the lever | as placed: pocket down |
 | `make_model.py` | `hand-dispenser.stl`: every placed piece of `assembly.scad` (case, roller, pusher, lift, lift motor under the floor, cables, hold) | – |
 | `ref/` | Box, lift and 4023 as cut out of Dev's Onshape model once (frozen: the model itself is no longer in the repo) | – |
 | `sled.scad` | Sled for the SKR Pico: standoffs, DC socket cradle, tie slots, finger tab ("Cables") | plate down, no supports |
@@ -657,6 +658,7 @@ another job at the same layer height (other infill or brim, or parts that change
 | Plate | Parts | Filament | Settings (rest: Bambu's preset) |
 |---|---|---|---|
 | `0-tests.stl` | fit test + 2 test pins ("Printed joints"), pilot test ("Pilot test"): after a printer or filament change. The thread test is `stl/thread-test.stl` (0.12 mm) | PETG | 0.20 mm, 4 walls, 15 %, no supports |
+| `0b-horn-test.stl` | 3 horn pockets grown +0.1 / +0.2 / +0.4 per side (engraved 1, 2, 4): press the horn's flat side into each; the snuggest that goes fully in by hand sets the pocket for the stop, the levers and the playfield's foot and rocker | PETG | 0.12 mm, 4 walls, 15 %, no supports |
 | `1-petg-fine.stl` | drive drum, idler drum, motor gear, left gate, pusher nut, lift nut, hold lever | PETG | 0.12 mm, 4 walls, 15 %, no supports, **brim: outer only** (the drums stand 107 mm on Ø15–18) |
 | `1b-couplings.stl` | 2 plug couplings (lift, pusher) | PETG | 0.12 mm, 4 walls, **100 % infill**, no supports |
 | `2-petg.stl` | roller frame, back plate | PETG | 0.20 mm, 4 walls, 15 %, no supports, **brim** (the back plate stands on its 6 mm edge) |
