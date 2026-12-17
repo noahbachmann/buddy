@@ -1112,16 +1112,19 @@ module stop(a = 0) translate([0, stop_axis[0], stop_axis[1]]) rotate([a * stop_o
 }
 // Horn pocket outline: shaft at the origin, arm along +x; l = the arm cut shorter (shaft .. tip circle's centre)
 module horn2d(l = horn_arm) hull() { circle(d = horn_hub); translate([l, 0]) circle(d = horn_tip); }
-// Horn test (plate 0b): one lever-like block, the horn pocket grown by `grow` per side (width +2 × grow, length too),
-// pocket on the bed as the lever prints. The grow is engraved on top in tenths ("1" = +0.1).
-module horn_test(grow) {
+// Horn test (plate 0b): one lever-like block, the horn pocket grown by w per side across and by l at each end along
+// the arm, pocket on the bed as the lever prints. Engraved on top in tenths: "w/l".
+module horn_test(w, l) {
   t = lev_t;
   difference() {
     linear_extrude(t) translate([-horn_hub / 2 - 3, -horn_hub / 2 - 3]) square([horn_l + 6, horn_hub + 6]);
-    translate([0, 0, -eps]) linear_extrude(horn_depth + eps) offset(r = grow) horn2d();
+    translate([0, 0, -eps]) linear_extrude(horn_depth + eps) hull() {
+      translate([-(l - w), 0]) circle(d = horn_hub + 2 * w);
+      translate([horn_arm + l - w, 0]) circle(d = horn_tip + 2 * w);
+    }
     translate([0, 0, -1]) cylinder(d = 2.5, h = t + 2);
     translate([horn_arm / 2 + 1, 0, t - 0.6]) linear_extrude(1)
-      text(str(round(grow * 10)), size = 5, halign = "center", valign = "center");
+      text(str(round(w * 10), "/", round(l * 10)), size = 4, halign = "center", valign = "center");
   }
 }
 // Lever, local: shaft at the origin, arm along -Y, z 0 = its underside (the horn's face). The horn's long arm presses
