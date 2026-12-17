@@ -50,9 +50,11 @@ FARM_TROOPS = ["Dragon"]
 FARM_SPELLS = ["Rage", "Poison"]
 TH_LAB_PCT = 90   # research done (`progress()`'s lab) before the next Town Hall (Dev, 2026-12-06)
 ON_TIME = ("Laboratory", "Hero Hall", "Town Hall")   # rule 1 with the heroes: never moved by the timing rule
-# walls past this level wait until every building is built and at the TH's top (Dev, 2026-12-08: dear walls ate the
-# loot the cheap new pieces and levels needed early in a TH)
+# walls past this level wait for the TH's early work (`_walls_wait`; Dev, 2026-12-08: dear walls ate the loot the cheap
+# new pieces and levels needed early in a TH; 12-17: not for every building at its top, only the early work)
 WALL_FREE_TOP = 10
+# at the TH's top before walls go past `WALL_FREE_TOP` (Dev 12-17: the Laboratory, the Hero Hall, the army)
+WALLS_AFTER = ["Laboratory", "Hero Hall"] + PRIORITY + ["Barracks", "Dark Barracks"]
 
 
 @dataclass(frozen=True)
@@ -277,7 +279,7 @@ def plan(inv: Inventory, gd: GameData, have: dict[str, int], builders_free: int,
     # walls from what the found steps leave (instant: one free builder now is enough), lowest pieces first, from the
     # resource with more left, never into the research the free lab waits for; past `WALL_FREE_TOP` only once the
     # buildings are done (Dev 12-08)
-    p.walls_wait = _behind(inv, gd)
+    p.walls_wait = _walls_wait(inv, gd)
     if builders_free > 0:
         def excess(r: str) -> int:
             return avail[r] - (lab_wait.cost if lab_wait is not None and lab_wait.resource == r else 0)
@@ -319,14 +321,38 @@ def th_waits(inv: Inventory, gd: GameData) -> list[str]:
     return out
 
 
+def _walls_wait(inv: Inventory, gd: GameData) -> list[str]:
+    """What walls past `WALL_FREE_TOP` wait for (Dev 12-17): every building of the TH built, each at least at the
+    last TH's top (a new piece starts at 1), the Laboratory, the Hero Hall and the army buildings (`WALLS_AFTER`) at
+    this TH's top. Traps and the rest's levels above the last TH's top don't hold them; a running upgrade counts as
+    done."""
+    out = []
+    for it in _buildings(gd, inv.th):
+        missing = gd.count(it.name, inv.th) - inv.count(it.kind, it.name)
+        steps = _steps(inv, gd, "building", it.name, 0)
+        if it.name in WALLS_AFTER:
+            ups, why = len(steps), "levels"
+        else:
+            base = gd.max_level(it, inv.th - 1)
+            ups, why = sum(1 for s in steps if s.to <= base), f"below TH{inv.th - 1}'s top"
+        parts = ([f"{missing} to build"] if missing > 0 else []) + ([f"{ups} {why}"] if ups else [])
+        if parts:
+            out.append(f"{it.name} ({', '.join(parts)})")
+    return out
+
+
+def _buildings(gd: GameData, th: int) -> list[Item]:
+    """The TH's buildings (the Laboratory and the Hero Hall among them; not the Town Hall, walls or huts)."""
+    return [it for it in gd.items.values()
+            if not (it.deprecated or it.calendar or it.kind != "building" or it.name in ("Town Hall", "Wall")
+                    or it.name in NOT_PLACED or gd.max_level(it, th) <= 0)]
+
+
 def _behind(inv: Inventory, gd: GameData) -> list[str]:
     """Buildings not yet at the TH's count and top level (traps and walls aside; the Laboratory and the Hero Hall
     are buildings). A running upgrade counts as done: it ends on its own."""
     out = []
-    for it in gd.items.values():
-        if (it.deprecated or it.calendar or it.kind != "building" or it.name in ("Town Hall", "Wall")
-                or it.name in NOT_PLACED or gd.max_level(it, inv.th) <= 0):
-            continue
+    for it in _buildings(gd, inv.th):
         missing = gd.count(it.name, inv.th) - inv.count(it.kind, it.name)
         ups = len(_steps(inv, gd, "building", it.name, 0))
         if missing > 0 or ups:
