@@ -46,7 +46,8 @@ from .questions import Question
 from .treasury import Treasury
 
 MAX_STEPS = 8             # builder steps tried in one round (started or skipped)
-MAX_RESEARCH = 3          # lab steps tried in one round (one starts; skipped ones make way for the next)
+MAX_RESEARCH = 3          # lab steps tried in one round (one starts; skipped ones make way for the next; a row
+                          # without a template costs no tap and never counts: 12-16 → 12-17 three of them idled the lab)
 MAX_WALL_LEVELS = 8       # wall levels raised per round
 MAX_PASSES = 3            # spend, collect the Treasury, spend again (Dev 2026-12-09)
 MAX_NEW = 60              # new walls placed in one round (50 at TH7 → 8)
@@ -256,10 +257,15 @@ class Upgrades:
     def _research(self, inv: Inventory) -> bool:
         """The lab's step (the plan has one only while the HUD reads the lab free); True if a menu was opened."""
         moved = False
-        for _ in range(MAX_RESEARCH):
+        tries = 0
+        while tries < MAX_RESEARCH:
             p = self._plan(inv)
             if p is None or p.lab is None or not self._pays(p.lab):
                 break
+            if not lab.row_known(self.s, p.lab.item):   # skipped into `_skip`: the plan moves on
+                builder.skipped(self.s, p.lab, self._skip, None, "no row template")
+                continue
+            tries += 1
             moved = True
             got = lab.start(self.s, p.lab, self._skip, self.pace)
             if got == builder.STARTED:

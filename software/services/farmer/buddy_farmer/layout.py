@@ -284,7 +284,8 @@ MARKS["finish_building"] = Mark(Box(1210, 680, 56, 64), threshold=0.9)
 MARKS["finish_hero"] = Mark(Box(1210, 680, 56, 64), threshold=0.9)
 # A spell's row reads "<name> Spell" ("Rage Spell"); the game data says "Rage" (`lab.row_name`)
 LAB_ROWS = ["Barbarian", "Archer", "Giant", "Goblin", "Wall Breaker", "Balloon", "Wizard", "Healer", "Dragon",
-            "Baby Dragon", "Minion", "Hog Rider", "Valkyrie", "Lightning Spell", "Healing Spell", "Rage Spell",
+            "PEKKA", "Baby Dragon", "Minion", "Hog Rider", "Valkyrie", "Golem", "Witch", "Lava Hound",
+            "Lightning Spell", "Healing Spell", "Rage Spell",
             "Jump Spell", "Freeze Spell", "Poison Spell", "Earthquake Spell", "Haste Spell"]
 for _n in LAB_ROWS:
     MARKS[row_mark(_n)] = Mark(Box(1712, 400, 120, 36), search=ROW_SEARCH, margin=14, threshold=0.85, column=True)

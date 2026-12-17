@@ -20,15 +20,21 @@ def row_name(item: Item) -> str:
     return f"{item.name} Spell" if item.kind == "spell" else item.name
 
 
+def row_known(s, item: Item) -> bool:
+    """Its row has a mark and a cut template: a row without one is never looked for (no tap spent)."""
+    row = row_mark(row_name(item))
+    return row in MARKS and row in s.tpl.known()
+
+
 def start(s, step: Step, skip: set[str], pace: Pace | None = None) -> str:
     """STARTED (the lab counter went to 0), SKIPPED (the item joins `skip`) or STOP (lab busy, unread or unsure).
     A research window is always its item's next level: its time teaches `pace` (the lab's)."""
     from .session import HOLD, End
     if s.lab_free() != 1:
         return builder.STOP
-    row = row_mark(row_name(step.item))
-    if row not in MARKS or row not in s.tpl.known():
+    if not row_known(s, step.item):
         return builder.skipped(s, step, skip, None, "no row template")
+    row = row_mark(row_name(step.item))
     if builder.in_village(s) is None:   # not the item's fault: the round ends, it stays planned
         return builder.STOP
     got = builder.open_row(s, lambda m: _row(s, row), lab=True)

@@ -10,7 +10,7 @@ from test_gamedata import gd  # noqa: F401  (fixture: the synthetic game data)
 from test_planner import village
 from test_session import VILLAGE, Clock, FakeHub
 
-from buddy_farmer import pieces
+from buddy_farmer import lab, pieces
 from buddy_farmer import session as sess
 from buddy_farmer.human import Human
 from buddy_farmer.layout import (FILTER_BUTTON, FILTERS, GHOST_BELOW, GHOST_ZOOM, MARKS, NEW_COIN, NEW_PRICE, NUMBERS,
@@ -891,6 +891,17 @@ def test_anything_but_the_running_research_after_confirm_holds(tpl, tmp_path, gd
                            screens={**LAB_SCREENS, "question": ["confirm_yes", "confirm_no"]},
                            edges={**LAB_EDGES, ("rwindow", "confirm"): "question"})
     assert reason == sess.HOLD and phone.trail[-1] == ("rwindow", "confirm")
+
+
+def test_a_row_without_a_template_costs_no_try(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
+    # 12-16 → 12-17: Barbarian, Archer, Giant had no template, used up MAX_RESEARCH, the lab sat idle a day
+    monkeypatch.setattr("buddy_farmer.upgrades.MAX_RESEARCH", 1)
+    known = lab.row_known
+    monkeypatch.setattr("buddy_farmer.lab.row_known", lambda s, item: item.name != "Rage" and known(s, item))
+    s, phone, _ = run(tpl, tmp_path, gd, {**BARBARIAN, 26000002: [(1, 1)]}, lab=1,   # Rage first: a farming spell
+                      screens=LAB_SCREENS, edges=LAB_EDGES, effects={("rwindow", "confirm"): _researched})
+    assert events(s, "upgrade_skip") == ["Rage: no row template"]
+    assert [e.split(",")[0] for e in events(s, "research")] == ["Barbarian → 2"]
 
 
 class LayoutAt:
