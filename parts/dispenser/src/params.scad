@@ -183,16 +183,10 @@ m44_boss   = [22, 2];
 m44_shaft  = [5, 24];        // from the face
 m44_holes  = 31;
 nut_d      = 11;             // TR8 nut: body, length incl. flange, flange, screw circle
-nut_len    = 15;             // lift nut (its weight sits on the tab, it can't rock)
-pu_nut_len = 25;             // pusher nut: the carriage hangs on it alone, so it rocks on it. Threaded all 25 it rocked by
-                             // the thread's radial gap (nut_flank / sin 15°: 0.39 per side; 15 long leaned 3.0 of 3.06
-                             // clearance, bench 2026-12-04) but bound (Dev 2026-12-14: pitch error adds up over 25, 15
-                             // turned fine). So: thread in the middle, plain bores at both ends set the rock (pu_bush)
-pu_bush    = [6, 0.15];      // pusher nut's guide bores at each end: length, gap per side on the screw's crests (Ø8).
-                             // Vertical hole: fit_slip (0.1) + 0.05, it turns and slides the whole stroke
-pu_flank   = 0.15;           // pusher nut's thread per flank: 0.10 (nut_flank) printed too tight on the 25 nut (Dev
-                             // 2026-12-14); the bores hold the lean now, so the thread may be loose (thread test ring 2)
-                             // At the stroke's end its left end stays 9.5 inside the left wall
+nut_len    = 15;             // both nuts. Pusher's: the carriage hangs on it and rocks by the thread's radial gap
+                             // (nut_flank / sin 15°: 0.39 per side): 3.0 at the plate's lower edge of 3.06 clearance.
+                             // Tried 2026-12-05 → 12-18: 25 long (bound at 0.10; at 0.15 with Ø8.3 guide bores at the
+                             // ends it stopped ≥ 12 mm short of the screw's far end, Dev): the 15 turns along it all
 nut_flange = [22, 3.5];
 nut_pcd    = 16;
 nut_starts = 4;              // TR8x8: pitch 2, 4 starts = 8 per turn
@@ -215,7 +209,7 @@ shaft_tip  = m44_face - m44_shaft[1];
 coup_x     = [shaft_tip - plug_cpl[1] / 2, shaft_tip + plug_cpl[1] / 2];
 bar_h      = 10;
 tab_t      = thin;           // nut tabs (pusher and lift); pushing / the lift's weight press the flange onto them
-nut_x      = [coup_x[0] - 1.5 - pu_nut_len, coup_x[0] - 1.5];   // at home; flange on the right
+nut_x      = [coup_x[0] - 1.5 - nut_len, coup_x[0] - 1.5];   // at home; flange on the right
 tab_x      = [nut_x[1] - nut_flange[1] - tab_t, nut_x[1] - nut_flange[1]];
 bar_x      = [tab_x[0], push_home + push_t];
 lead_len   = 200;            // both screws: stock length, not cut (Dev can't cut metal), end in the coupling at the shaft tip

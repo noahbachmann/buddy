@@ -5,7 +5,7 @@
 Exports the placed pieces from assembly.scad, intersects the carriage and its nut (9 positions) with everything fixed
 (case with the border inserts, lift at push height, roller, motor, screw, a full pile (pile_max) on the lift), and the lift with
 its nut (lowest, 2 between, push height) and the pile with the box, the wall extension, motors, couplings, screw and
-the carriage at home. The carriage at home also leans on its nut by the guide bores' gap (pu_rock, from pu_bush and pu_nut_len) at the plate's lower
+the carriage at home. The carriage at home also leans on its nut by the thread's radial gap (pu_rock, from nut_flank and nut_len) at the plate's lower
 edge towards the lift, against the lift at every height (bench 2026-12-04: at 0.56 clearance the rising lift caught
 it). Exit 1 on any overlap.
 """
@@ -55,9 +55,9 @@ def main() -> int:
         card_y = [param(tmp, "card_yc - card[1] / 2"), param(tmp, "card_yc + card[1] / 2")]
         screw_z = param(tmp, "pu_screw_z")
         nut_xc = param(tmp, "(nut_x[0] + nut_x[1]) / 2")
-        # the plate's lower edge towards the lift (-X): the carriage rocks on its nut by the guide bores' gap at its
-        # ends (pu_bush, lib's pu_rock), so the lean follows from the nut, not a picked number
-        rock = param(tmp, "2 * pu_bush[1] / (pu_nut_len - pu_bush[0])")   # = lib's pu_rock
+        # the plate's lower edge towards the lift (-X): the carriage rocks on its nut by the thread's radial gap
+        # (nut_flank / sin 15° per side, tr8_thread), so the lean follows from the nut, not a picked number
+        rock = param(tmp, "2 * (nut_flank / sin(15)) / nut_len")   # = lib's pu_rock
         LEAN = (screw_z - push_lift) * np.sin(rock)
 
         def piece(name: str, **defs) -> m3.Manifold:
