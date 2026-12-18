@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-SCHEMA = 5   # 2: searches, 3: raids, 4: gems, 5: battery (new tables only: CREATE IF NOT EXISTS migrates)
+SCHEMA = 6   # 2: searches, 3: raids, 4: gems, 5: battery (new tables: CREATE IF NOT EXISTS), 6: raids.mode (`MIGRATE`)
 TABLES = """
 CREATE TABLE IF NOT EXISTS sessions (
     id INTEGER PRIMARY KEY, start REAL NOT NULL, planned_end REAL NOT NULL, end REAL, reason TEXT,
@@ -26,7 +26,8 @@ CREATE INDEX IF NOT EXISTS searches_ts ON searches(ts);
 CREATE TABLE IF NOT EXISTS raids (
     id INTEGER PRIMARY KEY, ts REAL NOT NULL, session INTEGER, search INTEGER, side TEXT,
     offer_gold INTEGER, offer_elixir INTEGER, offer_dark INTEGER,
-    won_gold INTEGER, won_elixir INTEGER, won_dark INTEGER, stars INTEGER, secs REAL, ended TEXT);
+    won_gold INTEGER, won_elixir INTEGER, won_dark INTEGER, stars INTEGER, secs REAL, ended TEXT,
+    mode TEXT NOT NULL DEFAULT 'battle');
 CREATE INDEX IF NOT EXISTS raids_ts ON raids(ts);
 CREATE TABLE IF NOT EXISTS gems (
     id INTEGER PRIMARY KEY, ts REAL NOT NULL, session INTEGER, gems INTEGER NOT NULL, delta INTEGER,
@@ -37,6 +38,9 @@ CREATE INDEX IF NOT EXISTS battery_ts ON battery(ts);
 CREATE INDEX IF NOT EXISTS actions_ts ON actions(ts);
 CREATE INDEX IF NOT EXISTS events_ts ON events(ts);
 """
+
+# Columns added to existing tables, by the schema that added them (a new database gets them from `TABLES`)
+MIGRATE = {6: ("raids", "mode", "TEXT NOT NULL DEFAULT 'battle'")}   # battle | ranked (#135)
 
 
 @dataclass
@@ -63,6 +67,9 @@ class Store:
         if version > SCHEMA:
             raise RuntimeError(f"{path}: schema {version} is newer than this code's {SCHEMA}")
         self.db.executescript(TABLES)
+        for table, col, decl in (MIGRATE[v] for v in sorted(MIGRATE) if v > version):
+            if col not in {r[1] for r in self.db.execute(f"PRAGMA table_info({table})")}:
+                self.db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
         self.db.execute(f"PRAGMA user_version={SCHEMA}")
 
     def start_session(self, start: float, planned_end: float) -> int:
@@ -126,22 +133,24 @@ class Store:
                                "ORDER BY ts", (since,)).fetchall()
 
     def add_raid(self, session: int | None, search: int | None, side: str, offer: dict, won: dict,
-                 stars: int | None, secs: float, ended: str, ts: float | None = None) -> int:
+                 stars: int | None, secs: float, ended: str, ts: float | None = None, mode: str = "battle") -> int:
         """One raid: the offer it was picked for, what the results screen says came home, how long from the first
-        drop to the results, how it ended (stall | timer | all)."""
+        drop to the results, how it ended (stall | timer | all), in which mode (battle | ranked: no offer, #135)."""
         if search is not None:
             self.db.execute("UPDATE searches SET attacked = 1 WHERE id = ?", (search,))
         return self.db.execute(
             "INSERT INTO raids(ts, session, search, side, offer_gold, offer_elixir, offer_dark, won_gold, won_elixir, "
-            "won_dark, stars, secs, ended) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "won_dark, stars, secs, ended, mode) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (ts or time.time(), session, search, side, offer.get("loot_gold"), offer.get("loot_elixir"),
              offer.get("loot_dark"), won.get("won_gold"), won.get("won_elixir"), won.get("won_dark"), stars, secs,
-             ended)).lastrowid
+             ended, mode)).lastrowid
 
-    def raids(self, since: float = 0) -> list[tuple]:
-        """(ts, offer_gold, offer_elixir, offer_dark, won_gold, won_elixir, won_dark, stars, secs, ended)."""
-        return self.db.execute("SELECT ts, offer_gold, offer_elixir, offer_dark, won_gold, won_elixir, won_dark, "
-                               "stars, secs, ended FROM raids WHERE ts >= ? ORDER BY ts", (since,)).fetchall()
+    def raids(self, since: float = 0, mode: str | None = None) -> list[tuple]:
+        """(ts, offer_gold, offer_elixir, offer_dark, won_gold, won_elixir, won_dark, stars, secs, ended), every
+        mode or only `mode`'s."""
+        q = ("SELECT ts, offer_gold, offer_elixir, offer_dark, won_gold, won_elixir, won_dark, stars, secs, ended "
+             "FROM raids WHERE ts >= ?" + (" AND mode = ?" if mode else "") + " ORDER BY ts")
+        return self.db.execute(q, (since, mode) if mode else (since,)).fetchall()
 
     def searches_since(self, since: float) -> int:
         return self.db.execute("SELECT COUNT(*) FROM searches WHERE ts >= ?", (since,)).fetchone()[0]
