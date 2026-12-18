@@ -17,7 +17,7 @@ SCROLLS = 8           # Data Export sits ~4 strokes down
 MAX_AGE_S = 300
 
 
-def read(s, gd: GameData, path: Path) -> Inventory | None:
+def read(s, gd: GameData, path: Path, why: str = "") -> Inventory | None:
     text = copy(s)
     if not text:
         return None
@@ -32,7 +32,7 @@ def read(s, gd: GameData, path: Path) -> Inventory | None:
     inv = from_export(data, gd)
     if inv.unknown:
         _event(s, f"{len(inv.unknown)} unknown ids (newer game?)")
-    _event(s, f"TH{inv.th}, {len(inv.running())} running")
+    _event(s, f"TH{inv.th}, {len(inv.running())} running" + (f" ({why})" if why else ""))
     return inv
 
 

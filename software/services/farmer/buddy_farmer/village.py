@@ -30,11 +30,12 @@ class Village:
                                                                           finishes_file=cfg.finishes_file,
                                                                           plan_file=cfg.plan_file,
                                                                           pace_file=cfg.pace_file,
+                                                                          model_file=cfg.model_file,
                                                                           gold_reserve=cfg.scout_gold_min
                                                                           if cfg.mode in ("scout", "farm") else 0),
                                                Bases(session, cfg.data_dir / "bases-state.json"))
         huts = None if gd is None else Huts(session, gd.hut_price, cfg.data_dir / HUT.file)
-        return cls(Obstacles(session, left=lambda: export_left(cfg.village_file)), ups, huts)
+        return cls(Obstacles(session, left=lambda: export_left(cfg.village_file, session.store)), ups, huts)
 
     def clean(self) -> bool:
         """Graves and obstacles, when due; True if something went."""

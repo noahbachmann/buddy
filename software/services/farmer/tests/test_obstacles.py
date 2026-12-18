@@ -147,6 +147,17 @@ def test_export_left_counts_the_home_villages_obstacles(tmp_path):
     assert export_left(f) is None
 
 
+def test_export_left_less_those_removed_since(tmp_path):
+    # Dev 12-18: the export only every few days; the bot's removals since count against it
+    f = tmp_path / "village.json"
+    f.write_text('{"timestamp": 1000, "obstacles": [{"data": 8000000, "cnt": 3}]}')
+    store = Store(tmp_path / "f.db")
+    store.add_event(1, "obstacle", "removed at 1,2", ts=900)          # before the export: in its count
+    store.add_event(1, "obstacle", "removed at 3,4 (pan 600)", ts=1100)
+    store.add_event(1, "obstacle", "not removed: a building", ts=1200)
+    assert export_left(f, store) == 2
+
+
 def test_pan_by_clips_a_drag_to_the_grass_it_has(tpl, tmp_path, monkeypatch):
     clock = Clock()
     phone = FakePhone([VILLAGE])

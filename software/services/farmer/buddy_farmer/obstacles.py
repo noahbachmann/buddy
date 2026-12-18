@@ -154,12 +154,18 @@ class Obstacles:
         return any(abs(p[0] - a) <= MERGE_PX and abs(p[1] - b) <= MERGE_PX for a, b in self._not.get(at, []))
 
 
-def export_left(village_file) -> int | None:
-    """Obstacles in the last Data Export (`obstacles`: home village only, graves not in it); None without one."""
+def export_left(village_file, store=None) -> int | None:
+    """Obstacles in the last Data Export (`obstacles`: home village only, graves not in it), less those removed since
+    (`obstacle` events: the export comes only every few days); None without one."""
     import json
     try:
         d = json.loads(village_file.read_text())
     except (OSError, ValueError):
         return None
     obs = d.get("obstacles") if isinstance(d, dict) else None
-    return sum(int(o.get("cnt", 0)) for o in obs if isinstance(o, dict)) if isinstance(obs, list) else None
+    if not isinstance(obs, list):
+        return None
+    n = sum(int(o.get("cnt", 0)) for o in obs if isinstance(o, dict))
+    if store is not None and isinstance(d.get("timestamp"), (int, float)):
+        n -= sum(1 for _, _, x in store.events(d["timestamp"], "obstacle") if x.startswith("removed"))
+    return max(0, n)

@@ -287,14 +287,13 @@ def cmd_gems(cfg: Config, args: list[str]) -> None:
 
 
 def cmd_upgrades(cfg: Config, args: list[str]) -> None:
-    from .inventory import from_export
+    from .inventory import load
     from .planner import WALL_FREE_TOP, plan, progress
     gd = load_gamedata(cfg.gamedata_dir)
     if gd is None:
         raise SystemExit(f"no game data in {cfg.gamedata_dir}")
-    try:
-        inv = from_export(cfg.village_file.read_text(), gd)
-    except OSError:
+    inv = load(cfg.model_file, cfg.village_file, gd)
+    if inv is None:
         raise SystemExit(f"no {cfg.village_file}: a session with BUDDY_FARMER_UPGRADES=on reads it")
     if len(args) >= 4:
         have, free = dict(zip(("gold", "elixir", "dark"), (int(a) for a in args[:3]))), int(args[3])
@@ -303,20 +302,27 @@ def cmd_upgrades(cfg: Config, args: list[str]) -> None:
         have, free = {k: int(r.get(k) or 0) for k in ("gold", "elixir", "dark")}, int(r.get("builders_free") or 0)
     from .questions import TOWN_HALL, Question
     th_yes = max(cfg.th_yes, Question.of(cfg.data_dir, TOWN_HALL).yes())
-    researching = any(x.item.kind in ("unit", "spell") for x in inv.running())   # the export's view of the lab
+    inv.settle(time.time())
+    researching = any(x.item.kind in ("unit", "spell") for x in inv.running())   # the model's view of the lab
     from .upgrades import timing
     from .pace import Pace
     tm = timing(cfg.plan_file, time.time(), Pace(cfg.pace_file).of("builder"))
     p = plan(inv, gd, have, free, lab_free=not researching, th_yes=inv.th + 1 <= th_yes, timing=tm)
-    age = (time.time() - inv.ts) / 3600 if inv.ts else float("nan")
+    now = time.time()
+    age = (now - inv.ts) / 3600 if inv.ts else float("nan")
     print(f"TH{inv.th}, export {age:.1f} h old; {have}, {free} free builders")
+    if inv.due is not None:
+        print(f"  next export {time.strftime('%m-%d %H:%M', time.localtime(inv.due))}"
+              + (f", the model off: {inv.dirty}" if inv.dirty else ""))
     pr = progress(inv, gd)
     print(f"  done at TH{inv.th}: builders {pr['builders']} %, lab {pr['lab']} %, walls {pr['walls']} %")
     if tm is not None:
         last = time.strftime("%H:%M", time.localtime(tm.last)) if tm.last else "now"
         print(f"  timing: the day's last session {last}")
     for x in inv.running():
-        print(f"  running: {x.item.name} {x.level} ({x.timer / 3600:.1f} h left)")
+        end = inv.end_of(x)
+        print(f"  running: {x.item.name} {x.level} "
+              + (f"({(end - now) / 3600:.1f} h left)" if end is not None else "(end unknown)"))
     if p.lab:
         print(f"  research: {p.lab}")
     for st in p.builder:
@@ -569,20 +575,22 @@ class Shown:
 
     def village(self) -> dict | None:
         """{th, builders, lab, walls (% done), caps: {gold, elixir, dark}}; None without an export or game data."""
-        try:
-            mtime = self.cfg.village_file.stat().st_mtime
-        except OSError:
+        mtimes = []
+        for f in (self.cfg.model_file, self.cfg.village_file):
+            try:
+                mtimes.append(f.stat().st_mtime)
+            except OSError:
+                pass
+        if not mtimes:
             return None
+        mtime = max(mtimes)
         if mtime != self._mtime:
-            from .inventory import from_export
+            from .inventory import load
             from .planner import progress
             self._mtime, self._village = mtime, None
             gd = load_gamedata(self.cfg.gamedata_dir)
-            if gd is not None:
-                try:
-                    inv = from_export(self.cfg.village_file.read_text(), gd)
-                except (OSError, ValueError, KeyError):
-                    return None
+            inv = load(self.cfg.model_file, self.cfg.village_file, gd) if gd is not None else None
+            if inv is not None:
                 self._village = {**progress(inv, gd), "caps": inv.caps()}
         return self._village
 

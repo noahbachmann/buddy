@@ -3,8 +3,10 @@
 A round (at session start, then while a builder is free, at most every `every_s`; the obstacles went before it,
 `village.clean()`):
 
-1. **Inventory** from the game (`export`): at the session's first round; later ones reuse it (kept current by our
-   own steps) until a running upgrade finishes or an hour has passed.
+1. **Inventory**: the bot's model of the village (`inventory.json`), kept current by our own steps and the running
+   upgrades' ends; the game's Data Export (`export`) only every ~3 days (Dev 12-18: a player opening Settings to copy
+   it every session looks like a tool), earlier only when the model is off and the last one is ≥ a day old: the HUD's
+   builders or lab say other than its running upgrades, or a piece went down it can't name.
 2. **Layout** (`bases`): the TH's, once per TH and again after pieces were placed since; before any spending (Dev,
    2026-12-02: obstacles, layout, walls, then a new piece).
 3. **Treasury** (`treasury`): read (and collected while the storages take a real share) when due. Then the
@@ -39,7 +41,7 @@ from . import books, builder, export, lab, pieces, walls
 from .dayplan import Plan as DayPlan
 from .dayplan import plan_day
 from .gamedata import GameData
-from .inventory import Inventory
+from .inventory import Inventory, from_model
 from .pace import Pace
 from .planner import NEW, Plan, Timing, plan
 from .questions import Question
@@ -51,7 +53,8 @@ MAX_RESEARCH = 3          # lab steps tried in one round (one starts; skipped on
 MAX_WALL_LEVELS = 8       # wall levels raised per round
 MAX_PASSES = 3            # spend, collect the Treasury, spend again (Dev 2026-12-09)
 MAX_NEW = 60              # new walls placed in one round (50 at TH7 → 8)
-EXPORT_MAX_AGE_S = 3600   # the export read again at least this often
+EXPORT_EVERY_S = 3 * 86400   # the Data Export at most this often while the model holds (Dev 12-18), ±10 %
+EXPORT_MIN_S = 86400         # never more often than this, the model off or not
 FIRST = ("Laboratory", "Hero Hall", "Town Hall")   # before the new walls (Dev, #108, #112)
 DAY_S = 24 * 3600
 
@@ -82,6 +85,7 @@ class UpgradeConfig:
     finishes_file: Path | None = None   # the running upgrades' ends, for the day plan (#117)
     plan_file: Path | None = None       # the stored day plans: the timing rule (#105); None: the list's order only
     pace_file: Path | None = None       # the game's times against the data's (`pace.Pace`); None: in memory
+    model_file: Path | None = None      # the model between exports (`Inventory.to_json`); None: in memory
     gold_reserve: int = 0     # gold never spent: the searches' (scout/farm: `scout_gold_min`), so raids go on
 
 
@@ -95,8 +99,8 @@ class Upgrades:
         self._no_new_walls = False     # no new walls left to place this session
         self._new_later = False        # no unnamed "New" row fitted this round
         self.plan: Plan | None = None
-        self.inv: Inventory | None = None   # kept current by our own steps between exports
-        self._inv_at = 0.0
+        self.inv: Inventory | None = self._load()   # kept current by our own steps between exports
+        self._drift_noted = False
         self._raised = False
         self._have: dict[str, int] = {}     # the HUD's loot: what the storages pay now
         self._treasure: dict[str, int] = {}   # what the Treasury surely holds: planned with, collected before it pays
@@ -119,6 +123,13 @@ class Upgrades:
         inv = self._inventory()
         if inv is None:
             return
+        try:
+            self._round(inv)
+        finally:
+            self._save()
+
+    def _round(self, inv: Inventory) -> None:
+        s = self.s
         if self.bases is not None and self.bases.due(inv.th):
             self.bases.apply(inv.th)   # the export left the village in front: the copy link needs it
         self._treasury(inv)
@@ -219,17 +230,67 @@ class Upgrades:
         s.store.add_event(s.sid, "th_asked", f"Town Hall {step.to}: {step.cost:,} {step.resource}", ts=s.clock())
 
     def _inventory(self) -> Inventory | None:
-        """The export at a session's first round; later only when a running upgrade has finished since (its level
-        changed) or the copy is old (Dev may have played): our own steps keep it current meanwhile."""
+        """The model, its finished upgrades settled; the Data Export instead when it's due (`_export_why`). An
+        export that fails leaves the model as it was (none yet: no round)."""
         s, inv = self.s, self.inv
+        now = s.clock()
         if inv is not None:
-            gone = s.clock() - self._inv_at
-            if gone < EXPORT_MAX_AGE_S and not any(p.timer is not None and p.timer <= gone for p in inv.running()):
-                return inv
-        inv = export.read(s, self.cfg.gamedata, self.cfg.village_file)
-        if inv is not None:
-            self.inv, self._inv_at = inv, s.clock()
-        return inv
+            inv.settle(now)
+        why = self._export_why(inv, now)
+        if why is None:
+            return inv
+        got = export.read(s, self.cfg.gamedata, self.cfg.village_file, why)
+        if got is None:
+            return inv
+        got.exported = now
+        got.due = now + EXPORT_EVERY_S * s.human.rng.uniform(0.9, 1.1)
+        self.inv, self._drift_noted = got, False
+        self._save()
+        return got
+
+    def _export_why(self, inv: Inventory | None, now: float) -> str | None:
+        """Why the export is read now; None: the model holds."""
+        if inv is None or inv.exported is None:
+            return "no model"
+        if now >= (inv.due or 0):
+            return f"{(now - inv.exported) / 86400:.1f} d old"
+        off = inv.dirty or self._drift(inv, now)
+        if not off:
+            return None
+        if now - inv.exported >= EXPORT_MIN_S:
+            return off
+        if not self._drift_noted:   # once a session: what the next day's export will fix
+            self._drift_noted = True
+            s = self.s
+            s.store.add_event(s.sid, "model_off", f"{off}; the export from {(now - inv.exported) / 3600:.0f} h ago",
+                              ts=now)
+        return None
+
+    def _drift(self, inv: Inventory, now: float) -> str:
+        """The HUD's busy builders and lab against the model's running upgrades ("": they agree, or can't tell:
+        unread, or an upgrade ends about now)."""
+        b, lab = getattr(self.s, "_builders", None), getattr(self.s, "_lab", None)
+        if inv.near(now):
+            return ""
+        mb, ml = inv.busy()
+        if b is not None and b[1] - b[0] != mb:
+            return f"HUD {b[1] - b[0]} builders busy, model {mb}"
+        if lab is not None and lab[1] - lab[0] != ml:
+            return f"HUD lab {lab[1] - lab[0]} busy, model {ml}"
+        return ""
+
+    def _load(self) -> Inventory | None:
+        path = self.cfg.model_file
+        try:
+            return from_model(path.read_text(), self.cfg.gamedata) if path is not None else None
+        except OSError:
+            return None
+
+    def _save(self) -> None:
+        path, inv = self.cfg.model_file, self.inv
+        if path is None or inv is None:
+            return
+        export.save_private(path, inv.to_json())
 
     def _plan(self, inv: Inventory) -> Plan | None:
         s = self.s
@@ -299,6 +360,8 @@ class Upgrades:
                 walled = True
                 n, left = pieces.buy(s, MAX_NEW, walls=p.place["Wall"])
                 self._no_new_walls = not left
+                if n:
+                    inv.dirty = "new walls dragged out in rows: how many unknown"
                 moved = moved or n > 0
                 continue
             if step is None or not self._pays(step):
@@ -308,6 +371,10 @@ class Upgrades:
             moved = True
             if step.who == "new":
                 n, left = pieces.buy(s, 1, name=step.item.name, budget=self._budget(p, step))
+                if n and pieces.named(s, step.item.name):
+                    inv.added(step.item, s.clock(), round(step.item.level(1).seconds * self.pace.of("builder")))
+                elif n:
+                    inv.dirty = "a New row's piece unnamed"
                 if not left:
                     self._no_new = True      # no "New" row in the menu: none planned again this session
                 elif n == 0 and pieces.named(s, step.item.name):

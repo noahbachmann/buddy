@@ -30,6 +30,11 @@ class Inventory:
     pieces: list[Piece] = field(default_factory=list)
     unknown: list[int] = field(default_factory=list)   # GlobalIDs the game data doesn't know (a newer game?)
     ts: float | None = None
+    # the model between exports (Dev 12-18: one every ~3 days, a day at least): kept current by our own steps and
+    # the timers, saved as `inventory.json`
+    exported: float | None = None   # when its export was read
+    due: float | None = None        # the next export's time
+    dirty: str = ""                 # why the model may be off (a piece bought by an unnamed row, walls dragged)
 
     @property
     def th(self) -> int:
@@ -64,6 +69,45 @@ class Inventory:
         out = [(p.ends if p.ends is not None else (self.ts or 0) + (p.timer or 0), p.item.name)
                for p in self.running() if p.ends is not None or self.ts]
         return sorted(out)
+
+    def end_of(self, p: Piece) -> float | None:
+        """When a running upgrade ends (ours by its own clock, the export's by its timer); None: unknown."""
+        if p.ends is not None:
+            return p.ends
+        return self.ts + p.timer if self.ts is not None and p.timer else None
+
+    def settle(self, now: float) -> list[str]:
+        """Running upgrades whose end has passed: one level up, nothing running (what the next export would say).
+        Their names."""
+        out, done = [], []
+        for p in self.pieces:
+            end = self.end_of(p) if p.timer else None
+            if end is not None and end <= now:
+                out.append(Piece(p.item, p.level + 1, p.count))
+                done.append(p.item.name)
+            else:
+                out.append(p)
+        self.pieces = out
+        return done
+
+    def busy(self) -> tuple[int, int]:
+        """(builders, lab) the running upgrades hold: buildings, traps and heroes take a builder, research the lab."""
+        run = self.running()
+        return (sum(p.count for p in run if p.item.kind in ("building", "trap", "hero")),
+                sum(p.count for p in run if p.item.kind in ("unit", "spell")))
+
+    def near(self, now: float, margin: float = 300) -> bool:
+        """A running upgrade ends within `margin` of now, or its end is unknown: the HUD may say either."""
+        return any((e := self.end_of(p)) is None or abs(e - now) <= margin for p in self.running())
+
+    def added(self, item: Item, now: float, seconds: int) -> None:
+        """A new piece placed now: built at level 1 after `seconds` (0: at once, traps and walls)."""
+        self.pieces.append(Piece(item, 1, 1) if seconds <= 0 else
+                           Piece(item, 0, 1, timer=seconds, ends=now + seconds))
+
+    def to_json(self) -> str:
+        return json.dumps({"ts": self.ts, "exported": self.exported, "due": self.due, "dirty": self.dirty,
+                           "pieces": [[p.item.gid, p.level, p.count, p.timer, p.ends] for p in self.pieces]})
 
     def raised(self, item: Item, level: int, n: int) -> None:
         """n pieces at `level` went one up at once (walls: instant)."""
@@ -111,3 +155,30 @@ def from_export(data: dict | str, gd: GameData) -> Inventory:
             inv.pieces.append(Piece(item, int(e.get("lvl", 0)), int(e.get("cnt", 1)),
                                     int(timer) if timer is not None else None))
     return inv
+
+
+def from_model(text: str, gd: GameData) -> Inventory | None:
+    """`Inventory.to_json`'s text back; None when it doesn't parse or names an item the game data lacks (new data:
+    the next export starts over)."""
+    try:
+        d = json.loads(text)
+        inv = Inventory(ts=d["ts"], exported=d["exported"], due=d["due"], dirty=d.get("dirty", ""))
+        for gid, level, count, timer, ends in d["pieces"]:
+            inv.pieces.append(Piece(gd.items[int(gid)], int(level), int(count), timer, ends))
+    except (ValueError, KeyError, TypeError):
+        return None
+    return inv
+
+
+def load(model_file, village_file, gd: GameData) -> Inventory | None:
+    """The bot's model if there is one, else the last export; None without either. Raises nothing."""
+    try:
+        inv = from_model(model_file.read_text(), gd)
+        if inv is not None:
+            return inv
+    except OSError:
+        pass
+    try:
+        return from_export(village_file.read_text(), gd)
+    except (OSError, ValueError, KeyError):
+        return None

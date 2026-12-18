@@ -351,8 +351,10 @@ def test_new_pieces_are_placed_where_the_game_puts_them(tpl, tmp_path, gd, monke
                       screens={"menu": MENU + NEW_BOMB, "ghost": PLACE_OK},
                       edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"},
                       effects={("ghost", "ok"): _sold_out(2)})
-    assert phone.trail.count(("ghost", "ok")) == 2
-    assert "new:Bomb" in s.village.upgrades._skip and events(s, "new") == ["1 new pieces placed"] * 2
+    # TH3 allows 2, one there: the placed one goes into the model, none planned again (12-18: before the model
+    # didn't know until the next export, and a second went down when the menu still showed one)
+    assert phone.trail.count(("ghost", "ok")) == 1 and events(s, "new") == ["1 new pieces placed"]
+    assert s.village.upgrades.inv.count("trap", "Bomb") == 2
 
 
 def test_a_trap_s_next_ghost_after_its_check_is_cancelled_and_planned_again(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
@@ -737,28 +739,64 @@ def test_a_wall_question_outside_the_flow_is_cancelled(tpl):  # noqa: F811
         target(c, "okay")
 
 
-def test_the_export_is_read_again_only_when_something_finished(gd, monkeypatch):  # noqa: F811
+def _model(gd, monkeypatch, tmp_path, clock, builders=None, lab=None):
     from buddy_farmer.inventory import from_export
-    clock = Clock()
     reads = []
 
-    def read(s, g, path):
-        reads.append(clock())
-        return from_export(village({1000008: [(3, 1), (4, 1)]}), g)
+    def read(s, g, path, why=""):
+        reads.append(why)
+        return from_export({**village({1000008: [(3, 1), (4, 1)]}), "timestamp": clock()}, g)
     monkeypatch.setattr("buddy_farmer.export.read", read)
-    s = type("S", (), {"clock": clock})()
-    u = Upgrades(s, UpgradeConfig(gd, None))
+    rng = type("R", (), {"uniform": staticmethod(lambda a, b: 1.0)})()
+    store = Store(tmp_path / "f.db")
+    s = type("S", (), {"clock": clock, "human": type("H", (), {"rng": rng})(), "_builders": builders, "_lab": lab,
+                       "store": store, "sid": 1})()
+    return s, reads
+
+
+def test_the_model_is_kept_between_sessions_and_the_export_read_every_three_days(gd, monkeypatch, tmp_path):  # noqa: F811
+    # Dev 12-18: the export every session looked like a tool; at most daily, if possible every 3 days
+    clock = Clock()
+    s, reads = _model(gd, monkeypatch, tmp_path, clock)
+    cfg = UpgradeConfig(gd, None, model_file=tmp_path / "inventory.json")
+    u = Upgrades(s, cfg)
     inv = u._inventory()
+    assert reads == ["no model"]
     cannon = gd.get("building", "Cannon")
-    inv.started(cannon, 3)                       # our own step: kept in memory
-    secs = next(p.timer for p in inv.running() if p.item is cannon)
-    clock.sleep(secs / 2)
-    assert u._inventory() is inv and len(reads) == 1
-    clock.sleep(secs)                            # it finished: the export again
-    assert u._inventory() is not inv and len(reads) == 2
-    clock.sleep(3601)                            # nothing running, but an hour old
+    inv.started(cannon, 3, clock(), 3600)        # our own step
+    u._save()
+    clock.sleep(7200)                            # the next session: the model from the file, the Cannon done
+    u = Upgrades(s, cfg)
+    inv = u._inventory()
+    assert reads == ["no model"] and inv.levels("building", "Cannon") == {4: 2} and not inv.running()
+    clock.sleep(2.9 * 86400)
+    Upgrades(s, cfg)._inventory()
+    assert reads == ["no model"]
+    clock.sleep(0.2 * 86400)
+    Upgrades(s, cfg)._inventory()
+    assert reads[-1].endswith("d old") and len(reads) == 2
+
+
+def test_a_model_the_hud_disagrees_with_waits_a_day_for_the_export(gd, monkeypatch, tmp_path):  # noqa: F811
+    clock = Clock()
+    s, reads = _model(gd, monkeypatch, tmp_path, clock, builders=(1, 2), lab=(1, 1))   # one busy, model none
+    cfg = UpgradeConfig(gd, None, model_file=tmp_path / "inventory.json")
+    Upgrades(s, cfg)._inventory()
+    clock.sleep(3600)
+    u = Upgrades(s, cfg)
     u._inventory()
-    assert len(reads) == 3
+    u._inventory()
+    assert len(reads) == 1
+    assert [d for _, _, d in s.store.events(0, "model_off")] == ["HUD 1 builders busy, model 0; the export from 1 h ago"]
+    clock.sleep(86400)
+    Upgrades(s, cfg)._inventory()
+    assert reads[-1] == "HUD 1 builders busy, model 0"
+    s._builders = (2, 2)                          # agrees, but a piece bought by an unnamed row
+    u = Upgrades(s, cfg)
+    u.inv.dirty = "a New row's piece unnamed"
+    clock.sleep(86400)
+    u._inventory()
+    assert reads[-1] == "a New row's piece unnamed" and len(reads) == 3
 
 
 # a placed wall stays selected (its bar) with arrows; a drag lays a row and selects its end (#110, 12-01)
