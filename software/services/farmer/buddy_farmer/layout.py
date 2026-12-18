@@ -43,6 +43,9 @@ MARKS: dict[str, Mark] = {
     # sign-up, "Stay signed up" didn't carry over), its grey "Signed up!" (preparing); the battle phase's card unseen
     "ranked_join": Mark(Box(730, 768, 340, 56)),
     "ranked_signed": Mark(Box(790, 748, 216, 44)),
+    # the battle phase's card (12-18 08:02): an orange Find a Match (its label; the left card's is `battle_find`)
+    # over a sword and the week's attacks ("0/6", `NUMBERS["ranked_attacks"]`), "Time Left: 2d 21h" under it
+    "ranked_find": Mark(Box(768, 760, 264, 42)),
     # "Join a Tournament" (the card's Join): its title, its own Join Tournament button; "Stay signed up" never touched
     "join_title": Mark(Box(904, 136, 468, 54)),
     "join_go": Mark(Box(1280, 792, 424, 128)),
@@ -578,6 +581,9 @@ NUMBERS: dict[str, Box] = {
     # the upgrade / research window's time under its label ("12H", "1d", "15M"; a sale's already halved, #117):
     # read with its own glyphs (`glyphs-time/`: the window's 5 is as near the HUD's S as its 5)
     "window_time": Box(1708, 942, 196, 44),
+    # Ranked's battle-phase card: the week's attacks done of the league's ("0/6", pale yellow on orange: its own
+    # glyphs, `digits.FONTS`); left-bound by the sword, room on the right for two-digit counts
+    "ranked_attacks": Box(846, 806, 150, 52),
 }
 # A sale (seen from 2026-11-30): the upgrade window's old price struck through by a red line under the new one
 # (a red row of ~80 of 110 half-frame px; none without a sale)

@@ -29,6 +29,7 @@ from buddy_shared.android import AdbError, Stopped
 from . import army as armymod
 from . import colours, deploy
 from . import hub as hubmod
+from . import digits
 from .digits import Reader
 from .human import Human
 from .layout import (ARMY_HEROES_BANG, COLOURED, DEFENSE_STARS, HERO_NAMES, HERO_PICKS, HERO_TICKS, NUMBERS,
@@ -50,6 +51,9 @@ ATTACK_WAIT_S = 360  # an attack on us watched live (≤ 3 min of battle + its s
 ATTACK_POLL_S = 5
 ABILITY_WAIT_S = (15, 60)   # a hero's ability this long after his own drop (Dev 12-10)
 DROP_RETRIES = 10    # Dragons dropped again one by one while their card stays in the bar
+RANKED_ATTACKS = 6   # a week's Ranked attacks while the card's count won't read (Skeleton League 3, #135)
+RANKED_PHASE_S = 4 * 86400   # a battle phase's attacks are this recent: it runs ~3 d (Fri ~06:00 → Mon), 4 d apart
+ATTACK_VIEWS = (Kind.SCOUT, Kind.RANKED_SCOUT, Kind.BATTLE)   # where the troops and spells go down
 BUBBLE_TAPS = 6      # collector bubbles of one resource tapped a session at most (one tap takes them all)
 
 # why a session ended
@@ -87,6 +91,10 @@ class Limits:
     min_offer: int = 350_000      # the threshold until enough is scouted to compute one
     stall_s: float = 30           # loot unchanged this long after a star → End Battle (Dev, 2026-11-30)
     battle_s: float = 200         # first drop → results at most (the battle clock is 3 min)
+    # Ranked (#135): its week's attacks this far apart (6 in a ~3-day phase: 2–3 a day over the play hours); a look
+    # at its card that had nothing to do (sign-up done, all attacks in, an unseen card) isn't repeated this soon
+    ranked_gap_s: tuple[float, float] = (2.5 * 3600, 4.5 * 3600)
+    ranked_look_s: float = 6 * 3600
     # nothing left to do → log off after this long (median, min, max s; #136); None: play to the planned end
     done_tail_s: tuple[float, float, float] | None = (75, 20, 240)
 
@@ -162,7 +170,9 @@ class Session:
         self._next_sitting = 0.0
         self._army_ok = False           # the farming army checked this session (#104: once, at the first battle)
         self.army = armymod.DEFAULT     # what My Army held at that check (#140): the attack drops and casts it
-        self._ranked_done = False       # Ranked's card looked at this session (#135: sign-up, its frame)
+        self._ranked_done = False       # Ranked's card looked at this session (#135: sign-up, attack, its frame)
+        self._ranked_gap: float | None = None   # this session's gap after the last Ranked attack (drawn when needed)
+        self._ranked_reader: Reader | None = None   # the card's "0/6" in its own font (`digits.FONTS`)
         self._gold_saved = False        # a frame whose gold didn't read was saved this session
         self._blind = False             # offers stopped reading this session: no more searches (each costs gold)
         self._full_noted = False        # "storages full" stored once a session
@@ -650,6 +660,9 @@ class Session:
         if self._scout_due():
             self._sitting(s, until)
             return
+        if self._ranked_due():
+            self._ranked_visit(s, until)
+            return
         if self._raid_due():
             self._sitting(s, until, raid=True)
             return
@@ -708,7 +721,7 @@ class Session:
 
     def _sitting_pending(self) -> bool:
         """A scouting or raid sitting due now or once its gap ends: worth staying for."""
-        return self._scout_due(later=True) or self._raid_due(later=True)
+        return self._scout_due(later=True) or self._raid_due(later=True) or self._ranked_due()
 
     def _scout_due(self, later: bool = False) -> bool:
         """`later`: due once the gap after the last sitting ends."""
@@ -763,11 +776,12 @@ class Session:
                                  f"{space['elixir']:,} elixir {space.get('dark', 0):,} dark", ts=self.clock())
         return False
 
-    def _sitting(self, village: Screen, until: float, raid: bool = False) -> None:
+    def _sitting(self, village: Screen, until: float, raid: bool = False, menu: Screen | None = None) -> None:
         """Battle → Find a Match → My Army's Attack!, then base after base: read the offer, store it with the gold
         the search took, Next; End after the sitting's last one. A raid sitting attacks the first offer that
         clears the threshold instead (and checks the army first, once per session). Any other screen on the way
-        ends the sitting: `_step` deals with it (a popup closed, a dialog, an unknown screen held)."""
+        ends the sitting: `_step` deals with it (a popup closed, a dialog, an unknown screen held). `menu`: the
+        Battle menu is open already (Ranked's visit, #135)."""
         lim, rng = self.lim, self.human.rng
         if raid:
             self._next_sitting = self.clock() + rng.uniform(*lim.raid_gap_s)
@@ -779,17 +793,12 @@ class Session:
             room, threshold, need = None, 0.0, Need()
             self._next_sitting = self.clock() + rng.uniform(*lim.sitting_gap_s)
             left = min(rng.randint(*lim.sitting), lim.scout_day - self.store.searches_since(self.clock() - 86400))
-        self.sleep(self.human.delay("read"))
-        self.tap(village, "battle")
-        menu = self.look()
-        if menu.kind != Kind.BATTLE_MENU:
-            return
-        if raid and not self._ranked_done:
-            self._ranked_done = True
-            got = self._ranked(menu)
-            if got is None:
+        if menu is None:
+            self.sleep(self.human.delay("read"))
+            self.tap(village, "battle")
+            menu = self.look()
+            if menu.kind != Kind.BATTLE_MENU:
                 return
-            menu = got
         self._gold = self._read_gold() or self._gold   # the menu shows the HUD: gold now, not at the last reading
         self.sleep(self.human.delay("read"))
         self.tap(menu, "find", farm=True)
@@ -846,32 +855,116 @@ class Session:
             t0 = self.clock()
             self.tap(scout, "next", farm=True)
 
-    def _ranked(self, menu: Screen) -> Screen | None:
-        """Ranked Battle's card (#135), once a session at the first raid sitting's Battle menu. Join Tournament
-        showing: signed up (Join → "Join a Tournament" → its Join; 12-14 "Stay signed up" hadn't carried over to
-        the next week). Neither Join nor "Signed up!": the battle (or results) phase, unwalked: its frame saved
-        once a day for the walk, nothing tapped. Returns the Battle menu to go on from, None when it's gone."""
+    def _ranked_due(self) -> bool:
+        """Ranked's card worth a look (#135, farm mode, once a session): not after a look that found nothing to do
+        within `ranked_look_s`, and `ranked_gap_s` after the last Ranked attack. Storages and gold don't matter: it
+        costs nothing."""
+        if self.mode != "farm" or self._ranked_done:
+            return False
+        now = self.clock()
+        if any(not d.startswith("attack") for _, _, d in self.store.events(now - self.lim.ranked_look_s, "ranked")):
+            return False
+        last = self.store.raids(now - RANKED_PHASE_S, mode="ranked")
+        if not last:
+            return True
+        if self._ranked_gap is None:
+            self._ranked_gap = self.human.rng.uniform(*self.lim.ranked_gap_s)
+        return now - last[-1][0] >= self._ranked_gap
+
+    def _ranked_visit(self, village: Screen, until: float) -> None:
+        """Battle → Ranked's card (#135). Join Tournament: signed up (12-14: "Stay signed up" didn't carry over).
+        "Signed up!": nothing to do. Find a Match (the battle phase, 12-18): an attack while the week's count is short
+        (`_ranked_attack`). Neither: the card unseen, its frame saved. A `ranked` event each time; without an attack
+        the menu goes on to a raid sitting if one is due, else closes."""
+        self._ranked_done = True
+        self.sleep(self.human.delay("read"))
+        self.tap(village, "battle")
+        menu = self.look()
+        if menu.kind != Kind.BATTLE_MENU:
+            return
         if "ranked_join" in menu.hits:
             self.sleep(self.human.delay("read"))
             self.tap(menu, "ranked_join", farm=True)
             join = self.look()
             if join.kind != Kind.RANKED_JOIN:
-                return None
+                return
             self.sleep(self.human.delay("read"))
             self.tap(join, "join", farm=True)
             menu = self.look()
             if menu.kind != Kind.BATTLE_MENU:
-                return None
-            ok = "ranked_signed" in menu.hits
-            detail = "signed up" if ok else f"joined, card unread: {self._save_frame('ranked')}"
-            self.store.add_event(self.sid, "ranked", detail, ts=self.clock())
-            self.log(f"ranked: {detail}")
-            return menu
-        if "ranked_signed" not in menu.hits and not self.store.events(self.clock() - 86400, "ranked"):
-            name = self._save_frame("ranked")
-            self.store.add_event(self.sid, "ranked", f"card unseen: {name}", ts=self.clock())
-            self.log(f"ranked: card unseen, frame {name}")
-        return menu
+                return
+            detail = "signed up" if "ranked_signed" in menu.hits else f"joined, card unread: {self._save_frame('ranked')}"
+        elif "ranked_signed" in menu.hits:
+            detail = "waiting: signed up"
+        elif "ranked_find" in menu.hits:
+            detail = self._ranked_attack(menu)
+            if detail is None:
+                return
+        else:
+            detail = f"card unseen: {self._save_frame('ranked')}"
+        self.store.add_event(self.sid, "ranked", detail, ts=self.clock())
+        self.log(f"ranked: {detail}")
+        if self._raid_due():
+            self._sitting(village, until, raid=True, menu=menu)
+        else:
+            self.sleep(self.human.delay("read"))
+            self.tap(menu, "close")
+
+    def _ranked_count(self) -> tuple[int, int]:
+        """The week's Ranked attacks (done, of): the card's "0/6" read twice the same; unread → our own ranked raids
+        of this phase against `RANKED_ATTACKS`, the frame saved for its glyphs."""
+        if self._ranked_reader is None:   # a test's stand-in for the reader reads every font
+            r = self.reader
+            self._ranked_reader = digits.reader_for(r.dir, "ranked_attacks") if isinstance(r, Reader) else r
+        reader = self._ranked_reader
+        a = reader.read_ratio(self._frame, NUMBERS["ranked_attacks"])
+        self.sleep(0.3)
+        b = reader.read_ratio(self.phone.frame(), NUMBERS["ranked_attacks"])
+        if a is not None and a == b and a[0] <= a[1]:
+            return a
+        name = self._save_frame("ranked-count")
+        done = len(self.store.raids(self.clock() - RANKED_PHASE_S, mode="ranked"))
+        self.store.add_event(self.sid, "ranked_count", f"unread ({a}, {b}): {done} of {RANKED_ATTACKS} by our raids, "
+                             f"frame {name}", ts=self.clock())
+        return done, RANKED_ATTACKS
+
+    def _ranked_attack(self, menu: Screen) -> str | None:
+        """The battle phase's Find a Match (#135, 12-18): the week's count read; all in → what to note, nothing
+        tapped. Else Find a Match → My Army's Attack! (the farming army checked as for a raid; ⚠️ unseen, as is
+        a base without My Army first) → Ranked's one base (`RANKED_SCOUT`, no Next: no skipping) → `_attack` to the
+        end (no End Battle on a stall: stars and percent are the trophies), its results stored as a `ranked` raid.
+        None once the Find a Match was tapped: whatever came after is the attack's or `_step`'s; nothing known
+        within `search_s` holds with its frame."""
+        done, of = self._ranked_count()
+        if done >= of:
+            return f"all {done} of {of} attacks in"
+        self.store.add_event(self.sid, "ranked", f"attack {done + 1} of {of}", ts=self.clock())
+        self.log(f"ranked: attack {done + 1} of {of}")
+        self.sleep(self.human.delay("read"))
+        self.tap(menu, "ranked_find", farm=True)
+        t0, attacked = self.clock(), False
+        while True:
+            s = self.look()
+            if s.kind in (Kind.RANKED_SCOUT, Kind.SCOUT):
+                break
+            if s.kind == Kind.ARMY and not attacked:
+                if "army_attack" not in s.hits:
+                    self._missing_attack()
+                    return None
+                if not self._army_ok:
+                    s = self._ensure_army(s)
+                    self._army_ok = True
+                self.sleep(self.human.delay("read"))
+                self.tap(s, "attack", farm=True)
+                t0, attacked = self.clock(), True
+            elif s.kind in (Kind.UNKNOWN, Kind.OTHER_APP, Kind.ARMY):   # clouds; My Army still fading out
+                if self.clock() - t0 >= self.lim.search_s:
+                    self._unknown(s)
+            else:
+                return None   # a popup, a dialog: `_step`
+            self.sleep(0.4)
+        self._attack(s, {}, None, mode="ranked")
+        return None
 
     def _missing_attack(self) -> None:
         """My Army from Find a Match without Attack!: something covers it (12-02 → 12-04: the Hero Hall's tutorial,
@@ -1017,16 +1110,17 @@ class Session:
         self._hold(hubmod.UNKNOWN, f"the army edit: {why}")
         raise End(HOLD, "army")
 
-    def _attack(self, scout: Screen, offer: dict, search: int) -> None:
+    def _attack(self, scout: Screen, offer: dict, search: int | None, mode: str = "battle") -> None:
         """Dragons along the busiest side; the first Rage where they meet the base as they get there, the second and
         third further along their path (short of the centre) a bit later and later still; End Battle once a star is in
-        and the loot counter stalls; the results into the raids table; Return Home."""
+        and the loot counter stalls (not in Ranked: its stars and percent count, #135); the results into the raids
+        table with `mode`; Return Home."""
         lim, rng = self.lim, self.human.rng
         # the scout view takes the village's zoom; the drop geometry (layout.DIAMOND) is full zoom-out: from the
         # game's start view the busy side's drops landed in the forest (2026-11-30 15:34)
         self.pinch(scout)
         scout = self.look()
-        if scout.kind not in (Kind.SCOUT, Kind.BATTLE):
+        if scout.kind not in ATTACK_VIEWS:
             return
         frame = self._frame
         hud = self._hud()   # what we hold before: the gain is read off the HUD back home (results dim it)
@@ -1082,7 +1176,7 @@ class Session:
                 self._save_frame("battle")
                 self._hold(hubmod.LOOP, "a battle that never ended")
                 raise End(HOLD, "battle")
-            if s.kind in (Kind.SCOUT, Kind.BATTLE):
+            if s.kind in ATTACK_VIEWS:
                 if rages and now >= rages[0][0] and "rage" in actions(s, farm=True):
                     _, at, sd = rages.pop(0)
                     self.tap(s, "rage", farm=True, wait="tap")
@@ -1107,7 +1201,7 @@ class Session:
                 loot = tuple(self._number(self._frame, k) for k in ("loot_gold", "loot_elixir"))
                 if None not in loot and loot != last_loot:
                     last_loot, last_change = loot, now
-                if "scout_end" in s.hits and not rages and now - last_change >= lim.stall_s:
+                if mode != "ranked" and "scout_end" in s.hits and not rages and now - last_change >= lim.stall_s:
                     self.tap(s, "end")   # End Battle (not Surrender): a star is in, the loot stalled
                     ended = "stall"
             elif s.kind == Kind.CONFIRM and ended == "stall" and "end_okay" in actions(s):
@@ -1121,7 +1215,7 @@ class Session:
             self.sleep(1.5)
         if now - t_drop >= lim.battle_s - 30:
             ended = "timer"
-        self._results(s, offer, search, side, now - t_drop, ended, hud)
+        self._results(s, offer, search, side, now - t_drop, ended, hud, mode)
 
     def _reward_pick(self, s: Screen) -> None:
         """An event's "Pick a Reward!" after 3 stars (12-18: held twice as a battle that never ended): the first card
@@ -1150,7 +1244,7 @@ class Session:
         rng = self.human.rng
         s = self.look()
         for n in range(DROP_RETRIES + 1):
-            if s.kind not in (Kind.SCOUT, Kind.BATTLE) or "slot_dragon" not in s.hits:
+            if s.kind not in ATTACK_VIEWS or "slot_dragon" not in s.hits:
                 if n:
                     self.log(f"drops: {n} more after the red zone")
                 return
@@ -1160,7 +1254,7 @@ class Session:
             p = deploy.drop_points(side, 1, rng, frame, out=deploy.OUT + deploy.TILE)[0]
             self.tap(s, "drop", farm=True, at=p, wait="tap")
             s = self.look()
-        if s.kind in (Kind.SCOUT, Kind.BATTLE) and "slot_dragon" in s.hits:
+        if s.kind in ATTACK_VIEWS and "slot_dragon" in s.hits:
             self._save_frame("drops")
             self._hold(hubmod.UNKNOWN, "the drops didn't go in")
             raise End(HOLD, "drops")
@@ -1184,8 +1278,8 @@ class Session:
             a, fa = b, f
         return got
 
-    def _results(self, s: Screen, offer: dict, search: int, side: str, secs: float, ended: str,
-                 hud: dict) -> None:
+    def _results(self, s: Screen, offer: dict, search: int | None, side: str, secs: float, ended: str,
+                 hud: dict, mode: str = "battle") -> None:
         """Stars (by brightness) and the loot won, read twice the same (the numbers count up for a moment);
         Return Home. What's stored as won is our HUD's gain, read back in the village (star bonus included; the
         results panel's rows move with how many resources there are, its numbers are the fallback)."""
@@ -1209,10 +1303,10 @@ class Session:
                 got[f"won_{k}"] = after[k] - hud[k]
         self._gold = after.get("gold")   # the loot came in: a stale gold made the next search "cost" minus it
         self.store.add_raid(self.sid, search, side, offer, got, got.get("stars"), round(secs, 1), ended,
-                            ts=self.clock())
+                            ts=self.clock(), mode=mode)
         self.status.raids += 1
         self.on_status()
-        self.log(f"raid: {got.get('stars')} stars, won {got.get('won_gold')} gold {got.get('won_elixir')} elixir "
+        self.log(f"{'ranked ' if mode == 'ranked' else ''}raid: {got.get('stars')} stars, won {got.get('won_gold')} gold {got.get('won_elixir')} elixir "
                  f"{got.get('won_dark')} dark of {offer.get('loot_gold')}/{offer.get('loot_elixir')}, {secs:.0f} s, "
                  f"{side}, {ended}")
 
@@ -1245,7 +1339,7 @@ class Session:
                 elif now - t0 >= self.lim.search_s:   # still the old base: Next didn't take
                     self._hold(hubmod.LOOP, "the same scouted base")
                     raise End(HOLD, "next")
-            elif s.kind in (Kind.UNKNOWN, Kind.OTHER_APP):
+            elif s.kind in (Kind.UNKNOWN, Kind.OTHER_APP, Kind.RANKED_SCOUT):   # Next missed for a frame: a scout
                 gap = True
                 if now - t0 >= self.lim.search_s:
                     self._unknown(s)

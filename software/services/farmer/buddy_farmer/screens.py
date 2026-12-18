@@ -81,6 +81,7 @@ class Kind(StrEnum):
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     TUTORIAL = "tutorial"             # a guide's speech bubble (tapped inside) or an event's explainer (Continue), #137
+    RANKED_SCOUT = "ranked_scout"     # Ranked's base before the first drop: End Battle, no Next (#135, ⚠️ unseen)
     BATTLE = "battle"                 # the battle running (no Next any more)
     REWARD_PICK = "reward_pick"       # an event's "Pick a Reward!" after 3 stars: a card without "Full!" (12-18)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
@@ -162,6 +163,9 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.SCOUT, ("scout_next", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
+    # Ranked's base (#135): no skipping, so End Battle without Next or the battle's damage. ⚠️ guessed from the
+    # regular scout view, unseen: a regular one whose Next misses for a frame reads so too (`_next_base` waits)
+    (Kind.RANKED_SCOUT, ("scout_end",)),
     (Kind.RESULTS, ("results_home",)),
     (Kind.DEFENSE, ("defense_home", "defense_loot")),
     (Kind.ATTACKED, ("attack_banner",)),   # after DEFENSE: the results win if both show
@@ -275,6 +279,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.FINISH_ITEM: {"close": "finish_close", "use_building": "finish_building", "use_hero": "finish_hero"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage",
                 "poison": "slot_poison", **HEROES},
+    Kind.RANKED_SCOUT: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage", "poison": "slot_poison",
+                        **HEROES},   # no Next: Ranked gives one base (#135)
     Kind.RESULTS: {"home": "results_home"},
     Kind.REWARD_PICK: {f"card{i}": b for i, b in enumerate(REWARD_PICK_CARDS)},
     Kind.DEFENSE: {"home": "defense_home"},
@@ -295,6 +301,8 @@ SPEND = {(Kind.WALL_CONFIRM, "okay"), (Kind.WALL_MULTI, "upgrade_gold"), (Kind.W
 SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
 TAPS[Kind.RANKED_JOIN]["join"] = "join_go"   # Ranked's weekly sign-up (#135)
 FARM |= {(Kind.BATTLE_MENU, "ranked_join"), (Kind.RANKED_JOIN, "join")}
+TAPS[Kind.BATTLE_MENU]["ranked_find"] = "ranked_find"   # Ranked's attack (#135): free, one of the week's
+FARM |= {(Kind.BATTLE_MENU, "ranked_find"), *((Kind.RANKED_SCOUT, a) for a in TAPS[Kind.RANKED_SCOUT] if a != "end")}
 TAPS[Kind.RESEARCHING]["book"] = "book_hero"   # a hero's running upgrade, its window (#106)
 # the books (#106): a held item spent, so only for the caller that means to (`books.py`)
 SPEND |= {(Kind.BUILDER_MENU, "book"), (Kind.RESEARCHING, "book"), (Kind.FINISH_ITEM, "use_building"),
@@ -305,7 +313,7 @@ LOOKS = {"ranked_signed", "selected", "gift", "on_offers", "tab", "tab2", "villa
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
            Kind.SEASON: SCROLL_SEASON, Kind.JOURNEY: SCROLL_JOURNEY}
-DROPS = {Kind.SCOUT, Kind.BATTLE}                      # where `drop` (a computed point) may go
+DROPS = {Kind.SCOUT, Kind.RANKED_SCOUT, Kind.BATTLE}   # where `drop` (a computed point) may go
 UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a yes answers
          "yes": ("confirm_chest",),   # spend gold: only a farming session asks for these
          "end_okay": ("confirm_end",),   # End Battle? spends nothing: any session ends a battle

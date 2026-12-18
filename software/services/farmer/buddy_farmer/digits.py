@@ -201,9 +201,11 @@ class Reader:
 
 
 # Numbers in another font than the HUD's: their glyph dir beside `glyphs/`, whether the HUD's fill in the characters
-# it lacks, and a text pixel's floor. The upgrade window's time (#117)
+# it lacks, and a text pixel's floor. The upgrade window's time (#117); Ranked's attack count (#135: pale yellow,
+# blue channel ~155, so a lower floor; the HUD's fill in digits not seen yet, the '/' is its own)
 FONTS: dict[str, tuple[str, bool, int]] = {
     "window_time": ("glyphs-time", True, WHITE),
+    "ranked_attacks": ("glyphs-ranked", True, 140),
 }
 
 

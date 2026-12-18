@@ -548,7 +548,9 @@ def test_a_raid_sitting_signs_up_for_ranked_first(tpl, tmp_path):
 
 def test_a_signed_up_card_is_left_and_scouting_never_signs_up(tpl, tmp_path):
     s, _, hub, _ = run(tpl, tmp_path / "a", FakePhone(raid_screens()), minutes=15, mode="farm")
-    assert hub.holds == [] and s.store.events(0, "ranked") == [] and len(s.store.raids()) == 1
+    assert hub.holds == [] and len(s.store.raids()) == 1
+    assert [d for _, _, d in s.store.events(0, "ranked")] == ["waiting: signed up"]
+    assert not any(a[0] == "battle_menu" and a[1] != "find" for a in acts(s))
     phone = FakePhone(["loading", VILLAGE, VILLAGE, ["battle_find", "ranked_join"], PRE_ATTACK] + scouting(3) + [VILLAGE])
     s, _, _, _ = run(tpl, tmp_path / "b", phone, minutes=10, mode="scout", sitting=(3, 3))
     assert ("battle_menu", "ranked_join") not in acts(s) and s.store.searches()
@@ -562,6 +564,59 @@ def test_an_unseen_ranked_card_saves_its_frame_once_and_taps_nothing_on_it(tpl, 
     assert ev.startswith("card unseen: ")
     assert any(f.name.endswith("-ranked.png") for f in (tmp_path / "unknown").glob("*.png"))
     assert not any(a[0] == "battle_menu" and a[1] != "find" for a in acts(s))
+
+
+def ranked_screens(count=(0, 6), after=(VILLAGE,)):
+    """The battle phase's card (12-18) → My Army → Ranked's one base (no Next) → the drops and spells → results."""
+    card = Scout(["battle_find", "ranked_find"], ranked_attacks=count)
+    base = Scout(["scout_end", "slot_dragon", "slot_rage"])
+    return ["loading", VILLAGE, VILLAGE, card, FARM_ARMY, "clouds", Sticky(base, 12),   # a pinch, the slot, 10 drops
+            Sticky(Scout(TROOPS_DOWN), 8),   # 3 Rages, a Poison
+            Scout(["results_home"], won_gold=10_000, won_elixir=9_000, won_dark=0), *after]
+
+
+def test_ranked_s_battle_phase_attacks_its_one_base_to_the_end(tpl, tmp_path):
+    """#135, 12-18: the card reads Find a Match ⚔ 0/6; storages full (no regular raid) don't matter."""
+    s, reason, hub, _ = run(tpl, tmp_path, FakePhone(ranked_screens()), minutes=15, mode="farm")
+    assert hub.holds == [] and reason == sess.PLANNED
+    a = acts(s)
+    assert a[:3] == [("village", "battle"), ("battle_menu", "ranked_find"), ("army", "attack")]
+    assert ("ranked_scout", "dragons") in a and ("results", "home") in a
+    assert not any(act in (("battle", "end"), ("confirm", "end_okay")) or act[1] == "next" for act in a)
+    assert [d for _, _, d in s.store.events(0, "ranked")] == ["attack 1 of 6"]
+    assert len(s.store.raids(mode="ranked")) == 1 and s.store.raids(mode="battle") == []
+
+
+def test_ranked_s_count_unread_falls_back_on_our_own_attacks(tpl, tmp_path):
+    s, _, hub, _ = run(tpl, tmp_path, FakePhone(ranked_screens(count=None)), minutes=15, mode="farm")
+    assert hub.holds == [] and len(s.store.raids(mode="ranked")) == 1
+    (ev,) = [d for _, _, d in s.store.events(0, "ranked_count")]
+    assert ev.startswith("unread (None, None): 0 of 6 by our raids")
+    assert any(f.name.endswith("-ranked-count.png") for f in (tmp_path / "unknown").glob("*.png"))
+
+
+def test_ranked_s_week_done_goes_on_to_a_regular_raid(tpl, tmp_path):
+    menu = (Scout(["battle_find", "ranked_find"], ranked_attacks=(6, 6)),)
+    s, _, hub, _ = run(tpl, tmp_path, FakePhone(raid_screens(menu=menu)), minutes=15, mode="farm")
+    assert hub.holds == [] and len(s.store.raids(mode="battle")) == 1
+    assert [d for _, _, d in s.store.events(0, "ranked")] == ["all 6 of 6 attacks in"]
+    assert ("battle_menu", "ranked_find") not in acts(s)
+
+
+def test_ranked_waits_its_gap_after_the_last_attack(tpl, tmp_path):
+    Store(tmp_path / "f.db").add_raid(1, None, "left", {}, {}, 3, 150, "all", ts=1_800_000_000 - 3600, mode="ranked")
+    s, _, hub, _ = run(tpl, tmp_path, FakePhone(raid_screens(menu=(Scout(["battle_find", "ranked_find"],
+                                                                          ranked_attacks=(1, 6)),))),
+                       minutes=15, mode="farm")
+    assert hub.holds == [] and s.store.events(0, "ranked") == [] and len(s.store.raids(mode="battle")) == 1
+    assert ("battle_menu", "ranked_find") not in acts(s)
+
+
+def test_an_unseen_screen_after_ranked_s_find_a_match_holds(tpl, tmp_path):
+    phone = FakePhone(["loading", VILLAGE, VILLAGE, Scout(["battle_find", "ranked_find"], ranked_attacks=(0, 6)), []])
+    s, reason, hub, _ = run(tpl, tmp_path, phone, minutes=15, mode="farm")
+    assert reason == sess.HOLD and len(hub.holds) == 1 and s.store.raids() == []
+    assert ("battle_menu", "ranked_find") in acts(s)
 
 
 def test_a_raid_picks_the_offer_drops_rages_and_poison_ends_and_stores_the_result(tpl, tmp_path):
