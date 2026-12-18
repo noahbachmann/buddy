@@ -930,8 +930,9 @@ class Session:
 
     def _ranked_attack(self, menu: Screen) -> str | None:
         """The battle phase's Find a Match (#135, 12-18): the week's count read; all in → what to note, nothing
-        tapped. Else Find a Match → My Army's Attack! (the farming army checked as for a raid; ⚠️ unseen, as is
-        a base without My Army first) → Ranked's one base (`RANKED_SCOUT`, no Next: no skipping) → `_attack` to the
+        tapped. Else Find a Match → My Army (12-18: as Battle's, "Ranked Battle" over the heroes) → Attack! (the
+        farming army checked as for a raid) → "Confirm Attack" → its Attack! → Ranked's one base (`RANKED_SCOUT`:
+        Surrender, no Next; its loot read as an offer; missed, the battle once it starts at 30 s) → `_attack` to the
         end (no End Battle on a stall: stars and percent are the trophies), its results stored as a `ranked` raid.
         None once the Find a Match was tapped: whatever came after is the attack's or `_step`'s; nothing known
         within `search_s` holds with its frame."""
@@ -945,7 +946,7 @@ class Session:
         t0, attacked = self.clock(), False
         while True:
             s = self.look()
-            if s.kind in (Kind.RANKED_SCOUT, Kind.SCOUT):
+            if s.kind in ATTACK_VIEWS:
                 break
             if s.kind == Kind.ARMY and not attacked:
                 if "army_attack" not in s.hits:
@@ -957,13 +958,17 @@ class Session:
                 self.sleep(self.human.delay("read"))
                 self.tap(s, "attack", farm=True)
                 t0, attacked = self.clock(), True
+            elif s.kind == Kind.RANKED_CONFIRM and attacked:
+                self.sleep(self.human.delay("read"))
+                self.tap(s, "attack", farm=True)
+                t0 = self.clock()
             elif s.kind in (Kind.UNKNOWN, Kind.OTHER_APP, Kind.ARMY):   # clouds; My Army still fading out
                 if self.clock() - t0 >= self.lim.search_s:
                     self._unknown(s)
             else:
                 return None   # a popup, a dialog: `_step`
             self.sleep(0.4)
-        self._attack(s, {}, None, mode="ranked")
+        self._attack(s, self._offer(), None, mode="ranked")   # its Available Loot: the scout view's place
         return None
 
     def _missing_attack(self) -> None:
@@ -1339,7 +1344,7 @@ class Session:
                 elif now - t0 >= self.lim.search_s:   # still the old base: Next didn't take
                     self._hold(hubmod.LOOP, "the same scouted base")
                     raise End(HOLD, "next")
-            elif s.kind in (Kind.UNKNOWN, Kind.OTHER_APP, Kind.RANKED_SCOUT):   # Next missed for a frame: a scout
+            elif s.kind in (Kind.UNKNOWN, Kind.OTHER_APP):
                 gap = True
                 if now - t0 >= self.lim.search_s:
                     self._unknown(s)

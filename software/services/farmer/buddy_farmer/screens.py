@@ -17,7 +17,7 @@ from enum import StrEnum
 
 import numpy as np
 
-from .layout import (HERO_SLOT, HERO_TICKS, PICK_CLOSE, WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, TUTORIAL_DX, TUTORIAL_SLACK, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
+from .layout import (HERO_SLOT, HERO_TICKS, PICK_CLOSE, RCONFIRM_CANCEL, WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, TUTORIAL_DX, TUTORIAL_SLACK, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, REWARD_PICK_CARDS, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB, GIFT_FREE, SHOP_OFFERS_TAB,
                      TRADER_GREEN, RUN_NAME_X, RUN_SEARCH, HH_HEROES_BG, HH_JOURNEY_BG, HH_JOURNEY_TAB, JOURNEY_BAND, SCROLL_JOURNEY)
@@ -81,7 +81,8 @@ class Kind(StrEnum):
     TH_WARNING = "th_warning"         # "Before you upgrade...": Cancel / Continue (the TH; Dev's yes = Continue)
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     TUTORIAL = "tutorial"             # a guide's speech bubble (tapped inside) or an event's explainer (Continue), #137
-    RANKED_SCOUT = "ranked_scout"     # Ranked's base before the first drop: End Battle, no Next (#135, ⚠️ unseen)
+    RANKED_CONFIRM = "ranked_confirm"   # "Confirm Attack": one of the week's Ranked attacks (#135)
+    RANKED_SCOUT = "ranked_scout"     # Ranked's base before the battle starts: Surrender, no Next (#135)
     BATTLE = "battle"                 # the battle running (no Next any more)
     REWARD_PICK = "reward_pick"       # an event's "Pick a Reward!" after 3 stars: a card without "Full!" (12-18)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
@@ -121,6 +122,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.TUTORIAL, ("tut_bubble", "tut_bubble_r")),     # over windows and the village alike (#137): `_ornaments`
     (Kind.TUTORIAL, ("tut_card", "tut_card_r")),         # a bubble with a picture
     (Kind.EDIT_DISCARD, ("discard_title",)),             # its Okay / Cancel look like CONFIRM's
+    (Kind.RANKED_CONFIRM, ("rconfirm_title", "rconfirm_attack")),   # over My Army
     (Kind.WALL_CONFIRM, ("walls_title",)),
     (Kind.FINISH_ITEM, ("finish_title", "finish_close")),   # over the builder menu and the hero's window: first
     # over the builder menu: before it. The labels change colour: "Add Wall" red once the level's last wall is
@@ -163,9 +165,10 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.SCOUT, ("scout_next", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
-    # Ranked's base (#135): no skipping, so End Battle without Next or the battle's damage. ⚠️ guessed from the
-    # regular scout view, unseen: a regular one whose Next misses for a frame reads so too (`_next_base` waits)
-    (Kind.RANKED_SCOUT, ("scout_end",)),
+    # Ranked's base (#135, 12-18 23:34): "Battle starts in", Surrender (red, End Battle's place: the regular scout
+    # view has End Battle) and no Next; its loot where the scout view's is. After the battles' rules: once the
+    # battle runs, Overall Damage shows beside the same Surrender
+    (Kind.RANKED_SCOUT, ("battle_surrender",)),
     (Kind.RESULTS, ("results_home",)),
     (Kind.DEFENSE, ("defense_home", "defense_loot")),
     (Kind.ATTACKED, ("attack_banner",)),   # after DEFENSE: the results win if both show
@@ -279,8 +282,8 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.FINISH_ITEM: {"close": "finish_close", "use_building": "finish_building", "use_hero": "finish_hero"},
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage",
                 "poison": "slot_poison", **HEROES},
-    Kind.RANKED_SCOUT: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage", "poison": "slot_poison",
-                        **HEROES},   # no Next: Ranked gives one base (#135)
+    Kind.RANKED_SCOUT: {"dragons": "slot_dragon", "rage": "slot_rage", "poison": "slot_poison",
+                        **HEROES},   # no Next: Ranked gives one base (#135); never Surrender
     Kind.RESULTS: {"home": "results_home"},
     Kind.REWARD_PICK: {f"card{i}": b for i, b in enumerate(REWARD_PICK_CARDS)},
     Kind.DEFENSE: {"home": "defense_home"},
@@ -302,7 +305,8 @@ SPEND |= {(Kind.LAB_MENU, row_mark(n)) for n in LAB_ROWS}
 TAPS[Kind.RANKED_JOIN]["join"] = "join_go"   # Ranked's weekly sign-up (#135)
 FARM |= {(Kind.BATTLE_MENU, "ranked_join"), (Kind.RANKED_JOIN, "join")}
 TAPS[Kind.BATTLE_MENU]["ranked_find"] = "ranked_find"   # Ranked's attack (#135): free, one of the week's
-FARM |= {(Kind.BATTLE_MENU, "ranked_find"), *((Kind.RANKED_SCOUT, a) for a in TAPS[Kind.RANKED_SCOUT] if a != "end")}
+TAPS[Kind.RANKED_CONFIRM] = {"cancel": RCONFIRM_CANCEL, "attack": "rconfirm_attack"}   # attack: farm, its flow only
+FARM |= {(Kind.BATTLE_MENU, "ranked_find"), (Kind.RANKED_CONFIRM, "attack"), *((Kind.RANKED_SCOUT, a) for a in TAPS[Kind.RANKED_SCOUT])}
 TAPS[Kind.RESEARCHING]["book"] = "book_hero"   # a hero's running upgrade, its window (#106)
 # the books (#106): a held item spent, so only for the caller that means to (`books.py`)
 SPEND |= {(Kind.BUILDER_MENU, "book"), (Kind.RESEARCHING, "book"), (Kind.FINISH_ITEM, "use_building"),
@@ -347,6 +351,7 @@ LEAVE: dict[Kind, tuple[tuple[str, ...], str, str | None]] = {
     Kind.EDIT_DISCARD: (("okay",), "read", None),
     Kind.WALL_CONFIRM: (("cancel",), "read", None),            # never paid outside the wall flow
     Kind.FINISH_ITEM: (("close",), "read", None),              # a book never used outside its flow
+    Kind.RANKED_CONFIRM: (("cancel",), "read", None),          # a Ranked attack only from its flow (#135)
     Kind.PLACE: (("cancel",), "read", None),                   # a ghost left over (a hold): ✗, never ✓ (it pays)
     # rewards: claimed, the chest tapped open (Dev 12-12: each tap swings a hammer that can raise its rarity, 4 taps
     # took a season chest Common → Rare; Skip would give that up), Continue

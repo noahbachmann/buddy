@@ -46,6 +46,10 @@ MARKS: dict[str, Mark] = {
     # the battle phase's card (12-18 08:02): an orange Find a Match (its label; the left card's is `battle_find`)
     # over a sword and the week's attacks ("0/6", `NUMBERS["ranked_attacks"]`), "Time Left: 2d 21h" under it
     "ranked_find": Mark(Box(768, 760, 264, 42)),
+    # Ranked's My Army → Attack! asks first (12-18 23:31): "Confirm Attack" (Proceeding will use one of your
+    # remaining attacks), Cancel / Attack!: the title and the green Attack!'s label
+    "rconfirm_title": Mark(Box(904, 256, 492, 40)),
+    "rconfirm_attack": Mark(Box(1236, 696, 180, 40)),
     # "Join a Tournament" (the card's Join): its title, its own Join Tournament button; "Stay signed up" never touched
     "join_title": Mark(Box(904, 136, 468, 54)),
     "join_go": Mark(Box(1280, 792, 424, 128)),
@@ -585,6 +589,7 @@ NUMBERS: dict[str, Box] = {
     # glyphs, `digits.FONTS`); left-bound by the sword, room on the right for two-digit counts
     "ranked_attacks": Box(846, 806, 150, 52),
 }
+RCONFIRM_CANCEL = Box(800, 656, 300, 120)   # "Confirm Attack"'s orange Cancel (#135)
 # A sale (seen from 2026-11-30): the upgrade window's old price struck through by a red line under the new one
 # (a red row of ~80 of 110 half-frame px; none without a sale)
 SALE_STRIKE = Box(1400, 964, 220, 28)

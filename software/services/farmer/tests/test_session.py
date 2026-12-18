@@ -566,11 +566,15 @@ def test_an_unseen_ranked_card_saves_its_frame_once_and_taps_nothing_on_it(tpl, 
     assert not any(a[0] == "battle_menu" and a[1] != "find" for a in acts(s))
 
 
+RANKED_CONFIRM = ["rconfirm_title", "rconfirm_attack"]   # "Confirm Attack" (12-18)
+
+
 def ranked_screens(count=(0, 6), after=(VILLAGE,)):
     """The battle phase's card (12-18) → My Army → Ranked's one base (no Next) → the drops and spells → results."""
     card = Scout(["battle_find", "ranked_find"], ranked_attacks=count)
-    base = Scout(["scout_end", "slot_dragon", "slot_rage"])
-    return ["loading", VILLAGE, VILLAGE, card, FARM_ARMY, "clouds", Sticky(base, 12),   # a pinch, the slot, 10 drops
+    base = Scout(["battle_surrender", "slot_dragon", "slot_rage"], loot_gold=385_000, loot_elixir=385_000)
+    return ["loading", VILLAGE, VILLAGE, card, FARM_ARMY, RANKED_CONFIRM, "clouds",
+            Sticky(base, 12),   # a pinch, the slot, 10 drops
             Sticky(Scout(TROOPS_DOWN), 8),   # 3 Rages, a Poison
             Scout(["results_home"], won_gold=10_000, won_elixir=9_000, won_dark=0), *after]
 
@@ -580,11 +584,18 @@ def test_ranked_s_battle_phase_attacks_its_one_base_to_the_end(tpl, tmp_path):
     s, reason, hub, _ = run(tpl, tmp_path, FakePhone(ranked_screens()), minutes=15, mode="farm")
     assert hub.holds == [] and reason == sess.PLANNED
     a = acts(s)
-    assert a[:3] == [("village", "battle"), ("battle_menu", "ranked_find"), ("army", "attack")]
+    assert a[:4] == [("village", "battle"), ("battle_menu", "ranked_find"), ("army", "attack"),
+                     ("ranked_confirm", "attack")]
     assert ("ranked_scout", "dragons") in a and ("results", "home") in a
     assert not any(act in (("battle", "end"), ("confirm", "end_okay")) or act[1] == "next" for act in a)
     assert [d for _, _, d in s.store.events(0, "ranked")] == ["attack 1 of 6"]
     assert len(s.store.raids(mode="ranked")) == 1 and s.store.raids(mode="battle") == []
+    assert s.store.raids(mode="ranked")[0][1:3] == (385_000, 385_000)   # its Available Loot
+
+
+def test_a_confirm_attack_met_outside_ranked_s_flow_is_cancelled(tpl, tmp_path):
+    s, _, hub, _ = run(tpl, tmp_path, FakePhone([VILLAGE, RANKED_CONFIRM, VILLAGE]), minutes=3, mode="farm")
+    assert ("ranked_confirm", "cancel") in acts(s) and ("ranked_confirm", "attack") not in acts(s)
 
 
 def test_ranked_s_count_unread_falls_back_on_our_own_attacks(tpl, tmp_path):
