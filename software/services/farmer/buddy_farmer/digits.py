@@ -200,6 +200,21 @@ class Reader:
         return saved
 
 
+# Numbers in another font than the HUD's: their glyph dir beside `glyphs/`, whether the HUD's fill in the characters
+# it lacks, and a text pixel's floor. The upgrade window's time (#117)
+FONTS: dict[str, tuple[str, bool, int]] = {
+    "window_time": ("glyphs-time", True, WHITE),
+}
+
+
+def reader_for(hud: Path, number: str) -> Reader:
+    """The reader for `number`: the HUD's glyphs (`hud`, the `glyphs/` dir) or its own font's (`FONTS`)."""
+    if number not in FONTS:
+        return Reader(hud)
+    name, fallback, white = FONTS[number]
+    return Reader(hud.with_name(name), fallback=hud if fallback else None, white=white)
+
+
 def _glyphs(directory: Path) -> list[Glyph]:
     out = []
     for p in sorted(directory.glob("*.png")) if directory.is_dir() else []:

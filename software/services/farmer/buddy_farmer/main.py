@@ -48,6 +48,7 @@ from buddy_shared.mqtt import Mqtt
 from .config import GAME, GAME_LABEL, Config
 from .day import Day, read_finishes
 from .dayplan import day_seed, make_plan, parse_clock_range, parse_hours
+from . import digits
 from .digits import Reader
 from .human import DELAYS, Human
 from .hub import Hub
@@ -134,9 +135,8 @@ def frames_from(paths: list[str], phone: Phone | None):
 
 
 def reader_for(cfg: Config, number: str) -> Reader:
-    """The upgrade window's time has its own font's glyphs (`glyphs-time/`, the HUD's for the rest, #117)."""
-    hud = cfg.templates_dir / "glyphs"
-    return Reader(hud.with_name("glyphs-time"), fallback=hud) if number == "window_time" else Reader(hud)
+    """Numbers in their own font (`digits.FONTS`) read with their glyphs."""
+    return digits.reader_for(cfg.templates_dir / "glyphs", number)
 
 
 def describe(cfg: Config, name: str, frame, dialog=None, in_front=True) -> list[str]:

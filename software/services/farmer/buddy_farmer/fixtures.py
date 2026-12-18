@@ -8,7 +8,7 @@ from pathlib import Path
 
 import cv2
 
-from .digits import Reader
+from .digits import FONTS, Reader, reader_for
 from .layout import NUMBERS
 from .screens import classify
 from .templates import Templates
@@ -17,7 +17,7 @@ from .templates import Templates
 def check(fixtures: Path, templates: Path) -> tuple[int, list[str]]:
     """(screens checked, what was wrong)."""
     tpl, reader = Templates(templates), Reader(templates / "glyphs")
-    time_reader = Reader(templates / "glyphs-time", fallback=templates / "glyphs")   # the window's time (#117)
+    own = {k: reader_for(templates / "glyphs", k) for k in FONTS}   # numbers in their own font (#117, #135)
     expected = json.loads((fixtures / "expected.json").read_text())
     wrong = []
     for name, want in sorted(expected.items()):
@@ -29,7 +29,7 @@ def check(fixtures: Path, templates: Path) -> tuple[int, list[str]]:
         if kind != want["kind"]:
             wrong.append(f"{name}: {kind} != {want['kind']}")
         for k, text in want.get("numbers", {}).items():
-            got = (time_reader if k == "window_time" else reader).read(img, NUMBERS[k])
+            got = own.get(k, reader).read(img, NUMBERS[k])
             if got != text:
                 wrong.append(f"{name}: {k} {got!r} != {text!r}")
     return len(expected), wrong

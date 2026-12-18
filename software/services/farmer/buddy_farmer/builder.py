@@ -348,5 +348,5 @@ def time_reader(s) -> "digits.Reader":
     """The window time's own glyphs (`glyphs-time/` beside the HUD's), the HUD's for the characters it lacks."""
     r = getattr(s, "_time_reader", None)
     if r is None:
-        r = s._time_reader = digits.Reader(s.reader.dir.with_name("glyphs-time"), fallback=s.reader.dir)
+        r = s._time_reader = digits.reader_for(s.reader.dir, "window_time")
     return r
