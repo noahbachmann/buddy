@@ -581,6 +581,36 @@ def test_a_raid_picks_the_offer_drops_rages_and_poison_ends_and_stores_the_resul
     assert not any(in_hud(x, y) for x, y in drops)
 
 
+def _picked(screens):
+    """The raid's end replaced: 3 stars bring an event's "Pick a Reward!" (12-18), then the results."""
+    i = screens.index(END_Q)
+    return screens[:i - 1] + [["reward_pick_title"]] + screens[i + 1:]   # STAR_IN and End Battle? out
+
+
+@pytest.mark.parametrize("full,card", [((True, True, False), "card2"), ((False, True, True), "card0"),
+                                       ((True, True, True), "card1")])
+def test_three_stars_pick_a_reward_without_full_and_the_raid_ends(tpl, tmp_path, monkeypatch, full, card):
+    # 12-18: twice held as "a battle that never ended" on it
+    from buddy_farmer.layout import REWARD_PICK_FULL
+    monkeypatch.setattr("buddy_farmer.colours.is_red_text", lambda f, b: any(
+        b == x and f_ for x, f_ in zip(REWARD_PICK_FULL, full)))
+    s, reason, hub, _ = run(tpl, tmp_path, FakePhone(_picked(raid_screens())), minutes=15, mode="farm")
+    a = acts(s)
+    assert hub.holds == [] and reason == sess.PLANNED, a
+    assert ("reward_pick", card) in a and a.count(("reward_pick", card)) == 1 and ("results", "home") in a
+    assert len(s.store.raids()) == 1 and [k for k, _, _ in s.store.events(0, "reward_pick")]
+
+
+def test_a_pick_that_stays_holds_after_three_taps(tpl, tmp_path, monkeypatch):
+    monkeypatch.setattr("buddy_farmer.colours.is_red_text", lambda f, b: False)
+    screens = raid_screens()
+    i = screens.index(END_Q)
+    screens = screens[:i - 1] + [Sticky(["reward_pick_title"], 10)] + screens[i + 1:]
+    s, reason, hub, _ = run(tpl, tmp_path, FakePhone(screens), minutes=15, mode="farm")
+    assert hub.holds and reason == sess.HOLD
+    assert acts(s).count(("reward_pick", "card0")) == sess.PICK_TAPS
+
+
 def test_a_hero_in_the_bar_goes_in_behind_the_dragons_and_uses_his_ability(tpl, tmp_path):
     # Dev 12-09: the heroes fight when they're there. The Queen's card: tapped, dropped on the Dragons' side,
     # tapped again once she's in (her ability)

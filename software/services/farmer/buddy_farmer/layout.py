@@ -437,6 +437,12 @@ MARKS["choose_close"] = Mark(Box(1640, 122, 56, 58))
 # its two cards (gold left, elixir right, seen once ⚠️): the red "Storage full!" over a card that doesn't fit
 CHOICE_FULL = {"gold": Box(794, 342, 198, 28), "elixir": Box(1284, 342, 198, 28)}
 CHOICE_PICK = {"gold": Box(800, 830, 184, 70), "elixir": Box(1290, 830, 186, 70)}   # their Choose! buttons
+# "Pick a Reward!" after a 3-star raid (an event's, 12-18: three cards of event currency, Clay/Rock/Wood/Rune; the bar
+# under the title a timer). Cards centred at x 742/1142/1542 whatever their size (the suggested one, a thumb on it,
+# grows); a red "Full!" ribbon on their top left over a card at its cap (y 370–450 by the cards' size)
+MARKS["reward_pick_title"] = Mark(Box(1010, 286, 266, 32))
+REWARD_PICK_FULL = tuple(Box(570 + 400 * i, 360, 150, 100) for i in range(3))
+REWARD_PICK_CARDS = tuple(Box(662 + 400 * i, 520, 160, 120) for i in range(3))   # each card's icon
 # Storage Full's line "<n>x <resource>" (centred over the icon: the box spans the popup) and the icon below it
 FULL_AMOUNT = Box(580, 366, 1130, 56)
 FULL_ICON = Box(680, 500, 380, 220)

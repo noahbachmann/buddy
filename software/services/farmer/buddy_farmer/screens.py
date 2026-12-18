@@ -18,7 +18,7 @@ from enum import StrEnum
 import numpy as np
 
 from .layout import (HERO_SLOT, HERO_TICKS, PICK_CLOSE, WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, TUTORIAL_DX, TUTORIAL_SLACK, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
-                     SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
+                     SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, REWARD_PICK_CARDS, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB, GIFT_FREE, SHOP_OFFERS_TAB,
                      TRADER_GREEN, RUN_NAME_X, RUN_SEARCH, HH_HEROES_BG, HH_JOURNEY_BG, HH_JOURNEY_TAB, JOURNEY_BAND, SCROLL_JOURNEY)
 from . import colours
@@ -82,6 +82,7 @@ class Kind(StrEnum):
     LOCKED = "locked"                 # Upgrade Locked: what must be built first (Okay)
     TUTORIAL = "tutorial"             # a guide's speech bubble (tapped inside) or an event's explainer (Continue), #137
     BATTLE = "battle"                 # the battle running (no Next any more)
+    REWARD_PICK = "reward_pick"       # an event's "Pick a Reward!" after 3 stars: a card without "Full!" (12-18)
     RESULTS = "results"               # the battle's end: stars, loot gained, Return Home
     DEFENSE = "defense"               # an attack on us, watched to its end: its stars, the loot it took, Return Home
     ATTACKED = "attacked"             # an attack on us still running: nothing to tap, its results come
@@ -157,6 +158,7 @@ RULES: list[tuple[Kind, tuple[str, ...]]] = [
     (Kind.BUILDER_MENU, ("builder_title",)),
     (Kind.LAB_MENU, ("lab_menu_title",)),
     (Kind.BATTLE_MENU, ("battle_find",)),
+    (Kind.REWARD_PICK, ("reward_pick_title",)),   # over the battle's end: first
     (Kind.SCOUT, ("scout_next", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "scout_end")),
     (Kind.BATTLE, ("battle_damage", "battle_surrender")),   # troops down, no star yet
@@ -274,6 +276,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     Kind.SCOUT: {"end": "scout_end", "next": "scout_next", "dragons": "slot_dragon", "rage": "slot_rage",
                 "poison": "slot_poison", **HEROES},
     Kind.RESULTS: {"home": "results_home"},
+    Kind.REWARD_PICK: {f"card{i}": b for i, b in enumerate(REWARD_PICK_CARDS)},
     Kind.DEFENSE: {"home": "defense_home"},
     Kind.BATTLE: {"end": "scout_end", "dragons": "slot_dragon", "rage": "slot_rage", "poison": "slot_poison",
                   **HEROES, **ABILITIES},   # never Surrender

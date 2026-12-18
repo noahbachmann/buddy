@@ -32,7 +32,7 @@ from . import hub as hubmod
 from .digits import Reader
 from .human import Human
 from .layout import (ARMY_HEROES_BANG, COLOURED, DEFENSE_STARS, HERO_NAMES, HERO_PICKS, HERO_TICKS, NUMBERS,
-                     STAR_BRIGHT, STARS)
+                     REWARD_PICK_FULL, STAR_BRIGHT, STARS)
 from .loot import Need, Offer, best_threshold, raid_stats
 from .screens import HEROES, LEAVE, Forbidden, Kind, Screen, actions, classify, pick_dx, shifted, stroke, target
 from .rewards import Rewards
@@ -40,6 +40,7 @@ from .store import Store
 from .templates import Templates
 
 GEM_SOURCE_S = 600   # a gem change is put down to what the session did this long before it
+PICK_TAPS = 3       # "Pick a Reward!" still there after this many taps in a row → hold (the screen after it unseen)
 NO_ATTACK_HOLD = 2   # My Army without Attack! this often in a session → hold (12-04: a tutorial hid it 2 days)
 RAID_ROOM = 300_000  # room a raid needs, gold-equivalents (offers ~530k, ~half won; dark by `Need.of_caps`)
 MIN_PAN = 200       # full px: a shorter drag isn't worth a look (`pan_by`'s clip)
@@ -149,6 +150,7 @@ class Session:
         self.window_seconds: int | None = None   # the last upgrade window's time (`builder.window_seconds`, #117)
         self.window_read: int | None = None   # that window's time as read, None if unread
         self._loops = {"popups": 0, "rewards": 0, "tutorial": 0}   # a recoverable screen coming back in a row
+        self._picks = (0, -1e9)   # "Pick a Reward!" taps in a row, the last one's time
         self._tutorial_at: float | None = None   # a guide's last bubble or Continue tapped (#137): its arrow followed
         self._dialogs: list[float] = []
         self._next_battery = 0.0
@@ -489,6 +491,8 @@ class Session:
                 self._loops[name] = 0
         if k == Kind.VILLAGE:
             self._village(s, until)
+        elif k == Kind.REWARD_PICK:
+            self._reward_pick(s)
         elif k == Kind.BATTLE and "battle_surrender" in s.hits:
             self.sleep(5)   # troops down (Dev's raid by hand): never touched, its results come
         elif k == Kind.ATTACKED:
@@ -1071,6 +1075,9 @@ class Session:
             now = self.clock()
             if s.kind == Kind.RESULTS:
                 break
+            if s.kind == Kind.REWARD_PICK:   # 3 stars in an event: before the clock's limit (it comes at the end)
+                self._reward_pick(s)
+                continue
             if now - t_drop >= lim.battle_s:
                 self._save_frame("battle")
                 self._hold(hubmod.LOOP, "a battle that never ended")
@@ -1115,6 +1122,27 @@ class Session:
         if now - t_drop >= lim.battle_s - 30:
             ended = "timer"
         self._results(s, offer, search, side, now - t_drop, ended, hud)
+
+    def _reward_pick(self, s: Screen) -> None:
+        """An event's "Pick a Reward!" after 3 stars (12-18: held twice as a battle that never ended): the first card
+        without a red "Full!", all full → the middle one (nothing goes in either way). The event's currency is
+        free: no question for Dev. Still there after `PICK_TAPS` taps in a row → a hold (a confirm after the tap is
+        unseen ⚠️)."""
+        n, last = self._picks
+        n = n + 1 if self.clock() - last < 60 else 1
+        self._picks = (n, self.clock())
+        if n > PICK_TAPS:
+            self._save_frame("reward-pick")
+            self._hold(hubmod.LOOP, "Pick a Reward!")
+            raise End(HOLD, "reward pick")
+        full = [colours.is_red_text(self._frame, b) for b in REWARD_PICK_FULL]
+        card = full.index(False) if False in full else 1
+        if n == 1:
+            self.store.add_event(self.sid, "reward_pick",
+                                 f"card {card + 1} of 3, full: {''.join('x' if f else '-' for f in full)}",
+                                 ts=self.clock())
+        self.sleep(self.human.delay("read"))
+        self.tap(s, f"card{card}")
 
     def _drop_rest(self, side: str, frame) -> None:
         """Dragons still in the bar after the sweep (12-10 18:33: 5 of 10 on the red zone of a building on the map's
