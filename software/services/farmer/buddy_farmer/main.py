@@ -390,7 +390,7 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
         print(Upkeep(cfg, Store(cfg.db_path), None).prune())
         return 0
     if args.cmd == "gamedata":
-        print(Upkeep(cfg, Store(cfg.db_path), Adb(cfg.serial)).gamedata() or "game data up to date")
+        print(Upkeep(cfg, Store(cfg.db_path), Adb(cfg.serial), log=lambda m: None).gamedata() or "game data up to date")
         return 0
     if args.cmd == "fixtures":
         from .fixtures import check
