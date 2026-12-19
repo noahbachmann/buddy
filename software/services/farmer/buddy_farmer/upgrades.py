@@ -41,7 +41,7 @@ from . import books, builder, export, lab, pieces, walls
 from .dayplan import Plan as DayPlan
 from .dayplan import plan_day
 from .gamedata import GameData
-from .inventory import Inventory, from_model
+from .inventory import Inventory, diff, from_model
 from .pace import Pace
 from .planner import NEW, Plan, Timing, plan
 from .questions import Question
@@ -54,7 +54,10 @@ MAX_WALL_LEVELS = 8       # wall levels raised per round
 MAX_PASSES = 3            # spend, collect the Treasury, spend again (Dev 2026-12-09)
 MAX_NEW = 60              # new walls placed in one round (50 at TH7 → 8)
 EXPORT_EVERY_S = 3 * 86400   # the Data Export at most this often while the model holds (Dev 12-18), ±10 %
+EXPORT_MAX_S = 7 * 86400     # … and up to this once exports keep finding the model right (#143: ×1.5 each)
+EXPORT_GROW = 1.5
 EXPORT_MIN_S = 86400         # never more often than this, the model off or not
+DIFF_SHOWN = 8               # differences named in a `model_diff` event
 FIRST = ("Laboratory", "Hero Hall", "Town Hall")   # before the new walls (Dev, #108, #112)
 DAY_S = 24 * 3600
 
@@ -242,11 +245,25 @@ class Upgrades:
         got = export.read(s, self.cfg.gamedata, self.cfg.village_file, why)
         if got is None:
             return inv
-        got.exported = now
-        got.due = now + EXPORT_EVERY_S * s.human.rng.uniform(0.9, 1.1)
+        got.exported, got.gap = now, self._gap(inv, got, now)
+        got.due = now + got.gap * s.human.rng.uniform(0.9, 1.1)
         self.inv, self._drift_noted = got, False
         self._save()
         return got
+
+    def _gap(self, model: Inventory | None, fresh: Inventory, now: float) -> float:
+        """The time to the next export (#143): the model against the fresh export (a `model_diff` event); one that
+        held stretches the last gap ×1.5 up to a week, any difference (or no model) goes back to 3 days."""
+        if model is None or model.exported is None:
+            return EXPORT_EVERY_S
+        d = diff(model, fresh, now)
+        last = model.gap or EXPORT_EVERY_S
+        gap = min(last * EXPORT_GROW, EXPORT_MAX_S) if not d else EXPORT_EVERY_S
+        more = f" (+{len(d) - DIFF_SHOWN})" if len(d) > DIFF_SHOWN else ""
+        self.s.store.add_event(self.s.sid, "model_diff", ("; ".join(d[:DIFF_SHOWN]) + more if d else "held")
+                               + f" after {(now - model.exported) / 86400:.1f} d; next in {gap / 86400:.1f} d",
+                               ts=now)
+        return gap
 
     def _export_why(self, inv: Inventory | None, now: float) -> str | None:
         """Why the export is read now; None: the model holds."""

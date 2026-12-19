@@ -984,3 +984,23 @@ def test_the_timing_comes_from_today_s_stored_day_plan(tmp_path):
     assert timing(f, at(20) + 60).last is None            # in the day's last session
     assert timing(f, at(9) + 86400) is None               # tomorrow: no plan stored yet
     assert timing(tmp_path / "none.json", at(9)) is None and timing(None, at(9)) is None
+
+
+def test_an_export_that_finds_the_model_right_stretches_the_gap_to_a_week(gd, monkeypatch, tmp_path):  # noqa: F811
+    clock = Clock()
+    s, reads = _model(gd, monkeypatch, tmp_path, clock)
+    cfg = UpgradeConfig(gd, None, model_file=tmp_path / "inventory.json")
+    gaps = []
+    for days in (0, 3, 4.5, 6.75, 7):
+        clock.sleep(days * 86400)
+        inv = Upgrades(s, cfg)._inventory()
+        gaps.append(inv.gap / 86400)
+    assert len(reads) == 5 and gaps == [3, 4.5, 6.75, 7, 7]
+    assert [d for _, _, d in s.store.events(0, "model_diff")][0] == "held after 3.0 d; next in 4.5 d"
+    u = Upgrades(s, cfg)
+    u.inv.raised(gd.get("building", "Cannon"), 3, 1)    # a step the game never took
+    u._save()
+    clock.sleep(7 * 86400)
+    assert Upgrades(s, cfg)._inventory().gap == 3 * 86400
+    assert [d for _, _, d in s.store.events(0, "model_diff")][-1] == \
+        "Cannon 3: 1, model 0; Cannon 4: 1, model 2 after 7.0 d; next in 3.0 d"

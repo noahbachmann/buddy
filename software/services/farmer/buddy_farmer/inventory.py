@@ -35,6 +35,7 @@ class Inventory:
     exported: float | None = None   # when its export was read
     due: float | None = None        # the next export's time
     dirty: str = ""                 # why the model may be off (a piece bought by an unnamed row, walls dragged)
+    gap: float | None = None        # seconds from its export to the next (#143: grows while the model holds)
 
     @property
     def th(self) -> int:
@@ -107,6 +108,7 @@ class Inventory:
 
     def to_json(self) -> str:
         return json.dumps({"ts": self.ts, "exported": self.exported, "due": self.due, "dirty": self.dirty,
+                           "gap": self.gap,
                            "pieces": [[p.item.gid, p.level, p.count, p.timer, p.ends] for p in self.pieces]})
 
     def raised(self, item: Item, level: int, n: int) -> None:
@@ -142,6 +144,40 @@ class Inventory:
                 return
 
 
+END_SLACK_S, END_SLACK = 600, 0.05   # a running upgrade's end that far off (or that share of its time left) is off
+
+
+def diff(model: Inventory, fresh: Inventory, now: float) -> list[str]:
+    """Where the bot's model (settled to `now`) and a fresh export disagree (#143): pieces per name and level, the
+    running upgrades, their ends. Empty: the model held. An end within `END_SLACK_S` of now on either side may be
+    either level: such pieces are left out."""
+    def tally(inv: Inventory) -> tuple[Counter, dict]:
+        c: Counter = Counter()
+        ends: dict = {}
+        for p in inv.pieces:
+            e = inv.end_of(p) if p.timer else None
+            if e is not None and abs(e - now) <= END_SLACK_S:
+                continue
+            key = (p.item.kind, p.item.name, p.level, bool(p.timer))
+            c[key] += p.count
+            if e is not None:
+                ends.setdefault(key, []).append(e)
+        return c, ends
+
+    (mc, me), (fc, fe) = tally(model), tally(fresh)
+    out = []
+    for key in sorted(set(mc) | set(fc), key=lambda k: (k[1], k[2], k[3])):
+        _, name, level, run = key
+        what = f"{name} {level}" + (" running" if run else "")
+        if mc[key] != fc[key]:
+            out.append(f"{what}: {fc[key]}, model {mc[key]}")
+        elif run:
+            for m, f in zip(sorted(me.get(key, [])), sorted(fe.get(key, []))):
+                if abs(m - f) > max(END_SLACK_S, END_SLACK * (f - now)):
+                    out.append(f"{what}: ends in {(f - now) / 3600:.1f} h, model {(m - now) / 3600:.1f} h")
+    return out
+
+
 def from_export(data: dict | str, gd: GameData) -> Inventory:
     d = json.loads(data) if isinstance(data, str) else data
     inv = Inventory(ts=d.get("timestamp"))
@@ -162,7 +198,8 @@ def from_model(text: str, gd: GameData) -> Inventory | None:
     the next export starts over)."""
     try:
         d = json.loads(text)
-        inv = Inventory(ts=d["ts"], exported=d["exported"], due=d["due"], dirty=d.get("dirty", ""))
+        inv = Inventory(ts=d["ts"], exported=d["exported"], due=d["due"], dirty=d.get("dirty", ""),
+                        gap=d.get("gap"))
         for gid, level, count, timer, ends in d["pieces"]:
             inv.pieces.append(Piece(gd.items[int(gid)], int(level), int(count), timer, ends))
     except (ValueError, KeyError, TypeError):
