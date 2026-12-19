@@ -6,7 +6,7 @@ from test_session import VILLAGE
 from test_upgrades import BOMBS, events, run
 
 from buddy_farmer.layout import TREASURY_BARS
-from buddy_farmer.treasury import amounts, wanted
+from buddy_farmer.treasury import amounts, drop, wanted
 
 CAP = {"gold": 2_000_000, "elixir": 2_000_000, "dark": 10_000}   # TH8's
 
@@ -24,6 +24,12 @@ def test_what_is_worth_collecting(held, room, want):
     assert wanted(held, CAP, room) == want
 
 
+def test_what_left_the_treasury_by_its_bars():
+    before = {"gold": 1_009_594, "elixir": 0, "dark": 9_000}
+    after = {"gold": 531_365, "elixir": 0, "dark": 8_900}   # 12-19 07:47; dark's 100 is the bars' noise
+    assert drop(before, after, CAP) == {"gold": 478_229}
+
+
 def test_a_visit_s_event_reads_back():
     assert amounts("gold 847629 elixir 1940000 dark 6700; for gold: gold +1,092,371") == {
         "gold": 847_629, "elixir": 1_940_000, "dark": 6700}
@@ -38,6 +44,20 @@ EDGES = {("home", "clan_castle"): "ccbar", ("ccbar", "treasury"): "vault", ("vau
          ("ask", "collect_okay"): "ccbar", ("vault", "close"): "ccbar", ("ccbar", "grass"): "home",
          ("more_export", "close"): "home"}
 
+DIMMED = ("vault", "ask")   # 12-19: the window and the question dim the HUD, its digits don't read
+
+
+def _fills(monkeypatch, before, after):
+    """The bars' fill (gold, elixir, dark): `before` on the first window, `after` on every later one."""
+    reads = []
+    keys = ("gold", "elixir", "dark")
+
+    def fill(f, b):
+        reads.append(b)
+        i = keys.index(next(k for k in keys if TREASURY_BARS[k] == b))
+        return (before if len(reads) <= len(keys) else after)[i]
+    monkeypatch.setattr("buddy_farmer.colours.bar_fill", fill)
+
 
 @pytest.fixture
 def storages(monkeypatch):
@@ -48,13 +68,13 @@ def storages(monkeypatch):
 
 def test_a_nearly_full_treasury_is_collected_and_what_is_left_stored(tpl, tmp_path, gd,  # noqa: F811
                                                                      storages, monkeypatch):
-    fills = iter([0.95, 0.95, 0.0, 0.3, 0.3, 0.0])   # gold, elixir, dark before Collect; after it
-    monkeypatch.setattr("buddy_farmer.colours.bar_fill", lambda f, b: next(fills))
+    _fills(monkeypatch, (0.95, 0.95, 0.0), (0.3, 0.3, 0.0))
     s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=SCREENS, edges=EDGES)
     assert s.hub.holds == []
-    assert ("ask", "collect_okay") in phone.trail and phone.trail.count(("ccbar", "treasury")) == 2
-    (detail,) = events(s, "treasury")
-    assert detail.startswith("gold 120000 elixir 120000 dark 0; for gold, elixir")   # TH3's cap 400k × 0.3
+    first, second = events(s, "treasury")
+    assert first.startswith("gold 120000 elixir 120000 dark 0; for gold, elixir")   # TH3's cap 400k × 0.3
+    # the round comes back for the rest; this fake game moves nothing, so that visit took nothing: no third
+    assert second.endswith("no gain read") and phone.trail.count(("ccbar", "treasury")) == 4
 
 
 def test_the_castle_is_found_with_an_empty_treasury_too(tpl, tmp_path, gd, storages, monkeypatch):  # noqa: F811
@@ -132,10 +152,18 @@ def test_spending_makes_room_then_the_treasury_is_collected_and_the_round_goes_o
     def collect(p):
         p.hud["gold"] = p.hud.get("gold", 10**6) + 20_500
 
-    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, minutes=30, screens=SCREENS, edges=EDGES,
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, minutes=30, screens=SCREENS, edges=EDGES, hud_dimmed=DIMMED,
                       effects={("window", "confirm"): pay, ("ask", "collect_okay"): collect},
                       before=_known("gold 120000 elixir 0 dark 0"))
     assert s.hub.holds == []
     assert phone.trail.index(("window", "confirm")) < phone.trail.index(("ask", "collect_okay"))
     assert phone.trail.count(("ask", "collect_okay")) == 1
     assert events(s, "treasury")[-1].split(";")[1].strip() == "for gold: gold +20,500"
+
+
+def test_a_collect_whose_hud_never_reads_counts_what_left_the_treasury(tpl, tmp_path, gd,  # noqa: F811
+                                                                       storages, monkeypatch):
+    _fills(monkeypatch, (0.95, 0.0, 0.0), (0.3, 0.0, 0.0))
+    dark = ("vault", "ask", "ccbar")
+    s, phone, _ = run(tpl, tmp_path, gd, BOMBS, screens=SCREENS, edges=EDGES, hud_dimmed=dark)
+    assert events(s, "treasury")[0] == "gold 120000 elixir 0 dark 0; for gold: gold +260,000"   # TH3's cap 400k: 380k → 120k

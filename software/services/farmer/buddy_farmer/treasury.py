@@ -49,6 +49,13 @@ def wanted(held: dict[str, int], cap: dict[str, int], room: dict[str, int]) -> l
             if cap.get(r, 0) > 0 and min(held.get(r, 0) * MARGIN, room.get(r, 0)) >= TAKE * cap[r]]
 
 
+def drop(before: dict[str, int], after: dict[str, int], cap: dict[str, int]) -> dict[str, int]:
+    """What left the Treasury by its bars (pure): only a drop of ≥ `TAKE` of the cap counts (the bars read up to
+    2.6 % high, so a smaller one may be noise)."""
+    return {r: before[r] - after[r] for r in RESOURCES
+            if r in before and r in after and before[r] - after[r] >= TAKE * cap.get(r, 0) > 0}
+
+
 class Treasury:
     def __init__(self, session, caps):
         """`caps`: the Town Hall's Treasury caps (`GameData.treasury(th)`)."""
@@ -119,18 +126,21 @@ class Treasury:
             s.store.add_event(s.sid, "treasury", f"the castle opened {bar.kind.value}", ts=s.clock())
             s.back(bar)
             return
+        hud = s._hud()   # here: the window dims the HUD (12-19: every collect read "no gain")
         held = self._open(bar)
         if held is None:
             self._dry = self.lost = True
             return
         take, note = wanted(held, self.caps, room), ""
         if take:
-            gain = self.gained = self._collect()
-            self._dry = not gain
-            note = f"; for {', '.join(take)}: " + (" ".join(f"{k} +{n:,}" for k, n in gain.items()) or "no gain read")
+            gain = self.gained = self._collect(hud)
             bar = s.look()
             if bar.kind == Kind.CC_BAR and (after := self._open(bar)) is not None:
+                if not gain:   # HUD unread: what left the Treasury
+                    gain = self.gained = drop(held, after, self.caps)
                 held = after   # what's left: the next visit's reckoning
+            self._dry = not gain
+            note = f"; for {', '.join(take)}: " + (" ".join(f"{k} +{n:,}" for k, n in gain.items()) or "no gain read")
         detail = " ".join(f"{r} {held[r]}" for r in RESOURCES) + note
         s.store.add_event(s.sid, "treasury", detail, ts=s.clock())
         s.log(f"treasury: {detail}")
@@ -150,10 +160,10 @@ class Treasury:
         f = s._frame
         return {r: round((colours.bar_fill(f, TREASURY_BARS[r]) or 0.0) * self.caps.get(r, 0)) for r in RESOURCES}
 
-    def _collect(self) -> dict[str, int]:
-        """Collect → "Collect resources?" Okay → the bar again; the HUD's gain."""
+    def _collect(self, before: dict[str, int]) -> dict[str, int]:
+        """Collect → "Collect resources?" Okay → the bar again; the HUD's gain against `before` (read on the bar:
+        the window and the question dim the HUD, its digits don't read there)."""
         s = self.s
-        before = s._hud()
         s.tap(s.look(), "collect", wait="tap")
         q = s.look()
         if q.kind != Kind.CONFIRM or "confirm_collect" not in q.hits:

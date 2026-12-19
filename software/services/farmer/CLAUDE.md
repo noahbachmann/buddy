@@ -317,6 +317,9 @@ first shows under the New filter (#112; until then that piece takes the first Ne
   and walls without the tip (where a badge hangs), cut from a mid-zoom frame and matched at 0.95–1.05 (`scales`):
   ≥ 0.84 on all 8 missed frames, ≤ 0.72 on other village frames; threshold 0.80. An enemy castle in the scout view
   scores 0.80–0.83: harmless, `cc` is only looked for on the village.
+  The window and "Collect resources?" **dim the HUD**: its digits don't read there (12-19: every collect since
+  12-03 logged "no gain read" and ended the session's visits). The gain is the HUD on the castle's bar before the
+  window against the bar after Okay; HUD unread → what left the Treasury's bars (≥ 5 % of its cap, `drop`).
 - Collectors' bubbles stay up while their storage is full (12-03: pink ones over every collector at 4.7M elixir; the
   elixir template scored 0.65 on them). The drills' dark ones need their own template (`bubble_dark`).
 - Raided (2026-12-02 21:24): a game start while the village is under attack shows the attack live, then its

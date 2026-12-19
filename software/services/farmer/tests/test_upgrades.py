@@ -59,7 +59,7 @@ class Game(FlowPhone):
     last = None   # the game of the running test: the patched colour check reads its filter
 
     def __init__(self, tpl, export, clock, screens=None, edges=None, effects=None, at=None, free=2,  # noqa: F811
-                 wall_price=1000, lab=0, filters=(), new_price=(500, "gold"), row_prices=None):
+                 wall_price=1000, lab=0, filters=(), new_price=(500, "gold"), row_prices=None, hud_dimmed=()):
         fx = {("more_export", "copy"): lambda p: setattr(p, "clip", json.dumps({**export, "timestamp": int(clock())})),
               ("window", "confirm"): lambda p: setattr(p, "free", p.free - 1),
               **{("filter", n): (lambda p, n=n: p.filters.symmetric_difference_update({n})) for n in FILTERS}}
@@ -67,6 +67,7 @@ class Game(FlowPhone):
                          {**fx, **(effects or {})}, at)
         self.free, self.lab, self.filters = free, lab, set(filters)
         self.hud: dict[str, int] = {}   # the HUD's loot where a test moves it (else 10**6 each)
+        self.hud_dimmed = set(hud_dimmed)   # screens whose popup dims the HUD: its loot doesn't read
         self.wall_price = wall_price   # one "Wall x N" row's price (synthetic data: level 1 → 2 costs 1000)
         self.new_price = new_price     # every "New" row's price and coin ((None, None): unread)
         self.row_prices = row_prices or {}   # a row's price per screen, else per row y (else `wall_price`)
@@ -110,7 +111,7 @@ class Reader:
             return self.phone.new_price[0]
         for k in ("gold", "elixir", "dark"):
             if box == NUMBERS[k]:
-                return self.phone.hud.get(k, 10**6)
+                return None if self.phone.name in self.phone.hud_dimmed else self.phone.hud.get(k, 10**6)
         return 10**6
 
     def read_ratio(self, frame, box):
