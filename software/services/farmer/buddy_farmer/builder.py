@@ -7,12 +7,14 @@ new pieces (all of them at the list's top, Dev 2026-12-02), off for everything e
 """
 
 from collections.abc import Callable
+from typing import NamedTuple
 
 import cv2
 import numpy as np
 
 from . import colours, digits, hub
-from .layout import FILTER_BUTTON, FILTERS, MARKS, NEW_NAME_DY, NUMBERS, ROW_PRICE, ROW_SEARCH, SALE_STRIKE, row_mark
+from .layout import (FILTER_BUTTON, FILTERS, MARKS, NEW_NAME_DY, NUMBERS, ROW_PRICE, ROW_SEARCH, RUN_HEADER_DY,
+                     RUN_PITCH, RUN_Y0, SALE_STRIKE, row_mark)
 from .phone import SCREEN_W, Box
 from .pace import Pace
 from .planner import Step
@@ -350,3 +352,46 @@ def time_reader(s) -> "digits.Reader":
     if r is None:
         r = s._time_reader = digits.reader_for(s.reader.dir, "window_time")
     return r
+
+
+def run_reader(s) -> "digits.Reader":
+    """The running rows' time font (`glyphs-run/`, #143)."""
+    r = getattr(s, "_run_reader", None)
+    if r is None:
+        r = s._run_reader = digits.reader_for(s.reader.dir, "run_time")
+    return r
+
+
+class RunRow(NamedTuple):
+    y: int                   # the row's centre (full px): where `books` taps it
+    seconds: int | None      # time left as shown, read on two frames; None: unread
+    unit: int                # the shown time's last unit in seconds ("1d 14H": 3600): the reading's resolution
+
+
+def running_rows(s) -> list[RunRow] | None:
+    """The builder menu at its top (filter off): its running upgrades, soonest end first (#143). Counted by the
+    "Suggested upgrades" header under them; None when it doesn't show or sits off the rows' grid."""
+    h = s.tpl.found("run_header", s._frame)
+    if h is None:
+        return None
+    k = (h.box.center[1] - RUN_HEADER_DY - RUN_Y0) / RUN_PITCH + 1
+    n = round(k)
+    if n < 0 or abs(k - n) > 0.25:
+        return None
+    reader, base = run_reader(s), NUMBERS["run_time"]
+    boxes = [Box(base.x, base.y + i * RUN_PITCH, base.w, base.h) for i in range(n)]
+    first = [reader.read(s._frame, b) for b in boxes]
+    s.sleep(0.3)
+    again = s.phone.frame()
+    out = []
+    for i, (b, text) in enumerate(zip(boxes, first)):
+        a, c = digits.duration(text), digits.duration(reader.read(again, b))
+        same = a is not None and c is not None and abs(a - c) <= 60   # seconds tick between the frames
+        out.append(RunRow(RUN_Y0 + i * RUN_PITCH, a if same else None, _unit(text) if same else 1))
+    return out
+
+
+def _unit(text: str | None) -> int:
+    """The last unit shown: "1d14H" → an hour, "20H43MM" → a minute."""
+    letters = [c for c in (text or "").lower() if c.isalpha()]
+    return {"d": 86400, "h": 3600, "m": 60}.get(letters[-1] if letters else "s", 1)

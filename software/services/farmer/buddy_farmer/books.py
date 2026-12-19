@@ -119,11 +119,11 @@ def use(s, inv: Inventory, u: Use) -> str:
     if got is None:
         return STOP
     m = got[0]
-    clocks = sorted(s.tpl.find_all("run_clock", s._frame), key=lambda h: h.box.y)
-    if len(clocks) != len(order):
+    rows = builder.running_rows(s)
+    if rows is None or len(rows) != len(order):
         s._save_frame("run-rows")
-        return _skip(s, m, u, f"{len(clocks)} running rows, the export {len(order)}")
-    y = clocks[idx].box.center[1]
+        return _skip(s, m, u, f"{'no header: ?' if rows is None else len(rows)} running rows, the model {len(order)}")
+    y = rows[idx].y
     s.sleep(s.human.delay("read"))
     s.tap(m, "run_row", at=(RUN_NAME_X, y), spend=True)
     w = s.look()

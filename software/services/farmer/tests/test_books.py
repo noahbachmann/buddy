@@ -9,10 +9,10 @@ from test_planner import village
 from test_session import Clock, FakeHub
 from test_upgrades import MENU, Game, Reader, events
 
-from buddy_farmer import books
+from buddy_farmer import books, builder
 from buddy_farmer.human import Human
 from buddy_farmer.inventory import from_export
-from buddy_farmer.layout import MARKS, RUN_NAME_X
+from buddy_farmer.layout import MARKS, NUMBERS, RUN_HEADER_DY, RUN_NAME_X, RUN_PITCH, RUN_Y0
 from buddy_farmer.pace import Pace
 from buddy_farmer.phone import Box
 from buddy_farmer.screens import Forbidden, Kind, classify, target
@@ -91,17 +91,41 @@ def test_a_running_row_is_tapped_only_on_a_name_in_the_menu_s_top(tpl):
 
 # The game for the walk: the builder menu with two running rows (Cannon ends first, then the Gold Storage), the
 # storage's row selects it (its bar beside the menu), its book asks, the book's button finishes it.
-ROWS = {"run_clock": Box(2176, 114, 24, 26), "run_clock#2": Box(2176, 184, 24, 26)}
+def header(n: int) -> dict:
+    """The "Suggested upgrades" header under n running rows (#143)."""
+    y = RUN_Y0 + (n - 1) * RUN_PITCH + RUN_HEADER_DY
+    return {"run_header": Box(1780, y - 13, 270, 26)}
+
+
+class RunTimes:
+    """The rows' time font: each row's text (#143)."""
+    def __init__(self, texts):
+        self.texts = texts
+
+    def read(self, frame, box):
+        i = round((box.y - NUMBERS["run_time"].y) / RUN_PITCH)
+        return self.texts[i] if i < len(self.texts) else None
+
+
+@pytest.fixture(autouse=True)
+def run_times(monkeypatch):
+    times = RunTimes(["50MM", "1H40MM"])   # the Cannon's, the storage's
+    monkeypatch.setattr(builder, "run_reader", lambda s: times)
+    return times
+
+
+ROWS = header(2)
 SELECTED = MENU + ["bar_cancel", "village_battle"]
 BAR = {"book_bar": Box(900, 866, 170, 166)}   # right of Info (the cut's place overlaps the synthetic Cancel)
-SCREENS = {"menu": MENU + ["run_clock", "run_clock#2"], "picked": SELECTED + ["book_bar"],
+SCREENS = {"menu": MENU + ["run_header"], "picked": SELECTED + ["book_bar"],
            "nobook": SELECTED, "ask": ["finish_title", "finish_close", "finish_building"],
            "ask_other": ["finish_title", "finish_close", "finish_hero"]}
 EDGES = {("ask", "use_building"): "picked", ("ask", "close"): "picked", ("ask_other", "close"): "picked",
          ("picked", "close"): "home", ("nobook", "close"): "home", ("picked", "book"): "ask"}
 
 
-def run(tpl, tmp_path, gd, row_to="picked", edges=None, before=None, rows=ROWS):  # noqa: F811
+def run(tpl, tmp_path, gd, row_to="picked", edges=None, before=None, rows=ROWS, model=None):  # noqa: F811
+    """`model(clock)`: the bot's model of the village as an earlier session left it (#143)."""
     clock = Clock()
     ex = export({1000002: (2, 100 * 60), 1000008: (3, 50 * 60)})
     phone = Game(tpl, ex, clock, screens=SCREENS, edges={**EDGES, **(edges or {})}, free=0,
@@ -113,8 +137,11 @@ def run(tpl, tmp_path, gd, row_to="picked", edges=None, before=None, rows=ROWS):
         before(store, clock)
     s = Session(phone, tpl, Reader(phone), Human(random.Random(1)), store, FakeHub(), Limits(),
                 tmp_path / "unknown", clock=clock, sleep=clock.sleep, log=lambda m: None)
+    if model:
+        (tmp_path / "inventory.json").write_text(model(clock).to_json())
     s.village = Village(upgrades=Upgrades(s, UpgradeConfig(gd, tmp_path / "village.json",
-                                                        pace_file=tmp_path / "pace.json")))
+                                                        pace_file=tmp_path / "pace.json",
+                                                        model_file=tmp_path / "inventory.json")))
     return s, phone, s.run(clock() + 3 * 60)
 
 
@@ -140,7 +167,7 @@ def test_the_rows_tapped_is_the_targets_by_the_order(tpl, tmp_path, gd, no_floor
         return real(self, screen, action, *a, **k)
     monkeypatch.setattr(Session, "tap", tap)
     run(tpl, tmp_path, gd)
-    y = ROWS["run_clock#2"].center[1]   # the storage ends last: the second row
+    y = RUN_Y0 + RUN_PITCH   # the storage ends last: the second row
     assert taps and all(abs(at[1] - y) <= 4 and at[0] == RUN_NAME_X for at in taps)
 
 
@@ -155,10 +182,10 @@ def test_no_book_held_is_noted_and_not_looked_for_again_that_day(tpl, tmp_path, 
 
 def test_a_row_count_off_the_export_uses_nothing(tpl, tmp_path, gd, no_floor, monkeypatch):  # noqa: F811
     monkeypatch.setattr(books, "SHARE", 0.0)
-    # the menu shows one clock where the export has two running (Dev started or finished one by hand)
-    s, phone, _ = run(tpl, tmp_path, gd, rows={"run_clock": ROWS["run_clock"], "run_clock#2": Box(0, 0, 1, 1)})
+    # the menu shows one row where the export has two running (Dev started or finished one by hand)
+    s, phone, _ = run(tpl, tmp_path, gd, rows=header(1))
     assert ("menu", "tap") not in phone.trail
-    assert events(s, "book_skip") == ["Book of Building on Gold Storage: 1 running rows, the export 2"]
+    assert events(s, "book_skip") == ["Book of Building on Gold Storage: 1 running rows, the model 2"]
 
 
 def test_a_popup_offering_another_book_is_closed(tpl, tmp_path, gd, no_floor, monkeypatch):  # noqa: F811
@@ -178,3 +205,31 @@ def test_the_book_s_buttons_need_the_caller_s_spend(tpl):
     with pytest.raises(Forbidden):
         target(q, "use_hero", spend=True)   # its picture isn't on this popup
     assert MARKS["finish_building"].box == MARKS["finish_hero"].box
+
+
+def model_of(gd, ends: dict[int, float], exported_ago: float = 3600):  # noqa: F811
+    """A model saved by an earlier session: the export's running pieces ending `ends` seconds from now."""
+    def make(clock):
+        inv = from_export({**export({1000002: (2, 1), 1000008: (3, 1)}), "timestamp": clock()}, gd)
+        for p in inv.running():
+            inv.set_end(p, clock() + ends[p.item.gid])
+        inv.exported, inv.due, inv.gap = clock() - exported_ago, clock() + 2 * 86400, 3 * 86400
+        return inv
+    return make
+
+
+def test_the_rows_set_a_model_end_the_game_shows_otherwise(tpl, tmp_path, gd):  # noqa: F811
+    # #143: the Cannon ends in 50 min as the model has it, the storage in 1 h 40 (shown) against the model's 3 h
+    s, phone, _ = run(tpl, tmp_path, gd, model=model_of(gd, {1000008: 50 * 60, 1000002: 3 * H}))
+    assert events(s, "model_fix") == ["Gold Storage 2: 1.7 h left, model 3.0 h"]
+    ends = {p.item.name: p.ends for p in s.village.upgrades.inv.running()}
+    assert abs(ends["Gold Storage"] - (1_800_000_000 + 100 * 60 + 30)) < 60   # shown + half its last unit
+    assert not events(s, "export")
+
+
+def test_a_row_count_off_the_model_reads_the_export_once_it_is_a_day_old(tpl, tmp_path, gd, run_times):  # noqa: F811
+    run_times.texts = ["50MM"]
+    s, _, _ = run(tpl, tmp_path, gd, rows=header(1),
+                  model=model_of(gd, {1000008: 50 * 60, 1000002: 3 * H}, exported_ago=1.5 * 86400))
+    assert events(s, "export") == ["TH3, 2 running (menu 1 running, model 2)"]
+    assert events(s, "model_diff")[0].endswith("next in 3.0 d") and not events(s, "model_fix")

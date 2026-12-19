@@ -41,7 +41,7 @@ from . import books, builder, export, lab, pieces, walls
 from .dayplan import Plan as DayPlan
 from .dayplan import plan_day
 from .gamedata import GameData
-from .inventory import Inventory, diff, from_model
+from .inventory import END_SLACK, END_SLACK_S, Inventory, diff, from_model
 from .pace import Pace
 from .planner import NEW, Plan, Timing, plan
 from .questions import Question
@@ -104,6 +104,8 @@ class Upgrades:
         self.plan: Plan | None = None
         self.inv: Inventory | None = self._load()   # kept current by our own steps between exports
         self._drift_noted = False
+        self._rows_done = False   # the builder menu's running rows looked at this session (#143)
+        self._rows_off = ""       # … and their count isn't the model's
         self._raised = False
         self._have: dict[str, int] = {}     # the HUD's loot: what the storages pay now
         self._treasure: dict[str, int] = {}   # what the Treasury surely holds: planned with, collected before it pays
@@ -123,6 +125,7 @@ class Upgrades:
     def run(self) -> None:
         s = self.s
         self._next = s.clock() + self.cfg.every_s
+        self._check_rows()
         inv = self._inventory()
         if inv is None:
             return
@@ -251,6 +254,48 @@ class Upgrades:
         self._save()
         return got
 
+    def _check_rows(self) -> None:
+        """Once a session, while the model has builders' upgrades running (#143): the builder menu's running rows
+        against them. Another count marks the model off (`_drift`); an end off by more than the reading's unit,
+        10 min and 5 % of the time left is set to the shown one (`model_fix`): rows and pieces both soonest first."""
+        s, inv = self.s, self.inv
+        if self._rows_done or inv is None:
+            return
+        now = s.clock()
+        inv.settle(now)
+        order = books.running(inv)
+        if not order:
+            return
+        self._rows_done = True
+        got = builder.open_row(s, lambda m: m)   # the running rows sit on top: the first view
+        if got is None:
+            return
+        rows = builder.running_rows(s)
+        if rows is None:
+            s.store.add_event(s.sid, "model_rows", f"no header: ? running rows ({s._save_frame('run-rows')})",
+                              ts=now)
+        elif len(rows) != len(order):
+            self._rows_off = f"menu {len(rows)} running, model {len(order)}"
+        else:
+            fixes = []
+            for p, r in zip(order, rows):
+                end = inv.end_of(p)
+                if r.seconds is None:
+                    continue
+                shown = now + r.seconds + r.unit / 2   # the game shows the time cut to its last unit ⚠️ or rounded
+                if end is None or abs(end - shown) > max(END_SLACK_S, END_SLACK * r.seconds, r.unit):
+                    fixes.append(f"{p.item.name} {p.level}: {(shown - now) / 3600:.1f} h left, model "
+                                 + ("?" if end is None else f"{(end - now) / 3600:.1f} h"))
+                    inv.set_end(p, shown)
+            if fixes:
+                s.store.add_event(s.sid, "model_fix", "; ".join(fixes), ts=now)
+                self._save()
+            unread = sum(r.seconds is None for r in rows)
+            if unread:
+                s.store.add_event(s.sid, "model_rows", f"{unread} of {len(rows)} times unread "
+                                  f"({s._save_frame('run-rows')})", ts=now)
+        s.back(got[0])
+
     def _gap(self, model: Inventory | None, fresh: Inventory, now: float) -> float:
         """The time to the next export (#143): the model against the fresh export (a `model_diff` event); one that
         held stretches the last gap ×1.5 up to a week, any difference (or no model) goes back to 3 days."""
@@ -287,6 +332,8 @@ class Upgrades:
         """The HUD's busy builders and lab against the model's running upgrades ("": they agree, or can't tell:
         unread, or an upgrade ends about now)."""
         b, lab = getattr(self.s, "_builders", None), getattr(self.s, "_lab", None)
+        if self._rows_off:
+            return self._rows_off
         if inv.near(now):
             return ""
         mb, ml = inv.busy()

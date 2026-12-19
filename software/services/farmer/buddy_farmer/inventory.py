@@ -106,6 +106,13 @@ class Inventory:
         self.pieces.append(Piece(item, 1, 1) if seconds <= 0 else
                            Piece(item, 0, 1, timer=seconds, ends=now + seconds))
 
+    def set_end(self, piece: Piece, end: float) -> None:
+        """A running upgrade's end as the game shows it (#143: the builder menu's rows)."""
+        for i, p in enumerate(self.pieces):
+            if p is piece:
+                self.pieces[i] = Piece(p.item, p.level, p.count, p.timer, end)
+                return
+
     def placed(self, item: Item, n: int) -> None:
         """n pieces placed at level 1 at once (new walls, #143)."""
         if n > 0:

@@ -281,6 +281,13 @@ MARKS["research_left"] = Mark(Box(1736, 900, 144, 28))   # "Time Left:" on a run
 RUN_SEARCH = Box(2150, 90, 70, 470)     # the running rows' clocks: up to 6 rows, 70 px apart from y 110
 RUN_NAME_X = 1700                       # where a running row is tapped: on its name, left of the time
 MARKS["run_clock"] = Mark(Box(2176, 114, 24, 26), search=RUN_SEARCH)
+# The running rows are counted by the "Suggested upgrades" header under them (#143, measured on 4 menus 12-12 →
+# 12-19, 3 rows each): `run_clock` scored 0.68–0.87 on the running rows' clocks and 0.63–0.66 on the suggested
+# rows', so books found 0–1 of 3 rows. Rows from y 123 (centres), 70 apart; the header's centre 56 under the last
+# (⚠️ 0, 1, 2, 4, 5 rows unseen). Each row's time left ("20H 43M", "1d 14H", "14M 40S") ends left of its clock, in
+# its own small font (`glyphs-run/`): `NUMBERS["run_time"]` is the first row's, the others `RUN_PITCH` further down
+RUN_Y0, RUN_PITCH, RUN_HEADER_DY = 123, 70, 56
+MARKS["run_header"] = Mark(Box(1780, 306, 270, 26), search=Box(1760, 90, 310, 520))
 MARKS["bar_cancel"] = Mark(Box(730, 690, 140, 140), search=Box(100, 600, 1500, 460), threshold=0.85)   # look only
 MARKS["book_bar"] = Mark(Box(614, 866, 170, 166), search=Box(100, 800, 1500, 260), threshold=0.85)
 MARKS["book_hero"] = Mark(Box(1086, 876, 274, 128), threshold=0.85)
@@ -586,6 +593,7 @@ NUMBERS: dict[str, Box] = {
     # the upgrade / research window's time under its label ("12H", "1d", "15M"; a sale's already halved, #117):
     # read with its own glyphs (`glyphs-time/`: the window's 5 is as near the HUD's S as its 5)
     "window_time": Box(1708, 942, 196, 44),
+    "run_time": Box(2000, 109, 168, 28),   # the builder menu's first running row's time left (#143)
     # Ranked's battle-phase card: the week's attacks done of the league's ("0/6", pale yellow on orange: its own
     # glyphs, `digits.FONTS`); left-bound by the sword, room on the right for two-digit counts
     "ranked_attacks": Box(846, 806, 150, 52),

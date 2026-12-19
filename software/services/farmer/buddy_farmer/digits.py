@@ -206,6 +206,7 @@ class Reader:
 FONTS: dict[str, tuple[str, bool, int]] = {
     "window_time": ("glyphs-time", True, WHITE),
     "ranked_attacks": ("glyphs-ranked", True, 140),
+    "run_time": ("glyphs-run", False, WHITE),   # the builder menu's running rows (#143): smaller than the window's
 }
 
 

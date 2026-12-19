@@ -7,6 +7,7 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd template <mark> [png] [x y w h]   cut a mark (layout.MARKS) from the live screen or a saved frame; a box
                                   (full px) for marks without a fixed place (builder menu rows: row_<name>)
     --cmd glyphs <number> <text> [png]   learn the digits of one number (layout.NUMBERS) showing <text>
+                                  (run_time#N: the builder menu's Nth running row, #143)
     --cmd fixtures                score the screen model on the host's checked screenshots (fixtures.py)
     --cmd fixture <name> <kind> [number=text …] [png]   add the live frame (or a png) with values checked by eye
     --cmd plan [date]             today's (or that day's) plan
@@ -54,7 +55,7 @@ from . import digits
 from .digits import Reader
 from .human import DELAYS, Human
 from .hub import Hub
-from .layout import MARKS, NUMBERS
+from .layout import MARKS, NUMBERS, RUN_PITCH
 from .loot import MIN_SAMPLE, Need, Offer, best_threshold, percentiles, raid_stats
 from .phone import Box, Phone
 from .screens import actions, classify
@@ -186,13 +187,16 @@ def cmd_template(cfg: Config, phone: Phone, args: list[str]) -> None:
 
 def cmd_glyphs(cfg: Config, phone: Phone, args: list[str]) -> None:
     number, text = args[0], args[1]
+    number, _, row = number.partition("#")   # run_time#2: the builder menu's second running row (#143)
     if number not in NUMBERS:
         raise SystemExit(f"unknown number {number!r}; layout.NUMBERS: {' '.join(NUMBERS)}")
     _, frame = next(frames_from(args[2:3], phone))
     reader = reader_for(cfg, number)
-    added = reader.learn(frame, NUMBERS[number], text)
+    b = NUMBERS[number]
+    box = Box(b.x, b.y + (int(row) - 1) * RUN_PITCH, b.w, b.h) if row else b
+    added = reader.learn(frame, box, text)
     print(f"{number} {text!r}: {added} new glyphs, {len(reader.glyphs)} in all; reads back "
-          f"{reader.read(frame, NUMBERS[number])!r}")
+          f"{reader.read(frame, box)!r}")
 
 
 def cmd_plan(cfg: Config, args: list[str]) -> None:
