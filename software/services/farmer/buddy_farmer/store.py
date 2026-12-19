@@ -6,6 +6,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+VACUUM_ROWS = 10_000   # a prune that deleted this many rewrites the file
 SCHEMA = 6   # 2: searches, 3: raids, 4: gems, 5: battery (new tables: CREATE IF NOT EXISTS), 6: raids.mode (`MIGRATE`)
 TABLES = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -194,3 +195,15 @@ class Store:
 
     def inputs_since(self, since: float) -> int:
         return self.db.execute("SELECT COUNT(*) FROM actions WHERE ts >= ?", (since,)).fetchone()[0]
+
+    def prune(self, before: float, events_before: float) -> int:
+        """Rows older than the cut-offs (#144): the tap log and battery checks before `before`, events and readings
+        before `events_before`; sessions, searches, raids and gems stay (stats, the ledger). Rows deleted."""
+        n = 0
+        for table, ts in (("actions", before), ("battery", before), ("events", events_before),
+                          ("readings", events_before)):
+            n += self.db.execute(f"DELETE FROM {table} WHERE ts < ?", (ts,)).rowcount
+        if n >= VACUUM_ROWS:   # the file only shrinks by a rewrite (~2 MB: a second)
+            self.db.execute("VACUUM")
+        self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        return n

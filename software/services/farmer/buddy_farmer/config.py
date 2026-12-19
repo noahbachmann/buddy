@@ -42,6 +42,7 @@ class Config:
     upgrades: str = "off"        # on: sessions spend the loot by Dev's rules (#105: builder menu, the Data Export)
     th_yes: int = 0              # the highest Town Hall Dev said yes to (#105: rule 3 asks per TH)
     sell_full: str = "off"       # on: a resource reward that doesn't fit is sold for gems (Dev 2026-12-03, #106)
+    keep_days: int = 30          # saved frames, shots, walks, the DB's taps: older ones go (#144, Dev 12-19)
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -71,6 +72,7 @@ class Config:
             upgrades=env_string("BUDDY_FARMER_UPGRADES", d.upgrades),
             th_yes=env_int("BUDDY_FARMER_TH_YES", d.th_yes),
             sell_full=env_string("BUDDY_FARMER_SELL_FULL", d.sell_full),
+            keep_days=env_int("BUDDY_FARMER_KEEP_DAYS", d.keep_days),
         )
         c.validate()
         return c
@@ -80,6 +82,8 @@ class Config:
             raise ValueError("BUDDY_FARMER_UPGRADES on|off, BUDDY_FARMER_TH_YES 0..20")
         if self.sell_full not in ("on", "off"):
             raise ValueError(f"BUDDY_FARMER_SELL_FULL={self.sell_full!r}: on|off")
+        if not 1 <= self.keep_days <= 3650:
+            raise ValueError(f"BUDDY_FARMER_KEEP_DAYS={self.keep_days}: 1..3650")
         from .dayplan import parse_clock_range, parse_hours
         if self.mode not in MODES:
             raise ValueError(f"BUDDY_FARMER_MODE={self.mode!r}: {'|'.join(MODES)}")

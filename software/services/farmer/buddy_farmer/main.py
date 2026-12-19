@@ -20,6 +20,8 @@ Offline (no MQTT; on the Pi with buddy.env: `deploy/run.sh farmer --cmd …`):
     --cmd base <th>               apply TH's first layout link (the game in front, the village shown): inactive slot,
                                   tray buildings placed, saved, set active
     --cmd upgrades [g e d free]   the upgrade plan for the last Data Export read (village.json) and that loot
+    --cmd gamedata                the installed game version's CSVs out of its APKs on the phone (#144), older dropped
+    --cmd cleanup                 drop saved frames, shots, walks and DB rows older than BUDDY_FARMER_KEEP_DAYS
     --cmd gems [days]             the gem ledger: changes by source, gems a day, when the next builder's hut is paid
     --cmd loot [days] [g e d]     the scouted offers: percentiles, search cost and time, the threshold that pays
                                   most per hour (value weights per gold, elixir, dark; default 1 1 0)
@@ -63,6 +65,7 @@ from .templates import Templates
 from .touch import Touch
 from .bases import Bases
 from .upgrades import load_gamedata
+from .upkeep import Upkeep
 from .village import Village
 
 
@@ -379,6 +382,12 @@ def offline(cfg: Config, args: argparse.Namespace) -> int:
     if args.cmd == "upgrades":
         cmd_upgrades(cfg, args.args)
         return 0
+    if args.cmd == "cleanup":
+        print(Upkeep(cfg, Store(cfg.db_path), None).prune())
+        return 0
+    if args.cmd == "gamedata":
+        print(Upkeep(cfg, Store(cfg.db_path), Adb(cfg.serial)).gamedata() or "game data up to date")
+        return 0
     if args.cmd == "fixtures":
         from .fixtures import check
         n, wrong = check(cfg.fixtures_dir, cfg.templates_dir)
@@ -473,8 +482,11 @@ def service(cfg: Config) -> int:
     def worker() -> None:
         wstore = Store(cfg.db_path)   # sqlite: one connection per thread
 
+        upkeep = Upkeep(cfg, wstore, adb, log=mqtt.log)
+
         def run_session(until: float, drop: bool = False) -> str:
             """`drop`: a drop-in after an upgrade's finish (#136): upgrades and rewards, no raids or scouting."""
+            upkeep.run()   # the game data for the installed version, the daily cleanup (#144)
             phone = make_phone(cfg, dev_ok=False, log=mqtt.log)
             s = make_session(cfg, phone, wstore, hub, log=mqtt.log, on_status=lambda: events.put(("state", None)),
                              mode="idle" if drop else None)
