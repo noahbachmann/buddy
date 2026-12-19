@@ -1299,10 +1299,14 @@ class Session:
                 break
             prev = got
             self.sleep(0.8)
+        if all(got[f"won_{k}"] is None for k in ("gold", "elixir", "dark")):   # 12-19 Ranked: nothing read, unseen
+            self._save_frame(f"results-{mode}", f)
         self.sleep(self.human.delay("read"))
         self.tap(s, "home")
         home = self._wait_known(self.lim.loading_s)
         after = self._hud() if home.kind == Kind.VILLAGE else {}
+        if home.kind != Kind.VILLAGE:
+            self._save_frame(f"home-{home.kind.value}")
         for k in ("gold", "elixir", "dark"):
             if k in hud and k in after and after[k] >= hud[k]:   # 12-08: "won -16,608,191 gold", a HUD misread
                 got[f"won_{k}"] = after[k] - hud[k]
