@@ -20,7 +20,8 @@ import numpy as np
 from .layout import (HERO_SLOT, HERO_TICKS, PICK_CLOSE, RCONFIRM_CANCEL, WALL_COIN, WALL_ONE_COIN, WALLS_CANCEL, WALLS_OKAY, PLACE_DX, PLACE_DY, TH_CONTINUE, TUTORIAL_DX, TUTORIAL_SLACK, CHEST_BODY, COPY_CANCEL, COPY_SLOTS, DISCARD_OKAY, SET_ACTIVE, EDITOR_CLOSE, LOCKED_OKAY, MARKS, NOTICE_OKAY, NUMBERS, PROFILE, MY_PROFILE_TAB, ROW_NAMES, SCROLL_BUILDERS, SCROLL_SETTINGS, SETTINGS_TAB,
                      SPELL_CLOSE, SPELLS_EDIT, CHOICE_PICK, REWARD_PICK_CARDS, CLAIM_BAND, SCROLL_SEASON, TRAIN_CLOSE, TROOPS_EDIT, VILLAGE_GRASS, on_playfield, row_mark,
                      NEW_NAME_DY, ROW_SEARCH, FILTER_BUTTON, FILTERS, LAB_ROWS, TAB_LAB, GIFT_FREE, SHOP_OFFERS_TAB,
-                     TRADER_GREEN, RUN_NAME_X, RUN_SEARCH, HH_HEROES_BG, HH_JOURNEY_BG, HH_JOURNEY_TAB, JOURNEY_BAND, SCROLL_JOURNEY)
+                     TRADER_GREEN, RUN_NAME_X, RUN_SEARCH, HH_HEROES_BG, HH_JOURNEY_BG, HH_JOURNEY_TAB, JOURNEY_BAND, SCROLL_JOURNEY,
+                     SCROLL_SHOP)
 from . import colours
 from .phone import Box, Dialog
 from .templates import Hit, Templates
@@ -227,7 +228,7 @@ TAPS: dict[Kind, dict[str, str | Box]] = {
     **{k: {"close": x} for k, (_, x) in CLOSED_BY_X.items()},
     Kind.TREASURY: {"close": "treasury_close", "collect": "treasury_collect"},
     Kind.TRADER: {"close": "trader_close", "claim": "trader_free"},   # `_free`: only on its green card
-    Kind.SHOP: {"close": "shop_close", "offers": SHOP_OFFERS_TAB, "end": "shop_end", "claim": "shop_free",
+    Kind.SHOP: {"close": "shop_close", "offers": SHOP_OFFERS_TAB, "claim": "shop_free",
                 "gift": "shop_gift", "on_offers": "shop_offers", "tab": "shop_tab", "tab2": "shop_tab2"},   # `_free`: the gift's FREE only
     Kind.STORAGE_FULL: {"close": "storage_close", "sell": "storage_sell"},
     Kind.CHOOSE: {"close": "choose_close", "gold": CHOICE_PICK["gold"], "elixir": CHOICE_PICK["elixir"]},
@@ -316,7 +317,7 @@ GEMS = {(Kind.STORAGE_FULL, "sell")}
 LOOKS = {"ranked_signed", "selected", "gift", "on_offers", "tab", "tab2", "village", "has_dragon", "has_rage", "has_poison", "troops", "spells", "chest", "end_q", "coin_gold", "coin_elixir", "coin_dark", "blocked", "hut", "collect_q"}   # never tapped
 # Lists scrolled by one stroke from row text to row text (no tap: it moves). Nowhere else.
 SCROLLS = {Kind.MORE_SETTINGS: SCROLL_SETTINGS, Kind.BUILDER_MENU: SCROLL_BUILDERS, Kind.LAB_MENU: SCROLL_BUILDERS,
-           Kind.SEASON: SCROLL_SEASON, Kind.JOURNEY: SCROLL_JOURNEY}
+           Kind.SEASON: SCROLL_SEASON, Kind.JOURNEY: SCROLL_JOURNEY, Kind.SHOP: SCROLL_SHOP}
 DROPS = {Kind.SCOUT, Kind.RANKED_SCOUT, Kind.BATTLE}   # where `drop` (a computed point) may go
 UNDER = {"okay": ("confirm_troops", "confirm_spells"),   # the only questions a yes answers
          "yes": ("confirm_chest",),   # spend gold: only a farming session asks for these

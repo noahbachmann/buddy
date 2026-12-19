@@ -35,8 +35,9 @@ sold beats one lost). Every 6 h across sessions; an upgrade round that made room
 
 **Trader** (#121, a camp top left; walked 2026-12-04): its speech bubble says a deal is new. Tapped: Weekly Deals,
 about once a week one card free (green, its price FREE): tapped, it turns into "Sold Out!" in place, the bubble goes.
-**Shop's free gift** (#121): the Shop button reads "Free!" → the shop (any tab) → Offers → the axes to the row's end
-→ the Free Gift's FREE: the shop closes by itself and the loot flies in (it overfills a full storage). Nothing else in
+**Shop's free gift** (#121): the Shop button reads "Free!" → the shop (any tab) → Offers (opens at the row's start) →
+stroke by stroke along the row until the Free Gift's FREE shows (12-19: mid-row, between the paid packs and the hero
+skins; 12-04 2nd from the end) or the row stops moving → FREE → the loot flies in (it overfills a full storage). Nothing else in
 either window is tapped (`screens._free`). Each once a session while its sign shows; a visit that found nothing to
 claim under its sign isn't repeated for a day.
 """
@@ -47,7 +48,7 @@ import numpy as np
 from . import colours
 from . import digits
 from .layout import (CHOICE_FULL, CLAIM_BAND, FULL_AMOUNT, FULL_ICON, JOURNEY_BADGE, JOURNEY_BAND, JOURNEY_NODES,
-                     JOURNEY_TIMER, PROFILE_BADGE)
+                     JOURNEY_TIMER, PROFILE_BADGE, SHOP_CARDS)
 from .phone import Box
 from .screens import Kind
 
@@ -59,6 +60,7 @@ MAX_CLAIMS = 40
 MAX_STROKES = 16     # a season's track: ~10 views (seen 2026-11-30: 12 didn't reach the start)
 SAME_SHARE = 0.05    # share of the free row's pixels changed (blurred grey, by > 30) under which a stroke moved
                      # nothing (measured: the same view 0.03 with its tiles' shine, a stroke 0.34–0.39)
+SHOP_STROKES = 12    # the Offers row: ~8 views (12-19: the gift after 6 strokes, ~3 more to the end)
 CHEST_STEPS = 30     # chest taps, items and Continues for one claim
 MAX_ACHIEVEMENTS = 12   # claims in one go (one per opening of the window)
 FREE_EMPTY_S = 24 * 3600   # the Trader or the shop showed its sign but had nothing free: not again for this long
@@ -216,14 +218,18 @@ class Rewards:
             s.sleep(s.human.delay("tap"))
             s.tap(w, "offers")
             w = s.look()
-        if w.kind == Kind.SHOP and "shop_free" not in w.hits and "shop_end" in w.hits:
-            s.sleep(s.human.delay("tap"))
-            s.tap(w, "end")   # the gift sits 2nd from the row's end
+        strokes = 0
+        while w.kind == Kind.SHOP and "shop_offers" in w.hits and "shop_free" not in w.hits and strokes < SHOP_STROKES:
+            last = s._frame
+            s.scroll(w)   # the gift moves around the row (12-19 mid-row; the axes jumped past it to the end)
+            strokes += 1
             w = s.look()
+            if w.kind == Kind.SHOP and _same(last, s._frame, SHOP_CARDS):
+                break   # the row's end
         if w.kind != Kind.SHOP:
             detail = f"no shop ({w.kind.value})"
         elif "shop_offers" not in w.hits or "shop_free" not in w.hits:
-            detail = "none free"
+            detail = f"none free (scrolled {strokes}×)"
         else:
             s.sleep(s.human.delay("read"))
             s.tap(w, "claim")

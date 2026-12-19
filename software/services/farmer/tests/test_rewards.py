@@ -440,40 +440,71 @@ def test_the_traders_claim_is_only_a_free_on_green(tpl, monkeypatch):
     assert actions(w, farm=True, spend=True) == ["close", "claim"]
 
 
-# The shop's free gift: "Free!" on the Shop button → the shop on Cosmetics → Offers → the axes to the row's end →
-# the Free Gift's FREE → the shop closes, the loot lands.
+# The shop's free gift: "Free!" on the Shop button → the shop on Cosmetics → Offers (at the row's start) → strokes
+# along the row until the Free Gift's FREE shows (12-19: mid-row) → FREE → the shop closes, the loot lands.
+# (Synthetic frames of one kind look the same: a stroke counts as moved unless it lands on "end".)
 SHOP = ["shop_tab", "shop_close"]
-GIFT = {"home": VILLAGE + ["hud_shop_free"], "skins": SHOP, "offers": SHOP + ["shop_offers", "shop_end"],
-        "end": SHOP + ["shop_offers", "shop_gift", "shop_free"], "after": VILLAGE}
-GIFT_EDGES = {("home", "shop"): "skins", ("skins", "offers"): "offers", ("offers", "end"): "end",
-              ("end", "claim"): "after"}
+GIFT = {"home": VILLAGE + ["hud_shop_free"], "skins": SHOP, "offers": SHOP + ["shop_offers"],
+        "mid": SHOP + ["shop_offers"], "gift": SHOP + ["shop_offers", "shop_gift", "shop_free"], "after": VILLAGE}
+GIFT_EDGES = {("home", "shop"): "skins", ("skins", "offers"): "offers", ("offers", "drag"): "mid",
+              ("mid", "drag"): "gift", ("gift", "claim"): "after"}
 
 
-def test_the_shops_free_gift_is_claimed_at_the_rows_end(tpl, tmp_path):
+@pytest.fixture
+def row_end(monkeypatch):
+    """`_same` says the row stopped once a stroke lands on the screen named "end"."""
+    phones = []
+    orig = FlowPhone.__init__
+
+    def init(self, *a, **k):
+        orig(self, *a, **k)
+        phones.append(self)
+    monkeypatch.setattr(FlowPhone, "__init__", init)
+    monkeypatch.setattr("buddy_farmer.rewards._same", lambda a, b, band=None: phones[-1].name == "end")
+
+
+def test_the_shops_free_gift_is_found_along_the_row_and_claimed(tpl, tmp_path, row_end):
     s, phone, reason = run(tpl, tmp_path, GIFT, GIFT_EDGES,
-                           effects={("end", "claim"): lambda p: p.hud.update(elixir=4_115_000)})
+                           effects={("gift", "claim"): lambda p: p.hud.update(elixir=4_115_000)})
     assert reason in ENDED and s.hub.holds == []
     assert [x for x in phone.trail if x[1] != "pinch" and x[0] != "after"] == [
-        ("home", "shop"), ("skins", "offers"), ("offers", "end"), ("end", "claim")]
+        ("home", "shop"), ("skins", "offers"), ("offers", "drag"), ("mid", "drag"), ("gift", "claim")]
     assert events(s, "shop_gift") == ["claimed elixir +115,000"]
 
 
-def test_a_shop_that_stays_open_after_the_claim_is_closed(tpl, tmp_path):
+def test_a_gift_in_the_first_view_takes_no_stroke(tpl, tmp_path, row_end):
+    s, phone, reason = run(tpl, tmp_path, {**GIFT, "offers": GIFT["gift"]}, {**GIFT_EDGES, ("offers", "claim"): "after"},
+                           effects={("offers", "claim"): lambda p: p.hud.update(elixir=4_115_000)})
+    assert reason in ENDED and s.hub.holds == []
+    assert ("offers", "claim") in phone.trail and not any(x[1] == "drag" for x in phone.trail)
+    assert events(s, "shop_gift") == ["claimed elixir +115,000"]
+
+
+def test_a_shop_that_stays_open_after_the_claim_is_closed(tpl, tmp_path, row_end):
     # 12-06 on: the claim leaves the shop open, the card claimed (Dev 12-09: close it after)
     s, phone, reason = run(tpl, tmp_path, {**GIFT, "claimed": SHOP + ["shop_offers", "shop_gift"]},
-                           {**GIFT_EDGES, ("end", "claim"): "claimed", ("claimed", "close"): "after"},
-                           effects={("end", "claim"): lambda p: p.hud.update(elixir=4_115_000)})
+                           {**GIFT_EDGES, ("gift", "claim"): "claimed", ("claimed", "close"): "after"},
+                           effects={("gift", "claim"): lambda p: p.hud.update(elixir=4_115_000)})
     assert reason in ENDED and s.hub.holds == []
     assert ("claimed", "close") in phone.trail
     assert events(s, "shop_gift") == ["claimed elixir +115,000"]
 
 
-def test_a_shop_without_a_gift_is_closed_untouched(tpl, tmp_path):
+def test_a_shop_without_a_gift_is_closed_untouched_at_the_rows_end(tpl, tmp_path, row_end):
     s, phone, reason = run(tpl, tmp_path, {**GIFT, "end": SHOP + ["shop_offers"]},
-                           {**GIFT_EDGES, ("end", "close"): "after"}, minutes=20)
+                           {**GIFT_EDGES, ("mid", "drag"): "end", ("end", "close"): "after"}, minutes=20)
     assert reason in ENDED and s.hub.holds == []
-    assert ("end", "close") in phone.trail and ("end", "claim") not in phone.trail
-    assert phone.trail.count(("home", "shop")) == 1 and events(s, "shop_gift") == ["none free"]
+    assert ("end", "close") in phone.trail and not any(x[1] == "claim" for x in phone.trail)
+    assert phone.trail.count(("home", "shop")) == 1 and events(s, "shop_gift") == ["none free (scrolled 2×)"]
+
+
+def test_a_row_that_never_ends_takes_a_bounded_number_of_strokes(tpl, tmp_path, row_end):
+    from buddy_farmer.rewards import SHOP_STROKES
+    s, phone, reason = run(tpl, tmp_path, GIFT, {**GIFT_EDGES, ("mid", "drag"): "mid", ("mid", "close"): "after"},
+                           minutes=20)
+    assert reason in ENDED and s.hub.holds == []
+    assert sum(x[1] == "drag" for x in phone.trail) == SHOP_STROKES
+    assert events(s, "shop_gift") == [f"none free (scrolled {SHOP_STROKES}×)"]
 
 
 def test_the_shops_claim_is_only_the_gifts_free(tpl):
@@ -488,8 +519,8 @@ def test_the_shops_claim_is_only_the_gifts_free(tpl):
         assert w.kind == Kind.SHOP and "claim" not in actions(w, farm=True, spend=True)
         with pytest.raises(Forbidden):
             target(w, "claim")
-    w = classify(frame(SHOP + ["shop_offers", "shop_end"]), tpl)
-    assert actions(w, farm=True, spend=True) == ["close", "offers", "end"]
+    w = classify(frame(SHOP + ["shop_offers"]), tpl)
+    assert actions(w, farm=True, spend=True) == ["close", "offers"]
 
 
 # The Hero Journey (Dev 12-06): the Hero Hall → its bar → Heroes tab with Journey's "!" → Journey opens on two

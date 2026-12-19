@@ -526,10 +526,11 @@ SHOP_TABS = Box(0, 28, 2280, 152)
 MARKS["shop_tab"] = Mark(Box(660, 44, 150, 120), search=SHOP_TABS)    # the sword's tab, unselected: the shop (any other tab open)
 MARKS["shop_tab2"] = Mark(Box(820, 44, 150, 120), search=SHOP_TABS)   # the gems' tab: the shop while the sword's is open
 MARKS["shop_offers"] = Mark(Box(1010, 214, 260, 60))   # the Offers tab's title
-MARKS["shop_end"] = Mark(Box(2080, 536, 108, 108), search=Box(1800, 300, 480, 700))   # the axes: to the row's end
 MARKS["shop_gift"] = Mark(Box(1336, 364, 240, 50), search=Box(0, 300, 2280, 140))    # "Free Gift!"
 MARKS["shop_free"] = Mark(Box(1392, 908, 128, 44), search=Box(0, 860, 2280, 140))    # its FREE (`GIFT_FREE`)
 SHOP_OFFERS_TAB = Box(1474, 36, 140, 120)   # where Offers sat with shop_tab cut at 660: moved with that tab's hit
+SCROLL_SHOP = ((1800, 700), (700, 700))   # the Offers row one view on (~a card and a half), over the cards' pictures
+SHOP_CARDS = Box(0, 330, 2280, 680)       # the row's cards: unchanged after a stroke = its end
 GIFT_FREE = (544, 40)   # the gift's FREE under its title: dy, and how far off centre either way it may sit
 
 # Plain places to tap in My Army's panels that close them (an empty header strip)
