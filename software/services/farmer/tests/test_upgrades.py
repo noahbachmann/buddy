@@ -829,6 +829,8 @@ def test_new_walls_are_dragged_out_in_rows(tpl, tmp_path, gd, monkeypatch):  # n
     a, b = drags[0]
     assert a == (1080, 520) and b[0] < a[0] and b[1] > a[1]      # outward along the arrow's diagonal
     assert events(s, "wall_rows") and ("row", "grass") in phone.trail
+    laid = s.village.upgrades.inv.levels("building", "Wall")[1]   # by ✓ and the rows' lengths (#143)
+    assert laid >= 2 and not s.village.upgrades.inv.dirty
 
 
 def test_a_drag_that_moved_nothing_ends_the_rows(tpl, tmp_path, gd, monkeypatch):  # noqa: F811
@@ -1004,3 +1006,32 @@ def test_an_export_that_finds_the_model_right_stretches_the_gap_to_a_week(gd, mo
     assert Upgrades(s, cfg)._inventory().gap == 3 * 86400
     assert [d for _, _, d in s.store.events(0, "model_diff")][-1] == \
         "Cannon 3: 1, model 0; Cannon 4: 1, model 2 after 7.0 d; next in 3.0 d"
+
+
+@pytest.mark.parametrize("price, named", [((400, "gold"), True), ((200, "gold"), True), ((500, "gold"), False),
+                                          ((400, "elixir"), False)])
+def test_an_unnamed_new_row_s_piece_is_named_by_its_price(tpl, tmp_path, gd, monkeypatch, price, named):  # noqa: F811
+    # #143: the model knew a piece went down but not which: an export a day later. Bomb 1 costs 400 gold (200 at
+    # a sale); any other price or coin names nothing
+    monkeypatch.setattr("buddy_farmer.colours.is_green", lambda f, b: True)
+    monkeypatch.setattr(tpl, "known", lambda: set(MARKS) - {"new_bomb"})
+    s, phone, _ = run(tpl, tmp_path, gd, BOMB_SHORT, at={"menu": NEW_AT}, new_price=price,
+                      screens={"menu": MENU + ["row_new"], "ghost": PLACE_OK},
+                      edges={("menu", "tap"): "ghost", ("ghost", "ok"): "home"},
+                      effects={("ghost", "ok"): _sold_out(1)})
+    inv = s.village.upgrades.inv
+    assert phone.trail.count(("ghost", "ok")) == 1
+    assert (inv.levels("trap", "Bomb") == {1: 1, 2: 1}) == named
+    assert (inv.dirty == "") == named and bool(events(s, "new_named")) == named
+
+
+def test_new_walls_in_rows_count_in_the_model_and_none_left_sets_the_cap(gd):  # noqa: F811
+    from buddy_farmer.inventory import Inventory, Piece
+    wall = gd.get("building", "Wall")
+    inv = Inventory([Piece(wall, 3, 2)])
+    inv.placed(wall, 6)
+    assert inv.levels("building", "Wall") == {3: 2, 1: 6}
+    inv.fill(wall, 5)                 # the rows' estimate was 3 too many: the lowest level gives
+    assert inv.levels("building", "Wall") == {3: 2, 1: 3}
+    inv.fill(wall, 9)
+    assert inv.count("building", "Wall") == 9 and inv.levels("building", "Wall")[1] == 7

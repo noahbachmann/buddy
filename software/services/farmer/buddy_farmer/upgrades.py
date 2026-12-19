@@ -375,11 +375,13 @@ class Upgrades:
             # the ✓ still needs a free builder ("All builders are busy!", seen 12-01)
             if not walled and p.place.get("Wall") and not lab_now and self._free > 0:
                 walled = True
-                n, left = pieces.buy(s, MAX_NEW, walls=p.place["Wall"])
-                self._no_new_walls = not left
-                if n:
-                    inv.dirty = "new walls dragged out in rows: how many unknown"
-                moved = moved or n > 0
+                got = pieces.buy(s, MAX_NEW, walls=p.place["Wall"])
+                self._no_new_walls = not got.left
+                wall = self.cfg.gamedata.get("building", "Wall")
+                inv.placed(wall, got.laid)   # the rows' lengths: an estimate (#143) …
+                if not got.left:             # … made exact once the game has none left to place
+                    inv.fill(wall, self.cfg.gamedata.count("Wall", inv.th))
+                moved = moved or got.n > 0
                 continue
             if step is None or not self._pays(step):
                 break
@@ -387,9 +389,11 @@ class Upgrades:
                   + (f", to place {p.place}" if p.place else ""))
             moved = True
             if step.who == "new":
-                n, left = pieces.buy(s, 1, name=step.item.name, budget=self._budget(p, step))
-                if n and pieces.named(s, step.item.name):
-                    inv.added(step.item, s.clock(), round(step.item.level(1).seconds * self.pace.of("builder")))
+                got = pieces.buy(s, 1, name=step.item.name, budget=self._budget(p, step))
+                n, left = got.n, got.left
+                item = None if not n else step.item if pieces.named(s, step.item.name) else self._priced(p, got.price)
+                if item is not None:
+                    inv.added(item, s.clock(), round(item.level(1).seconds * self.pace.of("builder")))
                 elif n:
                     inv.dirty = "a New row's piece unnamed"
                 if not left:
@@ -405,6 +409,21 @@ class Upgrades:
             elif got == builder.STOP:
                 break
         return moved
+
+    def _priced(self, p: Plan, price: tuple[int, str] | None):
+        """The new piece an unnamed "New" row sold (#143): the one piece left to place whose level 1 costs that
+        in that resource (or twice it: a sale); None when none or several fit."""
+        if price is None:
+            return None
+        cost, res = price
+        fits = {it.name: it for it in self.cfg.gamedata.items.values()
+                if it.name in p.place and it.name != "Wall" and it.kind in ("building", "trap") and it.levels
+                and it.level(1).resource == res and it.level(1).cost in (cost, 2 * cost)}
+        if len(fits) != 1:
+            return None
+        item = next(iter(fits.values()))
+        self.s.store.add_event(self.s.sid, "new_named", f"{item.name} by its price {cost:,} {res}", ts=self.s.clock())
+        return item
 
     def _budget(self, p: Plan, step) -> dict[str, int]:
         """What `step` may spend: the HUD's loot less what the plan's other steps reserve (an unnamed "New" row is

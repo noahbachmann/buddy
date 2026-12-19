@@ -106,6 +106,27 @@ class Inventory:
         self.pieces.append(Piece(item, 1, 1) if seconds <= 0 else
                            Piece(item, 0, 1, timer=seconds, ends=now + seconds))
 
+    def placed(self, item: Item, n: int) -> None:
+        """n pieces placed at level 1 at once (new walls, #143)."""
+        if n > 0:
+            self.pieces.append(Piece(item, 1, n))
+
+    def fill(self, item: Item, total: int) -> None:
+        """`item`'s count set to `total` (the game has no new one left to place: the rows' estimate corrected), the
+        difference at the lowest idle level."""
+        extra = self.count(item.kind, item.name) - total
+        if extra < 0:
+            self.placed(item, -extra)
+        cut: dict[int, int] = {}   # piece index → how many go
+        for i, p in sorted(((i, p) for i, p in enumerate(self.pieces) if p.item is item and not p.timer),
+                           key=lambda ip: ip[1].level):
+            if extra <= 0:
+                break
+            cut[i] = min(p.count, extra)
+            extra -= cut[i]
+        self.pieces = [Piece(p.item, p.level, p.count - cut.get(i, 0)) if i in cut else p
+                       for i, p in enumerate(self.pieces) if p.count > cut.get(i, 0)]
+
     def to_json(self) -> str:
         return json.dumps({"ts": self.ts, "exported": self.exported, "due": self.due, "dirty": self.dirty,
                            "gap": self.gap,

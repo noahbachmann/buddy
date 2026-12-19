@@ -12,6 +12,7 @@ as placed; its ghost is placed too while `limit` allows, else cancelled (✗).
 """
 
 import math
+from typing import NamedTuple
 
 from . import builder, colours, hub
 from .layout import BASE_CENTRE, GHOST_BELOW, MARKS, NEW_COIN, NEW_NAME_DY, NEW_PRICE, new_mark, on_playfield
@@ -25,17 +26,21 @@ ISO = (0.77, 0.64)  # a row's direction on screen (|dx|, |dy|): the grid's diago
 MAX_DRAGS = 8
 
 
-def new_row(s, m: Screen, budget: dict[str, int] | None = None, seen: list | None = None) -> tuple[int, int] | None:
+def new_row(s, m: Screen, budget: dict[str, int] | None = None, seen: list | None = None,
+            picked: list | None = None) -> tuple[int, int] | None:
     """The first "New" row's centre that isn't the Builder's Hut's. With `budget` (resource → what may be spent)
     only a row whose price and coin read and fit it: an unnamed row is any piece, not the planned one (12-07: a
     300-elixir Gold Storage planned, the first row cost 180,000 → "You need more Elixir", a gem offer). `seen` gets
-    each "New" row passed over for its price."""
+    each "New" row passed over for its price, `picked` the taken one's (price, coin)."""
     hut = m.hits.get("new_builders_hut")
     for h in sorted(s.tpl.find_all("row_new", s._frame), key=lambda h: h.box.y):
         c = h.box.center
         if hut is not None and abs(hut.box.center[1] + NEW_NAME_DY - c[1]) < 20:
             continue
-        if budget is None or _fits(s, h.box, budget):
+        got = row_price(s, h.box) if budget is not None else None
+        if budget is None or (got is not None and got[0] <= budget.get(got[1], 0)):
+            if picked is not None and got is not None:
+                picked.append(got)
             return c
         if seen is not None:
             seen.append(c)
@@ -49,11 +54,6 @@ def row_price(s, new: Box) -> tuple[int, str] | None:
     price = s.reader.read_int(s._frame, Box(new.x + p.x, new.y + p.y, p.w, p.h))
     coin = colours.coin(s._frame, Box(new.x + c.x, new.y + c.y, c.w, c.h))
     return None if price is None or coin is None else (price, coin)
-
-
-def _fits(s, new: Box, budget: dict[str, int]) -> bool:
-    got = row_price(s, new)
-    return got is not None and got[0] <= budget.get(got[1], 0)
 
 
 def named_row(s, mark: str) -> tuple[int, int] | None:
@@ -76,23 +76,31 @@ def named(s, name: str) -> bool:
     return new_mark(name) in MARKS and new_mark(name) in s.tpl.known()
 
 
+class Bought(NamedTuple):
+    n: int                              # placed by ✓
+    left: bool                          # such a "New" row was left (a named row not found, or none within the
+                                        # budget, says nothing about the others)
+    laid: int = 0                       # walls: by ✓ and in rows (the rows' lengths: an estimate)
+    price: tuple[int, str] | None = None   # an unnamed row's price and coin, as read before its tap
+
+
 def buy(s, limit: int, walls: int = 0, name: str | None = None,
-        budget: dict[str, int] | None = None) -> tuple[int, bool]:
+        budget: dict[str, int] | None = None) -> Bought:
     """Up to `limit` new pieces placed by ✓ (`walls`: only new walls, about that many left: the rows' lengths;
     `name`: that piece's row, by its green name once its template is cut, else the first "New" row whose price fits
-    `budget`); (how many by ✓, whether such a "New" row was left: a named row not found, or none within the
-    budget, says nothing about the others)."""
+    `budget`)."""
     from .session import HOLD, End
     n, left = 0, True
     dragged = 0
     by_name = name is not None and named(s, name)
     dear: list = []   # "New" rows passed over for their price
+    picked: list = []   # the taken unnamed row's price and coin
     if walls:
         find = new_wall_row
     elif by_name:
         find = lambda s, m: named_row(s, new_mark(name))  # noqa: E731
     else:
-        find = lambda s, m: new_row(s, m, budget, dear)  # noqa: E731
+        find = lambda s, m: new_row(s, m, budget, dear, picked)  # noqa: E731
     chained: Screen | None = None
     while n < limit:
         if chained is not None:   # the game's next ghost of the same piece, right after a ✓
@@ -165,7 +173,7 @@ def buy(s, limit: int, walls: int = 0, name: str | None = None,
         rest = f" (+ ~{dragged} in rows)" if dragged else ""
         s.store.add_event(s.sid, "new", f"{n} new pieces placed{rest}", ts=s.clock())
         s.log(f"new pieces: {n} placed{rest}")
-    return n, left
+    return Bought(n, left, n + dragged if walls else 0, picked[-1] if picked else None)
 
 
 def _to_grass(s, g: Screen) -> Screen:
